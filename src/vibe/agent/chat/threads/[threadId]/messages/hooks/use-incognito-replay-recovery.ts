@@ -153,7 +153,11 @@ export async function recoverIncognitoThreadDelivery(params: {
         const delivered = pending.data.messages;
         for (const msg of delivered) {
           upsertMessage(threadId, rootFolderId, logger, msg);
-          await saveMessage(msg, logger);
+          const stored = await saveMessage(msg, logger);
+          if (stored !== msg) {
+            // Storage knows the row's place and files, the delivery may not.
+            upsertMessage(threadId, rootFolderId, logger, stored);
+          }
         }
 
         const nextState =

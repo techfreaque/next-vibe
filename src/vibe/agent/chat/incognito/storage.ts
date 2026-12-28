@@ -759,6 +759,100 @@ function removeThreadMessages(
 }
 
 /**
+ * A row stored from an event that named only what changed: no text, no
+ * parent, and the answer's role on a tool call. Until 2026-12-28 the stored
+ * reply of a turn carried every confirmed or updated call like this, and the
+ * browser saved it over the real row.
+ */
+function lostItsPlace(message: ChatMessage): boolean {
+  return (
+    message.role === ChatMessageRole.ASSISTANT &&
+    message.parentId === null &&
+    message.content === null &&
+    (message.metadata?.toolCall !== undefined ||
+      message.metadata?.generatedMedia !== undefined)
+  );
+}
+
+/** Stored rows carry their dates as text. */
+function createdMs(row: ChatMessage): number {
+  return new Date(row.createdAt).getTime();
+}
+
+/**
+ * Put such rows back where they were. Everything below the row still hangs on
+ * it, so what does not descend from it is the chat before it, and a call or a
+ * generated file directly follows the last AI row there.
+ */
+function restoreLostPlaces(messages: MessageMap): boolean {
+  const rows = Object.values(messages);
+  let changed = false;
+  const lost = rows
+    .filter(lostItsPlace)
+    .toSorted((left, right) => createdMs(left) - createdMs(right));
+  for (const row of lost) {
+    const below = (candidate: ChatMessage): boolean => {
+      const seen = new Set<string>();
+      let current: ChatMessage | undefined = candidate;
+      while (current && !seen.has(current.id)) {
+        if (current.id === row.id) {
+          return true;
+        }
+        seen.add(current.id);
+        current = current.parentId ? messages[current.parentId] : undefined;
+      }
+      return false;
+    };
+    const parent = rows
+      .map(({ id }) => messages[id])
+      .filter(
+        (candidate): candidate is ChatMessage =>
+          candidate !== undefined &&
+          candidate.threadId === row.threadId &&
+          candidate.role !== ChatMessageRole.USER &&
+          !lostItsPlace(candidate) &&
+          createdMs(candidate) <= createdMs(row) &&
+          !below(candidate),
+      )
+      .toSorted((left, right) => createdMs(right) - createdMs(left))[0];
+    if (!parent) {
+      continue;
+    }
+    messages[row.id] = {
+      ...row,
+      role: row.metadata?.toolCall ? ChatMessageRole.TOOL : row.role,
+      parentId: parent.id,
+      sequenceId: parent.sequenceId,
+      model: row.model ?? parent.model,
+      skill: row.skill ?? parent.skill,
+    };
+    changed = true;
+  }
+  return changed;
+}
+
+/** A known row can change or move under another row, never lose its place. */
+function keepPlace(
+  known: ChatMessage | undefined,
+  message: ChatMessage,
+): ChatMessage {
+  if (!known || lostItsPlace(known)) {
+    return message;
+  }
+  return lostItsPlace(message)
+    ? {
+        ...known,
+        metadata: { ...known.metadata, ...message.metadata },
+        updatedAt: message.updatedAt,
+      }
+    : {
+        ...message,
+        role: known.role,
+        parentId: message.parentId ?? known.parentId,
+      };
+}
+
+/**
  * Save message to storage
  * Uses a queue to prevent concurrent writes from causing race conditions
  * @returns the message as stored, with the files only this browser holds
@@ -786,10 +880,11 @@ export async function saveMessage(
     // page had not cached the message yet (a new chat), the bare echo replaced
     // the saved row and the pictures were gone for every later turn.
     const files = messages[message.id]?.metadata?.attachments;
+    const placed = keepPlace(messages[message.id], message);
     const stored: ChatMessage =
-      files && message.metadata?.attachments === undefined
-        ? { ...message, metadata: { ...message.metadata, attachments: files } }
-        : message;
+      files && placed.metadata?.attachments === undefined
+        ? { ...placed, metadata: { ...placed.metadata, attachments: files } }
+        : placed;
     messages[message.id] = stored;
     return { changed: true, result: stored };
   });
@@ -1384,6 +1479,13 @@ export async function getMessagesForThread(
         : stored;
     });
   let messages = await readMessages();
+  if (Object.values(messages).some(lostItsPlace)) {
+    await writeMessages(logger, { threadId }, (stored) => ({
+      changed: restoreLostPlaces(stored),
+      result: undefined,
+    }));
+    messages = await readMessages();
+  }
   if (recoverVideos) {
     const pending = Object.values(messages)
       .filter(

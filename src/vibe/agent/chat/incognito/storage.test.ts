@@ -106,6 +106,97 @@ it("keeps the files of a sent message when the server's bare echo replaces it", 
   expect(cleared?.metadata?.attachments).toEqual([]);
 });
 
+const call = (isConfirmed: boolean): ChatMessage["metadata"] => ({
+  toolCall: {
+    toolCallId: "call",
+    toolName: "generate_image",
+    args: { model: "flux-3-klein" },
+    isConfirmed,
+  },
+});
+const answer = (id: string, parentId: string, at: number): ChatMessage => ({
+  ...message(id, parentId),
+  role: ChatMessageRole.ASSISTANT,
+  isAI: true,
+  sequenceId: "turn",
+  skill: "thea",
+  createdAt: new Date(at),
+});
+/** What the stored reply made of a row it did not know. */
+const bare = (id: string, at: number): ChatMessage => ({
+  ...message(id),
+  role: ChatMessageRole.ASSISTANT,
+  isAI: true,
+  content: null,
+  metadata: call(true),
+  createdAt: new Date(at),
+});
+
+it("never lets a delivered change move a known row out of the chat", async () => {
+  const { getMessagesForThread, saveMessage } = storage;
+  await saveMessage(message("question"), logger);
+  await saveMessage(answer("reply", "question", 1), logger);
+  await saveMessage(
+    {
+      ...answer("tool", "reply", 2),
+      role: ChatMessageRole.TOOL,
+      content: null,
+      metadata: call(false),
+    },
+    logger,
+  );
+  const stored = await saveMessage(bare("tool", 9), logger);
+  expect(stored).toMatchObject({
+    role: ChatMessageRole.TOOL,
+    parentId: "reply",
+    sequenceId: "turn",
+    skill: "thea",
+    metadata: { toolCall: { isConfirmed: true } },
+  });
+  const rows = await getMessagesForThread("thread", logger);
+  expect(rows.map((row) => row.id)).toEqual(["question", "reply", "tool"]);
+  // A summary moves a message under itself: a named parent still applies.
+  await saveMessage(answer("reply", "summary", 1), logger);
+  const [, moved] = await getMessagesForThread("thread", logger);
+  expect(moved?.parentId).toBe("summary");
+});
+
+it("puts calls that lost their place back when the chat opens, once", async () => {
+  const { getMessagesForThread, saveMessage } = storage;
+  await saveMessage(message("question"), logger);
+  await saveMessage(answer("reply", "question", 1), logger);
+  await saveMessage(bare("tool", 5), logger);
+  await saveMessage(answer("done", "tool", 6), logger);
+  await saveMessage(
+    { ...message("next", "done"), createdAt: new Date(7) },
+    logger,
+  );
+  await saveMessage(answer("reply-2", "next", 8), logger);
+  await saveMessage(bare("tool-2", 9), logger);
+  await saveMessage(answer("done-2", "tool-2", 10), logger);
+
+  const parents = async (): Promise<(string | null)[][]> =>
+    (await getMessagesForThread("thread", logger)).map((row) => [
+      row.id,
+      row.parentId,
+      row.role,
+    ]);
+  const whole = [
+    ["question", null, ChatMessageRole.USER],
+    ["reply", "question", ChatMessageRole.ASSISTANT],
+    ["tool", "reply", ChatMessageRole.TOOL],
+    ["done", "tool", ChatMessageRole.ASSISTANT],
+    ["next", "done", ChatMessageRole.USER],
+    ["reply-2", "next", ChatMessageRole.ASSISTANT],
+    ["tool-2", "reply-2", ChatMessageRole.TOOL],
+    ["done-2", "tool-2", ChatMessageRole.ASSISTANT],
+  ];
+  expect(await parents()).toEqual(whole);
+  const repaired = JSON.stringify([...stored]);
+  expect(await parents()).toEqual(whole);
+  expect(JSON.stringify([...stored])).toBe(repaired);
+});
+
 it("serializes deletes with other writes and preserves child branches on reload", async () => {
   const {
     deleteMessage,
