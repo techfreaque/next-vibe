@@ -97,6 +97,45 @@ export function withoutAttachmentBytes(
 }
 
 /**
+ * Metadata another instance sends for a message. Rows never hold file bytes
+ * (the database refuses them), but an older instance can still have some and
+ * send them along. Such a file stays with its owner: the entry keeps its name
+ * and says that the file is not here. What this instance already has of the
+ * same attachment wins, so an own message that comes back loses no file.
+ */
+export function receivedMetadata(
+  received: MessageMetadata | null | undefined,
+  local?: MessageMetadata | null,
+): MessageMetadata {
+  if (!received || !Array.isArray(received.attachments)) {
+    return received ?? {};
+  }
+  return {
+    ...received,
+    attachments: received.attachments.flatMap(
+      (attachment: StoredAttachment | null): StoredAttachment[] => {
+        if (!attachment || typeof attachment !== "object") {
+          return [];
+        }
+        const { data, ...rest } = attachment;
+        const inline = /^data:/i.test(rest.url ?? "");
+        if (!data && !inline) {
+          return [attachment];
+        }
+        const own = local?.attachments?.find(({ id }) => id === rest.id);
+        if (own) {
+          return [own];
+        }
+        const stored = inline ? "" : (rest.url ?? "");
+        return [
+          { ...rest, url: stored, ...(stored ? {} : { unavailable: true }) },
+        ];
+      },
+    ),
+  };
+}
+
+/**
  * Metadata a client may set when it posts a message: attachments only, each
  * validated by the tolerant metadata schema and stripped of bytes. Every other
  * key (toolCall, generatedMedia, creditCost, streamError, votes, queue state,

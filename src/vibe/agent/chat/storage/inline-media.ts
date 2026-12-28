@@ -28,12 +28,18 @@ const BARE_FILES: readonly (readonly [RegExp, string])[] = [
   [/^UEsDB/, "application/zip"],
 ];
 
+/** The type of a base64 file by its first bytes. */
+export function fileTypeFromStart(value: string): string | undefined {
+  const start = value.slice(0, 40);
+  return BARE_FILES.find(([pattern]) => pattern.test(start))?.[1];
+}
+
 /** The type of a string that is nothing but the base64 of a whole file. */
 export function bareFileType(value: string): string | undefined {
   if (value.length < SMALLEST_FILE) {
     return undefined;
   }
-  const type = BARE_FILES.find(([start]) => start.test(value.slice(0, 40)))?.[1];
+  const type = fileTypeFromStart(value);
   return type && /^[A-Za-z0-9+/_-]+={0,2}$/.test(value) ? type : undefined;
 }
 

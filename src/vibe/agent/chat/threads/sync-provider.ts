@@ -43,6 +43,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import { z } from "zod";
 
 import type { ChatModelId } from "../../ai-stream/models";
+import { receivedMetadata } from "../attachment-safety";
 import { isDefaultFolderId } from "../config";
 import {
   CHAT_MESSAGE_COLUMNS,
@@ -76,6 +77,21 @@ const pgErrorSchema = z.object({
   column: z.string().optional(),
   message: z.string().optional(),
 });
+
+/** This instance's metadata of a message that arrives with attachments. */
+async function readAttachmentRow(message: {
+  id: string;
+  metadata: MessageMetadata | null;
+}): Promise<MessageMetadata | null> {
+  if (!message.metadata?.attachments?.length) {
+    return null;
+  }
+  const [row] = await db
+    .select({ metadata: chatMessages.metadata })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, message.id));
+  return row?.metadata ?? null;
+}
 
 // ─── Wire Schemas ─────────────────────────────────────────────────────────────
 
@@ -1642,7 +1658,10 @@ export const threadsSyncProvider: SyncProvider = {
                     isAI: remoteMsg.isAI,
                     model: remoteMsg.model,
                     skill: remoteMsg.skill,
-                    metadata: remoteMsg.metadata ?? {},
+                    metadata: receivedMetadata(
+                      remoteMsg.metadata,
+                      await readAttachmentRow(remoteMsg),
+                    ),
                     updatedAt: new Date(remoteMsg.updatedAt),
                   })
                   .where(
@@ -1677,7 +1696,7 @@ export const threadsSyncProvider: SyncProvider = {
                 isAI: remoteMsg.isAI,
                 model: remoteMsg.model,
                 skill: remoteMsg.skill,
-                metadata: remoteMsg.metadata ?? {},
+                metadata: receivedMetadata(remoteMsg.metadata),
                 createdAt: new Date(remoteMsg.createdAt),
                 updatedAt: new Date(remoteMsg.updatedAt),
               });

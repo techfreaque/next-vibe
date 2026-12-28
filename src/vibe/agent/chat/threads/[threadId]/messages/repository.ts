@@ -62,7 +62,10 @@ import type { ChatModelId } from "../../../../ai-stream/models";
 import { fetchAncestorBranch } from "../../../../ai-stream/repository/core/tree-walk";
 import { normalizeWaitingExecuteToolCall } from "../../../../ai-stream/repository/loop/execute-tool-args";
 import { SkillsRepository } from "../../../../skills/repository";
-import { clientPostedMetadata } from "../../../attachment-safety";
+import {
+  clientPostedMetadata,
+  receivedMetadata,
+} from "../../../attachment-safety";
 import { bubbleFolderActivity } from "../../../bubble-folder-activity";
 import {
   CHAT_MESSAGE_COLUMNS,
@@ -2567,7 +2570,7 @@ export class MessagesRemoteRepository {
     }
     const role = raw.role;
     const content = raw.content ?? "";
-    const metadata = raw.metadata ?? {};
+    const metadata = receivedMetadata(raw.metadata);
     const updatedAt = raw.updatedAt ? new Date(raw.updatedAt) : new Date();
     // Never trust a wire authorId: a mirrored thread is the caller's own, so
     // any authored message is attributed to the authenticated user.
@@ -2844,7 +2847,7 @@ export class MessagesRemoteRepository {
       .set({
         content: msg.content ?? "",
         metadata: msg.metadata
-          ? sql`COALESCE(metadata, '{}'::jsonb) || jsonb_strip_nulls(${JSON.stringify(msg.metadata)}::jsonb)`
+          ? sql`COALESCE(metadata, '{}'::jsonb) || jsonb_strip_nulls(${JSON.stringify(receivedMetadata(msg.metadata))}::jsonb)`
           : sql`metadata`,
         updatedAt: new Date(),
       })
@@ -2924,7 +2927,7 @@ export class MessagesRemoteRepository {
         role: ChatMessageRole.ASSISTANT,
         isAI: true,
         content: msg.content,
-        metadata: msg.metadata ?? {},
+        metadata: receivedMetadata(msg.metadata),
         createdAt: STUB_CREATED_AT,
         updatedAt: STUB_CREATED_AT,
       })
@@ -3309,7 +3312,7 @@ export class MessagesRemoteRepository {
           role: ChatMessageRole.ASSISTANT,
           isAI: true,
           content: "",
-          metadata: msg.metadata ?? {},
+          metadata: receivedMetadata(msg.metadata),
         })
         .onConflictDoUpdate({
           target: chatMessages.id,

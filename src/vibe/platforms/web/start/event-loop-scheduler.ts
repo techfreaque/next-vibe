@@ -9,7 +9,7 @@ interface HostCpuTicks {
   ioWaitTicks: number;
 }
 
-interface HostCpuSample extends HostCpuTicks {
+export interface HostCpuSample extends HostCpuTicks {
   vcpus?: ReadonlyMap<string, HostCpuTicks>;
 }
 

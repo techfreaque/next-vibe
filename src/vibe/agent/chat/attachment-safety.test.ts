@@ -5,6 +5,7 @@ import {
   inlineAttachmentMimeType,
   safeAttachmentUrl,
   withoutAttachmentBytes,
+  receivedMetadata,
 } from "./attachment-safety";
 
 describe("inlineAttachmentMimeType", () => {
@@ -188,5 +189,45 @@ describe("clientPostedMetadata", () => {
   test("server-owned keys alone store nothing", () => {
     expect(clientPostedMetadata(undefined)).toEqual({});
     expect(clientPostedMetadata({ isQueued: true })).toEqual({});
+  });
+});
+
+describe("metadata another instance sends", () => {
+  const stored = {
+    id: "a",
+    url: "/files/a.png",
+    filename: "a.png",
+    mimeType: "image/png",
+    size: 3,
+  };
+
+  test("never brings file bytes along, and says that the file is missing", () => {
+    expect(
+      receivedMetadata({
+        creditCost: 1,
+        attachments: [{ ...stored, url: "", data: "AAAA" }],
+      }),
+    ).toEqual({
+      creditCost: 1,
+      attachments: [{ ...stored, url: "", unavailable: true }],
+    });
+    expect(
+      receivedMetadata({
+        attachments: [{ ...stored, url: "data:image/png;base64,AAAA" }],
+      }).attachments,
+    ).toEqual([{ ...stored, url: "", unavailable: true }]);
+  });
+
+  test("keeps the own file of a message that comes back", () => {
+    expect(
+      receivedMetadata(
+        { attachments: [{ ...stored, url: "", data: "AAAA" }] },
+        { attachments: [stored] },
+      ).attachments,
+    ).toEqual([stored]);
+    expect(receivedMetadata({ attachments: [stored] })).toEqual({
+      attachments: [stored],
+    });
+    expect(receivedMetadata(null)).toEqual({});
   });
 });
