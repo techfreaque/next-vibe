@@ -23,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { GROWTH_CAMPAIGN_LINKS_ALIAS } from "../../growth/links/constants";
 import {
   OutreachCurrencyOptions,
   OutreachDealStatus,
@@ -156,7 +157,13 @@ const { POST } = createEndpoint({
       }),
       campaignLinkId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: () =>
+          import("../../growth/links/definition").then(
+            ({ default: links }) => links.GET,
+          ),
+        listAlias: GROWTH_CAMPAIGN_LINKS_ALIAS,
+        labelField: "name",
         label: "deal.post.fields.campaignLinkId.label",
         description: "deal.post.fields.campaignLinkId.description",
         columns: 6,

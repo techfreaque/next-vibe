@@ -223,8 +223,8 @@ export const translations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "Campaign link ID",
-          description: "utm_id of their tracked link. Unknown IDs are dropped",
+          label: "Campaign link",
+          description: "Choose the link shared with this contact.",
         },
         subject: {
           label: "Email subject",
@@ -310,9 +310,8 @@ export const translations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "Campaign link ID",
-          description:
-            "utm_id of the tracked link. Kept empty if the link is not on this instance",
+          label: "Campaign link",
+          description: "Choose the link used for this deal.",
         },
         utmCampaign: {
           label: "utm_campaign",

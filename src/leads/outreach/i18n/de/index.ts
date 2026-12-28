@@ -227,9 +227,9 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "Kampagnenlink-ID",
+          label: "Kampagnenlink",
           description:
-            "utm_id ihres Tracking-Links. Unbekannte IDs werden verworfen",
+            "Wähle den Link, den du mit diesem Kontakt geteilt hast.",
         },
         subject: {
           label: "E-Mail-Betreff",
@@ -317,9 +317,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "Kampagnenlink-ID",
-          description:
-            "utm_id des Tracking-Links. Bleibt leer, wenn der Link auf dieser Instanz fehlt",
+          label: "Kampagnenlink",
+          description: "Wähle den Link für diese Vereinbarung.",
         },
         utmCampaign: {
           label: "utm_campaign",

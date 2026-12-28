@@ -228,9 +228,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID du lien de campagne",
-          description:
-            "utm_id de leur lien suivi. Les ID inconnus sont ignorés",
+          label: "Lien de campagne",
+          description: "Choisissez le lien partagé avec ce contact.",
         },
         subject: {
           label: "Objet de l'e-mail",
@@ -320,9 +319,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID du lien de campagne",
-          description:
-            "utm_id du lien suivi. Laissé vide si le lien n'est pas sur cette instance",
+          label: "Lien de campagne",
+          description: "Choisissez le lien utilisé pour cet accord.",
         },
         utmCampaign: {
           label: "utm_campaign",

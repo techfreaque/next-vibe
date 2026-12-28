@@ -235,9 +235,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID tautan kampanye",
-          description:
-            "utm_id dari tautan terlacak kontak. ID yang tidak dikenal diabaikan.",
+          label: "Tautan kampanye",
+          description: "Pilih tautan yang dibagikan kepada kontak ini.",
         },
         subject: {
           label: "Subjek email",
@@ -328,9 +327,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID tautan kampanye",
-          description:
-            "utm_id dari tautan terlacak. Tetap kosong jika tautannya tidak ada di instans ini.",
+          label: "Tautan kampanye",
+          description: "Pilih tautan yang digunakan untuk kesepakatan ini.",
         },
         utmCampaign: {
           label: "utm_campaign",

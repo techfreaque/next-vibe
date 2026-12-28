@@ -232,9 +232,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "link campagna ID",
-          description:
-            "utm_id del loro link tracciato. I documenti sconosciuti sono calati",
+          label: "Link della campagna",
+          description: "Scegli il link condiviso con questo contatto.",
         },
         subject: {
           label: "Oggetto e-mail",
@@ -322,9 +321,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "link campagna ID",
-          description:
-            "utm_id del link tracciato. Tenuto vuoto se il collegamento non è su questo caso",
+          label: "Link della campagna",
+          description: "Scegli il link usato per questo accordo.",
         },
         utmCampaign: {
           label: "utm_campaign",

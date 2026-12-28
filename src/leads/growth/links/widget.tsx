@@ -25,11 +25,16 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetEndpointMutations,
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetOnSubmit,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -138,12 +143,22 @@ function LinkRow({
   );
 }
 
-export function CampaignLinksWidget(): JSX.Element {
+export function CampaignLinksWidget({
+  field,
+}: {
+  field: (typeof definition.GET)["fields"];
+}): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const mutations = useWidgetEndpointMutations();
+  const response = useWidgetResponse();
+  const interactive = useWidgetIsInteractive();
+  const onPick = usePickerCallback<{ id: string; name: string }>();
+  const onSubmit = useWidgetOnSubmit();
+  const form = useWidgetForm<typeof definition.GET>();
+  const search = form.watch("search");
 
   const openCreate = (): void => {
     void (async (): Promise<void> => {
@@ -169,6 +184,7 @@ export function CampaignLinksWidget(): JSX.Element {
       <Div className="flex flex-col gap-4">
         <WidgetHeader
           title={t("links.get.widget.title")}
+          size="page"
           backButton={
             canGoBack ? (
               <Button
@@ -183,44 +199,62 @@ export function CampaignLinksWidget(): JSX.Element {
             ) : undefined
           }
           actions={
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => void mutations?.read?.refetch?.()}
-                aria-label={t("links.get.widget.refresh")}
-              >
-                <RefreshCw className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                onClick={openSpend}
-              >
-                <Wallet className="h-4 w-4" />
-                {t("links.get.widget.spend")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="gap-1.5"
-                onClick={openCreate}
-              >
-                <Plus className="h-4 w-4" />
-                {t("links.get.widget.create")}
-              </Button>
-            </>
+            interactive &&
+            !onPick && (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void mutations?.read?.refetch?.()}
+                  aria-label={t("links.get.widget.refresh")}
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={openSpend}
+                >
+                  <Wallet className="h-4 w-4" />
+                  {t("links.get.widget.spend")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={openCreate}
+                >
+                  <Plus className="h-4 w-4" />
+                  {t("links.get.widget.create")}
+                </Button>
+              </>
+            )
           }
         />
-        <P className="text-sm text-muted-foreground">
-          {t("links.get.widget.subtitle")}
-        </P>
+        {interactive && (
+          <Div className="flex flex-wrap items-end gap-2">
+            <Div className="min-w-0 flex-1">
+              <TextFieldWidget
+                fieldName="search"
+                field={field.children.search}
+              />
+            </Div>
+            <Button type="button" variant="outline" onClick={onSubmit}>
+              {t("links.get.searchSubmit")}
+            </Button>
+          </Div>
+        )}
+        <FormAlertWidget field={{}} />
 
         {!links ? (
-          <LoadingBlock message={t("links.get.widget.loading")} />
+          response?.success === false ? null : (
+            <LoadingBlock message={t("links.get.widget.loading")} />
+          )
+        ) : links.length === 0 && search ? (
+          <EmptyBlock title={t("links.get.noMatches")} />
         ) : links.length === 0 ? (
           <EmptyBlock
             icon={<Link2 className="h-8 w-8 text-muted-foreground" />}
@@ -233,9 +267,33 @@ export function CampaignLinksWidget(): JSX.Element {
           />
         ) : (
           <Div className="flex flex-col divide-y divide-border rounded-lg border overflow-hidden">
-            {links.map((link) => (
-              <LinkRow key={link.id} link={link} t={t} locale={locale} />
-            ))}
+            {links.map((link) =>
+              onPick ? (
+                <Button
+                  key={link.id}
+                  type="button"
+                  variant="ghost"
+                  className="h-auto min-h-11 justify-start rounded-none px-4 py-2 text-start whitespace-normal"
+                  onClick={() => {
+                    onPick({ id: link.id, name: link.name });
+                    pop();
+                  }}
+                >
+                  <Div className="flex min-w-0 flex-col gap-1">
+                    <Span className="[overflow-wrap:anywhere]">
+                      {link.name}
+                    </Span>
+                    <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                      {t("links.get.widget.landsOn", {
+                        path: link.destinationPath,
+                      })}
+                    </Span>
+                  </Div>
+                </Button>
+              ) : (
+                <LinkRow key={link.id} link={link} t={t} locale={locale} />
+              ),
+            )}
           </Div>
         )}
       </Div>

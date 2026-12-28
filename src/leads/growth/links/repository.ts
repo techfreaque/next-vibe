@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
   ErrorResponseTypes,
@@ -40,10 +40,14 @@ export class CampaignLinksRepository {
    * its first or its last touch.
    */
   static async list(
+    search: string | undefined,
     logger: EndpointLogger,
     t: GrowthT,
   ): Promise<ResponseType<CampaignLinksGetResponseOutput>> {
     try {
+      const match = search
+        ? `%${search.replaceAll(/[\\%_]/gu, "\\$&")}%`
+        : undefined;
       const rows = await db
         .select({
           id: growthCampaignLinks.id,
@@ -66,6 +70,15 @@ export class CampaignLinksRepository {
             eq(growthJourneys.firstLinkId, growthCampaignLinks.id),
             eq(growthJourneys.lastLinkId, growthCampaignLinks.id),
           ),
+        )
+        .where(
+          match
+            ? or(
+                ilike(growthCampaignLinks.name, match),
+                ilike(growthCampaignLinks.source, match),
+                ilike(growthCampaignLinks.campaign, match),
+              )
+            : undefined,
         )
         .groupBy(growthCampaignLinks.id)
         .orderBy(desc(growthCampaignLinks.createdAt));

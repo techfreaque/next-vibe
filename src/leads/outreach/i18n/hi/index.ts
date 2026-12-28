@@ -226,8 +226,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "कैंपेन लिंक ID",
-          description: "उनके ट्रैक्ड लिंक की utm_id। अज्ञात ID हटा दी जाती है",
+          label: "कैंपेन लिंक",
+          description: "इस संपर्क के साथ शेयर किया गया लिंक चुनें।",
         },
         subject: {
           label: "ईमेल सब्जेक्ट",
@@ -313,8 +313,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "कैंपेन लिंक ID",
-          description: "ट्रैक्ड लिंक की utm_id। लिंक इस इंस्टेंस पर न हो तो खाली रहती है",
+          label: "कैंपेन लिंक",
+          description: "इस समझौते में इस्तेमाल किया गया लिंक चुनें।",
         },
         utmCampaign: {
           label: "utm_campaign",

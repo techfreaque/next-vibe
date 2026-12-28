@@ -23,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -125,9 +126,9 @@ export function OutreachDealUpsertWidget({
             fieldName="utmCampaign"
             field={withValue(children.utmCampaign, undefined, null)}
           />
-          <TextFieldWidget
+          <EntityPickerFieldWidget
             fieldName="campaignLinkId"
-            field={withValue(children.campaignLinkId, undefined, null)}
+            field={children.campaignLinkId}
           />
           <DateFieldWidget
             fieldName="liveAt"

@@ -231,9 +231,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID odkazu kampane",
-          description:
-            "Hodnota utm_id sledovaného odkazu. Neznáme ID sa nezapíšu",
+          label: "Odkaz kampane",
+          description: "Vyberte odkaz, ktorý ste zdieľali s týmto kontaktom.",
         },
         subject: {
           label: "Predmet e-mailu",
@@ -323,9 +322,8 @@ export const translations: typeof enTranslations = {
           placeholder: "youtube",
         },
         campaignLinkId: {
-          label: "ID odkazu kampane",
-          description:
-            "Hodnota utm_id sledovaného odkazu. Ak odkaz na tejto inštancii nie je, pole zostane prázdne",
+          label: "Odkaz kampane",
+          description: "Vyberte odkaz použitý pri tejto spolupráci.",
         },
         utmCampaign: {
           label: "utm_campaign",

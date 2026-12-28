@@ -104,8 +104,15 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: CampaignLinksWidget,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "links.get.search",
+        schema: z.string().trim().max(200).optional(),
+        includeInCacheKey: true,
+      }),
       links: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "links.get.response.links",
@@ -120,6 +127,9 @@ const { GET } = createEndpoint({
     description: "success.description",
   },
   examples: {
+    requests: {
+      default: {},
+    },
     responses: {
       default: {
         links: [
@@ -162,7 +172,7 @@ const { POST } = createEndpoint({
     mutationOptions: {
       onSuccess: async (data) => {
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpoint(GET, data.logger);
+        await apiClient.refetchEndpointVariants(GET, data.logger);
       },
     },
   },

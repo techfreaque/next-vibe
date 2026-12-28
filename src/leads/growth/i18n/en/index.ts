@@ -93,6 +93,9 @@ export const translations = {
   },
   links: {
     get: {
+      search: "Search campaign links",
+      searchSubmit: "Search",
+      noMatches: "No campaign links match this search",
       title: "Campaign Links",
       titleShort: "Campaign Links",
       description:
@@ -102,7 +105,6 @@ export const translations = {
       },
       widget: {
         title: "Campaign links",
-        subtitle: "Tag every channel test. Judge it by who pays.",
         create: "New link",
         refresh: "Refresh",
         loading: "Loading links…",

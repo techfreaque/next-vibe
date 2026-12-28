@@ -95,6 +95,9 @@ export const translations: typeof enTranslations = {
   },
   links: {
     get: {
+      search: "Hľadať odkazy kampaní",
+      searchSubmit: "Hľadať",
+      noMatches: "Hľadaniu nezodpovedá žiadny odkaz kampane",
       title: "Odkazy kampaní",
       titleShort: "Odkazy kampaní",
       description:
@@ -104,8 +107,6 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         title: "Odkazy kampaní",
-        subtitle:
-          "Označte každý test kanála a vyhodnoťte ho podľa platiacich používateľov.",
         create: "Nový odkaz",
         refresh: "Obnoviť",
         loading: "Načítavajú sa odkazy…",

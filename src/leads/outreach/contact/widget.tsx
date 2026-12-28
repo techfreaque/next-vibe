@@ -26,6 +26,7 @@ import {
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -119,7 +120,7 @@ export function OutreachContactUpsertWidget({
               field={withValue(children.url, undefined, null)}
             />
           </Div>
-          <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-3">
+          <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
             <TextFieldWidget
               fieldName="refCode"
               field={withValue(children.refCode, undefined, null)}
@@ -128,11 +129,11 @@ export function OutreachContactUpsertWidget({
               fieldName="channel"
               field={withValue(children.channel, undefined, null)}
             />
-            <TextFieldWidget
-              fieldName="campaignLinkId"
-              field={withValue(children.campaignLinkId, undefined, null)}
-            />
           </Div>
+          <EntityPickerFieldWidget
+            fieldName="campaignLinkId"
+            field={children.campaignLinkId}
+          />
           <TextareaFieldWidget
             fieldName="notes"
             field={withValue(children.notes, undefined, null)}
