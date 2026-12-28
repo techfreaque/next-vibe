@@ -289,7 +289,8 @@ describe("every change to a file that asks first gets the card", () => {
     "cortex-propose",
     "cortex-protect",
     "cortex-search-clean-up",
-    // Only the user in person has it.
+    // These decisions are only available to the user in person.
+    "cortex-dream-line",
     "cortex-trash-delete",
     "cortex-embed-backfill",
   ];
