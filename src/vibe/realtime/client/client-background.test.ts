@@ -136,6 +136,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       () => undefined,
       "en-US",
       logger,
+      undefined,
+      false,
+      undefined,
+      () => false,
     );
     expect(WrappedSocket.sockets).toHaveLength(1);
     const first = WrappedSocket.sockets[0];
@@ -162,7 +166,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(WrappedSocket.sockets).toHaveLength(1);
 
     // Back in view after background park: wait the 200ms network-wake settle
-    // beat before opening /ws. The long sleep asks for a fresh snapshot.
+    // beat before opening /ws, then replay for this channel without an HTTP snapshot.
     show();
     expect(WrappedSocket.sockets).toHaveLength(1);
     jest.advanceTimersByTime(200);
@@ -180,6 +184,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         channel: "idle",
         locale: "en-US",
         replay: true,
+        since: 7,
         browserSubscribeSource: "listener",
       }),
     );
