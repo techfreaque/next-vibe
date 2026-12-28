@@ -398,6 +398,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Abrir pantalla de caja",
         floatHint:
           "El fondo de caja es el cambio con el que empiezas. Al cerrar, el recuento se compara con él.",
+        till: "Caja",
+        chooseTill: "Elige una caja",
+        noTillTitle: "No hay ninguna caja por abrir",
+        noTillBody: "Todas las cajas ya están abiertas o desactivadas.",
+        goToTills: "Ir a las cajas",
       },
       terminalId: {
         label: "Caja",
@@ -658,21 +663,26 @@ export const translations: typeof enTranslations = {
   // Order create
   orderCreate: {
     post: {
-      title: "Crear orden",
-      titleShort: "Crear orden",
-      description: "Crear un nuevo orden en una sesión abierta.",
+      title: "Nuevo pedido",
+      titleShort: "Nuevo pedido",
+      description:
+        "Empieza un pedido en una caja abierta y añade los artículos.",
       widget: {
-        addItem: "Add Item",
+        addItem: "Añadir artículo",
         viewOrder: "Ver pedido",
         creating: "Orden de apertura...",
         back: "Atrás",
+        chooseTill: "Elige una caja",
+        noTillTitle: "No hay ninguna caja abierta",
+        noTillBody: "Abre primero una caja. Cada pedido pertenece a su turno.",
+        goToTills: "Ir a las cajas",
       },
       sessionId: {
-        label: "Período de sesiones ID",
+        label: "Caja",
         description: "Sesión para crear el orden en",
       },
       customerId: {
-        label: "Cliente ID",
+        label: "Cliente",
         description: "Referencia del cliente opcional",
       },
       currency: {

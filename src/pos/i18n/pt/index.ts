@@ -403,6 +403,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Acessar caixa",
         floatHint:
           "O fundo de caixa é o troco do início do turno. No fechamento, o valor contado é comparado com ele.",
+        till: "Caixa",
+        chooseTill: "Escolha um caixa",
+        noTillTitle: "Nenhum caixa para abrir",
+        noTillBody: "Todos os caixas já estão abertos ou desativados.",
+        goToTills: "Ir para os caixas",
       },
       terminalId: {
         label: "Caixa",
@@ -662,21 +667,27 @@ export const translations: typeof enTranslations = {
   // Order create
   orderCreate: {
     post: {
-      title: "Criar pedido",
-      titleShort: "Criar pedido",
-      description: "Crie um pedido em um turno aberto.",
+      title: "Novo pedido",
+      titleShort: "Novo pedido",
+      description:
+        "Comece um pedido num caixa aberto e depois adicione os itens.",
       widget: {
         addItem: "Adicionar item",
         viewOrder: "Ver pedido",
         creating: "Abrindo pedido...",
         back: "Voltar",
+        chooseTill: "Escolha um caixa",
+        noTillTitle: "Nenhum caixa está aberto",
+        noTillBody:
+          "Abra primeiro um caixa. Cada pedido pertence ao seu turno.",
+        goToTills: "Ir para os caixas",
       },
       sessionId: {
-        label: "ID do turno",
+        label: "Caixa",
         description: "Turno em que o pedido será criado",
       },
       customerId: {
-        label: "ID do cliente",
+        label: "Cliente",
         description: "Referência opcional do cliente",
       },
       currency: {

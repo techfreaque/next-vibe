@@ -396,6 +396,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Otwórz ekran kasy",
         floatHint:
           "Stan początkowy to twoje drobne. Przy zamknięciu kasy porównujemy z nim przeliczenie.",
+        till: "Kasa",
+        chooseTill: "Wybierz kasę",
+        noTillTitle: "Brak kasy do otwarcia",
+        noTillBody: "Wszystkie kasy są już otwarte albo wyłączone.",
+        goToTills: "Przejdź do kas",
       },
       terminalId: {
         label: "Kasa",
@@ -649,21 +654,27 @@ export const translations: typeof enTranslations = {
 
   orderCreate: {
     post: {
-      title: "Utwórz zamówienie",
-      titleShort: "Utwórz zamówienie",
-      description: "Utwórz nowe zamówienie w otwartej sesji.",
+      title: "Nowe zamówienie",
+      titleShort: "Nowe zamówienie",
+      description:
+        "Zacznij zamówienie przy otwartej kasie, a potem dodaj pozycje.",
       widget: {
         addItem: "Dodaj pozycję",
         viewOrder: "Zobacz zamówienie",
         creating: "Otwieranie zamówienia...",
         back: "Wróć",
+        chooseTill: "Wybierz kasę",
+        noTillTitle: "Żadna kasa nie jest otwarta",
+        noTillBody:
+          "Najpierw otwórz kasę. Każde zamówienie należy do jej zmiany.",
+        goToTills: "Przejdź do kas",
       },
       sessionId: {
-        label: "ID sesji",
+        label: "Kasa",
         description: "Sesja, w której tworzone jest zamówienie",
       },
       customerId: {
-        label: "ID klienta",
+        label: "Klient",
         description: "Opcjonalna referencja klienta",
       },
       currency: {

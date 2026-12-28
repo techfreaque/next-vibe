@@ -401,6 +401,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Zur Kasse",
         floatHint:
           "Der Anfangsbestand ist dein Wechselgeld. Beim Schließen wird die Zählung damit abgeglichen.",
+        till: "Kasse",
+        chooseTill: "Kasse wählen",
+        noTillTitle: "Keine Kasse zum Öffnen",
+        noTillBody: "Alle Kassen sind schon geöffnet oder abgeschaltet.",
+        goToTills: "Zu den Kassen",
       },
       terminalId: {
         label: "Kasse",
@@ -658,21 +663,27 @@ export const translations: typeof enTranslations = {
 
   orderCreate: {
     post: {
-      title: "Bestellung erstellen",
-      titleShort: "Auftrag erstellen",
-      description: "Neue Bestellung in einer offenen Sitzung erstellen.",
+      title: "Neue Bestellung",
+      titleShort: "Neue Bestellung",
+      description:
+        "Eine Bestellung an einer offenen Kasse beginnen und dann die Artikel hinzufügen.",
       widget: {
         addItem: "Artikel hinzufügen",
         viewOrder: "Bestellung anzeigen",
         creating: "Bestellung wird geöffnet...",
         back: "Zurück",
+        chooseTill: "Kasse wählen",
+        noTillTitle: "Keine Kasse ist geöffnet",
+        noTillBody:
+          "Öffnen Sie zuerst eine Kasse. Jede Bestellung gehört zu ihrer Schicht.",
+        goToTills: "Zu den Kassen",
       },
       sessionId: {
-        label: "Sitzungs-ID",
+        label: "Kasse",
         description: "Sitzung, in der die Bestellung erstellt wird",
       },
       customerId: {
-        label: "Kunden-ID",
+        label: "Kunde",
         description: "Optionale Kundenreferenz",
       },
       currency: {

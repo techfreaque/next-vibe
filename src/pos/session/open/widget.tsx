@@ -4,9 +4,18 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Monitor } from "next-vibe/ui/components/icons/Monitor";
+import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -28,7 +37,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo } from "react";
+import { type JSX, useId, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -43,6 +52,16 @@ interface PosSessionOpenWidgetProps {
 /** Common opening floats, in the till currency. */
 const QUICK_FLOATS = [0, 50, 100, 200] as const;
 
+function tillLabel(till: {
+  name: string;
+  companyName: string;
+  currency: string;
+}): string {
+  return [till.name, till.companyName, till.currency]
+    .filter(Boolean)
+    .join(", ");
+}
+
 export function PosSessionOpenWidget({
   field,
 }: PosSessionOpenWidgetProps): JSX.Element {
@@ -54,6 +73,7 @@ export function PosSessionOpenWidget({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const isInteractive = useWidgetIsInteractive();
+  const tillFieldId = useId();
   const responseOnly = useWidgetResponseOnly();
   const interactive = isInteractive && !responseOnly;
   const result = data?.result;
@@ -65,23 +85,31 @@ export function PosSessionOpenWidget({
     name: "details.openingFloat",
   });
   const validTerminal = z.uuid().safeParse(terminalId).success;
+  // Opened without a till (search, direct address): it is chosen here.
+  const [choosing] = useState(!validTerminal);
 
   // The till itself: name, place and currency come from the server.
   const terminalOptions = useMemo(
     () => ({
       read: {
-        initialState: { terminalId },
-        queryOptions: { enabled: interactive && validTerminal },
+        initialState: { terminalId: choosing ? undefined : terminalId },
+        queryOptions: { enabled: interactive },
       },
     }),
-    [terminalId, interactive, validTerminal],
+    [terminalId, interactive, choosing],
   );
-  const terminal = useEndpoint(
+  const terminals = useEndpoint(
     terminalListDefinition,
     terminalOptions,
     logger,
     user,
-  ).read?.data?.terminals?.find((row) => row.id === terminalId);
+  ).read?.data?.terminals;
+  const terminal = terminals?.find((row) => row.id === terminalId);
+  const closedTills = (terminals ?? []).filter(
+    (row) => row.isActive && !row.openSessionId,
+  );
+  const nothingToOpen =
+    interactive && choosing && terminals && closedTills.length === 0;
   const terminalName =
     terminal?.name ?? posTerminalNameMap.get(terminalId) ?? "";
   const currency = result?.currency ?? terminal?.currency;
@@ -170,6 +198,26 @@ export function PosSessionOpenWidget({
     .filter(Boolean)
     .join(" · ");
 
+  if (nothingToOpen) {
+    return (
+      <WidgetShell layout="page" className="mx-auto max-w-2xl">
+        <WidgetHeader
+          size="page"
+          title={t("sessionOpen.post.widget.title")}
+          backButton={backButton}
+        />
+        <EmptyBlock
+          title={t("sessionOpen.post.widget.noTillTitle")}
+          message={t("sessionOpen.post.widget.noTillBody")}
+          action={{
+            label: t("sessionOpen.post.widget.goToTills"),
+            onClick: () => navigation.push(terminalListDefinition.GET, {}),
+          }}
+        />
+      </WidgetShell>
+    );
+  }
+
   return (
     <WidgetShell layout="page" className="mx-auto max-w-2xl">
       <WidgetHeader
@@ -181,40 +229,72 @@ export function PosSessionOpenWidget({
 
       <FormAlertWidget field={{}} />
 
-      <Div className="flex items-center gap-3 rounded-xl border bg-card p-4">
-        <Div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <Monitor className="h-5 w-5 text-muted-foreground" />
+      {interactive && choosing ? (
+        <Div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor={tillFieldId}>
+            {t("sessionOpen.post.widget.till")}
+          </Label>
+          <Select
+            value={validTerminal ? terminalId : undefined}
+            onValueChange={(value: string) =>
+              form.setValue("details.terminalId", value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          >
+            <SelectTrigger id={tillFieldId}>
+              <SelectValue
+                placeholder={t("sessionOpen.post.widget.chooseTill")}
+              >
+                {terminal ? tillLabel(terminal) : undefined}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {closedTills.map((row) => (
+                <SelectItem key={row.id} value={row.id}>
+                  {tillLabel(row)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Div>
-        <Div className="min-w-0 flex-1">
-          <Span className="block truncate text-base font-semibold">
-            {terminalName || t("sessionOpen.post.widget.loadingTill")}
-          </Span>
-          {meta ? (
-            <Span className="block truncate text-sm text-muted-foreground">
-              {meta}
+      ) : (
+        <Div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+          <Div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <Monitor className="h-5 w-5 text-muted-foreground" />
+          </Div>
+          <Div className="min-w-0 flex-1">
+            <Span className="block truncate text-base font-semibold">
+              {terminalName || t("sessionOpen.post.widget.loadingTill")}
             </Span>
+            {meta ? (
+              <Span className="block truncate text-sm text-muted-foreground">
+                {meta}
+              </Span>
+            ) : null}
+          </Div>
+          {terminal ? (
+            <StatusPill
+              status={terminal.id}
+              variant={
+                terminal.openSessionId
+                  ? "success"
+                  : terminal.isActive
+                    ? "info"
+                    : "muted"
+              }
+              label={
+                terminal.openSessionId
+                  ? t("sessionOpen.post.widget.selling")
+                  : terminal.isActive
+                    ? t("sessionOpen.post.widget.ready")
+                    : t("sessionOpen.post.widget.inactive")
+              }
+            />
           ) : null}
         </Div>
-        {terminal ? (
-          <StatusPill
-            status={terminal.id}
-            variant={
-              terminal.openSessionId
-                ? "success"
-                : terminal.isActive
-                  ? "info"
-                  : "muted"
-            }
-            label={
-              terminal.openSessionId
-                ? t("sessionOpen.post.widget.selling")
-                : terminal.isActive
-                  ? t("sessionOpen.post.widget.ready")
-                  : t("sessionOpen.post.widget.inactive")
-            }
-          />
-        ) : null}
-      </Div>
+      )}
 
       {terminal?.openSessionId ? (
         <ResultBanner

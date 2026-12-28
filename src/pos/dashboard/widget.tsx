@@ -115,7 +115,8 @@ export function PosDashboardWidget(
       subtitle={t("dashboard.get.widget.subtitle")}
       size="page"
       actions={
-        canAct && terminals.length > 0 && (
+        canAct &&
+        terminals.length > 0 && (
           <Div className="flex flex-wrap gap-2">
             <Button
               type="button"

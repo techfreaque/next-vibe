@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { createEndpointLogger } from "next-vibe/logger/server";
 import { userRoles } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import {
@@ -46,11 +46,11 @@ import {
 } from "../db";
 import { PosOrderStatus, PosPaymentMethod, PosSessionStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { scopedTranslation as registerTranslation } from "../session/[sessionId]/register/i18n";
 import { PosOrderAddItemRepository } from "../order/[orderId]/add-item/repository";
 import { PosOrderAddPaymentRepository } from "../order/[orderId]/add-payment/repository";
 import { PosOrderCompleteRepository } from "../order/[orderId]/complete/repository";
 import { PosOrderCreateRepository } from "../order/create/repository";
+import { scopedTranslation as registerTranslation } from "../session/[sessionId]/register/i18n";
 import { PosSessionOpenRepository } from "../session/open/repository";
 
 const resultId = z.object({
@@ -295,7 +295,7 @@ describe("POS operator cash and stock on Atlas", () => {
           },
         });
         await show(t("sessionClose.post.widget.reconciliationTitle"));
-        await show(t("sessionClose.post.success.title"));
+        await show(t("sessionClose.post.widget.balanced"));
         expect(
           await page
             .getByText(t("sessionClose.post.success.description"), {
@@ -325,10 +325,10 @@ describe("POS operator cash and stock on Atlas", () => {
             { waitUntil: "commit", timeout: 60_000 },
           );
           await show(localized("workflow.receiptTitle"));
-          const backToOrders = page.getByRole("button", {
-            name: localized("workflow.backToSessionOrders"),
-            exact: true,
-          });
+          const backToOrders = page
+            .locator("[data-control-panel-breadcrumbs]")
+            .getByRole("button")
+            .first();
           await backToOrders.waitFor({ state: "visible" });
           await show(localized("orderGet.get.widget.completedReadOnly"));
           await show(formatMoney(24.59, "PLN", locale));
@@ -444,16 +444,17 @@ describe("POS operator cash and stock on Atlas", () => {
         return id;
       };
       scopedReads.add("/api/en-US/pos/terminal/list");
-      await page.goto(`${baseUrl}/en-US/tools?cat=pos`, {
-        waitUntil: "domcontentloaded",
-      });
+      await page.goto(
+        `${baseUrl}/en-US/tools/pos-dashboard?arg.companyId=${companyId}`,
+        {
+          waitUntil: "domcontentloaded",
+        },
+      );
       const sessionId = await openTillFromPage("50");
       receiptSessionId = sessionId;
       await page.goBack({ waitUntil: "commit" });
-      await page.waitForURL(
-        (url) =>
-          url.pathname.endsWith("/tools") &&
-          url.searchParams.get("cat") === "pos",
+      await page.waitForURL((url) =>
+        url.pathname.endsWith("/tools/pos-dashboard"),
       );
       await show(terminalName);
       await page.goForward({ waitUntil: "commit" });
@@ -504,10 +505,9 @@ describe("POS operator cash and stock on Atlas", () => {
       await show(t("workflow.receiptTitle"));
       expect(
         await page
-          .getByRole("button", {
-            name: t("orderGet.get.widget.back"),
-            exact: true,
-          })
+          .locator("[data-control-panel-breadcrumbs]")
+          .getByRole("button")
+          .first()
           .isVisible(),
       ).toBe(true);
       await show(t("orderGet.get.widget.completedReadOnly"));

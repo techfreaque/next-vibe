@@ -402,6 +402,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Apri schermata cassa",
         floatHint:
           "Il fondo cassa serve per il resto. Alla chiusura il conteggio viene confrontato con questo importo.",
+        till: "Cassa",
+        chooseTill: "Scegli una cassa",
+        noTillTitle: "Nessuna cassa da aprire",
+        noTillBody: "Tutte le casse sono già aperte o disattivate.",
+        goToTills: "Vai alle casse",
       },
       terminalId: {
         label: "Cassa",
@@ -659,21 +664,27 @@ export const translations: typeof enTranslations = {
   // Order create
   orderCreate: {
     post: {
-      title: "Creare Ordine",
-      titleShort: "Creare Ordine",
-      description: "Creare un nuovo ordine in una sessione aperta.",
+      title: "Nuovo ordine",
+      titleShort: "Nuovo ordine",
+      description:
+        "Inizia un ordine su una cassa aperta, poi aggiungi gli articoli.",
       widget: {
         addItem: "Aggiungi articolo",
         viewOrder: "Visualizza l'ordine",
         creating: "Ordine di apertura...",
         back: "Indietro",
+        chooseTill: "Scegli una cassa",
+        noTillTitle: "Nessuna cassa è aperta",
+        noTillBody:
+          "Apri prima una cassa. Ogni ordine appartiene al suo turno.",
+        goToTills: "Vai alle casse",
       },
       sessionId: {
-        label: "Sessione ID",
+        label: "Cassa",
         description: "Sessione per creare l'ordine in",
       },
       customerId: {
-        label: "Cliente ID",
+        label: "Cliente",
         description: "Riferimento del cliente opzionale",
       },
       currency: {

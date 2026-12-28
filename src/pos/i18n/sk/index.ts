@@ -394,6 +394,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Otvoriť pokladňu",
         floatHint:
           "Počiatočný stav sú drobné na vydávanie. Pri uzávierke sa s ním porovná spočítaná hotovosť.",
+        till: "Pokladňa",
+        chooseTill: "Vyberte pokladňu",
+        noTillTitle: "Žiadna pokladňa na otvorenie",
+        noTillBody: "Všetky pokladne sú už otvorené alebo vypnuté.",
+        goToTills: "Prejsť na pokladne",
       },
       terminalId: {
         label: "Pokladňa",
@@ -648,22 +653,27 @@ export const translations: typeof enTranslations = {
   },
   orderCreate: {
     post: {
-      title: "Vytvoriť objednávku",
-      titleShort: "Vytvoriť objednávku",
+      title: "Nová objednávka",
+      titleShort: "Nová objednávka",
       description:
-        "Vytvoriť novú objednávku počas otvorenej pokladničnej zmeny.",
+        "Začnite objednávku pri otvorenej pokladni a potom pridajte položky.",
       widget: {
         addItem: "Pridať položku",
         viewOrder: "Zobraziť objednávku",
         creating: "Otvára sa objednávka…",
         back: "Späť",
+        chooseTill: "Vyberte pokladňu",
+        noTillTitle: "Nie je otvorená žiadna pokladňa",
+        noTillBody:
+          "Najprv otvorte pokladňu. Každá objednávka patrí k jej zmene.",
+        goToTills: "Prejsť na pokladne",
       },
       sessionId: {
-        label: "ID pokladničnej zmeny",
+        label: "Pokladňa",
         description: "Pokladničná zmena na vytvorenie objednávky",
       },
       customerId: {
-        label: "ID zákazníka",
+        label: "Zákazník",
         description: "Nepovinná referencia zákazníka",
       },
       currency: {

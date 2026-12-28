@@ -395,6 +395,11 @@ export const translations = {
         openRegister: "Open register",
         floatHint:
           "The float is the change you start with. Closing the till compares the count against it.",
+        till: "Till",
+        chooseTill: "Choose a till",
+        noTillTitle: "No till to open",
+        noTillBody: "Every till is already open or switched off.",
+        goToTills: "Go to tills",
       },
       terminalId: {
         label: "Till",
@@ -651,21 +656,25 @@ export const translations = {
   // Order create
   orderCreate: {
     post: {
-      title: "Create order",
-      titleShort: "Create order",
-      description: "Create a new order in an open session.",
+      title: "New order",
+      titleShort: "New order",
+      description: "Start an order at an open till, then add the items.",
       widget: {
-        addItem: "Add Item",
+        addItem: "Add item",
         viewOrder: "View order",
         creating: "Opening order...",
         back: "Back",
+        chooseTill: "Choose a till",
+        noTillTitle: "No till is open",
+        noTillBody: "Open a till first. Orders belong to its shift.",
+        goToTills: "Go to tills",
       },
       sessionId: {
-        label: "Session ID",
+        label: "Till",
         description: "Session to create the order in",
       },
       customerId: {
-        label: "Customer ID",
+        label: "Customer",
         description: "Optional customer reference",
       },
       currency: {

@@ -405,6 +405,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Ouvrir l'écran de caisse",
         floatHint:
           "Le fond de caisse sert à rendre la monnaie. À la fermeture, le comptage est comparé à ce montant.",
+        till: "Caisse",
+        chooseTill: "Choisir une caisse",
+        noTillTitle: "Aucune caisse à ouvrir",
+        noTillBody: "Toutes les caisses sont déjà ouvertes ou désactivées.",
+        goToTills: "Aller aux caisses",
       },
       terminalId: {
         label: "Caisse",
@@ -667,21 +672,27 @@ export const translations: typeof enTranslations = {
   // Order create
   orderCreate: {
     post: {
-      title: "Créer une commande",
-      titleShort: "Créer une commande",
-      description: "Créer une nouvelle commande dans une session ouverte.",
+      title: "Nouvelle commande",
+      titleShort: "Nouvelle commande",
+      description:
+        "Commencez une commande sur une caisse ouverte, puis ajoutez les articles.",
       widget: {
         addItem: "Ajouter un article",
         viewOrder: "Voir la commande",
         creating: "Ouverture de la commande...",
         back: "Retour",
+        chooseTill: "Choisir une caisse",
+        noTillTitle: "Aucune caisse n’est ouverte",
+        noTillBody:
+          "Ouvrez d’abord une caisse. Chaque commande appartient à son service.",
+        goToTills: "Aller aux caisses",
       },
       sessionId: {
-        label: "ID de la session",
+        label: "Caisse",
         description: "Session dans laquelle créer la commande",
       },
       customerId: {
-        label: "ID du client",
+        label: "Client",
         description: "Référence client facultative",
       },
       currency: {

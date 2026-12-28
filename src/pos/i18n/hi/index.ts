@@ -390,6 +390,11 @@ export const translations: typeof enTranslations = {
         openRegister: "रजिस्टर खोलें",
         floatHint:
           "फ़्लोट वह खुले पैसे हैं जिनसे आप शुरू करते हैं। टिल बंद करते समय गिनती की तुलना इससे होती है।",
+        till: "टिल",
+        chooseTill: "टिल चुनें",
+        noTillTitle: "खोलने के लिए कोई टिल नहीं",
+        noTillBody: "सभी टिल पहले से खुले हैं या बंद कर दिए गए हैं।",
+        goToTills: "टिल पर जाएँ",
       },
       terminalId: {
         label: "टिल",
@@ -646,21 +651,25 @@ export const translations: typeof enTranslations = {
   // Order create
   orderCreate: {
     post: {
-      title: "ऑर्डर बनाएँ",
-      titleShort: "ऑर्डर बनाएँ",
-      description: "खुले सेशन में नया ऑर्डर बनाएँ।",
+      title: "नया ऑर्डर",
+      titleShort: "नया ऑर्डर",
+      description: "खुले टिल पर ऑर्डर शुरू करें, फिर आइटम जोड़ें।",
       widget: {
         addItem: "आइटम जोड़ें",
         viewOrder: "ऑर्डर देखें",
         creating: "ऑर्डर खुल रहा है...",
         back: "वापस",
+        chooseTill: "टिल चुनें",
+        noTillTitle: "कोई टिल खुला नहीं है",
+        noTillBody: "पहले एक टिल खोलें। हर ऑर्डर उसकी शिफ़्ट में दर्ज होता है।",
+        goToTills: "टिल पर जाएँ",
       },
       sessionId: {
-        label: "सेशन ID",
+        label: "टिल",
         description: "जिस सेशन में ऑर्डर बनाना है",
       },
       customerId: {
-        label: "ग्राहक ID",
+        label: "ग्राहक",
         description: "वैकल्पिक ग्राहक रेफ़रेंस",
       },
       currency: {

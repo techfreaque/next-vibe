@@ -406,6 +406,11 @@ export const translations: typeof enTranslations = {
         openRegister: "Buka layar kasir",
         floatHint:
           "Kas awal adalah uang kembalian yang disiapkan saat sif dimulai. Saat kasir ditutup, uang yang dihitung dibandingkan dengan jumlah awal ini.",
+        till: "Kasir",
+        chooseTill: "Pilih kasir",
+        noTillTitle: "Tidak ada kasir untuk dibuka",
+        noTillBody: "Semua kasir sudah buka atau dinonaktifkan.",
+        goToTills: "Ke daftar kasir",
       },
       terminalId: {
         label: "Kasir",
@@ -662,21 +667,26 @@ export const translations: typeof enTranslations = {
   // Order create
   orderCreate: {
     post: {
-      title: "Buat pesanan",
-      titleShort: "Buat pesanan",
-      description: "Buat pesanan baru dalam sesi yang masih terbuka.",
+      title: "Pesanan baru",
+      titleShort: "Pesanan baru",
+      description:
+        "Mulai pesanan di kasir yang sudah buka, lalu tambahkan item.",
       widget: {
         addItem: "Tambah item",
         viewOrder: "Lihat pesanan",
         creating: "Membuka pesanan...",
         back: "Kembali",
+        chooseTill: "Pilih kasir",
+        noTillTitle: "Belum ada kasir yang buka",
+        noTillBody: "Buka kasir dulu. Setiap pesanan tercatat pada sifnya.",
+        goToTills: "Ke daftar kasir",
       },
       sessionId: {
-        label: "ID sesi",
+        label: "Kasir",
         description: "Sesi tempat pesanan dibuat",
       },
       customerId: {
-        label: "ID pelanggan",
+        label: "Pelanggan",
         description: "Referensi pelanggan (opsional)",
       },
       currency: {

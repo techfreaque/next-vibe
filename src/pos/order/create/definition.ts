@@ -67,7 +67,10 @@ const { POST } = createEndpoint({
           }),
           customerId: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
-            fieldType: FieldDataType.TEXT,
+            fieldType: FieldDataType.ENTITY_PICKER,
+            listEndpoint: async () =>
+              (await import("@/users/list/definition")).default.GET,
+            labelField: "privateName",
             label: "orderCreate.post.customerId.label",
             description: "orderCreate.post.customerId.description",
             schema: z.uuid().optional(),
