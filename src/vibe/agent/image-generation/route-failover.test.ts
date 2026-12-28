@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import {
   ErrorResponseTypes,
+  type ErrorResponseType,
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -40,7 +41,10 @@ import { ImageQuality, ImageSize } from "./enum";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
 import { priceImageGeneration } from "./pricing";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 
 import {
   clearRouteStalls,
@@ -139,7 +143,7 @@ async function generate(
   );
 }
 
-const unavailable = () =>
+const unavailable = (): Promise<ErrorResponseType> =>
   Promise.resolve(
     fail({
       message: tImage("post.errors.externalServiceError", {
@@ -276,7 +280,8 @@ describe("same-model image route failover", () => {
       }),
     );
     const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi");
-    expect(await generate(nanoBananaPro, logger)).toMatchObject({
+    const result = await generate(nanoBananaPro, logger);
+    expect(result).toMatchObject({
       success: true,
       isErrorResponse: true,
       data: {
@@ -284,10 +289,12 @@ describe("same-model image route failover", () => {
         creditCost: 0,
         refusal: {
           kind: "contentPolicy",
-          message: expect.stringContaining("Nano Banana Pro"),
         },
       },
     });
+    expect(result.success && result.data.refusal?.message).toContain(
+      "Nano Banana Pro",
+    );
     expect(aimlapi).not.toHaveBeenCalled();
   });
 
@@ -359,16 +366,21 @@ describe("same-model image route failover", () => {
     const { deduct, logger } = await harness();
     const seedream = models.ImageGenModelId.SEEDREAM_5_5_UNCENSORED;
     const model = models.getImageGenModelById(seedream);
-    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi").mockResolvedValue(
-      markMediaFailureLogged(
+    const aimlapi = spyOn(
+      aimlapiProvider,
+      "generateWithAimlapi",
+    ).mockImplementation(async ({ onProviderJobId }) => {
+      onProviderJobId?.("maintenance-job");
+      return markMediaFailureLogged(
         fail({
           message: tImage("post.errors.externalServiceError", {
-            message: "The model is under maintenance, please contact support. (HTTP 500)",
+            message:
+              "The model is under maintenance, please contact support. (HTTP 500)",
           }),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         }),
-      ),
-    );
+      );
+    });
     const result = await generate(seedream, logger);
     expect(!result.success && result.message).toContain(
       `${model?.name} can't make images right now`,
@@ -377,6 +389,15 @@ describe("same-model image route failover", () => {
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    expect(httpFailureSource(result)).toMatchObject({
+      stage: "handler-result",
+      denialCode: "image-provider-maintenance",
+      evidence: {
+        apiProvider: ApiProvider.AIMLAPI,
+        providerJobId: "maintenance-job",
+        routeAttempts: 1,
+      },
     });
     expect(aimlapi).toHaveBeenCalledTimes(1);
     expect(deduct).not.toHaveBeenCalled();
@@ -599,6 +620,42 @@ describe("same-model image route failover", () => {
   });
 });
 
+/** Fixture fetch: ModelsLab submits and polls from queues, else image bytes. */
+async function modelsLabFixture(
+  submits: Array<Record<string, z.core.util.JSONType>>,
+  polls: Array<Record<string, z.core.util.JSONType>>,
+): Promise<{ urls: string[] }> {
+  agentEnv.MODELSLAB_API_KEY = "fixture-only";
+  const png = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: "#2878c8" },
+  })
+    .png()
+    .toBuffer();
+  const urls: string[] = [];
+  spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+    Object.assign(
+      mock(async (input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        urls.push(url);
+        const replay = { headers: { "x-vibe-fixture-replay": "true" } };
+        if (/\/images\/(text2img|text-to-image)$/.test(url)) {
+          return Response.json(submits.shift() ?? {}, replay);
+        }
+        if (url.includes("/images/fetch/")) {
+          return Response.json(polls.shift() ?? {}, replay);
+        }
+        return new Response(new Uint8Array(png), { status: 200 });
+      }),
+      { preconnect: fetch.preconnect },
+    ),
+  );
+  return { urls };
+}
+
+const submitCount = (urls: string[]): number =>
+  urls.filter((url) => /\/images\/(text2img|text-to-image)$/.test(url))
+    .length;
+
 /**
  * Polled ModelsLab jobs that fail on the provider's side (prod 2026-12-15:
  * z-image-base jobs hung ~20 min as "processing", then "Request failed, try
@@ -612,42 +669,6 @@ describe("polled provider job failures", () => {
   afterEach(() => {
     agentEnv.MODELSLAB_API_KEY = originalKey;
   });
-
-  /** Fixture fetch: ModelsLab submits and polls from queues, else image bytes. */
-  async function modelsLabFixture(
-    submits: Array<Record<string, z.core.util.JSONType>>,
-    polls: Array<Record<string, z.core.util.JSONType>>,
-  ): Promise<{ urls: string[] }> {
-    agentEnv.MODELSLAB_API_KEY = "fixture-only";
-    const png = await sharp({
-      create: { width: 8, height: 8, channels: 3, background: "#2878c8" },
-    })
-      .png()
-      .toBuffer();
-    const urls: string[] = [];
-    spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
-      Object.assign(
-        mock(async (input: RequestInfo | URL) => {
-          const url = String(input);
-          urls.push(url);
-          const replay = { headers: { "x-vibe-fixture-replay": "true" } };
-          if (/\/images\/(text2img|text-to-image)$/.test(url)) {
-            return Response.json(submits.shift() ?? {}, replay);
-          }
-          if (url.includes("/images/fetch/")) {
-            return Response.json(polls.shift() ?? {}, replay);
-          }
-          return new Response(new Uint8Array(png), { status: 200 });
-        }),
-        { preconnect: fetch.preconnect },
-      ),
-    );
-    return { urls };
-  }
-
-  const submitCount = (urls: string[]): number =>
-    urls.filter((url) => /\/images\/(text2img|text-to-image)$/.test(url))
-      .length;
 
   it("serves the model on the next route when a polled ModelsLab job fails, without a ModelsLab resubmit", async () => {
     const { logger } = await harness();

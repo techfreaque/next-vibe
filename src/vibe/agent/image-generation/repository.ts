@@ -1280,13 +1280,25 @@ export class ImageGenerationRepository {
             modelConfig.id,
           );
           if (models) {
-            return fail({
-              message: t("post.errors.pickedModelUnavailable", {
-                model: modelConfig.name,
-                models,
+            const attempt = providerAttempts.at(-1);
+            return withRouteFailureSource(
+              fail({
+                message: t("post.errors.pickedModelUnavailable", {
+                  model: modelConfig.name,
+                  models,
+                }),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
               }),
-              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-            });
+              "handler-result",
+              "image-provider-maintenance",
+              {
+                apiProvider: imageRoute.apiProvider,
+                providerModel: imageRoute.providerModel,
+                providerJobId: attempt?.requestId ?? null,
+                elapsedMs: attempt?.elapsedMs ?? null,
+                routeAttempts: providerAttempts.length,
+              },
+            );
           }
         }
         // A third-party reference link the provider could not use (a web page,
