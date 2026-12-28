@@ -13,7 +13,7 @@
  * event in order, a lost answer is resent, and the drain's 1012 arrives.
  */
 
-import { connect, createServer } from "node:net";
+import { createServer } from "node:net";
 
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -307,18 +307,6 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         "sec-fetch-site": "cross-site",
       }),
     ).toBe(403);
-    // A stream we refused still counts as a request that reached us.
-    const refusedId = crypto.randomUUID();
-    const refused = await originalFetch(
-      `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?requestId=${refusedId}`,
-    );
-    expect(refused.status).toBe(401);
-    expect(
-      await readRequestReceipt(refusedId, undefined, "websocket"),
-    ).toMatchObject({
-      outcome: "websocket-upgrade-refused",
-      responseStatus: 401,
-    });
     // An unknown stream (other node, ended) answers 404: the page reconnects.
     const requestId = crypto.randomUUID();
     const unknown = await withLeadCookie(
@@ -368,51 +356,6 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     expect(await heardMsAgo("raw-stream-test-0002")).toBeNull();
     expect(await heardMsAgo("*")).toBeNull();
     expect(await heardMsAgo()).toBeNull();
-
-    // The same question over a socket: answered, closed, never a client.
-    const askOverSocket = (): Promise<string | null> =>
-      new Promise((resolve) => {
-        const query = new URLSearchParams({
-          lp: "1",
-          streamId: LINE_CHECK_STREAM_ID,
-          [LINE_CHECK_CONNECTION_PARAM]: "raw-stream-test-0001",
-        });
-        const socket = new originalWebSocket(
-          `ws://127.0.0.1:${port}${EVENT_STREAM_PATH}?${query.toString()}`,
-        );
-        let answer: string | null = null;
-        socket.addEventListener("message", (event) => {
-          answer = String(event.data);
-        });
-        socket.addEventListener("close", () => resolve(answer));
-      });
-    const answered = await askOverSocket();
-    expect(
-      lineCheckAnswerSchema.parse(JSON.parse(answered ?? "null")).heardMsAgo,
-    ).toBeGreaterThanOrEqual(0);
-    expect(server?.clientCount().clients).toBe(1);
-    const foreign = await new Promise<string>((resolve) => {
-      const socket = connect(port, "127.0.0.1", () => {
-        socket.write(
-          [
-            `GET ${EVENT_STREAM_PATH}?lp=1&streamId=${LINE_CHECK_STREAM_ID} HTTP/1.1`,
-            `Host: 127.0.0.1:${port}`,
-            "Upgrade: websocket",
-            "Connection: Upgrade",
-            "Sec-WebSocket-Version: 13",
-            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
-            "Origin: https://elsewhere.example",
-            "",
-            "",
-          ].join("\r\n"),
-        );
-      });
-      socket.once("data", (data) => {
-        resolve(data.toString().split("\r\n")[0] ?? "");
-        socket.destroy();
-      });
-    });
-    expect(foreign).toContain("403");
     stream.abort();
     await stream.ended;
     await waitFor(() => (server?.clientCount().clients ?? 1) === 0, 2_000);

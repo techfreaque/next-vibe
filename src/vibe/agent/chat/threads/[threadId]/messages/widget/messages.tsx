@@ -53,10 +53,6 @@ import {
   isRetiredChatModel,
 } from "../../../../../ai-stream/models";
 import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
-import {
-  isUnconfirmed,
-  useAIStreamStore,
-} from "../../../../../ai-stream/stream/hooks/store";
 import { useAIStream } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import { scopedTranslation as aiStreamTranslation } from "../../../../../ai-stream/stream/i18n";
 import { useProviderAvailability } from "../../../../../env-availability-store";
@@ -891,35 +887,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       ),
     [realMessages],
   );
-  // Until the server has the message, no AI works on it: say so instead.
-  const unconfirmedSend = useAIStreamStore((state) =>
-    activeThreadId ? state.unconfirmedSends.get(activeThreadId) : undefined,
-  );
-  const messageNotArrived =
-    unconfirmedSend?.notArrived === true &&
-    (unconfirmedSend.messageId === null ||
-      isUnconfirmed(unconfirmedSend, realMessages));
-  // A page back online reads the thread anew, and the server does not know a
-  // message still on its way: it stays in view until it is confirmed.
-  useLayoutEffect(() => {
-    if (!activeThreadId || !isUnconfirmed(unconfirmedSend, realMessages)) {
-      return;
-    }
-    const shown = new Set(realMessages.map((message) => message.id));
-    for (const row of unconfirmedSend?.rows ?? []) {
-      if (!shown.has(row.id)) {
-        upsertMessage(activeThreadId, currentRootFolderId, logger, row);
-      }
-    }
-  }, [
-    activeThreadId,
-    currentRootFolderId,
-    logger,
-    realMessages,
-    unconfirmedSend,
-  ]);
   const streamProgress =
-    !messageNotArrived && activeThreadId && activeThreadId !== NEW_MESSAGE_ID
+    activeThreadId && activeThreadId !== NEW_MESSAGE_ID
       ? getStreamProgressTarget(
           viewMode === ViewMode.FLAT || viewMode === ViewMode.THREADED
             ? flatSortedMessages
@@ -1483,11 +1452,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                     >
                       {retiredModelNotice}
                     </Div>
-                  )}
-                  {messageNotArrived && (
-                    <LoadingIndicator
-                      label={ts("generationProgress.notArrived")}
-                    />
                   )}
                   {streamProgress?.location === "thread" && (
                     <LoadingIndicator

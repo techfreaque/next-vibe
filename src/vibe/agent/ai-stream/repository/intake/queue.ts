@@ -877,8 +877,6 @@ export async function processNextQueuedMessage(
  *   and the stale row re-parented under the live tip with every reply the
  *   user had written below it (prod 2026-12-06, thread 1ef47656). Released,
  *   the message is part of the conversation the user's next send continues.
- *   A message written after the Stop (`stoppedAt`) is that next send: it only
- *   reached the server before the stopped turn was over, and stays queued.
  * - "replied-under": the user already wrote below a queued message, so the
  *   conversation went on without it being answered on its own.
  *
@@ -891,16 +889,9 @@ export async function releaseQueuedMessages(params: {
   user: JwtPayloadType;
   rootFolderId: DefaultFolderId;
   reason: "turn-ended" | "replied-under";
-  stoppedAt?: Date | null;
 }): Promise<number> {
-  const { threadId, reason, stoppedAt } = params;
-  const released = await releaseQueuedRows(
-    db,
-    threadId,
-    reason,
-    new Date(),
-    stoppedAt,
-  );
+  const { threadId, reason } = params;
+  const released = await releaseQueuedRows(db, threadId, reason, new Date());
   await announceReleasedRows({ ...params, released });
   return released.length;
 }

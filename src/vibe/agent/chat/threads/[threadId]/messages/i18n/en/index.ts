@@ -57,8 +57,6 @@ export const translations = {
   },
   generationProgress: {
     thinking: "Thinking…",
-    notArrived:
-      "Your message has not arrived yet. The connection is not responding, we keep trying.",
     receiving: "Receiving response…",
     spentSoFar: "Spent so far: {{cost}} credits",
   },

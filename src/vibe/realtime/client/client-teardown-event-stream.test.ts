@@ -6,25 +6,17 @@ import {
 } from "../../logger/browser-transport-evidence";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
-import type {
-  RealtimeCloseEvent,
-  RealtimeMessageEvent,
-  RealtimeSocket,
-} from "./event-stream-socket";
-import { collectPageSocket } from "./page-socket.test-helpers";
+import type { RealtimeCloseEvent, RealtimeMessageEvent, RealtimeSocket } from "./event-stream-socket";
 
 type AnyEvent = RealtimeMessageEvent & RealtimeCloseEvent;
 
 class FakeEventStreamSocket implements RealtimeSocket {
   static readonly instances: FakeEventStreamSocket[] = [];
   readyState = 0;
-  private readonly listeners = new Map<
-    string,
-    Set<(event: AnyEvent) => void>
-  >();
+  private readonly listeners = new Map<string, Set<(event: AnyEvent) => void>>();
 
   constructor(readonly url: string) {
-    collectPageSocket(FakeEventStreamSocket.instances, this);
+    FakeEventStreamSocket.instances.push(this);
   }
 
   send(): void {
@@ -164,11 +156,7 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       logger,
     );
     // Let the initial WS fail and switch to event-stream fallback.
-    for (
-      let i = 0;
-      i < 20 && FakeEventStreamSocket.instances.length === 0;
-      i++
-    ) {
+    for (let i = 0; i < 20 && FakeEventStreamSocket.instances.length === 0; i++) {
       await Promise.resolve();
       jest.advanceTimersByTime(2_000);
     }
@@ -241,28 +229,6 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
     expect(errors).toEqual([]);
     expect(unloads()).toBe(2);
 
-    // The same for the long-poll form of the stream, after a healthy one.
-    const healthy = await reopen();
-    healthy?.open();
-    healthy?.frame(
-      JSON.stringify({
-        type: "subscribed",
-        channel: "thread",
-        cursor: 1,
-        complete: true,
-      }),
-    );
-    fakeWindow.dispatchEvent(
-      Object.assign(new Event("pagehide"), { persisted: true }),
-    );
-    (await reopen())?.drop(1006, "long-poll-network:before-headers", false);
-    offsetMs += 9;
-    fakeWindow.dispatchEvent(
-      Object.assign(new Event("pagehide"), { persisted: false }),
-    );
-    expect(errors).toEqual([]);
-    expect(unloads()).toBe(3);
-
     // Firefox cuts the stream when the navigation starts: our first
     // reconnect is already pending when pagehide follows.
     const reopened = await reopen();
@@ -284,7 +250,7 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       Object.assign(new Event("pagehide"), { persisted: false }),
     );
     expect(errors).toEqual([]);
-    expect(unloads()).toBe(4);
+    expect(unloads()).toBe(3);
 
     // Chromium can end the body cleanly instead. A read of the page lost with
     // it shows the navigation; the same end while HTTP works stays an error.
@@ -308,7 +274,7 @@ it("classifies an open event-stream read-failed TypeError right before pagehide 
       fakeWindow.dispatchEvent(
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
-      expect(unloads()).toBe(5);
+      expect(unloads()).toBe(4);
       expect(errors).toHaveLength(readLost ? 0 : 1);
     }
     unregister();

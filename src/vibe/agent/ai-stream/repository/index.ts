@@ -3745,26 +3745,19 @@ export class AiStreamRepository {
         if (queued === "release") {
           QueueRegistry.clear(threadResultThreadId);
           const { releaseQueuedMessages } = await import("./intake/queue");
-          const stoppedAt = await turnStoppedAt(user, [
-            data.userMessageId,
-            toolExecutionContext.streamRunId,
-          ]);
           await releaseQueuedMessages({
             threadId: threadResultThreadId,
             logger,
             user,
             rootFolderId: data.rootFolderId,
             reason: "turn-ended",
-            stoppedAt,
           }).catch((err: Error) => {
             logger.error("[Queue] Failed to release queued messages", {
               error: err.message,
               threadId: threadResultThreadId,
             });
           });
-        }
-        // After a Stop too: what still waits was written after it.
-        if (queued !== "keep") {
+        } else if (queued === "start-next") {
           setPhase("queued-message");
           const { processNextQueuedMessage } = await import("./intake/queue");
           await processNextQueuedMessage(

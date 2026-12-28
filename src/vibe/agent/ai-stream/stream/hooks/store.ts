@@ -15,34 +15,6 @@ import { create } from "zustand";
 
 import type { CreditPolicyReason } from "@/credits/anti-farming/reason";
 
-import type { ChatMessage } from "../../../chat/db";
-
-/** A message on its way: the server has not answered its request yet. */
-export interface UnconfirmedSend {
-  /** Null for a send without a message of its own (card decisions). */
-  messageId: string | null;
-  /** Its rows in the thread, which a fresh read of the server lacks. */
-  rows: readonly ChatMessage[];
-  /** The line is dead or a copy was lost: the thread says so. */
-  notArrived: boolean;
-  /** An answer of this thread finished meanwhile. */
-  sawFinish: boolean;
-}
-
-/**
- * Whether the server is still without this message. Its row carries a
- * sequence id as soon as the server's copy reached this page.
- */
-export function isUnconfirmed(
-  send: UnconfirmedSend | undefined,
-  messages: readonly { id: string; sequenceId: string | null }[],
-): boolean {
-  return (
-    !!send?.messageId &&
-    !messages.some(({ id, sequenceId }) => id === send.messageId && sequenceId)
-  );
-}
-
 /**
  * AI Stream Lifecycle State - aborting + active incognito streams
  */
@@ -55,9 +27,6 @@ interface AIStreamState {
    * Drives the stop button visibility so it appears instantly on send.
    */
   pendingThreads: Set<string>;
-
-  /** By thread: the send whose request the server has not answered yet. */
-  unconfirmedSends: Map<string, UnconfirmedSend>;
 
   /**
    * Incognito thread IDs with a stream currently running on the server.
@@ -88,21 +57,6 @@ interface AIStreamState {
   clearThread: (threadId: string) => void;
   isPending: (threadId: string) => boolean;
   setPending: (threadId: string, value: boolean) => void;
-  beginSend: (
-    threadId: string,
-    messageId: string | null,
-    rows: readonly ChatMessage[],
-  ) => void;
-  updateSend: (
-    threadId: string,
-    messageId: string | null,
-    change: Partial<Pick<UnconfirmedSend, "notArrived" | "sawFinish">>,
-  ) => void;
-  /** Ends this send and returns what was known about it. */
-  endSend: (
-    threadId: string,
-    messageId: string | null,
-  ) => UnconfirmedSend | null;
   addIncognitoStream: (threadId: string) => void;
   removeIncognitoStream: (threadId: string) => void;
   reset: () => void;
@@ -114,7 +68,6 @@ interface AIStreamState {
 export const useAIStreamStore = create<AIStreamState>((set, get) => ({
   abortingThreads: new Set<string>(),
   pendingThreads: new Set<string>(),
-  unconfirmedSends: new Map<string, UnconfirmedSend>(),
   incognitoStreams: new Set<string>(),
   creditRefusal: false,
   setCreditRefusal: (value, message, allowance): void =>
@@ -169,42 +122,6 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
       return { pendingThreads: next };
     }),
 
-  beginSend: (threadId, messageId, rows): void =>
-    set((state) => ({
-      unconfirmedSends: new Map(state.unconfirmedSends).set(threadId, {
-        messageId,
-        rows,
-        notArrived: false,
-        sawFinish: false,
-      }),
-    })),
-
-  updateSend: (threadId, messageId, change): void =>
-    set((state) => {
-      const send = state.unconfirmedSends.get(threadId);
-      return send?.messageId === messageId
-        ? {
-            unconfirmedSends: new Map(state.unconfirmedSends).set(threadId, {
-              ...send,
-              ...change,
-            }),
-          }
-        : state;
-    }),
-
-  endSend: (threadId, messageId): UnconfirmedSend | null => {
-    const send = get().unconfirmedSends.get(threadId);
-    if (send?.messageId !== messageId) {
-      return null;
-    }
-    set((state) => {
-      const rest = new Map(state.unconfirmedSends);
-      rest.delete(threadId);
-      return { unconfirmedSends: rest };
-    });
-    return send;
-  },
-
   addIncognitoStream: (threadId: string): void =>
     set((state) => {
       const clearAborting = state.abortingThreads.has(threadId);
@@ -235,7 +152,6 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
     set({
       abortingThreads: new Set<string>(),
       pendingThreads: new Set<string>(),
-      unconfirmedSends: new Map<string, UnconfirmedSend>(),
       incognitoStreams: new Set<string>(),
       creditRefusal: false,
       creditRefusalMessage: undefined,

@@ -60,8 +60,6 @@ export const translations: typeof enTranslations = {
   },
   generationProgress: {
     thinking: "Trwa analiza…",
-    notArrived:
-      "Twoja wiadomość jeszcze nie dotarła. Połączenie nie odpowiada, próbujemy dalej.",
     receiving: "Odpowiedź napływa…",
     spentSoFar: "Dotychczas zużyto: {{cost}} kredytów",
   },

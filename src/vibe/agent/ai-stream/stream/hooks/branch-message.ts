@@ -39,12 +39,12 @@ export async function branchMessage(
   audioInput: { file: File } | undefined,
   attachments: File[] | undefined,
   deps: BranchMessageDeps,
-): Promise<boolean> {
+): Promise<void> {
   const { logger, currentRootFolderId, activeThreadId } = deps;
 
   if (!activeThreadId) {
     logger.error("branchMessage: no active thread", { messageId });
-    return false;
+    return;
   }
 
   // Look up message from apiClient cache
@@ -69,11 +69,11 @@ export async function branchMessage(
       messageId,
       activeThreadId,
     });
-    return false;
+    return;
   }
 
   // Branch uses the SAME parent as the original message (creates alternative path)
-  return await createAndSendUserMessage(
+  await createAndSendUserMessage(
     {
       content: newContent,
       parentMessageId: message.parentId,

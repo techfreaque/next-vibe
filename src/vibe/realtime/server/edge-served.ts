@@ -23,10 +23,7 @@ import type { Redis } from "ioredis";
 
 import { readEdgeRequestId } from "../core/proxy-timing";
 import { realtimeEnv } from "./env";
-import {
-  OUTAGE_EVIDENCE_TTL_MS,
-  requestReceiptRedisConnection,
-} from "./request-receipts";
+import { requestReceiptRedisConnection } from "./request-receipts";
 
 export type EdgeNode = "s1" | "s2";
 
@@ -35,9 +32,10 @@ const KEY_PREFIX = "edge-served:";
 const RELAYED_DATA_HEADER = "x-ha-relayed-data";
 const MINUTE_MS = 60_000;
 const FLUSH_MS = 10_000;
-const TTL_SECONDS = OUTAGE_EVIDENCE_TTL_MS / 1000;
-/** Counts older than this may be gone, so no longer window has a proof. */
-export const EDGE_SERVED_MAX_WINDOW_MINUTES = OUTAGE_EVIDENCE_TTL_MS / MINUTE_MS;
+/** Outage windows are read within minutes of the report; keep a few hours. */
+const TTL_SECONDS = 3 * 60 * 60;
+/** The longest window a read may ask for (an outage report plus its hold). */
+export const EDGE_SERVED_MAX_WINDOW_MINUTES = 15;
 
 /** Where the counts live; swapped in tests. */
 export interface EdgeServedStore {

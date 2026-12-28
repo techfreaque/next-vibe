@@ -3,7 +3,6 @@ import { afterAll, expect, it, jest, spyOn } from "bun:test";
 import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
 import type { EndpointLogger } from "../../logger/types";
 import { parseWsClientMessage } from "../core/types";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * Android Chrome freezes a hidden tab and can drop its socket without ever
@@ -26,7 +25,7 @@ class TestSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    collectPageSocket(TestSocket.sockets, this);
+    TestSocket.sockets.push(this);
   }
 
   send(frame: string): void {
@@ -59,10 +58,7 @@ const logger: EndpointLogger = {
   error: () => undefined,
 };
 
-function subscribes(
-  socket: TestSocket,
-  channel: string,
-): Array<{
+function subscribes(socket: TestSocket, channel: string): Array<{
   since?: number;
   resumeProbe?: true;
   browserSubscribeSource?: "listener" | "prewarm" | "identity-grace";
@@ -76,10 +72,7 @@ function subscribes(
 /** The hub answers the line check. */
 const hubAnswer = spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(
-    () =>
-      Promise.resolve(
-        Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 60_000 }),
-      ),
+    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 60_000 })),
     { preconnect: () => undefined },
   ),
 );

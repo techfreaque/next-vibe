@@ -2,7 +2,6 @@ import { expect, it, jest, spyOn } from "bun:test";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
-import { collectPageSocket } from "./page-socket.test-helpers";
 
 /**
  * A WebSocket stand-in WITHOUT the static readyState constants, like the
@@ -17,7 +16,7 @@ class WrappedSocket extends EventTarget {
 
   constructor(readonly url: string) {
     super();
-    collectPageSocket(WrappedSocket.sockets, this);
+    WrappedSocket.sockets.push(this);
   }
 
   send(frame: string): void {
@@ -769,8 +768,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     );
     expect(errors).not.toContainEqual(
       expect.objectContaining({
-        message:
-          "[WS Client] Connection did not recover by the outage deadline",
+        message: "[WS Client] Connection did not recover by the outage deadline",
         context: expect.objectContaining({ deadlineClock: "wall" }),
       }),
     );

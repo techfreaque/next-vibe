@@ -33,15 +33,12 @@ import { getAudioQueue } from "./audio-queue";
 import { isParentOfAnotherChat, resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
-import type { SendIdentity } from "./unsent-message";
 import { selectIncognitoBranchHistory } from "./upload-limit";
 import type { StreamFailure } from "./use-ai-stream";
 
 export interface SendMessageParams {
   content: string;
   threadId?: string;
-  /** Ids chosen by the composer, which keeps the message until it arrived. */
-  identity?: SendIdentity;
   parentId?: string;
   toolConfirmations?: Array<{
     messageId: string;
@@ -242,8 +239,7 @@ export async function sendMessage(
 
     // Ensure thread ID (create for new threads)
     if (!threadIdToUse) {
-      createdThreadIdForNewThread =
-        params.identity?.newThreadId ?? crypto.randomUUID();
+      createdThreadIdForNewThread = crypto.randomUUID();
       const newThreadId: string = createdThreadIdForNewThread;
       const newThreadTitle = openingTitle(content, locale);
 
@@ -437,7 +433,6 @@ export async function sendMessage(
         content,
         parentMessageId,
         threadId: finalThreadId,
-        userMessageId: params.identity?.messageId,
         audioInput: params.audioInput,
         attachments: params.attachments,
         operation: "send",

@@ -41,7 +41,7 @@ interface FlatMessageViewProps {
     content: string,
     audioInput: { file: File } | undefined,
     attachments: File[] | undefined,
-  ) => Promise<boolean>;
+  ) => Promise<void>;
   onRetryMessage?: (
     messageId: string,
     attachments: File[] | undefined,

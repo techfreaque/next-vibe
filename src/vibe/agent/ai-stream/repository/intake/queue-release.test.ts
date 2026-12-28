@@ -162,25 +162,6 @@ describe("releaseQueuedMessages", () => {
     expect(row?.parentId).toBe(ids.stoppedAnswer);
   });
 
-  it("a message written after the Stop keeps waiting for its own turn", async () => {
-    const [waiting] = await db
-      .select({ createdAt: chatMessages.createdAt })
-      .from(chatMessages)
-      .where(eq(chatMessages.id, ids.queuedStillWaiting));
-    const released = await releaseQueuedMessages({
-      threadId,
-      logger,
-      user: admin,
-      rootFolderId: DefaultFolderId.PRIVATE,
-      reason: "turn-ended",
-      stoppedAt: new Date((waiting?.createdAt.getTime() ?? 0) - 1),
-    });
-    expect(released).toBe(0);
-    expect((await queueState()).get(ids.queuedStillWaiting)?.isQueued).toBe(
-      true,
-    );
-  });
-
   it("a stopped turn releases every queued message, so nothing runs later", async () => {
     const released = await releaseQueuedMessages({
       threadId,

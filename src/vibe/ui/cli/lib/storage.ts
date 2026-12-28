@@ -173,11 +173,3 @@ export function removeSessionItem(key: string, logger: EndpointLogger): void {
  * The file store has no size cap, so large values use the same store.
  */
 export const largeStorage: Storage = storage;
-
-/**
- * Locks shared by the tabs of this browser. The browser frees a tab's locks
- * when the tab is gone, however it ends.
- */
-export function getTabLocks(): LockManager | null {
-  return null;
-}
