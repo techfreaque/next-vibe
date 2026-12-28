@@ -18,15 +18,23 @@ import {
   reconcileProvider,
 } from "./logic";
 
-function formatMarginMailRow(title: string, values: readonly [string, string][]): string {
+function formatMarginMailRow(
+  title: string,
+  values: readonly [string, string][],
+): string {
   return `${title} · ${values.map(([label, value]) => `${label}: ${value}`).join(" · ")}`;
 }
 
-function formatMarginModel(model: Pick<ModelWindowTotals, "modelId" | "apiProvider">): string {
+function formatMarginModel(
+  model: Pick<ModelWindowTotals, "modelId" | "apiProvider">,
+): string {
   return `${getInternalMailModelName(model.modelId) ?? model.modelId} (${model.apiProvider})`;
 }
 
-function targetGap({ cashUsd, revenueUsd }: Pick<MarginFinding, "cashUsd" | "revenueUsd">): number {
+function targetGap({
+  cashUsd,
+  revenueUsd,
+}: Pick<MarginFinding, "cashUsd" | "revenueUsd">): number {
   return cashUsd - revenueUsd * (1 - TARGET_NET_MARGIN);
 }
 
@@ -72,7 +80,10 @@ export function buildMarginGuardMail(
   });
   const target = percent.format(TARGET_NET_MARGIN);
   const modelNames = new Map(
-    models.map((model) => [`${model.modelId} (${model.apiProvider})`, formatMarginModel(model)]),
+    models.map((model) => [
+      `${model.modelId} (${model.apiProvider})`,
+      formatMarginModel(model),
+    ]),
   );
   return {
     subject: `[unbottled] ${subject}`,
@@ -120,38 +131,62 @@ export function buildMarginGuardMail(
           title: mailT("alertMail.reconciliation"),
           paragraphs: [
             ...providers
-              .filter(({ walletUsd, absorbedCostUsd }) => walletUsd > 0 || absorbedCostUsd > 0)
+              .filter(
+                ({ walletUsd, absorbedCostUsd }) =>
+                  walletUsd > 0 || absorbedCostUsd > 0,
+              )
               .map(reconcileProvider)
               .map(
                 (item) =>
                   `${formatMarginMailRow(item.label, [
                     [mailT("alertMail.wallet"), usd.format(item.walletUsd)],
                     [mailT("alertMail.ledger"), usd.format(item.ledgerCostUsd)],
-                    [mailT("alertMail.absorbed"), usd.format(item.absorbedCostUsd)],
-                    [mailT("alertMail.attempts"), usd.format(item.additionalAttemptCostUsd)],
+                    [
+                      mailT("alertMail.absorbed"),
+                      usd.format(item.absorbedCostUsd),
+                    ],
+                    [
+                      mailT("alertMail.attempts"),
+                      usd.format(item.additionalAttemptCostUsd),
+                    ],
                   ])} · ${spendEvidenceCopy(item, (amount) => usd.format(amount), mailT).detail}`,
               ),
             ...models
               .filter((model) => (model.atCostUsd ?? 0) > 0)
               .map((model) =>
-                formatMarginMailRow(`${mailT("alertMail.atCost")} · ${formatMarginModel(model)}`, [
+                formatMarginMailRow(
+                  `${mailT("alertMail.atCost")} · ${formatMarginModel(model)}`,
                   [
-                    mailT("alertMail.cost"),
-                    usd.format((model.atCostUsd ?? 0) * model.costCashFactor),
+                    [
+                      mailT("alertMail.cost"),
+                      usd.format((model.atCostUsd ?? 0) * model.costCashFactor),
+                    ],
+                    [
+                      mailT("alertMail.charged"),
+                      usd.format(
+                        (model.atCostCredits ?? 0) *
+                          PAID_NET_CASH_PER_CREDIT_USD,
+                      ),
+                    ],
+                    [
+                      mailT("alertMail.attempts"),
+                      number.format(model.atCostJobs ?? 0),
+                    ],
                   ],
-                  [
-                    mailT("alertMail.charged"),
-                    usd.format((model.atCostCredits ?? 0) * PAID_NET_CASH_PER_CREDIT_USD),
-                  ],
-                  [mailT("alertMail.attempts"), number.format(model.atCostJobs ?? 0)],
-                ]),
+                ),
               ),
             ...models
               .filter((model) => model.absorbedCostUsd > 0)
               .map((model) =>
                 formatMarginMailRow(formatMarginModel(model), [
-                  [mailT("alertMail.absorbed"), usd.format(model.absorbedCostUsd)],
-                  [mailT("alertMail.attempts"), number.format(model.absorbedAttempts)],
+                  [
+                    mailT("alertMail.absorbed"),
+                    usd.format(model.absorbedCostUsd),
+                  ],
+                  [
+                    mailT("alertMail.attempts"),
+                    number.format(model.absorbedAttempts),
+                  ],
                 ]),
               ),
             ...cutOffCarried.map((item) =>
