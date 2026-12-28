@@ -60,8 +60,8 @@ import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data
 import { GITHUB_REPO_URL, NEXT_VIBE_SINCE_YEAR } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
+import { renderRich } from "@/v1/reference/_components/doc-blocks";
 
-import { renderRich } from "../../docs/api/_components/doc-blocks";
 import type { InstallerDownloads } from "../_shared/installer-download/download-model";
 import { scopedTranslation as downloadScopedTranslation } from "../_shared/installer-download/i18n";
 import { InstallerDownload } from "../_shared/installer-download/installer-download";

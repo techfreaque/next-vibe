@@ -40,7 +40,6 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { buildDocsSnippets } from "@/_pages/docs/api/snippets";
 import { COMPATIBLE_API_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
 import { toModelSlug } from "@/_pages/models/_shared/model-facts";
 import { isAvailableComparison } from "@/_pages/models/_shared/model-facts";
@@ -57,6 +56,7 @@ import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import { ProductIds, productsRepository } from "@/products/platform-products";
+import { buildDocsSnippets } from "@/v1/reference/snippets";
 
 import {
   ArticleBody,

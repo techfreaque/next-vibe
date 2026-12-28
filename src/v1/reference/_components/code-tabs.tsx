@@ -9,7 +9,8 @@
 
 import type { JSX } from "react";
 
-import { StaticCode } from "../../../_components/static-code";
+import { StaticCode } from "@/_pages/_components/static-code";
+
 import { CodeTabsFrame } from "./code-tabs-frame";
 
 export { CopyButton } from "./code-tabs-frame";

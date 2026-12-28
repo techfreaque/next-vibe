@@ -79,14 +79,14 @@ import {
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { formatCreditUnitPrice } from "@/products/credit-money";
-
-import { CodeTabs } from "../../docs/api/_components/code-tabs";
+import { CodeTabs } from "@/v1/reference/_components/code-tabs";
 import {
   QuickStep,
   renderRich,
   UrlRow,
-} from "../../docs/api/_components/doc-blocks";
-import { buildDocsSnippets, DOCS_EXAMPLE_MODEL } from "../../docs/api/snippets";
+} from "@/v1/reference/_components/doc-blocks";
+import { buildDocsSnippets, DOCS_EXAMPLE_MODEL } from "@/v1/reference/snippets";
+
 import { ContactFormSection } from "../_components/contact-form-section";
 import {
   CardLink,

@@ -32,6 +32,27 @@ import {
 import { API_KEY_MAX_ACTIVE, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
+import { type CodeTab, CodeTabs } from "@/v1/reference/_components/code-tabs";
+import {
+  autoCode,
+  Bullets,
+  DocSection,
+  DocTable,
+  Prose,
+  QuickStep,
+  renderRich,
+  ResponseExample,
+  SubBlock,
+  UrlRow,
+} from "@/v1/reference/_components/doc-blocks";
+import {
+  DocsMobileToc,
+  DocsToc,
+  type TocGroup,
+} from "@/v1/reference/_components/docs-toc";
+import { PanelTabs } from "@/v1/reference/_components/panel-tabs";
+import { scopedTranslation } from "@/v1/reference/i18n";
+import { buildDocsSnippets } from "@/v1/reference/snippets";
 import {
   V1_MAX_AUDIO_BYTES,
   V1_MAX_EMBEDDING_INPUTS,
@@ -54,23 +75,6 @@ import { Callout, Cta } from "../../story/_shared/marketing";
 import { GuideCardGrid } from "../../story/blog/guide-links";
 import type { BlogPostSlug } from "../../story/blog/posts-meta";
 import { SITE_CONTAINER } from "../../story/constants";
-import { type CodeTab, CodeTabs } from "./_components/code-tabs";
-import {
-  autoCode,
-  Bullets,
-  DocSection,
-  DocTable,
-  Prose,
-  QuickStep,
-  renderRich,
-  ResponseExample,
-  SubBlock,
-  UrlRow,
-} from "./_components/doc-blocks";
-import { DocsMobileToc, DocsToc, type TocGroup } from "./_components/docs-toc";
-import { PanelTabs } from "./_components/panel-tabs";
-import { scopedTranslation } from "./i18n";
-import { buildDocsSnippets } from "./snippets";
 
 export interface ApiDocsPageData {
   locale: CountryLanguage;
