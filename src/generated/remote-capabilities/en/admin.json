@@ -255714,7 +255714,7 @@
           "fieldType": "textarea",
           "label": "Or paste the content here",
           "description": "Exactly as your payroll software wrote it.",
-          "placeholder": "employeeRef,costCentreCode,gross,...",
+          "placeholder": "Paste the file contents",
           "schema": {
             "def": {
               "type": "optional",
@@ -273100,16 +273100,23 @@
                                   "entries": {
                                     "SCHEDULED": "SCHEDULED",
                                     "POSTED": "POSTED",
-                                    "SKIPPED": "SKIPPED"
+                                    "SKIPPED": "SKIPPED",
+                                    "CANCELLED": "CANCELLED"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "SCHEDULED": "SCHEDULED",
                                   "POSTED": "POSTED",
-                                  "SKIPPED": "SKIPPED"
+                                  "SKIPPED": "SKIPPED",
+                                  "CANCELLED": "CANCELLED"
                                 },
-                                "options": ["SCHEDULED", "POSTED", "SKIPPED"]
+                                "options": [
+                                  "SCHEDULED",
+                                  "POSTED",
+                                  "SKIPPED",
+                                  "CANCELLED"
+                                ]
                               },
                               "journalEntryId": {
                                 "def": {
@@ -273233,16 +273240,23 @@
                                 "entries": {
                                   "SCHEDULED": "SCHEDULED",
                                   "POSTED": "POSTED",
-                                  "SKIPPED": "SKIPPED"
+                                  "SKIPPED": "SKIPPED",
+                                  "CANCELLED": "CANCELLED"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "SCHEDULED": "SCHEDULED",
                                 "POSTED": "POSTED",
-                                "SKIPPED": "SKIPPED"
+                                "SKIPPED": "SKIPPED",
+                                "CANCELLED": "CANCELLED"
                               },
-                              "options": ["SCHEDULED", "POSTED", "SKIPPED"]
+                              "options": [
+                                "SCHEDULED",
+                                "POSTED",
+                                "SKIPPED",
+                                "CANCELLED"
+                              ]
                             },
                             "journalEntryId": {
                               "def": {
@@ -273856,16 +273870,23 @@
                                 "entries": {
                                   "SCHEDULED": "SCHEDULED",
                                   "POSTED": "POSTED",
-                                  "SKIPPED": "SKIPPED"
+                                  "SKIPPED": "SKIPPED",
+                                  "CANCELLED": "CANCELLED"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "SCHEDULED": "SCHEDULED",
                                 "POSTED": "POSTED",
-                                "SKIPPED": "SKIPPED"
+                                "SKIPPED": "SKIPPED",
+                                "CANCELLED": "CANCELLED"
                               },
-                              "options": ["SCHEDULED", "POSTED", "SKIPPED"]
+                              "options": [
+                                "SCHEDULED",
+                                "POSTED",
+                                "SKIPPED",
+                                "CANCELLED"
+                              ]
                             },
                             "journalEntryId": {
                               "def": {
@@ -273989,16 +274010,23 @@
                               "entries": {
                                 "SCHEDULED": "SCHEDULED",
                                 "POSTED": "POSTED",
-                                "SKIPPED": "SKIPPED"
+                                "SKIPPED": "SKIPPED",
+                                "CANCELLED": "CANCELLED"
                               }
                             },
                             "type": "enum",
                             "enum": {
                               "SCHEDULED": "SCHEDULED",
                               "POSTED": "POSTED",
-                              "SKIPPED": "SKIPPED"
+                              "SKIPPED": "SKIPPED",
+                              "CANCELLED": "CANCELLED"
                             },
-                            "options": ["SCHEDULED", "POSTED", "SKIPPED"]
+                            "options": [
+                              "SCHEDULED",
+                              "POSTED",
+                              "SKIPPED",
+                              "CANCELLED"
+                            ]
                           },
                           "journalEntryId": {
                             "def": {
@@ -474814,16 +474842,23 @@
                                   "entries": {
                                     "PENDING": "PENDING",
                                     "PAID": "PAID",
-                                    "OVERDUE": "OVERDUE"
+                                    "OVERDUE": "OVERDUE",
+                                    "CANCELLED": "CANCELLED"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "PENDING": "PENDING",
                                   "PAID": "PAID",
-                                  "OVERDUE": "OVERDUE"
+                                  "OVERDUE": "OVERDUE",
+                                  "CANCELLED": "CANCELLED"
                                 },
-                                "options": ["PENDING", "PAID", "OVERDUE"]
+                                "options": [
+                                  "PENDING",
+                                  "PAID",
+                                  "OVERDUE",
+                                  "CANCELLED"
+                                ]
                               },
                               "paidAmount": {
                                 "def": {
@@ -474891,16 +474926,23 @@
                                 "entries": {
                                   "PENDING": "PENDING",
                                   "PAID": "PAID",
-                                  "OVERDUE": "OVERDUE"
+                                  "OVERDUE": "OVERDUE",
+                                  "CANCELLED": "CANCELLED"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "PENDING": "PENDING",
                                 "PAID": "PAID",
-                                "OVERDUE": "OVERDUE"
+                                "OVERDUE": "OVERDUE",
+                                "CANCELLED": "CANCELLED"
                               },
-                              "options": ["PENDING", "PAID", "OVERDUE"]
+                              "options": [
+                                "PENDING",
+                                "PAID",
+                                "OVERDUE",
+                                "CANCELLED"
+                              ]
                             },
                             "paidAmount": {
                               "def": {
@@ -475139,16 +475181,23 @@
                                 "entries": {
                                   "PENDING": "PENDING",
                                   "PAID": "PAID",
-                                  "OVERDUE": "OVERDUE"
+                                  "OVERDUE": "OVERDUE",
+                                  "CANCELLED": "CANCELLED"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "PENDING": "PENDING",
                                 "PAID": "PAID",
-                                "OVERDUE": "OVERDUE"
+                                "OVERDUE": "OVERDUE",
+                                "CANCELLED": "CANCELLED"
                               },
-                              "options": ["PENDING", "PAID", "OVERDUE"]
+                              "options": [
+                                "PENDING",
+                                "PAID",
+                                "OVERDUE",
+                                "CANCELLED"
+                              ]
                             },
                             "paidAmount": {
                               "def": {
@@ -475216,16 +475265,23 @@
                               "entries": {
                                 "PENDING": "PENDING",
                                 "PAID": "PAID",
-                                "OVERDUE": "OVERDUE"
+                                "OVERDUE": "OVERDUE",
+                                "CANCELLED": "CANCELLED"
                               }
                             },
                             "type": "enum",
                             "enum": {
                               "PENDING": "PENDING",
                               "PAID": "PAID",
-                              "OVERDUE": "OVERDUE"
+                              "OVERDUE": "OVERDUE",
+                              "CANCELLED": "CANCELLED"
                             },
-                            "options": ["PENDING", "PAID", "OVERDUE"]
+                            "options": [
+                              "PENDING",
+                              "PAID",
+                              "OVERDUE",
+                              "CANCELLED"
+                            ]
                           },
                           "paidAmount": {
                             "def": {
@@ -476027,16 +476083,18 @@
                         "entries": {
                           "PENDING": "PENDING",
                           "PAID": "PAID",
-                          "OVERDUE": "OVERDUE"
+                          "OVERDUE": "OVERDUE",
+                          "CANCELLED": "CANCELLED"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "PENDING": "PENDING",
                         "PAID": "PAID",
-                        "OVERDUE": "OVERDUE"
+                        "OVERDUE": "OVERDUE",
+                        "CANCELLED": "CANCELLED"
                       },
-                      "options": ["PENDING", "PAID", "OVERDUE"]
+                      "options": ["PENDING", "PAID", "OVERDUE", "CANCELLED"]
                     },
                     "paidAmount": {
                       "def": {
@@ -476104,16 +476162,18 @@
                       "entries": {
                         "PENDING": "PENDING",
                         "PAID": "PAID",
-                        "OVERDUE": "OVERDUE"
+                        "OVERDUE": "OVERDUE",
+                        "CANCELLED": "CANCELLED"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "PENDING": "PENDING",
                       "PAID": "PAID",
-                      "OVERDUE": "OVERDUE"
+                      "OVERDUE": "OVERDUE",
+                      "CANCELLED": "CANCELLED"
                     },
-                    "options": ["PENDING", "PAID", "OVERDUE"]
+                    "options": ["PENDING", "PAID", "OVERDUE", "CANCELLED"]
                   },
                   "paidAmount": {
                     "def": {
@@ -549407,6 +549467,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Company",
+          "includeInCacheKey": true,
           "description": "Only tills of this company",
           "schema": {
             "def": {
@@ -549433,6 +549494,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Till",
+          "includeInCacheKey": true,
           "description": "Only this till",
           "schema": {
             "def": {
