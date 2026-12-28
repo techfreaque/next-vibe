@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Quanto custa o chat de IA sem censura?",
       a: "Primeiro vêm os créditos grátis de todo mês. Depois, os planos custam {{planList}} por mês, a partir de {{subCredits}} créditos. Pacotes de créditos ({{packPrice}} por {{packCredits}} créditos) recarregam um plano ativo e nunca expiram.",
       cheapest:
-        "O modelo sem censura mais barato, {{model}}, custa cerca de {{credits}} créditos por mensagem, então o plano de {{subPrice}} rende umas {{messages}} mensagens.",
+        "Uma resposta curta sem histórico no {{model}} custa cerca de {{credits}} créditos.",
     },
     models: {
       q: "Quais modelos de IA sem censura posso usar?",

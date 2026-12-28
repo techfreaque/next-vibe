@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Was kostet unzensierter KI-Chat?",
       a: "Zuerst kommen die Gratis-Credits, jeden Monat neu. Danach kosten die Abos {{planList}} im Monat, ab {{subCredits}} Credits. Credit-Pakete ({{packPrice}} für {{packCredits}} Credits) stocken ein laufendes Abo auf und verfallen nie.",
       cheapest:
-        "Das günstigste unzensierte Modell, {{model}}, kostet rund {{credits}} Credits pro Nachricht. Mit dem Abo für {{subPrice}} kommst du also auf etwa {{messages}} Nachrichten.",
+        "Eine kurze Antwort ohne Chatverlauf kostet mit {{model}} rund {{credits}} Credits.",
     },
     models: {
       q: "Welche unzensierten KI-Modelle kann ich nutzen?",

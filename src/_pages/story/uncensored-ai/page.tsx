@@ -5,6 +5,7 @@ import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
@@ -31,6 +32,7 @@ import {
 } from "@/_pages/models/_shared/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { getApiAccessPrices } from "@/api-keys/access";
+import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -60,8 +62,7 @@ import { loadUsFacts } from "../compare/_shared/us-facts";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
 
-export const dynamic = "force-static";
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -82,7 +83,6 @@ interface Comparison {
 /** Live plan and pack prices for the cost answer (same source as the price list). */
 interface Pricing {
   planList: string;
-  subPrice: string;
   subCredits: number;
   packPrice: string;
   packCredits: number;
@@ -91,6 +91,7 @@ interface Pricing {
 interface PageData {
   locale: CountryLanguage;
   pricing: Pricing;
+  averages: AnswerAverages | null;
   models: ChatChoice[];
   comparisons: Comparison[];
   /** The shared "{{appName}} in N facts" block, same text as /llms.txt. */
@@ -99,14 +100,16 @@ interface PageData {
 
 export async function tanstackLoader({ params }: Props): Promise<PageData> {
   const { locale } = await params;
-  const [availability, keyFacts, usFacts] = await Promise.all([
+  const { readAnswerAverages } =
+    await import("@/credits/answer-averages-repository");
+  const [availability, keyFacts, usFacts, averages] = await Promise.all([
     getEnvAvailability(),
     loadKeyFacts(locale),
     loadUsFacts(locale),
+    readAnswerAverages(createEndpointLogger(false, locale)),
   ]);
   const pricing: Pricing = {
     planList: usFacts.planList,
-    subPrice: usFacts.subPrice,
     subCredits: usFacts.subCredits,
     // Whole prices read cleaner in one sentence ("$5", not "$5.00").
     packPrice: getApiAccessPrices(locale).packPrice,
@@ -146,7 +149,7 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
       creditsPerMessage: model.creditsPerMessage,
       kind: uncensoredKind(model) ?? "unlisted",
     }));
-  return { locale, pricing, models, comparisons, keyFacts };
+  return { locale, pricing, models, comparisons, keyFacts, averages };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -166,6 +169,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export function TanstackPage({
   locale,
   pricing,
+  averages,
   models,
   comparisons,
   keyFacts,
@@ -195,6 +199,16 @@ export function TanstackPage({
     model: modelFact(worldviewModel, (m) => m.name),
   };
   const appName = configT("appName");
+  const measured = models
+    .flatMap((model) => {
+      const average = averages?.[model.id];
+      return average === undefined ? [] : [{ name: model.name, average }];
+    })
+    .toSorted((a, b) => a.average - b.average)[0];
+  const count =
+    measured === undefined
+      ? 0
+      : averageUses(pricing.subCredits, measured.average);
   const costAnswer = [
     t("faq.cost.a", {
       planList: pricing.planList,
@@ -207,12 +221,27 @@ export function TanstackPage({
           t("faq.cost.cheapest", {
             model: firstModel.name,
             credits: formatNumber(firstModel.creditsPerMessage, locale),
-            subPrice: pricing.subPrice,
-            messages: formatNumber(
-              Math.floor(pricing.subCredits / firstModel.creditsPerMessage),
-              locale,
-            ),
           }),
+        ]
+      : []),
+    ...(measured !== undefined
+      ? [
+          ...(measured.name === firstModel?.name
+            ? [
+                modelsT("plans.averagePrice", {
+                  credits: formatNumber(measured.average, locale),
+                }),
+              ]
+            : []),
+          ...(count > 0
+            ? [
+                modelsT("plans.averageAllowance", {
+                  credits: formatNumber(pricing.subCredits, locale),
+                  count: formatNumber(count, locale),
+                  model: measured.name,
+                }),
+              ]
+            : []),
         ]
       : []),
   ].join(" ");

@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       q: "Ile kosztuje czat AI bez cenzury?",
       a: "Najpierw darmowe kredyty, co miesiąc od nowa. Potem plany kosztują {{planList}} miesięcznie, od {{subCredits}} kredytów. Pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów) doładowują aktywny plan i nigdy nie wygasają.",
       cheapest:
-        "Najtańszy model bez cenzury, {{model}}, kosztuje około {{credits}} kredytu za wiadomość, więc plan za {{subPrice}} starcza mniej więcej na {{messages}} wiadomości.",
+        "Krótka odpowiedź bez historii rozmowy w modelu {{model}} kosztuje około {{credits}} kredytów.",
     },
     models: {
       q: "Z jakich modeli AI bez cenzury mogę korzystać?",
