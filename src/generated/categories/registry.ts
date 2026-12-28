@@ -1258,6 +1258,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
           },
           "cortex-terminals",
+          "ai-providers",
           {
             alias: "tool-help",
             labels: {

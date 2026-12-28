@@ -13870,6 +13870,8 @@
                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                           "NATIVE_CODEX_SOL": "native-codex-sol",
                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -14105,6 +14107,8 @@
                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                         "NATIVE_CODEX_SOL": "native-codex-sol",
                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -14338,6 +14342,8 @@
                         "native-claude-sonnet",
                         "native-claude-opus",
                         "native-claude-fable",
+                        "native-claude-opus-56",
+                        "native-claude-sonnet-56",
                         "native-codex-sol",
                         "native-codex-astra",
                         "native-agy-neon",
@@ -17340,6 +17346,8 @@
                               "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                               "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                               "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                              "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                              "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                               "NATIVE_CODEX_SOL": "native-codex-sol",
                               "NATIVE_CODEX_ASTRA": "native-codex-astra",
                               "NATIVE_AGY_NEON": "native-agy-neon",
@@ -17575,6 +17583,8 @@
                             "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                             "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                             "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                            "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                            "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                             "NATIVE_CODEX_SOL": "native-codex-sol",
                             "NATIVE_CODEX_ASTRA": "native-codex-astra",
                             "NATIVE_AGY_NEON": "native-agy-neon",
@@ -17808,6 +17818,8 @@
                             "native-claude-sonnet",
                             "native-claude-opus",
                             "native-claude-fable",
+                            "native-claude-opus-56",
+                            "native-claude-sonnet-56",
                             "native-codex-sol",
                             "native-codex-astra",
                             "native-agy-neon",
@@ -18571,6 +18583,14 @@
               "label": "models.names.NATIVE_CLAUDE_FABLE"
             },
             {
+              "value": "native-claude-opus-56",
+              "label": "models.names.NATIVE_CLAUDE_OPUS_56"
+            },
+            {
+              "value": "native-claude-sonnet-56",
+              "label": "models.names.NATIVE_CLAUDE_SONNET_56"
+            },
+            {
               "value": "native-codex-sol",
               "label": "models.names.NATIVE_CODEX_SOL"
             },
@@ -19301,6 +19321,8 @@
                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                           "NATIVE_CODEX_SOL": "native-codex-sol",
                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -19536,6 +19558,8 @@
                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                         "NATIVE_CODEX_SOL": "native-codex-sol",
                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -19769,6 +19793,8 @@
                         "native-claude-sonnet",
                         "native-claude-opus",
                         "native-claude-fable",
+                        "native-claude-opus-56",
+                        "native-claude-sonnet-56",
                         "native-codex-sol",
                         "native-codex-astra",
                         "native-agy-neon",
@@ -20018,6 +20044,8 @@
                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                         "NATIVE_CODEX_SOL": "native-codex-sol",
                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -20253,6 +20281,8 @@
                       "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                       "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                       "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                      "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                      "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                       "NATIVE_CODEX_SOL": "native-codex-sol",
                       "NATIVE_CODEX_ASTRA": "native-codex-astra",
                       "NATIVE_AGY_NEON": "native-agy-neon",
@@ -20486,6 +20516,8 @@
                       "native-claude-sonnet",
                       "native-claude-opus",
                       "native-claude-fable",
+                      "native-claude-opus-56",
+                      "native-claude-sonnet-56",
                       "native-codex-sol",
                       "native-codex-astra",
                       "native-agy-neon",
@@ -32941,6 +32973,8 @@
                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                         "NATIVE_CODEX_SOL": "native-codex-sol",
                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -33176,6 +33210,8 @@
                       "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                       "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                       "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                      "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                      "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                       "NATIVE_CODEX_SOL": "native-codex-sol",
                       "NATIVE_CODEX_ASTRA": "native-codex-astra",
                       "NATIVE_AGY_NEON": "native-agy-neon",
@@ -33409,6 +33445,8 @@
                       "native-claude-sonnet",
                       "native-claude-opus",
                       "native-claude-fable",
+                      "native-claude-opus-56",
+                      "native-claude-sonnet-56",
                       "native-codex-sol",
                       "native-codex-astra",
                       "native-agy-neon",
@@ -36737,6 +36775,8 @@
                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                           "NATIVE_CODEX_SOL": "native-codex-sol",
                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -36972,6 +37012,8 @@
                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                         "NATIVE_CODEX_SOL": "native-codex-sol",
                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -37205,6 +37247,8 @@
                         "native-claude-sonnet",
                         "native-claude-opus",
                         "native-claude-fable",
+                        "native-claude-opus-56",
+                        "native-claude-sonnet-56",
                         "native-codex-sol",
                         "native-codex-astra",
                         "native-agy-neon",
@@ -38236,6 +38280,8 @@
                     "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                     "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                     "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                    "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                    "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                     "NATIVE_CODEX_SOL": "native-codex-sol",
                     "NATIVE_CODEX_ASTRA": "native-codex-astra",
                     "NATIVE_AGY_NEON": "native-agy-neon",
@@ -38471,6 +38517,8 @@
                   "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                   "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                   "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                  "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                  "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                   "NATIVE_CODEX_SOL": "native-codex-sol",
                   "NATIVE_CODEX_ASTRA": "native-codex-astra",
                   "NATIVE_AGY_NEON": "native-agy-neon",
@@ -38704,6 +38752,8 @@
                   "native-claude-sonnet",
                   "native-claude-opus",
                   "native-claude-fable",
+                  "native-claude-opus-56",
+                  "native-claude-sonnet-56",
                   "native-codex-sol",
                   "native-codex-astra",
                   "native-agy-neon",
@@ -39536,6 +39586,8 @@
                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                           "NATIVE_CODEX_SOL": "native-codex-sol",
                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -39771,6 +39823,8 @@
                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                         "NATIVE_CODEX_SOL": "native-codex-sol",
                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -40004,6 +40058,8 @@
                         "native-claude-sonnet",
                         "native-claude-opus",
                         "native-claude-fable",
+                        "native-claude-opus-56",
+                        "native-claude-sonnet-56",
                         "native-codex-sol",
                         "native-codex-astra",
                         "native-agy-neon",
@@ -52299,6 +52355,8 @@
                                             "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                             "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                             "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                            "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                            "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                             "NATIVE_CODEX_SOL": "native-codex-sol",
                                             "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                             "NATIVE_AGY_NEON": "native-agy-neon",
@@ -52534,6 +52592,8 @@
                                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                           "NATIVE_CODEX_SOL": "native-codex-sol",
                                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -52767,6 +52827,8 @@
                                           "native-claude-sonnet",
                                           "native-claude-opus",
                                           "native-claude-fable",
+                                          "native-claude-opus-56",
+                                          "native-claude-sonnet-56",
                                           "native-codex-sol",
                                           "native-codex-astra",
                                           "native-agy-neon",
@@ -53658,6 +53720,8 @@
                                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                           "NATIVE_CODEX_SOL": "native-codex-sol",
                                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -53893,6 +53957,8 @@
                                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                         "NATIVE_CODEX_SOL": "native-codex-sol",
                                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -54126,6 +54192,8 @@
                                         "native-claude-sonnet",
                                         "native-claude-opus",
                                         "native-claude-fable",
+                                        "native-claude-opus-56",
+                                        "native-claude-sonnet-56",
                                         "native-codex-sol",
                                         "native-codex-astra",
                                         "native-agy-neon",
@@ -55697,6 +55765,8 @@
                                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                           "NATIVE_CODEX_SOL": "native-codex-sol",
                                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -55932,6 +56002,8 @@
                                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                         "NATIVE_CODEX_SOL": "native-codex-sol",
                                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -56165,6 +56237,8 @@
                                         "native-claude-sonnet",
                                         "native-claude-opus",
                                         "native-claude-fable",
+                                        "native-claude-opus-56",
+                                        "native-claude-sonnet-56",
                                         "native-codex-sol",
                                         "native-codex-astra",
                                         "native-agy-neon",
@@ -57056,6 +57130,8 @@
                                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                         "NATIVE_CODEX_SOL": "native-codex-sol",
                                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -57291,6 +57367,8 @@
                                       "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                       "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                       "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                      "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                      "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                       "NATIVE_CODEX_SOL": "native-codex-sol",
                                       "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                       "NATIVE_AGY_NEON": "native-agy-neon",
@@ -57524,6 +57602,8 @@
                                       "native-claude-sonnet",
                                       "native-claude-opus",
                                       "native-claude-fable",
+                                      "native-claude-opus-56",
+                                      "native-claude-sonnet-56",
                                       "native-codex-sol",
                                       "native-codex-astra",
                                       "native-agy-neon",
@@ -75363,6 +75443,8 @@
                                           "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                           "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                           "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                          "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                          "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                           "NATIVE_CODEX_SOL": "native-codex-sol",
                                           "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                           "NATIVE_AGY_NEON": "native-agy-neon",
@@ -75598,6 +75680,8 @@
                                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                         "NATIVE_CODEX_SOL": "native-codex-sol",
                                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -75831,6 +75915,8 @@
                                         "native-claude-sonnet",
                                         "native-claude-opus",
                                         "native-claude-fable",
+                                        "native-claude-opus-56",
+                                        "native-claude-sonnet-56",
                                         "native-codex-sol",
                                         "native-codex-astra",
                                         "native-agy-neon",
@@ -76722,6 +76808,8 @@
                                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                         "NATIVE_CODEX_SOL": "native-codex-sol",
                                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -76957,6 +77045,8 @@
                                       "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                       "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                       "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                      "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                      "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                       "NATIVE_CODEX_SOL": "native-codex-sol",
                                       "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                       "NATIVE_AGY_NEON": "native-agy-neon",
@@ -77190,6 +77280,8 @@
                                       "native-claude-sonnet",
                                       "native-claude-opus",
                                       "native-claude-fable",
+                                      "native-claude-opus-56",
+                                      "native-claude-sonnet-56",
                                       "native-codex-sol",
                                       "native-codex-astra",
                                       "native-agy-neon",
@@ -78759,6 +78851,8 @@
                                         "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                         "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                         "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                        "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                        "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                         "NATIVE_CODEX_SOL": "native-codex-sol",
                                         "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                         "NATIVE_AGY_NEON": "native-agy-neon",
@@ -78994,6 +79088,8 @@
                                       "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                       "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                       "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                      "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                      "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                       "NATIVE_CODEX_SOL": "native-codex-sol",
                                       "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                       "NATIVE_AGY_NEON": "native-agy-neon",
@@ -79227,6 +79323,8 @@
                                       "native-claude-sonnet",
                                       "native-claude-opus",
                                       "native-claude-fable",
+                                      "native-claude-opus-56",
+                                      "native-claude-sonnet-56",
                                       "native-codex-sol",
                                       "native-codex-astra",
                                       "native-agy-neon",
@@ -80116,6 +80214,8 @@
                                       "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                       "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                       "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                      "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                      "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                       "NATIVE_CODEX_SOL": "native-codex-sol",
                                       "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                       "NATIVE_AGY_NEON": "native-agy-neon",
@@ -80351,6 +80451,8 @@
                                     "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                     "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                     "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                    "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                    "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                     "NATIVE_CODEX_SOL": "native-codex-sol",
                                     "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                     "NATIVE_AGY_NEON": "native-agy-neon",
@@ -80584,6 +80686,8 @@
                                     "native-claude-sonnet",
                                     "native-claude-opus",
                                     "native-claude-fable",
+                                    "native-claude-opus-56",
+                                    "native-claude-sonnet-56",
                                     "native-codex-sol",
                                     "native-codex-astra",
                                     "native-agy-neon",
@@ -99580,6 +99684,8 @@
                                       "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                       "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                       "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                      "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                      "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                       "NATIVE_CODEX_SOL": "native-codex-sol",
                                       "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                       "NATIVE_AGY_NEON": "native-agy-neon",
@@ -99815,6 +99921,8 @@
                                     "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                     "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                     "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                    "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                    "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                     "NATIVE_CODEX_SOL": "native-codex-sol",
                                     "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                     "NATIVE_AGY_NEON": "native-agy-neon",
@@ -100048,6 +100156,8 @@
                                     "native-claude-sonnet",
                                     "native-claude-opus",
                                     "native-claude-fable",
+                                    "native-claude-opus-56",
+                                    "native-claude-sonnet-56",
                                     "native-codex-sol",
                                     "native-codex-astra",
                                     "native-agy-neon",
@@ -100327,6 +100437,8 @@
                                     "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                     "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                     "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                    "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                    "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                     "NATIVE_CODEX_SOL": "native-codex-sol",
                                     "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                     "NATIVE_AGY_NEON": "native-agy-neon",
@@ -100562,6 +100674,8 @@
                                   "NATIVE_CLAUDE_SONNET": "native-claude-sonnet",
                                   "NATIVE_CLAUDE_OPUS": "native-claude-opus",
                                   "NATIVE_CLAUDE_FABLE": "native-claude-fable",
+                                  "NATIVE_CLAUDE_OPUS_56": "native-claude-opus-56",
+                                  "NATIVE_CLAUDE_SONNET_56": "native-claude-sonnet-56",
                                   "NATIVE_CODEX_SOL": "native-codex-sol",
                                   "NATIVE_CODEX_ASTRA": "native-codex-astra",
                                   "NATIVE_AGY_NEON": "native-agy-neon",
@@ -100795,6 +100909,8 @@
                                   "native-claude-sonnet",
                                   "native-claude-opus",
                                   "native-claude-fable",
+                                  "native-claude-opus-56",
+                                  "native-claude-sonnet-56",
                                   "native-codex-sol",
                                   "native-codex-astra",
                                   "native-agy-neon",
@@ -107776,6 +107892,228 @@
     "category": "ai",
     "tags": ["वीडियो", "ट्रिम", "AI"],
     "aliases": ["trim_video", "video-trim", "video_trim"],
+    "credits": 0
+  },
+  {
+    "toolName": "upscale_video",
+    "title": "वीडियो का रिज़ॉल्यूशन बढ़ाएँ",
+    "titleShort": "वीडियो का रिज़ॉल्यूशन बढ़ाएँ",
+    "description": "किसी मौजूदा क्लिप का रिज़ॉल्यूशन बढ़ाएँ। शुरू करने से पहले कीमत देखें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "मूल वीडियो",
+          "description": "सहेजी गई फ़ाइल का पाथ या वीडियो का सीधा HTTPS लिंक पेस्ट करें।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "resolution": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "नया रिज़ॉल्यूशन",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "720p": "720p",
+                    "1080p": "1080p"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "720p": "720p",
+                  "1080p": "1080p"
+                },
+                "options": ["720p", "1080p"]
+              }
+            },
+            "type": "default"
+          },
+          "options": [
+            {
+              "value": "720p",
+              "label": "resolution"
+            },
+            {
+              "value": "1080p",
+              "label": "resolution"
+            }
+          ],
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "maxCredits": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "क्रेडिट",
+          "description": "मुफ़्त अनुमान के लिए इसे खाली छोड़ें। रिज़ॉल्यूशन बढ़ाने के लिए अनुमान में दिखे क्रेडिट डालें।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "available": {
+          "type": "text",
+          "label": "वीडियो का रिज़ॉल्यूशन बढ़ाएँ",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "बेहतर रिज़ॉल्यूशन वाला वीडियो",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "quotedCredits": {
+          "type": "text",
+          "label": "क्रेडिट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "नया रिज़ॉल्यूशन",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "नया रिज़ॉल्यूशन",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "chargedCredits": {
+          "type": "text",
+          "label": "क्रेडिट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["वीडियो का रिज़ॉल्यूशन बढ़ाएँ"],
+    "aliases": ["upscale_video", "video-upscale"],
     "credits": 0
   },
   {

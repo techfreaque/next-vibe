@@ -49,6 +49,7 @@ export const NO_DEADLINE_ROUTES: readonly (readonly [string, string])[] = [
   ["POST","vibe/agent/video-frame"],
   ["POST","vibe/agent/video-generation"],
   ["POST","vibe/agent/video-trim"],
+  ["POST","vibe/agent/video-upscale"],
   ["POST","vibe/core/generators"],
   ["POST","vibe/execute-tool"],
   ["POST","vibe/execute-tool/await-task"],
