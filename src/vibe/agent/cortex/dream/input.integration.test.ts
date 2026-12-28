@@ -1,7 +1,7 @@
 import "server-only";
 
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   DefaultFolderId,
   makeHeadlessContext,
@@ -375,5 +375,35 @@ describe("what a memory run has not read yet", () => {
       items.flatMap(({ outside }) => outside?.path ?? []).toSorted(),
     ).toEqual(["/documents/inbox/mail.md", "/documents/letter.md"]);
     expect(items.map(({ text }) => text).join()).not.toMatch(/blocked|bank/);
+  });
+
+  it("reads messages through the last microsecond of the cutoff millisecond", async () => {
+    const cutoff = new Date();
+    const [thread] = await db
+      .insert(chatThreads)
+      .values({
+        userId: account.user.id,
+        title: "Cutoff",
+        rootFolderId: DefaultFolderId.PRIVATE,
+      })
+      .returning({ id: chatThreads.id });
+    if (!thread) {
+      expect.unreachable("the cutoff thread was created");
+    }
+    await db.insert(chatMessages).values(
+      [0.999, 1].map((offset) => ({
+        threadId: thread.id,
+        role: ChatMessageRole.USER,
+        authorId: account.user.id,
+        content: String(offset),
+        createdAt: sql`${cutoff.toISOString()}::timestamp + ${offset} * interval '1 millisecond'`,
+      })),
+    );
+
+    const { items } = await dreamInput(account.user.id, {
+      at: cutoff,
+      id: "00000000-0000-0000-0000-000000000000",
+    }, cutoff);
+    expect(items.filter((item) => item.threadId === thread.id).map((item) => item.said)).toEqual(["0.999"]);
   });
 });

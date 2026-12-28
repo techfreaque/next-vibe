@@ -13,7 +13,7 @@ import {
   inArray,
   isNotNull,
   isNull,
-  lte,
+  lt,
   ne,
   or,
   type SQL,
@@ -189,6 +189,8 @@ export async function dreamInput(
   since: DreamProgress,
   until: Date,
 ): Promise<{ items: DreamItem[]; more: boolean }> {
+  // A JavaScript timestamp represents the entire millisecond in PostgreSQL.
+  const nextMillisecond = new Date(until.getTime() + 1);
   const messages = await db
     .select({
       id: chatMessages.id,
@@ -206,7 +208,7 @@ export async function dreamInput(
       and(
         eq(chatThreads.userId, userId),
         gte(chatMessages.createdAt, since.at),
-        lte(chatMessages.createdAt, until),
+        lt(chatMessages.createdAt, nextMillisecond),
         after(chatMessages.createdAt, chatMessages.id, since),
         isNotNull(chatMessages.content),
         ne(chatMessages.content, ""),
@@ -256,7 +258,7 @@ export async function dreamInput(
       and(
         eq(cortexNodeRevisions.userId, userId),
         gte(cortexNodeRevisions.createdAt, since.at),
-        lte(cortexNodeRevisions.createdAt, until),
+        lt(cortexNodeRevisions.createdAt, nextMillisecond),
         after(cortexNodeRevisions.createdAt, cortexNodeRevisions.id, since),
         // Its own work is not news.
         or(
