@@ -170,6 +170,15 @@ const NO_UA = BotFamily.NO_UA;
 /** Known bot (unknown / no user agent is neither human nor bot). */
 const isBot = (family: SQL): SQL => isBotFamilySql(family);
 
+function visitorPopulationSql(filters: LeadSegmentFilters, family: SQL): SQL {
+  return filters.traffic === TrafficFilter.BOTS ||
+    filters.traffic === TrafficFilter.UNKNOWN ||
+    (filters.botFamily !== undefined && filters.botFamily !== HUMAN) ||
+    filters.device === LeadDeviceFilter.BOT
+    ? sql`true`
+    : sql`${family} = ${HUMAN}`;
+}
+
 /**
  * Filter condition on `crawler_visits` (`cv` alias) matching `filters`.
  * Returns `sql\`FALSE\`` when filters exclude leadless crawler visits (e.g.
@@ -266,6 +275,7 @@ export async function computeAcquisitionCore(
   const chat = sql`first_chat_at`;
   const paid = sql`first_paid_at`;
   const visited = sql`v.visited_at`;
+  const visitorPopulation = visitorPopulationSql(filters, sql`bot_family`);
   const crawlerFilter = crawlerVisitsCondition(filters);
   const crawlerBucket = sql`cv.bucket_hour`;
   // Totals and time buckets share the same filtered lead facts and snapshot.
@@ -290,7 +300,7 @@ export async function computeAcquisitionCore(
     visit_groups AS (
       SELECT current, bucket_at, grouping(bucket_at) = 1 AS whole_period,
         count(*)::int AS visits,
-        count(DISTINCT lead_id)::int AS visitors,
+        count(DISTINCT lead_id) FILTER (WHERE ${visitorPopulation})::int AS visitors,
         count(*) FILTER (WHERE bot_family = ${HUMAN})::int AS human_visits,
         count(*) FILTER (WHERE ${isBot(sql`bot_family`)})::int AS bot_visits,
         count(*) FILTER (WHERE bot_family = ${NO_UA})::int AS unknown_visits
@@ -507,6 +517,10 @@ function acquisitionBreakdownSql(
       : dimension === LeadDimension.DEVICE
         ? sql`${LeadDeviceFilter.BOT}`
         : null;
+  const visitPopulation =
+    crawlerDimKey === null
+      ? visitorPopulationSql(filters, sql`f.bot_family`)
+      : sql`true`;
   const crawlerFilter = crawlerDimKey
     ? crawlerVisitsCondition(filters)
     : sql`FALSE`;
@@ -538,7 +552,7 @@ function acquisitionBreakdownSql(
     ),
     lead_rows AS (
       SELECT f.key AS key,
-        coalesce(sum(vc.n), 0)::int AS visits,
+        coalesce(sum(vc.n) FILTER (WHERE ${visitPopulation}), 0)::int AS visits,
         count(*) FILTER (WHERE ${w(sql`f.created_at`)})::int AS leads,
         count(*) FILTER (WHERE ${w(sql`f.created_at`)} AND f.bot_family = ${HUMAN})::int AS "humanLeads",
         count(*) FILTER (WHERE ${w(sql`f.created_at`)} AND ${isBot(sql`f.bot_family`)})::int AS "botLeads",

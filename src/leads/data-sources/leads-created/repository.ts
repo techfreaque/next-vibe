@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, count, eq, gte, lte, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   type ResponseType,
   success,
@@ -18,8 +18,10 @@ import type {
 } from "next-vibe/dataflow/shared/fields";
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
-import { leads } from "next-vibe/identity/lead/db";
-import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
+import { utcSql } from "next-vibe/unified-ui/analytics/window-sql";
+import type { QueryResultRow } from "pg";
+
+import { humanLeadCreationsSql } from "@/leads/analytics/segment-sql";
 
 export class QueryLeadsCreatedRepository {
   static async queryLeadsCreated(data: {
@@ -33,22 +35,16 @@ export class QueryLeadsCreatedRepository {
     }>
   > {
     const { resolution, range, lookback } = data;
-    const rows = await db
-      .select({
-        bucket: resolutionBucketExpr(resolution, leads.createdAt).as("bucket"),
-        cnt: count(),
-      })
-      .from(leads)
-      .where(
-        and(
-          eq(leads.isBot, false),
-          isFirstVisitor,
-          gte(leads.createdAt, range.from),
-          lte(leads.createdAt, range.to),
-        ),
-      )
-      .groupBy(sql`1`)
-      .orderBy(sql`1`);
+    const { rows } = await db.execute<
+      QueryResultRow & { bucket: string; cnt: number }
+    >(sql`
+      SELECT ${resolutionBucketExpr(resolution, sql`t.created_at`)} AS bucket,
+        count(*)::int AS cnt
+      FROM (${humanLeadCreationsSql(sql`
+        l.created_at >= ${utcSql(range.from)} AND l.created_at <= ${utcSql(range.to)}
+      `)}) t
+      GROUP BY 1 ORDER BY 1
+    `);
 
     const raw = rows.map((r): DataPoint => ({
       timestamp: new Date(r.bucket),

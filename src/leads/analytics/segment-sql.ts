@@ -109,6 +109,72 @@ const macChromeCrawler = (
   AND j.first_chat_at IS NULL AND ${noLeadChat}
 )`;
 
+// A burst of fresh browser identities from one address and exact browser
+// string. A browser string, a hosting network or inactivity alone is
+// insufficient. Browser events can be scripted, so only returned visitor
+// passes and server-side activity veto this reporting classification.
+function burstCandidates(alias: string): SQL {
+  const lead = sql.raw(alias);
+  return sql`${lead}.ip_address IS NOT NULL
+    AND ${lead}.metadata->>'browserSession' = 'true'
+    AND ${lead}.continues_lead_id IS NULL
+    AND ${lead}.pass_seen_at IS NULL AND ${lead}.email IS NULL
+    AND ${lead}.converted_user_id IS NULL AND ${lead}.signed_up_at IS NULL
+    AND nullif(btrim(${lead}.metadata->>'referer'), '') IS NULL`;
+}
+
+const browserIdentityBursts = sql`browser_burst_keys AS MATERIALIZED (
+    SELECT DISTINCT l.ip_address, date_trunc('day', l.created_at) AS day,
+      a.ua
+    FROM lead_agents a JOIN leads l ON l.id = a.id
+    WHERE ${burstCandidates("l")} AND a.ua LIKE 'Mozilla/5.0 (%'
+  ), browser_bursts AS MATERIALIZED (
+    SELECT k.ip_address, k.day, k.ua
+    FROM browser_burst_keys k
+    WHERE EXISTS (
+      SELECT 1
+      FROM (
+        SELECT count(*) AS n
+        FROM leads peer
+        WHERE peer.ip_address = k.ip_address
+          AND peer.created_at >= k.day AND peer.created_at < k.day + interval '1 day'
+          AND ${leadUserAgentSql("peer")} = k.ua
+          AND ${burstCandidates("peer")}
+        GROUP BY date_trunc('second', peer.created_at)
+      ) seconds
+      HAVING sum(n) >= 20 AND max(n) >= 10
+    )
+  )`;
+
+const burstJoin = sql`LEFT JOIN browser_bursts burst ON burst.ip_address = l.ip_address
+  AND burst.day = date_trunc('day', l.created_at) AND burst.ua = ident.ua`;
+
+function browserIdentityBurst(noLeadChat: SQL): SQL {
+  return sql`(burst.ip_address IS NOT NULL AND ${burstCandidates("l")}
+    AND j.user_id IS NULL AND j.signed_up_at IS NULL AND j.first_chat_at IS NULL
+    AND j.first_referrer_host IS NULL AND ${noLeadChat})`;
+}
+
+// Distinct pages registered as new direct arrivals in overlapping seconds
+// are stronger evidence than page volume alone. Count only the creation day
+// so normal navigation on a later visit cannot reclassify the person.
+function parallelDirectArrivals(noLeadChat: SQL): SQL {
+  return sql`(CASE WHEN ${burstCandidates("l")}
+    AND l.last_engagement_at IS NULL
+    AND j.user_id IS NULL AND j.signed_up_at IS NULL AND j.first_chat_at IS NULL
+    AND j.first_referrer_host IS NULL
+    THEN EXISTS (
+      SELECT 1 FROM growth_visits v
+      WHERE v.lead_id = l.id AND v.visited_at >= l.created_at
+        AND v.visited_at < date_trunc('day', l.created_at) + interval '1 day'
+      HAVING count(*) >= 20 AND count(DISTINCT v.landing_path) >= 8
+        AND count(*) - count(DISTINCT date_trunc('second', v.visited_at)) >= 2
+        AND bool_and(v.source IS NULL AND v.medium IS NULL AND v.campaign IS NULL
+          AND v.referrer_host IS NULL AND v.ref_code IS NULL)
+    ) AND ${noLeadChat}
+    ELSE false END)`;
+}
+
 /**
  * True when segment filters explicitly request bot/crawler traffic.
  * Reports that hide flagged `leads.is_bot` rows by default honor this opt-in.
@@ -123,11 +189,8 @@ export function requestsBotTraffic(filters: LeadSegmentFilters): boolean {
   return filters.device === LeadDeviceFilter.BOT;
 }
 
-/**
- * `SELECT` of one row per lead with every derived dimension and funnel stamp.
- * `leadCondition` filters on the `l` (leads) alias, e.g. the creation window.
- */
-export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
+/** One reporting traffic class per original lead. Filters refer to the `l` alias. */
+export function leadTrafficSql(leadCondition: SQL): SQL {
   // Every regex over the user agent runs once per distinct agent, never per
   // lead: a 60-day cohort holds ~168k leads but ~2.7k distinct agents, and
   // the Mac Chrome crawler shape alone cost 3.7 s per 168k leads (prod
@@ -148,13 +211,14 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
     ), agent_families AS MATERIALIZED (
       SELECT ua, family, ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
       FROM agent_shapes INNER JOIN shape_families USING (shape)
-    )`;
-  const noLeadChat = sql`lead_chat.first_at IS NULL`;
+    ), ${browserIdentityBursts}`;
+  const noLeadChat = sql`NOT EXISTS (SELECT 1 FROM chat_threads ct WHERE ct.lead_id = l.id)`;
   const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${browserWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
     noLeadChat,
     sql`agent_families.mac_chrome_agent IS TRUE`,
-  )})`;
+  )} OR ${browserIdentityBurst(noLeadChat)} OR ${parallelDirectArrivals(noLeadChat)})`;
   const family = sql`(CASE
+        WHEN l.is_bot AND agent_families.family IS NULL THEN ${BotFamily.OTHER_BOT}
         WHEN agent_families.family <> ${BotFamily.HUMAN} THEN agent_families.family
         WHEN ${automation} THEN ${BotFamily.AUTOMATION}
         WHEN l.is_bot THEN ${BotFamily.OTHER_BOT}
@@ -163,16 +227,28 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
 
   return sql`
     ${agentCtes}
+    SELECT l.id, l.created_at, ident.ua, ${family} AS bot_family
+    FROM lead_agents ident JOIN leads l ON l.id = ident.id
+    LEFT JOIN agent_families ON agent_families.ua = ident.ua
+    ${burstJoin}
+    LEFT JOIN growth_journeys j ON j.lead_id = l.id
+  `;
+}
+
+/** One row per original lead with every derived dimension and funnel stamp. */
+export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
+  return sql`
+    WITH traffic AS MATERIALIZED (${leadTrafficSql(leadCondition)})
     SELECT l.id, l.created_at, l.geo_country AS country,
       l.country AS locale_country, l.accept_language AS browser_language,
       l.accept_languages AS browser_languages,
       l.email, l.business_name, l.is_bot,
-      ${leadDeviceSql(sql`l.device_type`, sql`ident.ua`, sql`fam.bot_family`)} AS device,
-      ${leadBrowserSql(sql`l.browser`, sql`ident.ua`)} AS browser,
-      ${leadOsSql(sql`l.os`, sql`ident.ua`)} AS os,
-      ident.ip, ident.ua, fam.bot_family,
+      ${leadDeviceSql(sql`l.device_type`, sql`traffic.ua`, sql`traffic.bot_family`)} AS device,
+      ${leadBrowserSql(sql`l.browser`, sql`traffic.ua`)} AS browser,
+      ${leadOsSql(sql`l.os`, sql`traffic.ua`)} AS os,
+      ident.ip, traffic.ua, traffic.bot_family,
       ${ipPrefixSql(sql`ident.ip`)} AS ip_prefix,
-      ${uaFingerprintSql(sql`ident.ua`)} AS ua_fp,
+      ${uaFingerprintSql(sql`traffic.ua`)} AS ua_fp,
       j.first_channel_type AS channel_type, j.first_channel AS channel,
       j.first_source AS source, j.first_medium AS medium,
       j.first_campaign AS campaign, j.first_referrer_host AS referrer_host,
@@ -187,11 +263,8 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
       coalesce(j.first_chat_at, lead_chat.first_at, user_chat.first_at) AS first_chat_at,
       coalesce(j.first_chat_at, lead_chat.first_at) AS lead_first_chat_at,
       coalesce(j.first_paid_at, pay.first_at) AS first_paid_at
-    FROM lead_agents cohort JOIN leads l ON l.id = cohort.id
-    CROSS JOIN LATERAL (
-      SELECT cohort.ua AS ua, ${leadIpSql("l")} AS ip
-    ) ident
-    LEFT JOIN agent_families ON agent_families.ua = ident.ua
+    FROM traffic JOIN leads l ON l.id = traffic.id
+    CROSS JOIN LATERAL (SELECT ${leadIpSql("l")} AS ip) ident
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
     LEFT JOIN users u ON u.id = coalesce(j.user_id, l.converted_user_id)
     LEFT JOIN (
@@ -206,52 +279,14 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
       SELECT user_id, min(created_at) AS first_at FROM payment_transactions
       WHERE status = ${PaymentStatus.SUCCEEDED} AND amount > 0 GROUP BY user_id
     ) pay ON pay.user_id = u.id
-    CROSS JOIN LATERAL (
-      SELECT ${family} AS bot_family
-    ) fam
   `;
 }
 
 /** Lead creation events for the unsegmented human headline. */
 export function humanLeadCreationsSql(leadCondition: SQL): SQL {
-  const noLeadChat = sql`NOT EXISTS (
-    SELECT 1 FROM chat_threads ct WHERE ct.lead_id = l.id AND ct.created_at IS NOT NULL
-  )`;
-  // Materialize distinct agents and shapes before applying the regexes. Without
-  // the fences PostgreSQL pushes the classifier below DISTINCT.
-  const family = botFamilySql(sql`shapes.shape`, sql`false`);
-  // The Mac Chrome shape is a regex: match it once per distinct agent and
-  // keep only the per-lead activity evidence per lead (see leadFactsSql).
   return sql`
-    WITH cohort AS MATERIALIZED (
-      SELECT l.created_at, ident.ua,
-        CASE WHEN ident.ua = ${CHROME_131_CRAWLER_UA} THEN ${chrome131Crawler(noLeadChat)}
-             ELSE false END AS chrome_131_automation,
-        ${browserWithoutLanguage(noLeadChat)} AS browser_without_language,
-        ${macChromeCrawler(noLeadChat, sql`true`)} AS mac_chrome_evidence
-      FROM leads l
-      CROSS JOIN LATERAL (SELECT ${leadUserAgentSql("l")} AS ua) ident
-      LEFT JOIN growth_journeys j ON j.lead_id = l.id
-      WHERE (${leadCondition}) AND l.continues_lead_id IS NULL
-        AND NOT l.is_bot AND ident.ua IS NOT NULL
-    ), agents AS MATERIALIZED (
-      SELECT DISTINCT ua FROM cohort
-    ), agent_shapes AS MATERIALIZED (
-      SELECT ua, ${userAgentShapeSql(sql`agents.ua`)} AS shape FROM agents
-    ), shapes AS MATERIALIZED (
-      SELECT DISTINCT shape FROM agent_shapes
-    ), human_shapes AS MATERIALIZED (
-      SELECT shape FROM shapes
-      WHERE ${family} = ${BotFamily.HUMAN}
-    ), human_agents AS MATERIALIZED (
-      SELECT ua, ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
-      FROM agent_shapes INNER JOIN human_shapes USING (shape)
-    )
-    SELECT cohort.created_at
-    FROM cohort INNER JOIN human_agents USING (ua)
-    WHERE cohort.chrome_131_automation IS NOT TRUE
-      AND cohort.browser_without_language IS NOT TRUE
-      AND NOT (human_agents.mac_chrome_agent AND cohort.mac_chrome_evidence IS TRUE)
+    SELECT t.created_at FROM (${leadTrafficSql(leadCondition)}) t
+    WHERE t.bot_family = ${BotFamily.HUMAN}
   `;
 }
 

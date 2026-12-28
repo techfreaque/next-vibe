@@ -99,6 +99,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       lead_id uuid NOT NULL,
       visited_at timestamp NOT NULL,
+      landing_path text,
       source text,
       medium text,
       campaign text,

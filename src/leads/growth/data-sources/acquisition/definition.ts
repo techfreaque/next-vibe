@@ -80,7 +80,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "acquisition.fields.excludeBots",
         description: "acquisition.fields.excludeBotsDescription",
-        schema: z.boolean().default(false),
+        schema: z.boolean().default(true),
       }),
       currency: acquisitionCurrencyField,
       result: timeSeriesResponseField(scopedTranslation, {

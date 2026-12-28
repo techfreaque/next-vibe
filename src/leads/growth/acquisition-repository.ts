@@ -13,8 +13,8 @@ import { fillGaps } from "next-vibe/dataflow/shared/range";
 import type { QueryResultRow } from "pg";
 import type { z } from "zod";
 
-import { isBotFamilySql } from "@/leads/analytics/bot-sql";
-import { leadFactsSql } from "@/leads/analytics/segment-sql";
+import { BotFamily } from "@/leads/analytics/enum";
+import { leadTrafficSql } from "@/leads/analytics/segment-sql";
 import { PaymentStatus } from "@/payment/enum";
 
 import type {
@@ -126,28 +126,27 @@ const historicalChats = sql`
 function leadSources(
   leadCondition: SQL,
   includeChats = false,
-  excludeFlaggedBots = true,
+  filterTraffic = true,
   firstVisitScope: "per-lead" | "all-leads" = "per-lead",
 ): SQL {
   const firstChat = includeChats
     ? sql`least(j.first_chat_at, account_chat.first_chat_at, guest_chat.first_chat_at)`
     : sql`j.first_chat_at`;
-  const hasCondition = leadCondition.queryChunks.length > 0;
-  const counted = sql`l.is_bot = false AND l.continues_lead_id IS NULL`;
-  const whereClause = excludeFlaggedBots
-    ? hasCondition
-      ? sql`${leadCondition} AND ${counted}`
-      : sql`WHERE ${counted}`
-    : leadCondition;
+  const trafficJoin = filterTraffic
+    ? sql`LEFT JOIN (${leadTrafficSql(leadCondition)}) traffic
+      ON traffic.id = l.id`
+    : sql``;
   return sql`
     SELECT a.*, ${sourceType(sql`a.observed`)} AS source_type, c.code AS ref_code
     FROM (
       SELECT l.id, l.created_at, ${firstChat} AS first_chat_at, u.id AS user_id,
         u.created_at AS signed_up_at,
+        ${filterTraffic ? sql`coalesce(traffic.bot_family = ${BotFamily.HUMAN}, false)` : sql`true`} AS human,
         first_visit.id IS NOT NULL AS observed,
         first_visit.source, first_visit.medium, first_visit.campaign, first_visit.referrer_host,
         coalesce(credited.code, first_visit_code.code, last_code.code, linked.code, l.referral_code) AS candidate_code
       FROM leads l
+      ${trafficJoin}
       LEFT JOIN growth_journeys j ON j.lead_id = l.id
       LEFT JOIN (
         SELECT DISTINCT ON (lead_id) id, created_at, lead_id
@@ -186,7 +185,7 @@ function leadSources(
         FROM lead_referrals lr JOIN referral_codes r ON r.id = lr.referral_code_id
         ORDER BY lr.lead_id, lr.created_at DESC, lr.id DESC
       ) linked ON linked.lead_id = l.id
-      ${whereClause}
+      WHERE (${leadCondition}) AND l.continues_lead_id IS NULL
     ) a
     LEFT JOIN referral_codes c ON c.code = a.candidate_code
     LEFT JOIN users owner ON owner.id = c.owner_user_id
@@ -221,29 +220,27 @@ function between(column: SQL, range: TimeRange): SQL {
   return sql`${column} BETWEEN ${range.from.toISOString()}::timestamp AND ${range.to.toISOString()}::timestamp`;
 }
 
-/**
- * Visits whose lead is a known bot, with the Leads funnel's bot rule (user
- * agent families plus the Chrome 131 Google-referrer crawler).
- */
-function botVisitLeads(range: TimeRange): SQL {
-  return sql`
-    SELECT f.id FROM (${leadFactsSql(
-      sql`l.id IN (SELECT lead_id FROM growth_visits WHERE ${between(sql`visited_at`, range)})`,
-    )}) f
-    WHERE ${isBotFamilySql(sql`f.bot_family`)}
-  `;
+/** Shared classification for arrival-event reporting. */
+function visitTrafficJoin(
+  range: TimeRange,
+  visitCondition: SQL = sql`true`,
+): SQL {
+  return sql`JOIN (${leadTrafficSql(
+    sql`l.id IN (
+      SELECT lead_id FROM growth_visits WHERE ${between(sql`visited_at`, range)} AND (${visitCondition})
+    )`,
+  )}) traffic ON traffic.id = a.lead_id AND traffic.bot_family = ${BotFamily.HUMAN}`;
 }
 
-function visitEvents(range: TimeRange, excludeBots = false): SQL {
+function visitEvents(range: TimeRange, excludeBots = true): SQL {
   return sql`
     SELECT ${AcquisitionMetric.VISITS}::text AS metric, a.visited_at AS happened_at,
       ${sourceType(sql`true`)} AS source_type, a.source, a.medium, a.campaign,
       a.referrer_host, c.code AS ref_code, 1::numeric AS value
     FROM growth_visits a
-    JOIN leads vl ON vl.id = a.lead_id AND vl.is_bot = false
+    ${excludeBots ? visitTrafficJoin(range) : sql``}
     ${codeJoin}
     WHERE ${between(sql`a.visited_at`, range)}
-    ${excludeBots ? sql`AND a.lead_id NOT IN (${botVisitLeads(range)})` : sql``}
   `;
 }
 
@@ -256,7 +253,7 @@ function leadEvents(
   return {
     [AcquisitionMetric.LEADS]: sql`
       SELECT ${AcquisitionMetric.LEADS}, l.created_at, ${leadDimensions}, 1
-      FROM lead_sources l WHERE ${between(sql`l.created_at`, range)}
+      FROM lead_sources l WHERE l.human AND ${between(sql`l.created_at`, range)}
     `,
     [AcquisitionMetric.SIGNUPS]: sql`
       SELECT ${AcquisitionMetric.SIGNUPS}, u.created_at, ${accountDimensions}, 1
@@ -294,7 +291,7 @@ function acquisitionEvents(range: TimeRange, currency: Currencies): SQL {
   return sql`
     acquired_users AS (${acquiredUsers}),
     historical_chats AS (${historicalChats}),
-    lead_sources AS (${leadSources(sql``, true)}),
+    lead_sources AS (${leadSources(sql`true`, true)}),
     account_sources AS (${accountSources}),
     payments AS (${succeededPayments}),
     events AS (
@@ -331,14 +328,14 @@ function seriesEvents(data: SeriesQuery): SQL {
   const visitsOnly = metric === AcquisitionMetric.VISITS;
   const events =
     metric === AcquisitionMetric.VISITS
-      ? visitEvents(data.range, data.excludeBots === true)
+      ? visitEvents(data.range, data.excludeBots !== false)
       : leadEvents(data.range, data.currency)[metric];
   const includeChats = metric === AcquisitionMetric.FIRST_CHATS;
   const context = visitsOnly
     ? sql``
     : sql`acquired_users AS (${acquiredUsers}),
         historical_chats AS (${historicalChats}),
-        lead_sources AS (${leadSources(sql``, includeChats)}),
+        lead_sources AS (${leadSources(sql`true`, includeChats)}),
         account_sources AS (${accountSources}),
         payments AS (${succeededPayments}),`;
   return sql`WITH ${context} events(metric, happened_at, source_type, source, medium, campaign, referrer_host, ref_code, value) AS (${events})`;
@@ -461,7 +458,7 @@ export class AcquisitionRepository {
           )
         GROUP BY 1, 2
       ),
-      lead_sources AS (${leadSources(sql`WHERE l.id IN (SELECT id FROM target_lead_ids)`, true)}),
+      lead_sources AS (${leadSources(sql`l.id IN (SELECT id FROM target_lead_ids)`, true)}),
       account_sources AS (${accountSources}),
       payments AS (
         SELECT user_id, currency, amount, created_at
@@ -474,7 +471,7 @@ export class AcquisitionRepository {
           ${sourceType(sql`true`)} AS source_type, a.source, a.medium, a.campaign,
           a.referrer_host, c.code AS ref_code, 1::numeric AS value
         FROM growth_visits a
-        JOIN leads vl ON vl.id = a.lead_id AND vl.is_bot = false
+        ${visitTrafficJoin(range, sql`ref_code IN (${codeList})`)}
         ${codeJoin}
         WHERE a.ref_code IN (${codeList})
           AND ${between(sql`a.visited_at`, range)}
@@ -517,7 +514,7 @@ export class AcquisitionRepository {
       data.metric,
       data.resolution,
       data.currency,
-      data.excludeBots === true,
+      data.excludeBots !== false,
       data.range.from.toISOString(),
       data.range.to.toISOString(),
     ].join("|");
@@ -553,7 +550,8 @@ export class AcquisitionRepository {
     // visits index for every lead in the drill-down.
     return sql`
       WITH acquired_users AS (${acquiredUsers})
-      SELECT id FROM (${leadSources(sql``, false, true, "all-leads")}) sources ${filterConditions(filters)}
+      SELECT id FROM (SELECT * FROM (${leadSources(sql`true`, false, true, "all-leads")}) l WHERE l.human) sources
+      ${filterConditions(filters)}
     `;
   }
 
@@ -579,7 +577,7 @@ export class AcquisitionRepository {
         (l.first_chat_at IS NOT NULL)::int AS "firstChats",
         EXISTS (SELECT 1 FROM payments p WHERE p.user_id = l.user_id)::int AS payers,
         coalesce((SELECT sum(p.amount) FROM payments p WHERE p.user_id = l.user_id AND p.currency = ${currency}), 0)::float8 AS revenue
-      FROM (${leadSources(sql`WHERE l.id IN (${idList})`, true, false)}) l
+      FROM (${leadSources(sql`l.id IN (${idList})`, true, false)}) l
     `);
     return new Map(rows.map((row) => [row.id, { ...row, currency }]));
   }

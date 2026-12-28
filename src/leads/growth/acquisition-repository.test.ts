@@ -32,7 +32,7 @@ beforeAll(async () => {
       first_landing_path text, first_touch_at timestamp, first_source text, first_medium text,
       first_campaign text, first_referrer_host text, first_ref_code text,
       last_landing_path text, last_touch_at timestamp, last_source text, last_medium text,
-      last_campaign text, last_referrer_host text, last_ref_code text
+      last_campaign text, last_referrer_host text, last_ref_code text, signed_up_at timestamp
     );
     CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, linked_at timestamp, created_at timestamp);
     CREATE TABLE referral_codes (id uuid PRIMARY KEY, code text UNIQUE, owner_user_id uuid);
@@ -45,8 +45,8 @@ beforeAll(async () => {
   `);
   await pg.query(`
     INSERT INTO leads (id, created_at, signed_up_at, converted_user_id, referral_code, metadata) VALUES
-      ($1, '2026-11-10', null, null, null, null),
-      ($2, '2026-11-10', '2026-11-11', $4, null, null),
+      ($1, '2026-11-10', null, null, null, '{"userAgent":"Mozilla/5.0"}'),
+      ($2, '2026-11-10', '2026-11-11', $4, null, '{"userAgent":"Mozilla/5.0"}'),
       ($3, '2026-11-10', null, null, null, '{"createdFromTracking":true,"referer":"https://www.google.at/search?q=private","userAgent":"Mozilla/5.0"}');
   `, [visitor, converted, search, account]);
   // Signed out and still the same person: no figure counts it.
@@ -79,6 +79,7 @@ beforeAll(async () => {
     "drizzle/20261120011649_curious_vindicator.sql",
   ).text();
   await pg.exec(migration);
+  await pg.exec("ALTER TABLE growth_visits ADD COLUMN landing_path text");
   await pg.query(`
     INSERT INTO growth_visits (lead_id, visited_at, source, medium, campaign, ref_code)
       VALUES ($1, '2026-11-12', 'reddit', 'social', 'Launch', 'CREATOR')

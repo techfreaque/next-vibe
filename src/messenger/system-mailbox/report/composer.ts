@@ -5,6 +5,8 @@
  * the report. Composition is pure and unit-tested.
  */
 
+import { sql } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -14,10 +16,14 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryoverRaw } from "@/credits/usage-filter";
 import { collectFinanceDigestLines } from "@/finance/digest";
+import { scopedTranslation as acquisitionTranslation } from "@/leads/analytics/acquisition/i18n";
 import {
   automatedSignupsSql,
   describeSignupWave,
 } from "@/leads/analytics/automated-signups-sql";
+import { isBotFamilySql } from "@/leads/analytics/bot-sql";
+import { BotFamily } from "@/leads/analytics/enum";
+import { leadTrafficSql } from "@/leads/analytics/segment-sql";
 import { renderInternalMail } from "@/messenger/internal-mail";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -182,20 +188,44 @@ const SECTION_SPECS: SectionSpec[] = [
   {
     key: "funnel",
     title: "dailyMail.funnel",
-    tables: ["growth_journeys"],
-    collect: async (run, since, { t, fmt }) => {
+    tables: [
+      "growth_journeys",
+      "growth_visits",
+      "leads",
+      "chat_threads",
+      "crawler_visits",
+    ],
+    collect: async (run, since, { t, fmt, locale, now }) => {
+      const start = sql`timestamp ${since.toISOString()}`;
+      const end = sql`timestamp ${now.toISOString()}`;
+      const visits = sql`WITH arrivals AS MATERIALIZED (
+        SELECT lead_id FROM growth_visits WHERE visited_at >= ${start} AND visited_at < ${end}
+      ), traffic AS MATERIALIZED (${leadTrafficSql(
+        sql`l.id IN (SELECT lead_id FROM arrivals)`,
+      )})
+      SELECT count(*) FILTER (WHERE traffic.bot_family = ${BotFamily.HUMAN}) AS human_visits,
+        count(*) FILTER (WHERE ${isBotFamilySql(sql`traffic.bot_family`)}) +
+        (SELECT coalesce(sum(visit_count), 0) FROM crawler_visits
+         WHERE bucket_hour >= ${start} AND bucket_hour < ${end}) AS bot_visits
+      FROM arrivals JOIN traffic ON traffic.id = arrivals.lead_id`;
+      const [visitCounts] = await run.rows(
+        new PgDialect().sqlToQuery(visits.inlineParams()).sql,
+        since,
+      );
+      const { t: acquisitionT } = acquisitionTranslation.scopedT(locale);
       const [row] = await run.rows(
-        `SELECT count(*) FILTER (WHERE first_touch_at >= '{{since}}') AS visits, count(*) FILTER (WHERE first_chat_at >= '{{since}}') AS chats, count(*) FILTER (WHERE signed_up_at >= '{{since}}') AS signups, count(*) FILTER (WHERE first_paid_at >= '{{since}}') AS paid, count(*) FILTER (WHERE retained_at >= '{{since}}') AS retained FROM growth_journeys`,
+        `SELECT count(*) FILTER (WHERE first_chat_at >= '{{since}}') AS chats, count(*) FILTER (WHERE signed_up_at >= '{{since}}') AS signups, count(*) FILTER (WHERE first_paid_at >= '{{since}}') AS paid, count(*) FILTER (WHERE retained_at >= '{{since}}') AS retained FROM growth_journeys`,
         since,
       );
       return [
         [
-          `${t("dailyMail.visits")} ${fmt(num(row, "visits"))}`,
+          `${t("dailyMail.visits")} ${fmt(num(visitCounts, "human_visits"))}`,
           `${t("dailyMail.chats")} ${fmt(num(row, "chats"))}`,
           `${t("dailyMail.signup")} ${fmt(num(row, "signups"))}`,
           `${t("dailyMail.paid")} ${fmt(num(row, "paid"))}`,
           `${t("dailyMail.retained")} ${fmt(num(row, "retained"))}`,
         ].join(" > "),
+        `${acquisitionT("widget.botVisits")}: ${fmt(num(visitCounts, "bot_visits"))}`,
       ];
     },
   },

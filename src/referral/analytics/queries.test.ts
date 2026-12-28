@@ -63,11 +63,11 @@ describe("referral analytics queries", () => {
     await db.execute(sql`
       WITH l1 AS (
         INSERT INTO leads (business_name, country, language, source, metadata, created_at)
-        VALUES ('', 'US', 'en', 'enums.leadSource.website', ${JSON.stringify({ seed: TAG })}::jsonb, now() - interval '4 days')
+        VALUES ('', 'US', 'en', 'enums.leadSource.website', ${JSON.stringify({ seed: TAG, userAgent: "Mozilla/5.0" })}::jsonb, now() - interval '4 days')
         RETURNING id
       ), l2 AS (
         INSERT INTO leads (business_name, country, language, source, metadata, created_at)
-        VALUES ('', 'US', 'en', 'enums.leadSource.website', ${JSON.stringify({ seed: TAG })}::jsonb, now() - interval '4 days')
+        VALUES ('', 'US', 'en', 'enums.leadSource.website', ${JSON.stringify({ seed: TAG, userAgent: "Mozilla/5.0" })}::jsonb, now() - interval '4 days')
         RETURNING id
       ), visits AS (
         INSERT INTO growth_visits (lead_id, visited_at, ref_code)

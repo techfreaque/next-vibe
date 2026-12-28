@@ -19,6 +19,9 @@ import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 import type { QueryResultRow } from "pg";
 
+import { BotFamily } from "@/leads/analytics/enum";
+import { leadTrafficSql } from "@/leads/analytics/segment-sql";
+
 export class QueryReferralsConversionRateRepository {
   static async queryReferralsConversionRate(data: {
     resolution: Resolution;
@@ -37,11 +40,13 @@ export class QueryReferralsConversionRateRepository {
       WITH first_visits AS (
         SELECT v.lead_id, c.id AS code_id, min(v.visited_at) AS first_visit
         FROM growth_visits v
-        JOIN leads l ON l.id = v.lead_id AND l.is_bot = false
         JOIN referral_codes c ON c.code = v.ref_code
         WHERE v.visited_at <= ${range.to.toISOString()}::timestamp
         GROUP BY v.lead_id, c.id
-      )
+        HAVING min(v.visited_at) >= ${range.from.toISOString()}::timestamp
+      ), traffic AS MATERIALIZED (${leadTrafficSql(
+        sql`l.id IN (SELECT lead_id FROM first_visits)`,
+      )})
       SELECT ${resolutionBucketExpr(resolution, sql`first_visit`)} AS bucket,
         round(100.0 * avg((EXISTS (
           SELECT 1 FROM user_referrals ur
@@ -51,8 +56,8 @@ export class QueryReferralsConversionRateRepository {
           WHERE ur.referral_code_id = v.code_id AND ur.created_at >= v.first_visit
             AND coalesce(j.lead_id, ul.lead_id) = v.lead_id
         ))::int))::float8 AS value
-      FROM first_visits v
-      WHERE v.first_visit >= ${range.from.toISOString()}::timestamp
+      FROM first_visits v JOIN traffic t ON t.id = v.lead_id
+      WHERE t.bot_family = ${BotFamily.HUMAN}
       GROUP BY 1 ORDER BY 1
     `);
 

@@ -23,11 +23,23 @@ const dec = (day: number, hour = 12): string =>
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE leads (id uuid PRIMARY KEY, is_bot boolean NOT NULL DEFAULT false);
+    CREATE TABLE leads (
+      id uuid PRIMARY KEY, is_bot boolean NOT NULL DEFAULT false, ip_address text,
+      created_at timestamp NOT NULL DEFAULT '2026-12-03', user_agent text,
+      continues_lead_id uuid, pass_seen_at timestamp, email text, signed_up_at timestamp,
+      converted_user_id uuid, metadata jsonb, accept_language text, accept_languages text,
+      last_engagement_at timestamp
+    );
+    CREATE TABLE growth_journeys (
+      lead_id uuid PRIMARY KEY, user_id uuid, signed_up_at timestamp, first_chat_at timestamp,
+      first_referrer_host text
+    );
+    CREATE TABLE chat_threads (lead_id uuid);
     CREATE TABLE growth_visits (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       lead_id uuid NOT NULL,
-      visited_at timestamp NOT NULL
+      visited_at timestamp NOT NULL, landing_path text, source text, medium text,
+      campaign text, referrer_host text, ref_code text
     );
     CREATE TABLE lead_engagements (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -35,8 +47,8 @@ beforeAll(async () => {
       engagement_type text NOT NULL,
       timestamp timestamp NOT NULL
     );
-    INSERT INTO leads (id, is_bot) VALUES
-      ('${id(1)}', false), ('${id(2)}', false), ('${id(3)}', true);
+    INSERT INTO leads (id, is_bot, user_agent) VALUES
+      ('${id(1)}', false, 'Mozilla/5.0'), ('${id(2)}', false, 'Mozilla/5.0'), ('${id(3)}', true, null);
     -- Dec 3: two humans (one twice). Dec 5: one human + a bot.
     INSERT INTO growth_visits (lead_id, visited_at) VALUES
       ('${id(1)}', '${dec(3, 1)}'), ('${id(1)}', '${dec(3, 9)}'), ('${id(2)}', '${dec(3)}'),

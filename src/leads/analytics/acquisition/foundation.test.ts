@@ -27,7 +27,10 @@ beforeAll(async () => {
       first_landing_path text, first_ref_code text, first_touch_at timestamp,
       signed_up_at timestamp, first_chat_at timestamp, first_paid_at timestamp
     );
-    CREATE TABLE growth_visits (lead_id uuid, visited_at timestamp);
+    CREATE TABLE growth_visits (
+      lead_id uuid, visited_at timestamp, landing_path text, source text,
+      medium text, campaign text, referrer_host text, ref_code text
+    );
     CREATE TABLE crawler_visits (bucket_hour timestamp, bot_family text, visit_count integer);
     CREATE TABLE free_pool_claims (kind text, period text, pool_key text, subnet text);
     CREATE TABLE anti_farming_events (kind text, subnet text, created_at timestamp);

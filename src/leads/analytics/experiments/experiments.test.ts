@@ -325,8 +325,18 @@ describe("ExperimentsReportRepository", () => {
         converted_user_id uuid,
         signed_up_at timestamp,
         user_agent text,
+        ip_address text,
+        accept_language text,
+        accept_languages text,
+        continues_lead_id uuid,
+        pass_seen_at timestamp,
+        last_engagement_at timestamp,
         is_bot boolean NOT NULL DEFAULT false,
         metadata jsonb NOT NULL DEFAULT '{}'::jsonb
+      );
+      CREATE TABLE growth_visits (
+        lead_id uuid, visited_at timestamp, landing_path text, source text,
+        medium text, campaign text, referrer_host text, ref_code text
       );
       CREATE TABLE lead_engagements (
         id uuid PRIMARY KEY,

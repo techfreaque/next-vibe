@@ -21,6 +21,8 @@ import type { QueryResultRow } from "pg";
 
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { FINANCE_CONFIG } from "@/finance/config";
+import { BotFamily } from "@/leads/analytics/enum";
+import { leadTrafficSql } from "@/leads/analytics/segment-sql";
 import { PaymentStatus } from "@/payment/enum";
 
 import { PayoutStatus, ReferralEarningStatus } from "../enum";
@@ -31,14 +33,18 @@ import { PayoutStatus, ReferralEarningStatus } from "../enum";
  * (KRYSALID / krysalid), and a plain lower() join counted such a click once
  * per code.
  */
-const CLICKED_CODE = sql`growth_visits v
-  JOIN leads vl ON vl.id = v.lead_id AND vl.is_bot = false
+function clickedCode(range?: TimeSpan): SQL {
+  return sql`growth_visits v
+  JOIN (${leadTrafficSql(sql`l.id IN (
+    SELECT lead_id FROM growth_visits WHERE ref_code IS NOT NULL AND ${span(sql`visited_at`, range)}
+  )`)}) vt ON vt.id = v.lead_id AND vt.bot_family = ${BotFamily.HUMAN}
   CROSS JOIN LATERAL (
     SELECT rc.id AS code_id FROM referral_codes rc
     WHERE lower(rc.code) = lower(v.ref_code)
     ORDER BY (rc.code = v.ref_code) DESC, rc.created_at, rc.id
     LIMIT 1
   ) vc`;
+}
 
 export interface ReferralScopeFilters {
   /** Matches code, label or owner email (case-insensitive substring). */
@@ -211,7 +217,7 @@ export async function queryCodeMetrics(
     WITH scope AS (${scopeSql(filters)}),
     scoped_visits AS (
       SELECT vc.code_id, v.lead_id, v.visited_at
-      FROM ${CLICKED_CODE} JOIN scope s ON s.id = vc.code_id
+      FROM ${clickedCode(range)} JOIN scope s ON s.id = vc.code_id
       WHERE ${span(sql`v.visited_at`, range)}
     ),
     clicks AS (
@@ -337,7 +343,7 @@ export async function queryTotals(
   >(sql`
     WITH scope AS (${scopeSql(filters)})
     SELECT
-      (SELECT count(*)::int FROM ${CLICKED_CODE} JOIN scope s ON s.id = vc.code_id
+      (SELECT count(*)::int FROM ${clickedCode(range)} JOIN scope s ON s.id = vc.code_id
         WHERE ${span(sql`v.visited_at`, range)}) AS clicks,
       (SELECT count(DISTINCT lr.lead_id)::int FROM lead_referrals lr
         JOIN leads l ON l.id = lr.lead_id AND l.is_bot = false
@@ -392,7 +398,7 @@ export async function querySeries(
   >(sql`
     WITH scope AS (${scopeSql(filters)})
     SELECT 'clicks' AS metric, ${bucketSql(sql`v.visited_at`, bucket)} AS bucket, count(*)::float8 AS value
-      FROM ${CLICKED_CODE} JOIN scope s ON s.id = vc.code_id
+      FROM ${clickedCode(range)} JOIN scope s ON s.id = vc.code_id
       WHERE ${span(sql`v.visited_at`, range)} GROUP BY 2
     UNION ALL
     SELECT 'leads', ${bucketSql(sql`lr.created_at`, bucket)}, count(DISTINCT lr.lead_id)::float8

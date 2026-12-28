@@ -33,6 +33,8 @@ import {
 } from "@/payment/analytics/money-sql";
 import { PaymentStatus, RefundStatus } from "@/payment/enum";
 
+import { BotFamily } from "../enum";
+import { leadTrafficSql } from "../segment-sql";
 import {
   DEFAULT_EXPERIMENTS_STARTED_AT,
   GROWTH_EXPERIMENT_IDS,
@@ -52,15 +54,6 @@ import {
   evaluateExperimentComparison,
   type ExperimentArmMetrics,
 } from "./stats";
-
-const BOT_UA_PATTERN =
-  "facebookexternalhit|meta-externalagent|meta-externalfetcher|meta-webindexer|facebookcatalog|facebookbot|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-web|claude-user|claude-searchbot|anthropic-ai|perplexitybot|perplexity-user|ccbot|bytespider|amazonbot|applebot|cohere-ai|youbot|diffbot|ai2bot|duckassistbot|mistralai-user|timpibot|imagesiftbot|omgili|googlebot|google-inspectiontool|googleother|adsbot-google|mediapartners-google|storebot-google|apis-google|feedfetcher-google|google-read-aloud|google-site-verification|bingbot|bingpreview|msnbot|adidxbot|twitterbot|slackbot|slack-imgproxy|discordbot|telegrambot|whatsapp|linkedinbot|skypeuripreview|redditbot|pinterest|embedly|vkshare|iframely|mastodon|bluesky|cardyb|headlesschrome|phantomjs|puppeteer|playwright|selenium|webdriver|python-requests|python-urllib|^python/|aiohttp|httpx|^curl/|^wget/|go-http-client|node-fetch|undici|axios/|^bun/|^deno/|^java/|libwww|scrapy|httpclient|postmanruntime|guzzlehttp|lighthouse|gtmetrix|pingdom|[a-z0-9]{3,}bot\\y|\\ybot\\y|bot/|crawler|spider|slurp|crawling|uptime|monitor|scanner|archiver|validator|yandex|baiduspider|semrush|ahrefs|mj12|dotbot|petalbot|preview";
-
-const CHROME_131_UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-
-const STALE_MAC_CHROME_PATTERN =
-  "^Mozilla/5\\.0 \\(Macintosh; Intel Mac OS X [0-9_]+\\) AppleWebKit/537\\.36 \\(KHTML, like Gecko\\) Chrome/(133|142|150|158)\\.0\\.0\\.0 Safari/537\\.36$";
 
 const INTERNAL_EMAIL_PATTERN =
   "(^|[+._-])(test|seed|demo)([+._@-]|$)|@(example\\.(com|org)|test\\.|unbottled\\.ai|next-vibe)";
@@ -114,11 +107,7 @@ function outcomesCte(
         e.metadata->>'abTestVariant' AS variant,
         coalesce(nullif(btrim(e.metadata->>'custom_event'), ''), 'exposure') AS event_kind,
         e.metadata->>'custom_model' AS model,
-        coalesce(nullif(btrim(l.user_agent), ''), nullif(btrim(l.metadata->>'userAgent'), ''), nullif(btrim(e.user_agent), '')) AS ua,
-        l.is_bot, l.created_at, l.email, l.converted_user_id, l.signed_up_at,
-        l.metadata->>'anonymous' AS anonymous,
-        coalesce(nullif(btrim(l.metadata->>'referer'), ''), '') AS referer,
-        j.user_id AS journey_user, j.first_referrer_host, j.signed_up_at AS journey_signup, j.first_chat_at
+        l.converted_user_id, j.user_id AS journey_user, j.first_chat_at
       FROM lead_engagements e
       JOIN leads l ON l.id = e.lead_id
       LEFT JOIN growth_journeys j ON j.lead_id = l.id
@@ -139,22 +128,12 @@ function outcomesCte(
       FROM exposures
       ORDER BY experiment, lead_id, event_at, id
     ),
+    exposure_traffic AS MATERIALIZED (${leadTrafficSql(
+      sql`l.id IN (SELECT lead_id FROM first_exposure)`,
+    )}),
     clean AS MATERIALIZED (
       SELECT x.*,
-        (NOT x.is_bot AND x.ua IS NOT NULL AND x.ua !~* ${BOT_UA_PATTERN}
-          AND NOT (
-            (
-              (x.ua = ${CHROME_131_UA}
-               AND x.created_at >= timestamp '2026-11-20' AND x.anonymous IS NOT DISTINCT FROM 'true'
-               AND x.referer = '/' AND x.first_referrer_host IS NOT DISTINCT FROM 'google.com')
-              OR (x.ua ~ ${STALE_MAC_CHROME_PATTERN}
-                  AND x.created_at >= timestamp '2026-11-14' AND x.first_referrer_host IS NULL AND x.referer = '')
-            )
-            AND x.email IS NULL AND x.converted_user_id IS NULL AND x.journey_user IS NULL
-            AND x.signed_up_at IS NULL AND x.journey_signup IS NULL AND x.first_chat_at IS NULL
-            AND NOT EXISTS (SELECT 1 FROM chat_threads t WHERE t.lead_id = x.lead_id)
-          )
-        )
+        coalesce(traffic.bot_family = ${BotFamily.HUMAN}, false)
         AND NOT EXISTS (
           SELECT 1 FROM users u WHERE u.id = coalesce(x.journey_user, x.converted_user_id)
           AND (u.is_banned
@@ -165,7 +144,7 @@ function outcomesCte(
           SELECT 1 FROM exposures e2
           WHERE e2.experiment = x.experiment AND e2.lead_id = x.lead_id AND e2.variant <> x.variant
         ) AS crossover
-      FROM first_exposure x
+      FROM first_exposure x LEFT JOIN exposure_traffic traffic ON traffic.id = x.lead_id
     ),
     exposed_users AS MATERIALIZED (
       SELECT DISTINCT coalesce(ull.user_id, c.journey_user, c.converted_user_id) AS user_id,

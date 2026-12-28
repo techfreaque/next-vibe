@@ -64,7 +64,10 @@ beforeAll(async () => {
       first_landing_path text, first_ref_code text, first_touch_at timestamp,
       signed_up_at timestamp, first_chat_at timestamp, first_paid_at timestamp
     );
-    CREATE TABLE growth_visits (id serial, lead_id uuid, visited_at timestamp);
+    CREATE TABLE growth_visits (
+      id serial, lead_id uuid, visited_at timestamp, landing_path text, source text,
+      medium text, campaign text, referrer_host text, ref_code text
+    );
     CREATE TABLE crawler_visits (
       bucket_hour timestamp NOT NULL,
       bot_family text NOT NULL,
@@ -729,6 +732,65 @@ test("a browser that names no language is automation unless it acted", async () 
   expect((await getAcquisitionHeadline(window)).humanLeads).toEqual(
     core.kpis.humanLeads,
   );
+});
+
+test("reports separate a browser identity burst even when it sends browser events", async () => {
+  const agent = `${macUa(130)} Edg/130.0.0.0`;
+  const day = "2026-12-29";
+  await pg.query(
+    `INSERT INTO leads (id, created_at, country, business_name, ip_address,
+        user_agent, accept_language, accept_languages, metadata, last_engagement_at)
+     SELECT ('00000000-0000-4000-8000-' || lpad((5000 + n)::text, 12, '0'))::uuid,
+       $1::date + interval '12 hours' + CASE WHEN n > 10 THEN interval '1 minute' ELSE interval '0' END,
+       'US', '', host(inet '192.0.2.0' + CASE WHEN n = 23 THEN 2 ELSE 1 END),
+       $2, 'en', 'en', '{"browserSession":true}', $1::date + interval '12 hours'
+     FROM generate_series(1, 23) n`,
+    [day, agent],
+  );
+  await pg.query("UPDATE leads SET pass_seen_at = created_at WHERE id = $1", [id(5021)]);
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(5022), day],
+  );
+  await pg.query(
+    "INSERT INTO growth_visits (lead_id, visited_at) SELECT id, created_at FROM leads WHERE created_at::date = $1::date",
+    [day],
+  );
+
+  await pg.query(
+    `INSERT INTO leads (id, created_at, country, business_name, ip_address,
+        user_agent, accept_language, accept_languages, metadata)
+     VALUES ($1, $2::date, 'US', '', host(inet '192.0.2.0' + 3),
+       $3, 'en', 'en', '{"browserSession":true}')`,
+    [id(5024), day, agent],
+  );
+  await pg.query(
+    `INSERT INTO growth_visits (lead_id, visited_at, landing_path)
+     SELECT $1, $2::date + (n / 2) * interval '1 second', '/fixture/' || n
+     FROM generate_series(1, 20) n`,
+    [id(5024), day],
+  );
+
+  const { computeAcquisitionCore } = await import("./acquisition/repository");
+  const { getAcquisitionHeadline } = await import("./overview");
+  const window = resolveAnalyticsWindow(
+    { range: AnalyticsRange.CUSTOM, from: day, to: day },
+    new Date(`${day}T23:59:59Z`),
+  );
+  const core = await computeAcquisitionCore(window, {});
+  expect(core.kpis.visits.value).toBe(43);
+  expect(core.kpis.botVisits.value).toBe(40);
+  expect(core.kpis.visitors.value).toBe(3);
+  expect((await getAcquisitionHeadline(window)).humanLeads.value).toBe(3);
+
+  const { db } = await import("next-vibe/database");
+  const { matchingLeadIdsSql } = await import("./segment-sql");
+  const botDrill = matchingLeadIdsSql({
+    createdFrom: day,
+    createdTo: day,
+    botFamily: BotFamily.AUTOMATION,
+  });
+  expect(botDrill && (await db.execute(botDrill)).rows).toHaveLength(21);
 });
 
 test("the shape of a user agent has the family of the agent", async () => {
