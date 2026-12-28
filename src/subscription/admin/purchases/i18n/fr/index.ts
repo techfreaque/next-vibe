@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Recherche",
-      description: "Rechercher par e-mail d'utilisateur",
-      placeholder: "Rechercher des achats...",
+      description: "Recherchez par nom de compte, e-mail ou nombre de crédits",
+      placeholder: "Nom, e-mail ou crédits",
     },
     packType: {
       label: "Type de pack",

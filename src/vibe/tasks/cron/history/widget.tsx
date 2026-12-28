@@ -54,6 +54,7 @@ import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-al
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
 import { CronTaskPriorityOptions, CronTaskStatus } from "../../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../../i18n";
+import { scopedTranslation as cronTaskTranslation } from "../[id]/i18n";
 import {
   CRON_HISTORY_ALIAS,
   CRON_HISTORY_PAGE_SIZE,
@@ -147,6 +148,8 @@ function ExecutionCard({
   const [expanded, setExpanded] = useState(false);
   const showDetails =
     expanded || platform === Platform.CLI || platform === Platform.MCP;
+  const openRelated = useRelatedEntityNavigation();
+  const { t: taskT } = cronTaskTranslation.scopedT(locale);
   const date = (value: string): string =>
     new Date(value).toLocaleString(stableIntlLocale(locale), {
       timeZoneName: "short",
@@ -235,6 +238,21 @@ function ExecutionCard({
           >
             {t("widget.runDetails")}
           </Button>
+          {execution.taskDisplayName && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                openRelated(
+                  () => import("../[id]/definition").then((m) => m.default.GET),
+                  { urlPathParams: { id: execution.taskId } },
+                )
+              }
+            >
+              {taskT("get.titleShort")}
+            </Button>
+          )}
           {showTaskHistory && (
             <Button
               type="button"

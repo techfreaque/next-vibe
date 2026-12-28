@@ -13,7 +13,11 @@ describe("Literal lead search", () => {
       return;
     }
     const query = new PgDialect().sqlToQuery(condition);
-    expect(query.params).toEqual([pattern, pattern, pattern, pattern, term]);
+    expect(query.params).toEqual([
+      pattern, pattern, pattern, pattern, pattern, pattern, term,
+    ]);
+    expect(query.sql).toContain('"contact_name" ilike');
+    expect(query.sql).toContain('"phone" ilike');
   });
 
   test("omits the filter when the operator provides only whitespace", () => {

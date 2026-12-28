@@ -105,6 +105,10 @@ beforeAll(async () => {
       ('${unrelatedId}', '${stripe}', 'pay_synthetic', 'USD', '${succeeded}', 18),
       (gen_random_uuid(), '${whop}', 'ambiguous_synthetic', 'EUR', '${succeeded}', 2),
       (gen_random_uuid(), '${whop}', 'ambiguous_synthetic', 'USD', '${succeeded}', 2);
+    create table users (id uuid primary key, private_name text, public_name text, email text not null);
+    insert into users values ('${userId}', 'Demo customer', 'Demo', 'staff-demo@example.invalid');
+    alter table payment_transactions add column user_id uuid;
+    update payment_transactions set user_id = '${userId}' where id = '${stripeId}';
     insert into payment_disputes (provider_dispute_id, transaction_id, status, amount, currency, updated_at, evidence_due_by)
       values ('shared_synthetic', '${stripeId}', '${DisputeStatus.UNDER_REVIEW}', 12.34, 'EUR', '2026-01-01', '2026-01-12');
     insert into payment_accounting_evidence (provider, merchant_id, source_kind, external_id, payment_intent_id, currency, gross_minor, source_date) values
@@ -168,6 +172,7 @@ it("merges verified dispute sources, prefers a final decision, and refuses ambig
     {
       provider: stripe,
       paymentTransactionId: stripeId,
+      customer: { id: userId, name: "Demo customer" },
       status: DisputeStatus.LOST,
       amount: 12.34,
       chargebackVerified: true,
@@ -191,10 +196,44 @@ it("merges verified dispute sources, prefers a final decision, and refuses ambig
     success: true,
     data: {
       hasMore: false,
-      disputes: [{ provider: whop, paymentTransactionId: null, amount: 1 }],
+      disputes: [
+        { provider: whop, paymentTransactionId: null, customer: null, amount: 1 },
+      ],
     },
   });
   expect(JSON.stringify([first, next])).not.toContain("synthetic");
+});
+
+it("filters disputes before paging by customer, reference and localized amount", async () => {
+  const { PaymentRiskOversightRepository } = await import("./repository");
+  for (const search of ["Demo customer", "staff-demo@example.invalid", "12,34"]) {
+    const result = await PaymentRiskOversightRepository.list(
+      { view: OversightView.DISPUTES, page: 1, limit: 1, search },
+      "de-DE",
+      logger,
+      t,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        hasMore: false,
+        disputes: [{ paymentTransactionId: stripeId, amount: 12.34 }],
+      },
+    });
+  }
+  const byReference = await PaymentRiskOversightRepository.list(
+    { view: OversightView.DISPUTES, page: 1, limit: 1, search: "ambiguous_dispute_synthetic" },
+    defaultLocale,
+    logger,
+    t,
+  );
+  expect(byReference).toMatchObject({
+    success: true,
+    data: {
+      hasMore: false,
+      disputes: [{ paymentTransactionId: null, customer: null }],
+    },
+  });
 });
 
 it("lists scored payments and both appeal types without returning ID checks", async () => {

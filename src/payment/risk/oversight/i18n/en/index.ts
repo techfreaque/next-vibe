@@ -4,6 +4,8 @@ export const translations = {
   holdTiming: "Time from authorization to decision",
   holdMedian: "Median",
   holdSlowest: "Slowest",
+  search: "Account name, email, dispute reference or amount",
+  searchAction: "Search",
   listing: "Listing",
   page: "Page",
   limit: "Results per page",

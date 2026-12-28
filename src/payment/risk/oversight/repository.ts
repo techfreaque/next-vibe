@@ -76,7 +76,7 @@ async function loadLatestHolds(
 
 export class PaymentRiskOversightRepository {
   static async list(
-    { view, page, limit }: PaymentRiskOversightRequest,
+    { view, page, limit, search }: PaymentRiskOversightRequest,
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: PaymentRiskOversightT,
@@ -155,7 +155,11 @@ export class PaymentRiskOversightRepository {
         }
         case OversightView.DISPUTES: {
           const { rows } = await db.execute(
-            oversightDisputesQuery(limit + 1, offset),
+            oversightDisputesQuery(
+              limit + 1,
+              offset,
+              search ? { term: search, locale } : undefined,
+            ),
           );
           const disputes = z.array(oversightDisputeSchema).safeParse(rows);
           if (!disputes.success) {

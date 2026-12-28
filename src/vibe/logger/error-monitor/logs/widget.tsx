@@ -39,13 +39,14 @@ import {
   SheetTrigger,
 } from "next-vibe/ui/components/sheet";
 import { Span } from "next-vibe/ui/components/span";
-import { Textarea } from "next-vibe/ui/components/textarea";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { Textarea } from "next-vibe/ui/components/textarea";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { type JSX, useId, useState } from "react";
 
 import { Platform } from "../../../platforms/platforms";
+import { scopedTranslation as cronTasksTranslation } from "../../../tasks/cron/tasks/i18n";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { useRelatedEntityNavigation } from "../../../unified-ui/_shared/related-entities";
 import {
@@ -64,6 +65,7 @@ import {
 } from "../../../unified-ui/_shared/use-widget-context";
 import { AnalyticsRange } from "../../../unified-ui/analytics/enum";
 import { sparkline } from "../../../unified-ui/analytics/format";
+import { useDirectoryHistory } from "../../../unified-ui/hooks/use-directory-history";
 import { useEndpoint } from "../../../unified-ui/hooks/use-endpoint";
 import { BooleanFieldWidget } from "../../../unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "../../../unified-ui/widgets/form-fields/text-field/widget";
@@ -71,7 +73,7 @@ import { TextareaFieldWidget } from "../../../unified-ui/widgets/form-fields/tex
 import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "../../../unified-ui/widgets/interactive/submit-button/widget";
 import { matchingBulkReview } from "./bulk-review";
-import { ERROR_LOGS_PAGE_SIZE } from "./constants";
+import { ERROR_LOGS_ALIAS, ERROR_LOGS_PAGE_SIZE } from "./constants";
 import type endpoints from "./definition";
 import type {
   ErrorLogsRequestOutput,
@@ -262,7 +264,7 @@ function ClearDetails({
           id={messageId}
           checked={clearMessage}
           disabled={pending}
-          onCheckedChange={(checked) => setClearMessage(checked === true)}
+          onCheckedChange={(checked) => setClearMessage(checked)}
         />
         <Label htmlFor={messageId}>{t("widget.detail.clearMessage")}</Label>
       </Div>
@@ -320,6 +322,7 @@ function ErrorLogRow({
   onClearDetails,
   onFocus,
   onSimilar,
+  saveDirectoryHistory,
 }: {
   log: ErrorLog;
   isFocused: boolean;
@@ -335,6 +338,7 @@ function ErrorLogRow({
   onSaveNote: (note: string) => Promise<boolean>;
   onClearDetails: (clearMessage: boolean) => Promise<boolean>;
   onFocus: () => void;
+  saveDirectoryHistory: () => void;
 }): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const noteId = useId();
@@ -345,7 +349,7 @@ function ErrorLogRow({
   const widgetIsInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = widgetIsInteractive && !responseOnly;
-  const navigateRelated = useRelatedEntityNavigation();
+  const navigateRelated = useRelatedEntityNavigation(saveDirectoryHistory);
   const platform = useWidgetPlatform();
   const sep =
     platform === Platform.CLI || platform === Platform.MCP ? "  ·  " : "";
@@ -353,6 +357,10 @@ function ErrorLogRow({
   const canAct =
     isInteractive && platform !== Platform.CLI && platform !== Platform.MCP;
   const canEditNote = canAct && !log.resolved;
+  const { t: cronT } = cronTasksTranslation.scopedT(locale);
+  const endpointSearch = log.endpoint
+    ?.replace(/^\/?api\//u, "")
+    .replace(/^\//u, "");
   const hasDetails = Boolean(log.stackTrace) || (log.metadata?.length ?? 0) > 0;
 
   return (
@@ -569,6 +577,25 @@ function ErrorLogRow({
               value={log.occurrences.toLocaleString(stableIntlLocale(locale))}
             />
           </DetailGrid>
+          {canAct && endpointSearch && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={() =>
+                navigateRelated(
+                  () =>
+                    import("../../../tasks/cron/tasks/definition").then(
+                      (m) => m.default.GET,
+                    ),
+                  { data: { search: endpointSearch } },
+                )
+              }
+            >
+              {cronT("get.titleShort")}
+            </Button>
+          )}
           {log.userIds.length > 0 && (
             <Div className="flex min-w-0 flex-col gap-1">
               <Span className="text-xs font-medium">
@@ -805,6 +832,10 @@ export function ErrorLogsContainer(): JSX.Element {
   const platform = useWidgetPlatform();
   const isText = platform === Platform.CLI || platform === Platform.MCP;
   const form = useWidgetForm<typeof endpoints.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    ERROR_LOGS_ALIAS,
+    form.getValues,
+  );
   const widgetIsInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = widgetIsInteractive && !responseOnly;
@@ -1660,6 +1691,7 @@ export function ErrorLogsContainer(): JSX.Element {
                     pending={pendingFingerprint === log.fingerprint}
                     isNew={log.firstSeen.slice(0, 10) >= windowEcho.from}
                     grouped={grouped}
+                    saveDirectoryHistory={saveDirectoryHistory}
                     failed={
                       lastPatch?.success === false &&
                       pendingFingerprint === null &&

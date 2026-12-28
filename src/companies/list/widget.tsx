@@ -26,10 +26,12 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { type JSX, useEffect, useMemo, useState } from "react";
 
 import { useWorkspaceCompany } from "../_shared/workspace-company-context";
 import { scopedTranslation as companiesScopedTranslation } from "../i18n";
+import { COMPANIES_LIST_ALIAS } from "./constants";
 import type definition from "./definition";
 import type { CompanyListGetResponseOutput } from "./definition";
 
@@ -56,6 +58,10 @@ export function CompanyListContainer(_props: {
   const canCreate = !user.isPublic;
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    COMPANIES_LIST_ALIAS,
+    form.getValues,
+  );
   const page = form?.watch("page") ?? 1;
   const pageSize = form?.watch("pageSize") ?? 20;
   const committedSearch = form?.watch("search") ?? "";
@@ -98,6 +104,7 @@ export function CompanyListContainer(_props: {
       }
       void (async (): Promise<void> => {
         const def = await import("../[companyId]/get/definition");
+        saveDirectoryHistory();
         navigate(def.default.GET, {
           urlPathParams: { companyId: company.id },
         });

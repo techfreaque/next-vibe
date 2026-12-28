@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Waktu dari otorisasi hingga keputusan",
   holdMedian: "Median",
   holdSlowest: "Waktu terlama",
+  search: "Nama akun, email, nomor sengketa, atau jumlah",
+  searchAction: "Cari",
   listing: "Tampilan",
   page: "Halaman",
   limit: "Hasil per halaman",

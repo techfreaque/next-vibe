@@ -9,8 +9,9 @@ export const translations: typeof enTranslations = {
   filters: {
     search: {
       label: "Cari",
-      description: "Cari prospek berdasarkan email atau nama usaha",
-      placeholder: "Masukkan email atau nama usaha...",
+      description:
+        "Cari prospek berdasarkan nama, perusahaan, email, atau nomor telepon",
+      placeholder: "Nama, perusahaan, email, atau telepon",
     },
     status: {
       label: "Status",

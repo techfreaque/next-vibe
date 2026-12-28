@@ -68,6 +68,10 @@ const scoredPaymentSchema = z.object({
 export const oversightDisputeSchema = z.object({
   id: z.uuid(),
   paymentTransactionId: z.uuid().nullable(),
+  customer: z
+    .object({ id: z.uuid(), name: z.string() })
+    .nullable()
+    .default(null),
   provider: z.enum([PaymentProvider.STRIPE, PaymentProvider.WHOP]),
   status: z.enum(DisputeStatusDB).nullable(),
   amount: z.coerce.number().nullable(),
@@ -113,6 +117,13 @@ const { GET } = createEndpoint({
         options: OversightViewOptions,
         includeInCacheKey: true,
         schema: z.enum(OversightViewDB).default(OversightView.PAYMENTS),
+      }),
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "search",
+        includeInCacheKey: true,
+        schema: z.string().trim().max(160).optional(),
       }),
       page: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

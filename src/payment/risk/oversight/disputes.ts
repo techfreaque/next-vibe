@@ -1,5 +1,11 @@
-import { type SQL, sql } from "drizzle-orm";
+import { or, type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { users } from "next-vibe/identity/user/db";
 
+import {
+  documentAmountMatch,
+  documentSearchPattern,
+} from "@/finance/document-list";
 import {
   paymentAccountingEvidence,
   paymentAccountingPostings,
@@ -10,6 +16,7 @@ import {
   paymentWebhooks,
 } from "@/payment/db";
 import { DisputeStatus, PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { accountSearchSql } from "@/users/account-search-sql";
 
 /**
  * A dispute can have a lifecycle row, a verified webhook, and a merchant debit.
@@ -17,7 +24,24 @@ import { DisputeStatus, PaymentProvider, PaymentStatus } from "@/payment/enum";
  * unique provider payment intent, and keep ambiguous disputes visible without
  * guessing a payment or merging conflicting identities.
  */
-export function oversightDisputesQuery(limit: number, offset: number): SQL {
+export function oversightDisputesQuery(
+  limit: number,
+  offset: number,
+  search?: { term: string; locale: CountryLanguage },
+): SQL {
+  const match =
+    search?.term &&
+    or(
+      documentAmountMatch(sql`ranked.amount`, search.term, search.locale),
+      sql`ranked.external_id ilike ${documentSearchPattern(search.term)}`,
+      sql`ranked.linked_payment_id = ${search.term}`,
+      sql`exists (
+      select 1 from ${paymentTransactions}
+      join ${users} on ${users.id} = ${paymentTransactions.userId}
+      where ${paymentTransactions.id} = ranked.linked_payment_id::uuid
+        and ${accountSearchSql(users, search.term)}
+    )`,
+    );
   const stripe = PaymentProvider.STRIPE;
   const whop = PaymentProvider.WHOP;
   return sql`
@@ -137,11 +161,20 @@ export function oversightDisputesQuery(limit: number, offset: number): SQL {
         bool_or(verified) over same_dispute as chargeback_verified
       from partitioned
       window same_dispute as (partition by provider, external_id, identity_scope)
+    ), page as (
+      select * from ranked where rank = 1 ${match ? sql`and ${match}` : sql``}
+      order by updated_at desc, id desc
+      limit ${limit} offset ${offset}
     )
-    select id, provider, status, amount, display_currency as currency, updated_at as "updatedAt",
-      linked_payment_id as "paymentTransactionId", deadline as "evidenceDueBy", chargeback_verified as "chargebackVerified"
-    from ranked where rank = 1
-    order by updated_at desc, id desc
-    limit ${limit} offset ${offset}
+    select p.id, p.provider, p.status, p.amount, p.display_currency as currency, p.updated_at as "updatedAt",
+      p.linked_payment_id as "paymentTransactionId", p.deadline as "evidenceDueBy", p.chargeback_verified as "chargebackVerified",
+      case when u.id is not null then jsonb_build_object(
+        'id', u.id,
+        'name', coalesce(nullif(trim(u.private_name), ''), nullif(trim(u.public_name), ''), u.email)
+      ) end as customer
+    from page p
+    left join ${paymentTransactions} t on t.id = p.linked_payment_id::uuid
+    left join ${users} u on u.id = t.user_id
+    order by p.updated_at desc, p.id desc
   `;
 }

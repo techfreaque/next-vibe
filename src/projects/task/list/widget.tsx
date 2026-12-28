@@ -332,6 +332,8 @@ export function TaskCollectionControls({
       ? projectListData?.projects
       : undefined;
   const filterProject = form?.watch("projectId");
+  const filterStatus = form?.watch("status");
+  const filterTag = form?.watch("tag");
   const taskProject =
     filterProject ?? (projects?.length === 1 ? projects[0]?.id : undefined);
 
@@ -345,7 +347,13 @@ export function TaskCollectionControls({
   };
   const createTask = (): void => {
     void import("../create/definition").then(({ default: endpoint }) =>
-      navigation.push(endpoint.POST, { data: { projectId: taskProject } }),
+      navigation.push(endpoint.POST, {
+        data: {
+          projectId: taskProject,
+          status: filterStatus,
+          tags: filterTag ? [filterTag] : undefined,
+        },
+      }),
     );
   };
   const createAction =

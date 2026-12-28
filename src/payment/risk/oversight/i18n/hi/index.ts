@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "प्राधिकरण से फ़ैसले तक का समय",
   holdMedian: "मध्यिका",
   holdSlowest: "सबसे लंबा समय",
+  search: "खाते का नाम, ईमेल, विवाद नंबर या रकम",
+  searchAction: "खोजें",
   listing: "सूची",
   page: "पेज",
   limit: "हर पेज पर नतीजे",

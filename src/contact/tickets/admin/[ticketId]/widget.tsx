@@ -40,6 +40,7 @@ import {
 } from "next-vibe/ui/lib/download";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
+import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetEndpointMutations,
   useWidgetIsInteractive,
@@ -79,6 +80,7 @@ import {
 } from "@/users/format";
 import userDefinitions from "@/users/user/[id]/definition";
 import { scopedTranslation as userTranslation } from "@/users/user/[id]/i18n";
+import { scopedTranslation as accountTranslation } from "@/users/view/i18n";
 
 import {
   type ContactPriority,
@@ -164,10 +166,12 @@ function EnumSelect<TValue extends string>({
 }
 
 function TicketCustomerFacts({
+  name,
   userId,
   createdAt,
   t,
 }: {
+  name: string;
   userId: string;
   createdAt: SupportTicketAdminResponseOutput["ticket"]["createdAt"];
   t: SupportTicketsT;
@@ -176,6 +180,7 @@ function TicketCustomerFacts({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const navigation = useWidgetNavigation();
+  const openRelated = useRelatedEntityNavigation();
   const customer = useApiQuery({
     endpoint: userDefinitions.GET,
     urlPathParams: { id: userId },
@@ -194,12 +199,52 @@ function TicketCustomerFacts({
     logger,
     user,
   });
+  const account = customer.data?.userProfile?.basicInfo;
+  const accountName = account?.privateName || account?.publicName || name;
   const engagement = customer.data?.engagement;
   const previous = history.data?.tickets;
   const { t: userT } = userTranslation.scopedT(locale);
+  const { t: accountT } = accountTranslation.scopedT(locale);
 
   return (
     <Div className="flex flex-col gap-3">
+      <Div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            openRelated(
+              () =>
+                import("@/users/user/[id]/definition").then(
+                  (m) => m.default.GET,
+                ),
+              {
+                urlPathParams: { id: userId },
+              },
+            )
+          }
+        >
+          {accountT("connections.viewNamedUser", { name: accountName })}
+        </Button>
+        {(["billing", "credits"] as const).map((tab) => (
+          <Button
+            key={tab}
+            type="button"
+            variant="ghost"
+            onClick={() =>
+              openRelated(
+                () =>
+                  import("@/users/view/definition").then((m) => m.default.GET),
+                {
+                  data: { userId, tab },
+                },
+              )
+            }
+          >
+            {accountT(`tabs.${tab}`)}
+          </Button>
+        ))}
+      </Div>
       {engagement && (
         <RecordFieldGroup
           title={t("widget.customerAccount")}
@@ -263,7 +308,7 @@ function TicketCustomerFacts({
                 onClick={() => {
                   void import("./definition").then(({ default: detail }) =>
                     navigation.push(detail.GET, {
-                      urlPathParams: { ticketId: item.id },
+                      urlPathParams: { ticketId: item.ticketRef },
                     }),
                   );
                 }}
@@ -705,6 +750,17 @@ export function SupportTicketAdminWidget(): JSX.Element {
         footer={messageNote}
       />
       {composer}
+      {editable && ticket.status === ContactStatus.WAITING_FOR_USER && (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          disabled={pendingStatus !== undefined}
+          onClick={() => void update({ status: ContactStatus.RESOLVED })}
+        >
+          {t("resolve.titleShort")}
+        </Button>
+      )}
     </Div>
   );
 
@@ -717,6 +773,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
         />
         {editable && requester.userId && (
           <TicketCustomerFacts
+            name={requester.name}
             userId={requester.userId}
             createdAt={ticket.createdAt}
             t={t}

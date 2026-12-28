@@ -16,8 +16,8 @@ export const translations = {
     },
     search: {
       label: "Search",
-      description: "Search by user email",
-      placeholder: "Search purchases...",
+      description: "Search by account name, email or number of credits",
+      placeholder: "Name, email or credits",
     },
     packType: {
       label: "Pack type",

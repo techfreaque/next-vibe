@@ -12,7 +12,6 @@ import {
   desc,
   eq,
   gte,
-  ilike,
   inArray,
   lte,
   or,
@@ -36,12 +35,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType } from "@/credits/enum";
+import { documentAmountMatch } from "@/finance/document-list";
 import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlanDB } from "@/subscription/enum";
 import { subscriptionProviderSwitches } from "@/subscription/provider-switch/db";
 import { SwitchCarryOver } from "@/subscription/provider-switch/enum";
+import { accountSearchSql } from "@/users/account-search-sql";
 
 import {
   CreditPackSourceAdminFilter,
@@ -279,15 +280,21 @@ export class SubscriptionAdminPurchasesRepository {
         conditions.push(lte(creditPacks.createdAt, searchFilters.dateTo));
       }
 
-      // Search on user email/name
-      if (searchFilters?.search) {
-        const searchTerm = `%${searchFilters.search}%`;
-        conditions.push(
-          or(
-            ilike(users.email, searchTerm),
-            ilike(users.privateName, searchTerm),
-          )!,
-        );
+      const search = or(
+        accountSearchSql(users, searchFilters?.search),
+        documentAmountMatch(
+          creditPacks.originalAmount,
+          searchFilters?.search?.trim(),
+          locale,
+        ),
+        documentAmountMatch(
+          creditPacks.remaining,
+          searchFilters?.search?.trim(),
+          locale,
+        ),
+      );
+      if (search) {
+        conditions.push(search);
       }
 
       const scope = and(...conditions);

@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Čas od autorizácie po rozhodnutie",
   holdMedian: "Medián",
   holdSlowest: "Najdlhší čas",
+  search: "Názov účtu, e-mail, číslo sporu alebo suma",
+  searchAction: "Hľadať",
   listing: "Zobrazenie",
   page: "Strana",
   limit: "Výsledky na stranu",

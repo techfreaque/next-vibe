@@ -983,7 +983,7 @@ export function UserViewContainer({
                 {tab.label}
                 {tab.count !== undefined && tab.count > 0 && (
                   <Span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
-                    {tab.count}
+                    {formatNumber(tab.count, locale)}
                   </Span>
                 )}
               </TabsTrigger>
@@ -1369,14 +1369,14 @@ function BillingTab({
         />
         <MetricCard
           label={t("billing.succeeded")}
-          value={paymentStats.successfulPayments}
+          value={formatNumber(paymentStats.successfulPayments, locale)}
           description={t("billing.ofAttempts", {
-            count: paymentStats.totalPayments,
+            count: formatNumber(paymentStats.totalPayments, locale),
           })}
         />
         <MetricCard
           label={t("billing.failedPending")}
-          value={`${paymentStats.failedPayments} / ${paymentStats.pendingPayments}`}
+          value={`${formatNumber(paymentStats.failedPayments, locale)} / ${formatNumber(paymentStats.pendingPayments, locale)}`}
           variant={paymentStats.failedPayments > 0 ? "warning" : "muted"}
         />
       </MetricGrid>

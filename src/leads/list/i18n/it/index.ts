@@ -9,8 +9,8 @@ export const translations: typeof enTranslations = {
   filters: {
     search: {
       label: "Cerca",
-      description: "Ricerca conduce per e-mail o nome commerciale",
-      placeholder: "Inserisci e-mail o nome di affari...",
+      description: "Cerca i contatti per persona, azienda, email o telefono",
+      placeholder: "Persona, azienda, email o telefono",
     },
     status: {
       label: "Stato",

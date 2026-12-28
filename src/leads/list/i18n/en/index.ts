@@ -7,8 +7,8 @@ export const translations = {
   filters: {
     search: {
       label: "Search",
-      description: "Search leads by email or business name",
-      placeholder: "Enter email or business name...",
+      description: "Find leads by person, business, email or phone number",
+      placeholder: "Person, business, email or phone",
     },
     status: {
       label: "Status",

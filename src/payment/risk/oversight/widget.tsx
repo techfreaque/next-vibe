@@ -29,6 +29,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
@@ -37,6 +39,7 @@ import { scopedTranslation as apiUnlockTranslation } from "@/api-keys/unlock/i18
 import { DisputeStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { SegmentGroup } from "@/payment/processor/list-controls";
+import { scopedTranslation as accountTranslation } from "@/users/view/i18n";
 
 import { RefundAppealStatus } from "../appeal/enum";
 import { scopedTranslation as appealTranslation } from "../appeal/i18n";
@@ -48,6 +51,7 @@ import { scopedTranslation as riskTranslation } from "../i18n";
 import { scopedTranslation as idCheckTranslation } from "../id-check/i18n";
 import { scopedTranslation as protectiveRefundTranslation } from "../protective-refund/i18n";
 import { describePaymentAttemptActivity } from "../signals";
+import { PAYMENT_RISK_OVERSIGHT_ALIAS } from "./constants";
 import type definition from "./definition";
 import {
   OversightView,
@@ -55,11 +59,19 @@ import {
   type OversightViewValue,
 } from "./enum";
 
-export function PaymentRiskOversightWidget(): JSX.Element {
+export function PaymentRiskOversightWidget({
+  field,
+}: {
+  field: (typeof definition.GET)["fields"];
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    PAYMENT_RISK_OVERSIGHT_ALIAS,
+    form.getValues,
+  );
   const response = useWidgetResponse();
   const navigation = useWidgetNavigation();
   const onSubmit = useWidgetOnSubmit();
@@ -139,6 +151,12 @@ export function PaymentRiskOversightWidget(): JSX.Element {
     navigation.push(review.GET, { data: { paymentTransactionId } });
   };
 
+  const { t: accountT } = accountTranslation.scopedT(locale);
+  const openCustomerBilling = async (userId: string): Promise<void> => {
+    const { default: account } = await import("@/users/view/definition");
+    saveDirectoryHistory();
+    navigation.push(account.GET, { data: { userId, tab: "billing" } });
+  };
   const payments = data?.payments ?? [];
   const disputes = data?.disputes ?? [];
   const idAppeals = data?.idAppeals ?? [];
@@ -207,6 +225,16 @@ export function PaymentRiskOversightWidget(): JSX.Element {
           disabled={busy}
           wrap
         />
+      )}
+      {canBrowse && selectedView === OversightView.DISPUTES && (
+        <Div className="flex flex-wrap items-end gap-2">
+          <Div className="min-w-52 flex-1">
+            <TextFieldWidget fieldName="search" field={field.children.search} />
+          </Div>
+          <Button type="button" disabled={busy} onClick={() => showPage(1)}>
+            {t("searchAction")}
+          </Button>
+        </Div>
       )}
       <FormAlertWidget field={{}} />
       {!data && response?.success !== false && <LoadingBlock />}
@@ -364,6 +392,7 @@ export function PaymentRiskOversightWidget(): JSX.Element {
         );
       })}
       {disputes.map((dispute) => {
+        const customer = dispute.customer;
         const provider = paymentT(dispute.provider);
         const statusLabel = dispute.status
           ? paymentT(dispute.status)
@@ -415,6 +444,12 @@ export function PaymentRiskOversightWidget(): JSX.Element {
                 value={dispute.paymentTransactionId ?? t("unlinked")}
                 mono={Boolean(dispute.paymentTransactionId)}
               />
+              {customer && (
+                <DetailField
+                  label={accountT("sections.profile")}
+                  value={customer.name}
+                />
+              )}
               <DetailField
                 label={t("updatedAt")}
                 value={formatTimestamp(dispute.updatedAt, locale)}
@@ -426,6 +461,17 @@ export function PaymentRiskOversightWidget(): JSX.Element {
                 />
               )}
             </DetailGrid>
+            {interactive && !textMode && customer && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => void openCustomerBilling(customer.id)}
+              >
+                {accountT("connections.viewNamedUser", { name: customer.name })}
+              </Button>
+            )}
           </SectionGroup>
         );
       })}

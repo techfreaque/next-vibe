@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Délai entre l’autorisation et la décision",
   holdMedian: "Délai médian",
   holdSlowest: "Délai maximal",
+  search: "Nom du compte, e-mail, référence du litige ou montant",
+  searchAction: "Rechercher",
   listing: "Vue",
   page: "Page",
   limit: "Résultats par page",

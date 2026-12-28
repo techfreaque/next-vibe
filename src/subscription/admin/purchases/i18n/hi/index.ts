@@ -18,8 +18,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "खोजें",
-      description: "यूज़र के ईमेल से खोजें",
-      placeholder: "खरीद खोजें...",
+      description: "खाते के नाम, ईमेल या क्रेडिट की संख्या से खोजें",
+      placeholder: "नाम, ईमेल या क्रेडिट",
     },
     packType: {
       label: "पैक टाइप",

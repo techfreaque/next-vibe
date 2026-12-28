@@ -45,6 +45,7 @@ import { leadReferrals, referralCodes, userReferrals } from "@/referral/db";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 
+import { accountSearchSql } from "../account-search-sql";
 import { humanUserSql } from "../audience-sql";
 import { usdAmountSql } from "../money-sql";
 import { USERS_CHANNEL_NONE } from "./constants";
@@ -420,20 +421,9 @@ export function buildUserFilterConditions(
   const conditions: SQL[] = [];
   const now = Date.now();
 
-  // Search treats punctuation in email addresses and names literally.
-  const search = data.search?.trim();
+  const search = accountSearchSql(e, data.search);
   if (search) {
-    const literal = search.replaceAll(/[\\%_]/g, (char) => `\\${char}`);
-    const pattern = `%${literal}%`;
-    const searchCondition = or(
-      ilike(e.email, pattern),
-      ilike(e.privateName, pattern),
-      ilike(e.publicName, pattern),
-      sql`${e.id}::text ilike ${`${literal}%`}`,
-    );
-    if (searchCondition) {
-      conditions.push(searchCondition);
-    }
+    conditions.push(search);
   }
 
   if (data.audience === UsersAudience.HUMANS) {

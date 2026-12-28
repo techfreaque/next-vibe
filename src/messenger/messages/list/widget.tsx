@@ -3,6 +3,7 @@
  */
 
 "use client";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -30,6 +31,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import React, { useCallback, useMemo } from "react";
@@ -49,6 +51,7 @@ import {
   MessageTypeFilter,
   MessageTypeFilterOptions,
 } from "../enum";
+import { MESSENGER_MESSAGES_ALIAS } from "./constants";
 import type definition from "./definition";
 import type { EmailsListResponseOutput } from "./definition";
 
@@ -127,6 +130,10 @@ export function EmailsListContainer({
   const { push: navigate, pop } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
+  const saveDirectoryHistory = useDirectoryHistory(
+    MESSENGER_MESSAGES_ALIAS,
+    form.getValues,
+  );
 
   const onPick = usePickerCallback<EmailItem>();
   const isPickerMode = !!onPick;
@@ -138,15 +145,6 @@ export function EmailsListContainer({
   const pagination = value?.pagination;
   const isLoading = value === null || value === undefined;
 
-  const statusCounts = useMemo((): Record<string, number> => {
-    const counts: Record<string, number> = {};
-    for (const email of emails) {
-      const s = email.emailCore.status;
-      counts[s] = (counts[s] ?? 0) + 1;
-    }
-    return counts;
-  }, [emails]);
-
   const handleView = useCallback(
     (email: EmailItem): void => {
       if (isPickerMode && onPick) {
@@ -156,12 +154,13 @@ export function EmailsListContainer({
       }
       void (async (): Promise<void> => {
         const msgDef = await import("../[id]/definition");
+        saveDirectoryHistory();
         navigate(msgDef.default.GET, {
           urlPathParams: { id: email.emailCore.id },
         });
       })();
     },
-    [isPickerMode, onPick, pop, navigate],
+    [isPickerMode, onPick, pop, navigate, saveDirectoryHistory],
   );
 
   const handleRefresh = useCallback((): void => {
@@ -189,6 +188,7 @@ export function EmailsListContainer({
       status: (typeof MessageStatusFilter)[keyof typeof MessageStatusFilter],
     ): void => {
       form.setValue("filters.status", status);
+      form.setValue("displayOptions.page", 1);
       if (onSubmit) {
         onSubmit();
       }
@@ -209,6 +209,7 @@ export function EmailsListContainer({
   const handleTypeFilter = useCallback(
     (typeVal: typeof MessageTypeFilterValue): void => {
       form.setValue("filters.type", typeVal);
+      form.setValue("displayOptions.page", 1);
       if (onSubmit) {
         onSubmit();
       }
@@ -219,6 +220,7 @@ export function EmailsListContainer({
   const handleChannelFilter = useCallback(
     (channelVal: typeof MessengerChannelFilterValue): void => {
       form.setValue("filters.channel", channelVal);
+      form.setValue("displayOptions.page", 1);
       if (onSubmit) {
         onSubmit();
       }
@@ -274,7 +276,7 @@ export function EmailsListContainer({
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={`${t("title")}${total > 0 ? ` (${total})` : ""}`}
+        title={`${t("title")}${total > 0 ? ` (${total.toLocaleString(stableIntlLocale(locale))})` : ""}`}
         actions={headerActions}
         border={false}
       />
@@ -286,16 +288,13 @@ export function EmailsListContainer({
           <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
             {STATUS_TABS.map((tab) => {
               const isActive = activeStatus === tab.value;
-              const count =
-                tab.value === MessageStatusFilter.ANY
-                  ? emails.length
-                  : (statusCounts[tab.value] ?? 0);
               return (
                 <Button
                   key={tab.value}
                   type="button"
                   variant="ghost"
                   size="sm"
+                  aria-pressed={isActive}
                   onClick={() => handleStatusTab(tab.value)}
                   className={cn(
                     "flex-shrink-0 inline-flex items-center gap-1 px-3 py-1 h-7 rounded-full text-xs font-medium transition-colors border",
@@ -305,18 +304,6 @@ export function EmailsListContainer({
                   )}
                 >
                   {t(tab.label)}
-                  {count > 0 && (
-                    <Span
-                      className={cn(
-                        "inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-semibold",
-                        isActive
-                          ? "bg-primary-foreground/20 text-primary-foreground"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {count}
-                    </Span>
-                  )}
                 </Button>
               );
             })}

@@ -37,6 +37,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useState } from "react";
@@ -57,6 +58,7 @@ import {
   CreditPackTypeAdminFilter,
   type CreditPackTypeAdminFilterValue,
 } from "../enum";
+import { SUBSCRIPTION_ADMIN_PURCHASES_ALIAS } from "./constants";
 import type definition from "./definition";
 import type { PurchasesGetResponseOutput } from "./definition";
 import { PackRemainingFilter, type PackRemainingFilterValue } from "./enum";
@@ -110,7 +112,9 @@ export function PurchasesContainer({ field }: CustomWidgetProps): JSX.Element {
   const response = useWidgetResponse();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
-  const navigate = useRelatedEntityNavigation();
+  const navigate = useRelatedEntityNavigation(
+    useDirectoryHistory(SUBSCRIPTION_ADMIN_PURCHASES_ALIAS, form.getValues),
+  );
   const platform = useWidgetPlatform();
   const isText = isCliPlatform(platform) || platform === Platform.MCP;
   const data = useWidgetValue<typeof definition.GET>();

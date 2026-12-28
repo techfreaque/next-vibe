@@ -17,8 +17,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Suche",
-      description: "Nach E-Mail suchen",
-      placeholder: "Käufe suchen...",
+      description: "Nach Kontoname, E-Mail oder Anzahl der Credits suchen",
+      placeholder: "Name, E-Mail oder Credits",
     },
     packType: {
       label: "Pakettyp",

@@ -26,9 +26,9 @@ interface RelatedEntityOptions<TEndpoint extends CreateApiEndpointAny> {
   popNavigationOnSuccess?: number;
 }
 
-export function useRelatedEntityNavigation(): <
-  TEndpoint extends CreateApiEndpointAny,
->(
+export function useRelatedEntityNavigation(
+  beforeNavigate?: () => void,
+): <TEndpoint extends CreateApiEndpointAny>(
   loadEndpoint: () => Promise<TEndpoint>,
   options?: RelatedEntityOptions<NoInfer<TEndpoint>>,
 ) => void {
@@ -44,6 +44,7 @@ export function useRelatedEntityNavigation(): <
           permissionsRegistry.validateEndpointAccess(endpoint, user, platform)
             .allowed
         ) {
+          beforeNavigate?.();
           push(endpoint, options);
         }
         return undefined;

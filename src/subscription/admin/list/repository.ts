@@ -12,10 +12,8 @@ import {
   desc,
   eq,
   gte,
-  ilike,
   inArray,
   lte,
-  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -45,6 +43,7 @@ import {
   recurringTotal,
   scheduledTerms,
 } from "@/subscription/recurring-revenue";
+import { accountSearchSql } from "@/users/account-search-sql";
 
 import { effectiveSubscriptionStatus } from "../effective-status";
 import {
@@ -182,15 +181,9 @@ export class SubscriptionAdminListRepository {
       }
 
       // Search by user email or name
-      if (searchFilters?.search) {
-        const searchCondition = or(
-          ilike(users.email, `%${searchFilters.search}%`),
-          ilike(users.privateName, `%${searchFilters.search}%`),
-          ilike(users.publicName, `%${searchFilters.search}%`),
-        );
-        if (searchCondition) {
-          whereConditions.push(searchCondition);
-        }
+      const accountSearch = accountSearchSql(users, searchFilters?.search);
+      if (accountSearch) {
+        whereConditions.push(accountSearch);
       }
 
       // Plan filter (kept apart: the plan counts ignore it)

@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   holdTiming: "Czas od autoryzacji do decyzji",
   holdMedian: "Mediana",
   holdSlowest: "Najdłuższy czas",
+  search: "Nazwa konta, e-mail, numer sprawy lub kwota",
+  searchAction: "Szukaj",
   listing: "Widok",
   page: "Strona",
   limit: "Wyniki na stronę",
