@@ -34,9 +34,16 @@ describe("run_code script outcome", () => {
         "network",
       ],
     ] as const) {
-      expect(sandboxGap(trace(line))).toBe(gap);
+      expect(sandboxGap(trace(line))?.kind).toBe(gap);
       expect(scriptCause(trace(line))).toBe("sandbox");
     }
+  });
+
+  it("reports only known top-level names for missing imports", () => {
+    expect(sandboxGap(trace("ModuleNotFoundError: No module named 'pypdf.crypto'")))
+      .toEqual({ kind: "module", knownMissingModule: "pypdf" });
+    expect(sandboxGap(trace("ModuleNotFoundError: No module named 'private_helper'")))
+      .toEqual({ kind: "module", knownMissingModule: null });
   });
 
   it("recognizes the exact file a script did not find", () => {

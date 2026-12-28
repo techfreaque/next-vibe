@@ -469,8 +469,12 @@ export class RunCodeRepository {
     const gap = sandboxGap(result.error);
     if (gap !== null) {
       logger.error(`${LOG_TAG} The sandbox lacks what a script needed`, {
-        gap,
-        // Known library names only (stop-evidence.ts), never the code.
+        gap: gap.kind,
+        occurrenceEvidence: {
+          gap: gap.kind,
+          knownMissingModule:
+            gap.kind === "module" ? gap.knownMissingModule : null,
+        },
         imports: importEvidence(code),
         toolMessageTag,
       });

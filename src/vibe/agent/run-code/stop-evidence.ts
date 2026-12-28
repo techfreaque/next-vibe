@@ -1,12 +1,4 @@
-/**
- * Structural evidence for a stopped run (prod X7QHrD5LbE_lfTEI 2026-12-19:
- * a program burned 120 CPU-s on 76 input files / 461 KB and nothing said
- * why). We never log the code or file names: only input extension counts,
- * imported top-level modules matched against a fixed list of common
- * libraries (anything else is only counted), so the next rows show whether
- * one package or import pattern always burns the budget (ours to fix:
- * preinstall, cache, warm sandbox) or the programs are just heavy.
- */
+/** Structural diagnostics for sandbox runs without logging code or file names. */
 
 import { fileExtension, mimeTypeForPath } from "./file-types";
 
@@ -77,6 +69,10 @@ const KNOWN_MODULES: ReadonlySet<string> = new Set([
   "zipfile",
 ]);
 
+export function isKnownPythonModule(name: string): boolean {
+  return KNOWN_MODULES.has(name);
+}
+
 const IMPORT_LINE =
   /^[ \t]*(?:from[ \t]+([A-Za-z_][\w.]*)[ \t]+import\b|import[ \t]+([A-Za-z_][\w.]*(?:[ \t]*,[ \t]*[A-Za-z_][\w.]*)*))/gm;
 
@@ -99,7 +95,7 @@ export function importEvidence(code: string): ImportEvidence {
       if (!top) {
         continue;
       }
-      (KNOWN_MODULES.has(top) ? known : other).add(top);
+      (isKnownPythonModule(top) ? known : other).add(top);
     }
   }
   return { knownModules: [...known].toSorted(), otherModuleCount: other.size };

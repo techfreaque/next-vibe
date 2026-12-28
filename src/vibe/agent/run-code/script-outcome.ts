@@ -6,6 +6,7 @@
  * script needed, the call failed because of us and gets an error row.
  */
 
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   OUTCOME_DIMENSION_KEY,
@@ -14,11 +15,13 @@ import {
 } from "next-vibe/logger/outcome-dimension";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { WidgetData } from "next-vibe/core/utils/json";
 import { RUN_CODE_ALIAS, RUN_CODE_KEBAB_ALIAS } from "./constants";
+import { isKnownPythonModule } from "./stop-evidence";
 
 /** What the sandbox does not have. Fixed names, never text of the script. */
-export type SandboxGap = "process" | "network" | "thread" | "font" | "module";
+type SandboxGap =
+  | { kind: "process" | "network" | "thread" | "font" }
+  | { kind: "module"; knownMissingModule: string | null };
 
 /** The exception line that ends a traceback: `ValueError: ...`. */
 function exceptionLine(error: string): string {
@@ -30,19 +33,29 @@ export function sandboxGap(error: string | null): SandboxGap | null {
     return null;
   }
   const line = exceptionLine(error);
-  if (/does not support processes/.test(line)) {
-    return "process";
+  if (line.includes("does not support processes")) {
+    return { kind: "process" };
   }
-  if (/Host is unreachable/.test(line)) {
-    return "network";
+  if (line.includes("Host is unreachable")) {
+    return { kind: "network" };
   }
-  if (/can't start new thread/.test(line)) {
-    return "thread";
+  if (line.includes("can't start new thread")) {
+    return { kind: "thread" };
   }
   if (/^OSError: cannot open resource$/.test(line)) {
-    return "font";
+    return { kind: "font" };
   }
-  return /^ModuleNotFoundError: /.test(line) ? "module" : null;
+  if (!line.startsWith("ModuleNotFoundError: ")) {
+    return null;
+  }
+  const top =
+    /^ModuleNotFoundError: No module named '([A-Za-z_]\w*)(?:\.\w+)*'/.exec(
+      line,
+    )?.[1];
+  return {
+    kind: "module",
+    knownMissingModule: top && isKnownPythonModule(top) ? top : null,
+  };
 }
 
 /** The script asked for this existing file and did not find it. */
@@ -98,7 +111,10 @@ export function countScriptException(params: {
     typeof run["error"] === "string"
   ) {
     logger.info(OperationalOutcome.RUN_CODE_SCRIPT_EXCEPTION, {
-      [OUTCOME_DIMENSION_KEY]: scriptDimension(scriptCause(run["error"]), model),
+      [OUTCOME_DIMENSION_KEY]: scriptDimension(
+        scriptCause(run["error"]),
+        model,
+      ),
     });
   }
 }
