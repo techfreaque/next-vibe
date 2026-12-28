@@ -10,7 +10,7 @@ export function showPageNotice(text: string, closeLabel: string): void {
   notice.dataset["pageNotice"] = "";
   notice.role = "alert";
   notice.style.cssText =
-    "position:fixed;z-index:2147483647;left:16px;right:16px;top:16px;margin:0 auto;max-width:36rem;padding:16px;border:1px solid var(--color-border,GrayText);border-radius:8px;background:var(--color-popover,Canvas);color:var(--color-popover-foreground,CanvasText);font:16px/1.5 system-ui,sans-serif";
+    "position:fixed;z-index:2147483647;left:16px;right:16px;top:16px;margin:0 auto;max-width:36rem;padding:16px;border:1px solid var(--color-border,GrayText);border-radius:8px;background:var(--color-popover,Canvas);color:var(--color-popover-foreground,CanvasText);font:16px/1.5 var(--font-sans,system-ui,sans-serif)";
   const sentence = document.createElement("p");
   sentence.style.cssText = "margin:0 0 12px";
   sentence.textContent = text;
