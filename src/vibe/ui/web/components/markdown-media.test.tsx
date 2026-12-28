@@ -318,6 +318,8 @@ describe("Markdown media", () => {
   });
 });
 
+// What is highlighted and parsed decides the time, so these tests count that. A
+// time limit would only measure how busy the machine is.
 describe("Markdown code blocks on the server", () => {
   const render = (content: string): string =>
     renderToStaticMarkup(
@@ -335,13 +337,9 @@ describe("Markdown code blocks on the server", () => {
 
   it("renders a large block plain on the server instead of tokenizing it", () => {
     const code = line.repeat(1500);
-    const startedAt = performance.now();
     const html = render("```javascript\n" + code + "```");
-    const elapsedMs = performance.now() - startedAt;
     expect(html).not.toContain('class="token');
     expect(html).toContain("items.map((item)");
-    // Prism needs ~800 ms for this block; the plain render is a fraction.
-    expect(elapsedMs).toBeLessThan(250);
   });
 
   it("renders every block plain when the page holds too much code in total", () => {
@@ -349,7 +347,6 @@ describe("Markdown code blocks on the server", () => {
     // 12-19 06:42: one threads page, ~250 KB of code, 1.9 s per render).
     const block = "```javascript\n" + line.repeat(80) + "```";
     const contents = Array.from({ length: 40 }, () => block);
-    const startedAt = performance.now();
     const html = renderToStaticMarkup(
       <LoggerProvider locale="en-US">
         <ServerRenderBudget
@@ -364,10 +361,8 @@ describe("Markdown code blocks on the server", () => {
         </ServerRenderBudget>
       </LoggerProvider>,
     );
-    const elapsedMs = performance.now() - startedAt;
     expect(html).not.toContain('class="token');
     expect(html).toContain("items.map((item)");
-    expect(elapsedMs).toBeLessThan(500);
   });
 
   it("keeps highlighting a page whose code fits the budget", () => {
@@ -397,7 +392,6 @@ describe("Markdown code blocks on the server", () => {
       id: `m${index}`,
       content,
     }));
-    const startedAt = performance.now();
     const html = renderToStaticMarkup(
       <LoggerProvider locale="en-US">
         <ServerRenderBudget messages={messages}>
@@ -411,13 +405,11 @@ describe("Markdown code blocks on the server", () => {
         </ServerRenderBudget>
       </LoggerProvider>,
     );
-    const elapsedMs = performance.now() - startedAt;
     const parsed = html.split(">Point</strong>").length - 1;
     // ~5.4k chars per message: the newest 5 fit the 30k budget.
     expect(parsed).toBe(5 * 80);
     // The older ones still carry their full text, unparsed.
     expect(html.split("- **Point**").length - 1).toBe(55 * 80);
-    expect(elapsedMs).toBeLessThan(600);
   });
 
   it("keeps one oversized markdown outside a list plain on the server", () => {
