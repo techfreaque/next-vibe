@@ -14,7 +14,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { createEndpointLogger } from "../../logger/server";
-import { commitDrift, commitGeneratedDrift, parseStatusZ } from "./commit-drift";
+import {
+  commitDrift,
+  commitGeneratedDrift,
+  feedsGenerator,
+  parseStatusZ,
+} from "./commit-drift";
 
 describe("parseStatusZ", () => {
   it("keeps worktree changes and untracked files, ignores index-only entries", () => {
@@ -36,6 +41,25 @@ describe("parseStatusZ", () => {
       { path: "src/generated/seo/new.ts", deleted: false },
     ]);
   });
+});
+
+describe("feedsGenerator", () => {
+  it.each([
+    ["src/vibe/core/generators/definition.ts", true],
+    ["src/vibe/core/generators/commit-drift.test.ts", false],
+    ["src/vibe/platforms/web/frameworks/next-app/generator.ts", true],
+    ["src/vibe/tasks/cron/history/definition.ts", true],
+    ["src/vibe/tasks/cron/history/i18n/de/index.ts", true],
+    ["src/deleted-domain/route.ts", true],
+    ["src/vibe/tasks/watchdog/guard.ts", false],
+    ["src/deleted-domain/helper-without-generator.ts", false],
+  ])(
+    "%s: %p",
+    async (path, expected) => {
+      expect(await feedsGenerator(process.cwd(), [path])).toBe(expected);
+    },
+    60_000,
+  );
 });
 
 describe("commitDrift", () => {
