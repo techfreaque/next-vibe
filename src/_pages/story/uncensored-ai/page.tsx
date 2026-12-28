@@ -226,13 +226,10 @@ export function TanstackPage({
       : []),
     ...(measured !== undefined
       ? [
-          ...(measured.name === firstModel?.name
-            ? [
-                modelsT("plans.averagePrice", {
-                  credits: formatNumber(measured.average, locale),
-                }),
-              ]
-            : []),
+          modelsT("plans.averageModelPrice", {
+            model: measured.name,
+            credits: formatNumber(measured.average, locale),
+          }),
           ...(count > 0
             ? [
                 modelsT("plans.averageAllowance", {
