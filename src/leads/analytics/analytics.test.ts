@@ -793,6 +793,36 @@ test("reports separate a browser identity burst even when it sends browser event
   expect(botDrill && (await db.execute(botDrill)).rows).toHaveLength(21);
 });
 
+test("sustained fresh identities count as automation only without observed activity", async () => {
+  const day = "2026-12-30";
+  await pg.query(
+    `INSERT INTO leads (id, created_at, country, business_name, ip_address,
+        user_agent, accept_language, accept_languages, metadata)
+     SELECT ('00000000-0000-4000-8000-' || lpad((22000 + n)::text, 12, '0'))::uuid,
+       $1::date + (n % 500) * interval '2 seconds', 'US', '',
+       host(inet '192.0.2.0' + CASE WHEN n > 500 THEN 2 ELSE 1 END),
+       'Mozilla/5.0 (SampleBrowser)', 'en', 'en', '{"browserSession":true}'
+     FROM generate_series(1, 1000) n`,
+    [day],
+  );
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(22501), day],
+  );
+
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { leadTrafficSql } = await import("./segment-sql");
+  // A one-row detail report must see the same cohort as the window report.
+  const result = await db.execute<{ id: string; bot_family: string }>(
+    leadTrafficSql(sql`l.id IN (${id(22001)}, ${id(22502)})`),
+  );
+  expect(result.rows.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
+    expect.objectContaining({ id: id(22001), bot_family: BotFamily.AUTOMATION }),
+    expect.objectContaining({ id: id(22502), bot_family: BotFamily.HUMAN }),
+  ]);
+});
+
 test("the shape of a user agent has the family of the agent", async () => {
   const { db } = await import("next-vibe/database");
   const { sql } = await import("drizzle-orm");

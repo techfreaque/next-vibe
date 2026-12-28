@@ -28,7 +28,7 @@ beforeAll(async () => {
       first_landing_path text, first_touch_at timestamp, first_source text, first_medium text,
       first_campaign text, first_referrer_host text, first_ref_code text,
       last_landing_path text, last_touch_at timestamp, last_source text, last_medium text,
-      last_campaign text, last_referrer_host text, last_ref_code text
+      last_campaign text, last_referrer_host text, last_ref_code text, signed_up_at timestamp
     );
     CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, linked_at timestamp, created_at timestamp);
     CREATE TABLE referral_codes (id uuid PRIMARY KEY, code text UNIQUE, owner_user_id uuid);
@@ -42,9 +42,10 @@ beforeAll(async () => {
   await pg.exec(
     await Bun.file("drizzle/20261120011649_curious_vindicator.sql").text(),
   );
+  await pg.exec("ALTER TABLE growth_visits ADD COLUMN landing_path text");
   for (const id of [utmLead, legacyLead, referrerLead, campaignLead, searchLead]) {
     await pg.query(
-      "INSERT INTO leads (id, created_at, is_bot) VALUES ($1, '2026-12-01', false)",
+      "INSERT INTO leads (id, created_at, user_agent) VALUES ($1, '2026-12-01', 'Mozilla/5.0')",
       [id],
     );
   }

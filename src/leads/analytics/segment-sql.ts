@@ -134,15 +134,33 @@ const browserIdentityBursts = sql`browser_burst_keys AS MATERIALIZED (
     WHERE EXISTS (
       SELECT 1
       FROM (
-        SELECT count(*) AS n
-        FROM leads peer
-        WHERE peer.ip_address = k.ip_address
-          AND peer.created_at >= k.day AND peer.created_at < k.day + interval '1 day'
-          AND ${leadUserAgentSql("peer")} = k.ua
-          AND ${burstCandidates("peer")}
-        GROUP BY date_trunc('second', peer.created_at)
-      ) seconds
-      HAVING sum(n) >= 20 AND max(n) >= 10
+        SELECT sum(n) AS identities, max(n) AS peak
+        FROM (
+          SELECT date_trunc('second', peer.created_at) AS second, count(*) AS n
+          FROM leads peer
+          WHERE peer.ip_address = k.ip_address
+            AND peer.created_at >= k.day AND peer.created_at < k.day + interval '1 day'
+            AND ${leadUserAgentSql("peer")} = k.ua
+            AND ${burstCandidates("peer")}
+          GROUP BY 1
+        ) seconds
+        GROUP BY date_trunc('minute', second)
+      ) minutes
+      HAVING (sum(identities) >= 20 AND max(peak) >= 10)
+        OR (sum(identities) >= 500 AND max(identities) >= 20 AND NOT EXISTS (
+          SELECT 1 FROM leads peer
+          WHERE peer.ip_address = k.ip_address
+            AND peer.created_at >= k.day AND peer.created_at < k.day + interval '1 day'
+            AND ${leadUserAgentSql("peer")} = k.ua
+            AND (peer.pass_seen_at IS NOT NULL OR peer.last_engagement_at IS NOT NULL
+              OR peer.email IS NOT NULL OR peer.converted_user_id IS NOT NULL
+              OR peer.signed_up_at IS NOT NULL OR EXISTS (
+                SELECT 1 FROM chat_threads ct WHERE ct.lead_id = peer.id
+              ) OR EXISTS (
+                SELECT 1 FROM growth_journeys j WHERE j.lead_id = peer.id
+                  AND (j.user_id IS NOT NULL OR j.signed_up_at IS NOT NULL OR j.first_chat_at IS NOT NULL)
+              ))
+        ))
     )
   )`;
 
