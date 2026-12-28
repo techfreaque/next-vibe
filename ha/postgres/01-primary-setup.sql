@@ -34,3 +34,8 @@ END $$;
 -- After a failover, bump every sequence on the replica past its table's max id
 -- before the app writes (ha/postgres/failback.md handles this). The app uses
 -- UUID/text ids for most rows, but any serial/identity columns need this.
+
+-- 3. A slow query is logged by its statement, never with the values it was
+-- called with: those are messages, addresses and files of users.
+ALTER SYSTEM SET log_parameter_max_length = 0;
+SELECT pg_reload_conf();
