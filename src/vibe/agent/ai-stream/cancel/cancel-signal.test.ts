@@ -23,6 +23,7 @@ import {
   cancelRowlessStream,
   decideIncognitoReap,
   deliverStreamCancel,
+  localCancelEvidence,
 } from "./cancel-signal";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -90,6 +91,12 @@ describe("deliverStreamCancel", () => {
     expect(delivered).toEqual([threadId]);
     expect(result.abortedNow).toBe(true);
     expect(controller.signal.aborted).toBe(true);
+    expect(localCancelEvidence(result, LocalStreamRuns.get(threadId), Date.now())).toMatchObject({
+      registeredAtCancel: true,
+      abortedNow: true,
+      signalAbortedAtReap: true,
+      registeredAfterCancel: false,
+    });
     const reason: Error = controller.signal.reason;
     expect(isStreamAbort(reason)).toBe(true);
     expect(isStreamAbort(reason) ? reason.reason : null).toBe(
@@ -125,6 +132,13 @@ describe("deliverStreamCancel", () => {
     );
     expect(result.run).toBeNull();
     expect(result.abortedNow).toBe(false);
+    expect(localCancelEvidence(result, null, Date.now())).toEqual({
+      registeredAtCancel: false,
+      abortedNow: false,
+      signalAbortedAtReap: null,
+      registeredAgeAtCancelMs: null,
+      registeredAfterCancel: null,
+    });
   });
 });
 

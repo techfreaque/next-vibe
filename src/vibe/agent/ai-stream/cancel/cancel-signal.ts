@@ -57,6 +57,31 @@ export function deliverStreamCancel(
   return local;
 }
 
+/** Whether this process had the run at signal delivery or at reap time. */
+export function localCancelEvidence(
+  local: LocalCancelResult,
+  current: LocalStreamRun | null,
+  cancelledAt: number,
+): {
+  registeredAtCancel: boolean;
+  abortedNow: boolean;
+  signalAbortedAtReap: boolean | null;
+  registeredAgeAtCancelMs: number | null;
+  registeredAfterCancel: boolean | null;
+} {
+  return {
+    registeredAtCancel: local.run !== null,
+    abortedNow: local.abortedNow,
+    signalAbortedAtReap: current?.controller.signal.aborted ?? null,
+    registeredAgeAtCancelMs: local.run
+      ? Math.max(0, cancelledAt - local.run.registeredAt)
+      : null,
+    registeredAfterCancel: current
+      ? current !== local.run && current.registeredAt >= cancelledAt
+      : null,
+  };
+}
+
 /** What the incognito reap should do once the delay has passed. */
 export type IncognitoReapDecision =
   /** The cancelled run finalized and emitted stream-finished itself. */
@@ -155,16 +180,11 @@ export function cancelRowlessStream(params: {
             runId: owned?.runId ?? null,
             rootFolderId,
             registeredAtCancel: local.run !== null,
-            streamFailureEvidence: {
-              abortedNow: local.abortedNow,
-              signalAbortedAtReap: owned?.controller.signal.aborted ?? null,
-              registeredAgeAtCancelMs: local.run
-                ? Math.max(0, cancelledAt - local.run.registeredAt)
-                : null,
-              registeredAfterCancel: owned
-                ? owned !== local.run && owned.registeredAt >= cancelledAt
-                : null,
-            },
+            streamFailureEvidence: localCancelEvidence(
+              local,
+              owned,
+              cancelledAt,
+            ),
             elapsedMs: Date.now() - cancelledAt,
             reapDelayMs,
           },

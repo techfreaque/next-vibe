@@ -27,6 +27,11 @@ import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
+import { stopMessage } from "../repository/core/early-stop";
+import {
+  type LocalCancelResult,
+  LocalStreamRuns,
+} from "../repository/core/local-stream-runs";
 import { cancelNativeChat } from "../repository/core/native-chat-lifecycle/cancel";
 import {
   nativeChatFence,
@@ -35,7 +40,6 @@ import {
 } from "../repository/core/native-chat-lifecycle/claim";
 import { scopedTranslation as nativeLifecycleTranslation } from "../repository/core/native-chat-lifecycle/i18n";
 import { attachNativeChat } from "../repository/core/native-chat-lifecycle/recovery";
-import { stopMessage } from "../repository/core/early-stop";
 import {
   clearStreamingState,
   setStreamingStateAborting,
@@ -43,6 +47,7 @@ import {
 import {
   cancelRowlessStream,
   deliverStreamCancel,
+  localCancelEvidence,
   ORPHAN_REAP_DELAY_MS,
 } from "./cancel-signal";
 import type {
@@ -84,11 +89,20 @@ export class cancelRepository {
     threadId: string;
     rootFolderId: DefaultFolderId;
     runId: string | null;
+    localCancel: LocalCancelResult | undefined;
+    cancelledAt: number;
     user: JwtPayloadType;
     logger: EndpointLogger;
   }): void {
-    const { threadId, rootFolderId, runId, user, logger } = params;
-    const cancelledAt = Date.now();
+    const {
+      threadId,
+      rootFolderId,
+      runId,
+      localCancel,
+      cancelledAt,
+      user,
+      logger,
+    } = params;
     setTimeout(() => {
       void (async (): Promise<void> => {
         try {
@@ -109,11 +123,19 @@ export class cancelRepository {
           if (nativeFence && nativeChatTargets(nativeFence).length > 0) {
             return;
           }
+          const localAtReap = LocalStreamRuns.get(threadId);
+          const matchingAtCancel =
+            localCancel?.run?.runId === runId ? localCancel : undefined;
           logger.warn(
             "[Cancel] No live stream finalized the cancel - clearing orphaned streaming state",
             {
               threadId,
               runId,
+              streamFailureEvidence: localCancelEvidence(
+                matchingAtCancel ?? { run: null, abortedNow: false },
+                localAtReap?.runId === runId ? localAtReap : null,
+                cancelledAt,
+              ),
               elapsedMs: Date.now() - cancelledAt,
               reapDelayMs: ORPHAN_REAP_DELAY_MS,
             },
@@ -248,6 +270,8 @@ export class cancelRepository {
       // a vacuum. Must run the parked-task cancellation path instead.
       const isWaiting = thread.streamingState === ThreadStreamingState.WAITING;
 
+      let localCancel: LocalCancelResult | undefined;
+      let cancelledAt = Date.now();
       if (isStreaming) {
         const native = await cancelNativeChat(
           thread,
@@ -282,7 +306,8 @@ export class cancelRepository {
           // Before the signal: a run that does not listen yet finds this.
           await stopMessage(user, thread.streamingRunId);
         }
-        deliverStreamCancel(threadId, user, logger);
+        cancelledAt = Date.now();
+        localCancel = deliverStreamCancel(threadId, user, logger);
       }
 
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)
@@ -321,6 +346,8 @@ export class cancelRepository {
             threadId,
             rootFolderId: thread.rootFolderId,
             runId: thread.streamingRunId,
+            localCancel,
+            cancelledAt,
             user,
             logger,
           });
