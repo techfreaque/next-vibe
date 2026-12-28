@@ -52,11 +52,11 @@ import {
   reportWireResponseId,
   reportWireTextHold,
 } from "./stream-transport";
+import { repairToolArguments } from "./tool-args-repair";
 import {
   providerToolErrorName,
   rememberToolCallWireEvidence,
 } from "./tool-call-delta-buffer";
-import { repairToolArguments } from "./tool-args-repair";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
@@ -1514,6 +1514,7 @@ export async function processStreamingResponseWithToolCalls(
       let lastChunkAt: number | null = null;
       let receivedChunks = 0;
       let sawDoneMarker = false;
+      let nativeToolCallsForwarded = false;
       let dataAfterDone = false;
       let upstreamErrorReceived = false;
       let upstreamErrorCode: string | number | undefined;
@@ -1638,6 +1639,7 @@ export async function processStreamingResponseWithToolCalls(
         lastChunkAt = null;
         receivedChunks = 0;
         sawDoneMarker = false;
+        nativeToolCallsForwarded = false;
         dataAfterDone = false;
         malformedEvents = 0;
         missingChoiceIndexEvents = 0;
@@ -1990,6 +1992,9 @@ export async function processStreamingResponseWithToolCalls(
                       ? JSON.stringify(data)
                       : jsonStr;
                   controller.enqueue(encoder.encode(`data: ${forwarded}\n\n`));
+                  nativeToolCallsForwarded ||=
+                    Array.isArray(nativeToolCalls) &&
+                    nativeToolCalls.length > 0;
                   if (hasReasoningInThisChunk) {
                     forwardedReasoningChars += reasoningDelta.length;
                   }
@@ -2055,6 +2060,8 @@ export async function processStreamingResponseWithToolCalls(
                     ? JSON.stringify(data)
                     : jsonStr;
                 controller.enqueue(encoder.encode(`data: ${forwarded}\n\n`));
+                nativeToolCallsForwarded ||=
+                  Array.isArray(nativeToolCalls) && nativeToolCalls.length > 0;
                 forwardedReasoningChars += reasoningDelta.length;
               }
 
@@ -2153,11 +2160,11 @@ export async function processStreamingResponseWithToolCalls(
                 retryEmptyStream !== undefined &&
                 !retryEmptyStream.signal?.aborted &&
                 !recoveredTextOnly &&
-                !hasDetectedToolCalls;
+                !nativeToolCallsForwarded;
+              // Prompt-format calls stay buffered until a finish frame. EOF
+              // during their assembly leaves no tool call for the SDK to run.
               const outputStreamed =
-                accumulatedContent.length > 0 ||
-                forwardedUpTo > 0 ||
-                forwardedReasoningChars > 0;
+                forwardedUpTo > 0 || forwardedReasoningChars > 0;
               const canRetryEmpty =
                 retryAllowed &&
                 (!outputStreamed || retryEmptyStream?.replaceVisible === true);
@@ -2175,8 +2182,8 @@ export async function processStreamingResponseWithToolCalls(
                       ? "request-aborted"
                       : recoveredTextOnly
                         ? "text-recovered"
-                        : hasDetectedToolCalls
-                          ? "tool-markup-detected"
+                        : nativeToolCallsForwarded
+                          ? "tool-deltas-forwarded"
                           : "cannot-replace-forwarded-output";
               let retryFailure: Record<string, LoggerMetadata> | null = null;
               const closedAt = performance.now();
@@ -2229,6 +2236,7 @@ export async function processStreamingResponseWithToolCalls(
                   accumulatedReasoning = "";
                   forwardedUpTo = 0;
                   forwardedReasoningChars = 0;
+                  hasDetectedToolCalls = false;
                   toolMarkupStart = 0;
                   lastScanLength = 0;
                   markupKind = undefined;

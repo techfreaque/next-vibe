@@ -292,6 +292,80 @@ function upstream(
   );
 }
 
+it("retries EOF inside buffered tool markup without emitting the abandoned call", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = mock<typeof logger.error>();
+  const abandonedCall = {
+    choices: [
+      {
+        index: 0,
+        delta: { content: '<tool_calls>[{"name":"abandoned","arguments":' },
+      },
+    ],
+  };
+  const resend = mock(async () => {
+    const replacement = upstream(["New answer."], "stop");
+    replacement.headers.set("content-type", "text/event-stream");
+    return replacement;
+  });
+  const response = await processStreamingResponseWithToolCalls(
+    new Response(`data: ${JSON.stringify(abandonedCall)}\n\n`),
+    { ...logger, error },
+    "UncensoredAI",
+    true,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    { resend },
+  );
+  const output = await response.text();
+  expect(resend).toHaveBeenCalledTimes(1);
+  expect(output).toContain("New answer.");
+  expect(output).not.toContain("abandoned");
+  expect(output).not.toContain("upstream_incomplete_stream");
+  expect(error).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream stream ended before the completion event",
+    expect.objectContaining({ toolMarkupDetected: true, recovered: true }),
+  );
+});
+
+it("does not resend an incomplete stream after forwarding native tool deltas", async () => {
+  const nativeCall = {
+    choices: [
+      {
+        index: 0,
+        delta: {
+          reasoning_content: "One step",
+          tool_calls: [
+            { index: 0, function: { name: "fixture", arguments: "{}" } },
+          ],
+        },
+      },
+    ],
+  };
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = mock<typeof logger.error>();
+  const resend = mock(async () => upstream(["Unexpected retry."], "stop"));
+  const response = await processStreamingResponseWithToolCalls(
+    new Response(`data: ${JSON.stringify(nativeCall)}\n\n`),
+    { ...logger, error },
+    "UncensoredAI",
+    true,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    { resend, replaceVisible: true },
+  );
+  expect(await response.text()).toContain("upstream_incomplete_stream");
+  expect(resend).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream stream ended before the completion event",
+    expect.objectContaining({ retryBlockedBy: "tool-deltas-forwarded" }),
+  );
+});
+
 async function run(
   response: Response,
   allowToolCalls = true,
