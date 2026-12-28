@@ -84,7 +84,7 @@ async function upsertAttempt(
   /** A kept row never overwrites one whose end was already written. */
   keptEarlier = false,
 ): Promise<void> {
-  if (row.apiProvider === String(ApiProvider.NANO_GPT)) {
+  if (row.apiProvider === ApiProvider.NANO_GPT) {
     const insert = db.insert(providerGenerationAttempts).values(row);
     if (!row.endedBy) {
       await insert.onConflictDoNothing({
