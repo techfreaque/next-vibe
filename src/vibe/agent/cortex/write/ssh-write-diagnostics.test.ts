@@ -1,12 +1,18 @@
 import { expect, it, mock } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { wrapErrorResponse } from "next-vibe/core/route/next-response";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import editDefinitions from "../edit/definition";
+import { scopedTranslation as editTranslation } from "../edit/i18n";
+import writeDefinitions from "./definition";
 import { scopedTranslation } from "./i18n";
 
 const select = mock(() => ({
@@ -24,12 +30,6 @@ it.each([
     path: "/ssh/fixture-connection",
     reason: "invalid-file-path",
     role: UserPermissionRole.ADMIN,
-    expectedLookups: 0,
-  },
-  {
-    path: "/ssh/fixture-connection/private/file",
-    reason: "admin-required",
-    role: UserPermissionRole.CUSTOMER,
     expectedLookups: 0,
   },
   {
@@ -81,6 +81,61 @@ it.each([
     );
   },
 );
+
+it("refuses SSH writes and edits before checking whether the file exists", async () => {
+  const { CortexEditRepository } = await import("../edit/repository");
+  const { CortexWriteRepository } = await import("./repository");
+  const error = mock<EndpointLogger["error"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), error, warn };
+  const userId = "c8d910af-b361-4b3d-9374-e894d0a17929";
+  const user: JwtPrivatePayloadType = {
+    id: userId,
+    isPublic: false,
+    leadId: "bc23e53d-cfb2-4023-b73e-92c384f90e2e",
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const args = {
+    userId,
+    user,
+    locale: defaultLocale,
+    path: "/ssh/fixture-connection/private/file",
+    logger,
+    platform: Platform.NEXT_API,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  };
+  select.mockClear();
+  const write = await CortexWriteRepository.writeFile({
+    ...args,
+    content: "fixture",
+    t: scopedTranslation.scopedT(defaultLocale).t,
+  });
+  const edit = await CortexEditRepository.editFile({
+    ...args,
+    find: "fixture",
+    replace: "updated",
+    t: editTranslation.scopedT(defaultLocale).t,
+  });
+  for (const [result, endpoint] of [
+    [write, writeDefinitions.POST],
+    [edit, editDefinitions.PATCH],
+  ] as const) {
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "cortex-ssh-admin-required",
+    });
+    if (!result.success) {
+      expect(wrapErrorResponse(result, logger, defaultLocale, endpoint).status)
+        .toBe(403);
+    }
+  }
+  expect(select).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
+});
 
 it("preserves the shared path rejection for other SSH operations", async () => {
   const { deleteSshPath, mkdirSshPath, moveSshPath } =

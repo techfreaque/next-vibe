@@ -645,6 +645,17 @@ export class CortexEditRepository {
       });
     }
 
+    const { refuseVirtualMountWrite, resolveVirtualRead, resolveVirtualWrite } =
+      await import("../mounts/resolver");
+    const denied = refuseVirtualMountWrite(
+      user,
+      mountPrefix,
+      t("patch.errors.forbidden.title"),
+    );
+    if (denied) {
+      return denied;
+    }
+
     const refusal = await refuseProtectedPath(caller, [
       { path, subtree: false },
     ]);
@@ -654,8 +665,6 @@ export class CortexEditRepository {
 
     // Read, edit and write back via the mount, one edit of this file at a
     // time (parallel edits in one step lost each other's changes).
-    const { resolveVirtualRead, resolveVirtualWrite } =
-      await import("../mounts/resolver");
     const outcome = await serializeCortexPath(userId, path, async () => {
       const current = await resolveVirtualRead(
         userId,

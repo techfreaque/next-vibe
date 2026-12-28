@@ -5,9 +5,15 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import { sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 /**
  * Virtual Mount Resolver
  * Routes Cortex paths to the appropriate data source and renders as markdown
@@ -238,6 +244,22 @@ export async function getCortexPromptMountCounts(
 /** Machine mounts (/ssh) are admin-only — see readSshPath */
 function isSshAllowed(user: JwtPrivatePayloadType): boolean {
   return user.roles.includes(UserPermissionRole.ADMIN);
+}
+
+/** Reject an unauthorized write or edit before checking if the file exists. */
+export function refuseVirtualMountWrite(
+  user: JwtPrivatePayloadType,
+  mountPrefix: WorkspaceMount,
+  message: TranslatedKeyType,
+): ErrorResponseType | null {
+  if (mountPrefix !== "/ssh" || isSshAllowed(user)) {
+    return null;
+  }
+  return withRouteFailureSource(
+    fail({ message, errorType: ErrorResponseTypes.FORBIDDEN, expected: true }),
+    "handler-result",
+    "cortex-ssh-admin-required",
+  );
 }
 
 /**
