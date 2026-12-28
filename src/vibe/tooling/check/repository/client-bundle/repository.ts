@@ -75,14 +75,14 @@ export class ClientBundleRepository {
           };
         }
         return {
-        file: violation.importer,
-        line: violation.line,
-        rule: CLIENT_BUNDLE_RULE,
-        severity: "error",
-        message:
-          violation.importer === violation.serverOnlyModule
-            ? `Client module imports "server-only"; the Next.js production build fails on it. Client path: ${violation.trace.join(" -> ")}`
-            : `"${violation.specifier}" imports "server-only" but is reachable from the client bundle; the Next.js production build fails on it. Import trace: ${violation.trace.join(" -> ")}. Move what the client needs into a module without "server-only", or keep this import out of client code.`,
+          file: violation.importer,
+          line: violation.line,
+          rule: CLIENT_BUNDLE_RULE,
+          severity: "error",
+          message:
+            violation.importer === violation.serverOnlyModule
+              ? `Client module imports "server-only"; the Next.js production build fails on it. Client path: ${violation.trace.join(" -> ")}`
+              : `"${violation.specifier}" imports "server-only" but is reachable from the client bundle; the Next.js production build fails on it. Import trace: ${violation.trace.join(" -> ")}. Move what the client needs into a module without "server-only", or keep this import out of client code.`,
         };
       });
       return success({

@@ -288,12 +288,18 @@ function clientValueUses(
   if (errors.length > 0) {
     return [];
   }
-  const bindings = new Map<string, { specifier: string; boundary: string[]; namespace: boolean }>();
+  const bindings = new Map<
+    string,
+    { specifier: string; boundary: string[]; namespace: boolean }
+  >();
   const reactFactories = new Set<string>();
   const reactNamespaces = new Set<string>();
   const ignored: { start: number; end: number }[] = [];
   for (const statement of program.body) {
-    if (statement.type !== "ImportDeclaration" || statement.importKind === "type") {
+    if (
+      statement.type !== "ImportDeclaration" ||
+      statement.importKind === "type"
+    ) {
       continue;
     }
     const specifier = statement.source.value;
@@ -305,14 +311,21 @@ function clientValueUses(
       if (specifier === "react") {
         if (binding.type !== "ImportSpecifier") {
           reactNamespaces.add(name);
-        } else if (binding.imported.type === "Identifier" && binding.imported.name === "createElement") {
+        } else if (
+          binding.imported.type === "Identifier" &&
+          binding.imported.name === "createElement"
+        ) {
           reactFactories.add(name);
         }
       }
       const namespace = binding.type === "ImportNamespaceSpecifier";
-      const exported = namespace ? "*" : binding.type === "ImportSpecifier"
-        ? (binding.imported.type === "Identifier" ? binding.imported.name : binding.imported.value)
-        : "default";
+      const exported = namespace
+        ? "*"
+        : binding.type === "ImportSpecifier"
+          ? binding.imported.type === "Identifier"
+            ? binding.imported.name
+            : binding.imported.value
+          : "default";
       const boundary = resolveReference(specifier, exported);
       if (boundary) {
         bindings.set(name, { specifier, boundary, namespace });
@@ -325,16 +338,25 @@ function clientValueUses(
   const uses = new Map<string, ClientValueUse>();
   const report = (name: string, offset: number): void => {
     const binding = bindings.get(name);
-    if (binding && !uses.has(name) &&
+    if (
+      binding &&
+      !uses.has(name) &&
       !ignored.some(({ start, end }) => offset >= start && offset < end)
     ) {
-      uses.set(name, { specifier: binding.specifier, boundary: binding.boundary, name, offset });
+      uses.set(name, {
+        specifier: binding.specifier,
+        boundary: binding.boundary,
+        name,
+        offset,
+      });
     }
   };
   const permit = (node: { start: number; end: number }): void => {
     ignored.push(node);
   };
-  const permitTag = ({ name }: ESTree.JSXOpeningElement | ESTree.JSXClosingElement): void => {
+  const permitTag = ({
+    name,
+  }: ESTree.JSXOpeningElement | ESTree.JSXClosingElement): void => {
     if (name.type === "JSXIdentifier" && !bindings.get(name.name)?.namespace) {
       permit(name);
     } else if (
@@ -347,12 +369,12 @@ function clientValueUses(
   };
   new Visitor({
     ImportDeclaration: permit,
-    ExportNamedDeclaration(node) {
+    ExportNamedDeclaration(node): void {
       if (node.exportKind === "type" || !node.declaration) {
         permit(node);
       }
     },
-    VariableDeclarator({ id, init }) {
+    VariableDeclarator({ id, init }): void {
       if (id.type !== "Identifier" || init?.type !== "Identifier") {
         return;
       }
@@ -368,43 +390,52 @@ function clientValueUses(
     TSInterfaceHeritage: permit,
     JSXOpeningElement: permitTag,
     JSXClosingElement: permitTag,
-    JSXAttribute({ value }) {
+    JSXAttribute({ value }): void {
       // Flight can serialize a client reference as a prop. The callback or
       // component will run inside the client receiving it.
-      if (value?.type === "JSXExpressionContainer" && value.expression.type === "Identifier") {
+      if (
+        value?.type === "JSXExpressionContainer" &&
+        value.expression.type === "Identifier"
+      ) {
         permit(value.expression);
       }
     },
-    JSXMemberExpression(node) {
+    JSXMemberExpression(node): void {
       permit(node.property);
     },
-    MemberExpression(node) {
+    MemberExpression(node): void {
       if (!node.computed) {
         permit(node.property);
       }
     },
-    Property(node) {
+    Property(node): void {
       if (!node.computed && !node.shorthand) {
         permit(node.key);
       }
     },
-    CallExpression({ callee, arguments: args }) {
+    CallExpression({ callee, arguments: args }): void {
       if (
         (callee.type === "Identifier" && reactFactories.has(callee.name)) ||
-        (callee.type === "MemberExpression" && !callee.computed &&
-          callee.object.type === "Identifier" && reactNamespaces.has(callee.object.name) &&
-          callee.property.type === "Identifier" && callee.property.name === "createElement")
+        (callee.type === "MemberExpression" &&
+          !callee.computed &&
+          callee.object.type === "Identifier" &&
+          reactNamespaces.has(callee.object.name) &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "createElement")
       ) {
         const [component] = args;
-        if (component?.type === "Identifier" && !bindings.get(component.name)?.namespace) {
+        if (
+          component?.type === "Identifier" &&
+          !bindings.get(component.name)?.namespace
+        ) {
           permit(component);
         }
       }
     },
-    Identifier({ name, start }) {
+    Identifier({ name, start }): void {
       report(name, start);
     },
-    JSXIdentifier({ name, start }) {
+    JSXIdentifier({ name, start }): void {
       report(name, start);
     },
   }).visit(program);
@@ -525,7 +556,9 @@ export async function findClientServerOnlyViolations(
         roots.push(file);
       }
     } else if (
-      /^src\/(?:app|_pages)\/(?:.*\/)?(?:page|layout|template|loading|not-found)\.[jt]sx?$/.test(rel)
+      /^src\/(?:app|_pages)\/(?:.*\/)?(?:page|layout|template|loading|not-found)\.[jt]sx?$/.test(
+        rel,
+      )
     ) {
       serverRoots.push(file);
     }
@@ -550,7 +583,9 @@ export async function findClientServerOnlyViolations(
       }
       const file = queue[head];
       const info = await loadModule(file);
-      if (server ? clientBoundaries.has(file) : info.serverOnly || info.useServer) {
+      if (
+        server ? clientBoundaries.has(file) : info.serverOnly || info.useServer
+      ) {
         continue;
       }
       for (const edge of info.edges) {
@@ -667,7 +702,11 @@ export async function findClientServerOnlyViolations(
     return { status: "aborted" };
   }
   const reexports = new Map<string, ESTree.Program["body"]>();
-  const exportedBoundary = (file: string, name: string, visited: Set<string>): string[] | undefined => {
+  const exportedBoundary = (
+    file: string,
+    name: string,
+    visited: Set<string>,
+  ): string[] | undefined => {
     if (clientBoundaries.has(file)) {
       return [file];
     }
@@ -679,15 +718,18 @@ export async function findClientServerOnlyViolations(
     let statements = reexports.get(file);
     if (!statements) {
       const source = readSource(file);
-      statements = source && /\bexport\s*(?:\{|\*)/.test(source)
-        ? parseSync(file, source).program.body
-        : [];
+      statements =
+        source && /\bexport\s*(?:\{|\*)/.test(source)
+          ? parseSync(file, source).program.body
+          : [];
       reexports.set(file, statements);
     }
     for (const statement of statements) {
       if (
-        (statement.type !== "ExportNamedDeclaration" && statement.type !== "ExportAllDeclaration") ||
-        statement.exportKind === "type" || !statement.source
+        (statement.type !== "ExportNamedDeclaration" &&
+          statement.type !== "ExportAllDeclaration") ||
+        statement.exportKind === "type" ||
+        !statement.source
       ) {
         continue;
       }
@@ -705,11 +747,15 @@ export async function findClientServerOnlyViolations(
         continue;
       }
       for (const specifier of statement.specifiers) {
-        const exported = specifier.exported.type === "Identifier"
-          ? specifier.exported.name : specifier.exported.value;
+        const exported =
+          specifier.exported.type === "Identifier"
+            ? specifier.exported.name
+            : specifier.exported.value;
         if (specifier.exportKind !== "type" && exported === name) {
-          const local = specifier.local.type === "Identifier"
-            ? specifier.local.name : specifier.local.value;
+          const local =
+            specifier.local.type === "Identifier"
+              ? specifier.local.name
+              : specifier.local.value;
           const boundary = exportedBoundary(target, local, visited);
           return boundary && [file, ...boundary];
         }
@@ -727,9 +773,15 @@ export async function findClientServerOnlyViolations(
     const { edges } = await loadModule(importer);
     // Inspect only modules that could reach a client export directly or via
     // a barrel. Most of the server graph has no such imports.
-    const candidates = new Map(edges.filter(({ target }) =>
-      clientBoundaries.has(target) || /\bexport\s*(?:\{|\*)/.test(readSource(target) ?? ""),
-    ).map(({ specifier, target }) => [specifier, target]));
+    const candidates = new Map(
+      edges
+        .filter(
+          ({ target }) =>
+            clientBoundaries.has(target) ||
+            /\bexport\s*(?:\{|\*)/.test(readSource(target) ?? ""),
+        )
+        .map(({ specifier, target }) => [specifier, target]),
+    );
     if (candidates.size === 0) {
       continue;
     }

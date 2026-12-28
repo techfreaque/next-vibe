@@ -55,12 +55,12 @@ import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
 import { IMAGE_BUILD_BUILDER } from "./constants";
-import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
 import type {
   ImagePushRequestOutput,
   ImagePushResponseOutput,
 } from "./definition";
 import { gateDirtyMarkerPath, runDeployGate } from "./deploy-gate";
+import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
 import { imagePushEnv } from "./env";
 import {
   type HaDeployConfig,
@@ -1088,11 +1088,29 @@ export class ImagePushRepository {
       recordReleaseStep(journalPath, "built");
     }
 
-    if (data.push && (ha || (transferTarget && imagePushEnv.SSH_DEPLOY_SCRIPT))) {
+    if (
+      data.push &&
+      (ha || (transferTarget && imagePushEnv.SSH_DEPLOY_SCRIPT))
+    ) {
       const [revisionTag] = productionImageTags(data.framework, shortSha);
       const candidate = `${image}:${revisionTag}`;
-      const report = join(repoRoot, ".tmp", "ops-deploy", sha, new Date().toISOString(), "candidate");
-      if (!(await smokeCandidate(candidate, contextDir, report, logger, data.framework))) {
+      const report = join(
+        repoRoot,
+        ".tmp",
+        "ops-deploy",
+        sha,
+        new Date().toISOString(),
+        "candidate",
+      );
+      if (
+        !(await smokeCandidate(
+          candidate,
+          contextDir,
+          report,
+          logger,
+          data.framework,
+        ))
+      ) {
         return fail({
           message: t("post.repository.messages.drainStepFailed", {
             step: "candidate browser smoke",

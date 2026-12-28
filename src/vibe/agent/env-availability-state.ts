@@ -12,8 +12,9 @@ declare global {
     | undefined;
 }
 
-export const agentAvailabilityStore = (globalThis.__vibeAgentAvailabilityStore ??=
-  createStore<AgentAvailabilityState>(() => ({ availability: null })));
+export const agentAvailabilityStore =
+  (globalThis.__vibeAgentAvailabilityStore ??=
+    createStore<AgentAvailabilityState>(() => ({ availability: null })));
 
 /** Availability outside React — client route handlers, event handlers. */
 export function getClientAvailability(): AgentEnvAvailability {

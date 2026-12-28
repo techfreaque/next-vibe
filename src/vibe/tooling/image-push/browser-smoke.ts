@@ -11,7 +11,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ServerFramework } from "next-vibe/platforms/web/enum";
 import type { BrowserContext, Page } from "playwright";
 
-import { findFilesRecursively, toPosixPath } from "../../core/generators/shared/utils";
+import {
+  findFilesRecursively,
+  toPosixPath,
+} from "../../core/generators/shared/utils";
 import { smokeResultSchema } from "../ops/deploy/schema";
 
 const run = promisify(execFile);
@@ -101,7 +104,10 @@ async function loopbackPort(): Promise<number> {
   });
 }
 
-async function waitForCandidate(context: BrowserContext, name: string): Promise<boolean> {
+async function waitForCandidate(
+  context: BrowserContext,
+  name: string,
+): Promise<boolean> {
   const deadline = Date.now() + STARTUP_BUDGET_MS;
   while (Date.now() < deadline) {
     // The proxy serves robots only once its renderer is ready.
@@ -111,7 +117,12 @@ async function waitForCandidate(context: BrowserContext, name: string): Promise<
     if (response?.ok()) {
       return true;
     }
-    const { stdout } = await run("docker", ["inspect", "-f", "{{.State.Status}}", name]);
+    const { stdout } = await run("docker", [
+      "inspect",
+      "-f",
+      "{{.State.Status}}",
+      name,
+    ]);
     if (stdout.trim() !== "running") {
       return false;
     }
@@ -120,15 +131,19 @@ async function waitForCandidate(context: BrowserContext, name: string): Promise<
   return false;
 }
 
+function sitemapLocations(xml: string): URL[] {
+  return [...xml.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)].map(
+    (match) => new URL(match[1].replaceAll("&amp;", "&")),
+  );
+}
+
 async function candidatePages(
   source: string,
   context: BrowserContext,
 ): Promise<[path: string, expectMissing: boolean][]> {
-  const sitemapLocations = (xml: string): URL[] =>
-    [...xml.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)].map(
-      (match) => new URL(match[1].replaceAll("&amp;", "&")),
-    );
-  const sitemap = await context.request.get("/sitemap.xml", { maxRedirects: 0 });
+  const sitemap = await context.request.get("/sitemap.xml", {
+    maxRedirects: 0,
+  });
   const locations = sitemap.ok() ? sitemapLocations(await sitemap.text()) : [];
   const children = await Promise.all(
     locations
@@ -138,7 +153,9 @@ async function candidatePages(
           ["en-GLOBAL", "en-US"].includes(url.searchParams.get("locale") ?? ""),
       )
       .map(async ({ pathname, search }) => {
-        const response = await context.request.get(pathname + search, { maxRedirects: 0 });
+        const response = await context.request.get(pathname + search, {
+          maxRedirects: 0,
+        });
         return response.ok() ? sitemapLocations(await response.text()) : [];
       }),
   );
@@ -157,13 +174,19 @@ async function candidatePages(
   ]);
   const dynamic: string[][] = [];
   const pages = join(source, "src/_pages");
-  for (const file of findFilesRecursively(pages, (name) => /^page\.tsx?$/.test(name))) {
+  for (const file of findFilesRecursively(pages, (name) =>
+    /^page\.tsx?$/.test(name),
+  )) {
     const segments = toPosixPath(relative(pages, file)).split("/").slice(0, -1);
     if (segments.includes("(account)")) {
       continue;
     }
     const parts = segments.filter((part) => !part.startsWith("("));
-    if (["ops", "tools", "frame", "track", "setup", "design-test"].includes(parts[0] ?? "")) {
+    if (
+      ["ops", "tools", "frame", "track", "setup", "design-test"].includes(
+        parts[0] ?? "",
+      )
+    ) {
       continue;
     }
     if (parts.some((part) => part.startsWith("["))) {
@@ -180,7 +203,9 @@ async function candidatePages(
     const route = new RegExp(
       `^/en-US/${parts.map((part) => (part.startsWith("[...") ? ".+" : part.startsWith("[") ? "[^/]+" : part)).join("/")}$`,
     );
-    const example = [...examples, ...indexed].find((path) => route.test(path) && !paths.has(path));
+    const example = [...examples, ...indexed].find(
+      (path) => route.test(path) && !paths.has(path),
+    );
     if (example) {
       paths.set(example, false);
     } else {
@@ -192,7 +217,7 @@ async function candidatePages(
       paths.set(["", "en-US", ...missing].join("/"), true);
     }
   }
-  return [...paths].sort(([a], [b]) => a.localeCompare(b));
+  return [...paths].toSorted(([a], [b]) => a.localeCompare(b));
 }
 
 async function checkCandidatePage(
@@ -206,9 +231,17 @@ async function checkCandidatePage(
   const pageError = (error: Error): void => {
     errors.push(error.message);
   };
-  const failedResponse = (response: Awaited<ReturnType<Page["goto"]>>): void => {
-    if (response && response.url().startsWith(`${origin}/`) && response.status() >= 500) {
-      errors.push(`HTTP ${response.status()} ${new URL(response.url()).pathname}`);
+  const failedResponse = (
+    response: Awaited<ReturnType<Page["goto"]>>,
+  ): void => {
+    if (
+      response &&
+      response.url().startsWith(`${origin}/`) &&
+      response.status() >= 500
+    ) {
+      errors.push(
+        `HTTP ${response.status()} ${new URL(response.url()).pathname}`,
+      );
     }
   };
   page.on("pageerror", pageError);
@@ -220,12 +253,14 @@ async function checkCandidatePage(
       return errors;
     }
     if (!response?.ok() || !page.url().startsWith(`${origin}/`)) {
-      errors.push(`Navigation returned ${response?.status() ?? "no document"} at ${page.url()}`);
+      errors.push(
+        `Navigation returned ${response?.status() ?? "no document"} at ${page.url()}`,
+      );
       return errors;
     }
     await page.waitForFunction(() =>
       // oxlint-disable-next-line restricted/no-browser-globals -- evaluated by the release browser
-      Array.from(document.querySelectorAll("body *")).some((element) =>
+      [...document.querySelectorAll("body *")].some((element) =>
         Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
       ),
     );
@@ -253,6 +288,17 @@ async function checkCandidatePage(
     page.off("response", failedResponse);
   }
   return errors;
+}
+
+interface CandidateSessionReport {
+  session: string;
+  results: {
+    path: string;
+    index?: number;
+    expectMissing?: boolean;
+    errors: string[];
+    finalUrl?: string;
+  }[];
 }
 
 /** Start the exact release image with isolated storage before any node is touched. */
@@ -291,7 +337,10 @@ export async function smokeCandidate(
       "nano-gpt.com:127.0.0.1",
       "--publish",
       `127.0.0.1:${port}:${port}`,
-      ...Object.entries(env).flatMap(([key, value]) => ["--env", `${key}=${value}`]),
+      ...Object.entries(env).flatMap(([key, value]) => [
+        "--env",
+        `${key}=${value}`,
+      ]),
       image,
       "bun",
       "src/vibe/platforms/cli/vibe-runtime.ts",
@@ -304,45 +353,76 @@ export async function smokeCandidate(
     await run("docker", ["start", name]);
     const { chromium } = await import("playwright");
     const browser = await chromium.launch({
-      executablePath: existsSync(chromium.executablePath()) ? undefined : "/usr/bin/chromium",
-      args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
+      executablePath: existsSync(chromium.executablePath())
+        ? undefined
+        : "/usr/bin/chromium",
+      args: [
+        "--no-proxy-server",
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+      ],
     });
     try {
       const openContext = async (): Promise<BrowserContext> => {
-        const context = await browser.newContext({ baseURL: origin, serviceWorkers: "block" });
+        const context = await browser.newContext({
+          baseURL: origin,
+          serviceWorkers: "block",
+        });
         await context.route("**/*", (route) =>
-          new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+          new URL(route.request().url()).origin === origin
+            ? route.continue()
+            : route.abort(),
         );
         return context;
       };
       const guest = await openContext();
       if (!(await waitForCandidate(guest, name))) {
-        logger.error("Candidate application did not become ready", { directory });
+        logger.error("Candidate application did not become ready", {
+          directory,
+        });
         return false;
       }
       const paths = await candidatePages(source, guest);
       if (!paths.some(([url]) => url === "/en-US/subscription/buy")) {
-        logger.error("Candidate page discovery did not include subscription buy", { directory });
+        logger.error(
+          "Candidate page discovery did not include subscription buy",
+          { directory },
+        );
         return false;
       }
-      const runPages = async (session: string, context: BrowserContext, signedIn: boolean) => {
+      const runPages = async (
+        session: string,
+        context: BrowserContext,
+        signedIn: boolean,
+      ): Promise<CandidateSessionReport> => {
         const page = await context.newPage();
         page.setDefaultTimeout(PAGE_BUDGET_MS);
         const results = [];
         for (const [index, [path, expectMissing]] of paths.entries()) {
-          const errors = await checkCandidatePage(page, path, origin, signedIn, expectMissing);
+          const errors = await checkCandidatePage(
+            page,
+            path,
+            origin,
+            signedIn,
+            expectMissing,
+          );
           if (errors.length > 0 || path.endsWith("/subscription/buy")) {
             await page
               .screenshot({ path: join(directory, `${session}-${index}.png`) })
               .catch(() => null);
           }
-          results.push({ path, index, expectMissing, errors, finalUrl: page.url() });
+          results.push({
+            path,
+            index,
+            expectMissing,
+            errors,
+            finalUrl: page.url(),
+          });
         }
         return { session, results };
       };
       const reports = await Promise.allSettled([
         runPages("guest", guest, false),
-        (async () => {
+        (async (): Promise<CandidateSessionReport> => {
           const member = await openContext();
           // Issue the same stored session the browser test harness uses, inside
           // this image and its disposable database.
@@ -361,14 +441,18 @@ export async function smokeCandidate(
               process.exit(0);
             `,
           ]);
-          const cookie = /^RELEASE_SMOKE_SESSION ([\w-]+) ([\w.-]+)$/m.exec(stdout);
+          const cookie = /^RELEASE_SMOKE_SESSION ([\w-]+) ([\w.-]+)$/m.exec(
+            stdout,
+          );
           if (!cookie) {
             return {
               session: "signed-in",
               results: [
                 {
                   path: "/en-US/user/login",
-                  errors: ["Could not issue a session in the disposable database"],
+                  errors: [
+                    "Could not issue a session in the disposable database",
+                  ],
                 },
               ],
             };
@@ -414,7 +498,12 @@ export async function smokeCandidate(
   } finally {
     if (started) {
       try {
-        const { stdout, stderr } = await run("docker", ["logs", "--tail", "300", name]);
+        const { stdout, stderr } = await run("docker", [
+          "logs",
+          "--tail",
+          "300",
+          name,
+        ]);
         await writeFile(join(directory, "container.log"), stdout + stderr);
       } finally {
         await run("docker", ["rm", "--force", "--volumes", name]);
