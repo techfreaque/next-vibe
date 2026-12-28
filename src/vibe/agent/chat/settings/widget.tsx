@@ -746,6 +746,7 @@ function FavSlotCollapsed({
                       modelId={fav.modelId}
                       user={user}
                       variant="text"
+                      perAnswer
                       className="text-xs text-muted-foreground"
                       locale={locale}
                       // Rendered inside the slot <Button>: the popover trigger

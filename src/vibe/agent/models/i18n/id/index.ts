@@ -221,6 +221,12 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Sekitar {{cost}} kredit/pesan",
       shortReplyEstimate: "~{{cost}} kredit · jawaban singkat",
       chatReplyEstimate: "~{{cost}} kredit · chat ini",
+      perAnswer: {
+        one: "~{{count}} kredit per jawaban",
+        few: "~{{count}} kredit per jawaban",
+        other: "~{{count}} kredit per jawaban",
+        underOne: "kurang dari 1 kredit",
+      },
       exactPerMsg: "{{cost}} kredit/permintaan",
       perImg: "{{cost}} kredit/gambar",
       perClip: "{{cost}} kredit/klip",

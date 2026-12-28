@@ -29,11 +29,13 @@ import { createContext, type JSX, useContext } from "react";
 
 import { averageUses } from "@/credits/answer-averages";
 import { AnswerAveragesContext } from "@/credits/answer-averages-context";
+import { usePriceLocale } from "@/products/account-currency";
 import {
   CREDIT_VALUE_USD,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
 import {
+  formatCreditColumn,
   formatCreditEstimate,
   formatCreditsAsMoney,
   formatCreditUnitPrice,
@@ -59,7 +61,6 @@ import { videoGenModelOptions } from "../../video-generation/models";
 import type { AnyModelOptionWithVision } from "../all-models";
 import { type ChatPriceBasis, estimateChatCredits } from "../chat-price";
 import { scopedTranslation } from "../i18n";
-import { formatChatPriceLabel } from "../price-label";
 import { mediaRefusalQuote } from "../media-refusal";
 import {
   type AnyModelId,
@@ -77,6 +78,7 @@ import {
   PRICE_REFERENCE_TTS_CHARS,
   providerUsdToCredits,
 } from "../models";
+import { formatAnswerPriceLabel, formatChatPriceLabel } from "../price-label";
 import { activeTokenRates } from "../token-tariffs";
 import { MediaRefusalWarning } from "./media-refusal-warning";
 
@@ -120,8 +122,15 @@ export interface ModelCreditDisplayProps {
    * instead of a credit price: the owner pays no credits there.
    */
   viewerIsOwner?: boolean;
-  /** A shared short-reply reference and a quiet numeric column in chat pickers. */
+  /** Beside a model name, for choosing a model: whole credits per answer. */
+  perAnswer?: boolean;
+  /** Only All Modes still asks for the bare figure; goes with its next edit. */
   compareChatPrices?: boolean;
+
+  /** Lists for people: always 2 decimals. The model page has the rest. */
+  rounded?: boolean;
+  /** The list names the unit in its heading: show the figure alone. */
+  numberOnly?: boolean;
 }
 
 /**
@@ -220,17 +229,23 @@ export function ModelCreditDisplay({
   showMoney = true,
   moneyClassName,
   viewerIsOwner = false,
+  perAnswer = false,
   compareChatPrices = false,
+  rounded = false,
+  numberOnly = false,
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const currentChatPrice = useContext(ChatPriceContext);
   const chatPrice =
-    compareChatPrices && !currentChatPrice?.turns.length
+    (perAnswer || compareChatPrices) && !currentChatPrice?.turns.length
       ? undefined
       : currentChatPrice;
   const average = useContext(AnswerAveragesContext)?.[modelId];
+  const priceLocale = usePriceLocale(locale);
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
+  const shown = (value: number): string =>
+    rounded ? formatCreditColumn(value, locale) : formatNumber(value);
   const chatRoute = useContext(ChatPriceRoute);
   const availability = useKnownProviderAvailability();
   const model =
@@ -281,7 +296,7 @@ export function ModelCreditDisplay({
   } else if (model.creditCostPerImage) {
     // Image generation (fixed cost per image)
     const cost = getModelPrice(model);
-    costText = t("creditDisplay.badge.perImg", { cost: formatNumber(cost) });
+    costText = t("creditDisplay.badge.perImg", { cost: shown(cost) });
     costCredits = cost;
 
     popoverContent = (
@@ -313,7 +328,7 @@ export function ModelCreditDisplay({
   } else if (model.creditCostPerClip !== undefined) {
     // Music/audio generation (fixed cost per clip)
     const cost = getModelPrice(model);
-    costText = t("creditDisplay.badge.perClip", { cost: formatNumber(cost) });
+    costText = t("creditDisplay.badge.perClip", { cost: shown(cost) });
     costCredits = cost;
 
     popoverContent = (
@@ -359,7 +374,7 @@ export function ModelCreditDisplay({
     // Name the clip length: a 4 s and a 10 s default clip are not comparable
     // as bare "per clip" prices.
     costText = t("kind.price.perVideoSeconds", {
-      cost: formatNumber(totalCost),
+      cost: shown(totalCost),
       seconds: formatNumber(duration),
     });
     costCredits = totalCost;
@@ -418,7 +433,7 @@ export function ModelCreditDisplay({
     // publishes); a "per message" figure hid which reference length it meant.
     const basis = getModelPriceBasis(model);
     const per1k = basis.unit === "characters" ? basis.per1kCharacters : avgCost;
-    costText = t("kind.price.per1kChars", { cost: formatNumber(per1k) });
+    costText = t("kind.price.per1kChars", { cost: shown(per1k) });
     costCredits = per1k;
 
     popoverContent = (
@@ -517,7 +532,7 @@ export function ModelCreditDisplay({
     costText = t(
       variablePrice ? "kind.price.approxPerMinute" : "kind.price.perMinute",
       {
-        cost: formatNumber(perMinute > 0 ? perMinute : avgCost),
+        cost: shown(perMinute > 0 ? perMinute : avgCost),
       },
     );
     costCredits = perMinute > 0 ? perMinute : avgCost;
@@ -609,6 +624,7 @@ export function ModelCreditDisplay({
       costCredits,
       chatPrice?.turns.length ? "chat" : "short",
       locale,
+      rounded ? formatCreditColumn : undefined,
     );
     perMessage = true;
 
@@ -652,7 +668,12 @@ export function ModelCreditDisplay({
     if (isTrulyFree) {
       costText = t("selector.free");
     } else {
-      costText = formatChatPriceLabel(creditCostRaw, "fixed", locale);
+      costText = formatChatPriceLabel(
+        creditCostRaw,
+        "fixed",
+        locale,
+        rounded ? formatCreditColumn : undefined,
+      );
       costCredits = creditCostRaw;
       perMessage = true;
     }
@@ -712,14 +733,22 @@ export function ModelCreditDisplay({
 
   // ─── Render ─────────────────────────────────────────────────────────────────
 
+  if (numberOnly && subscription === null && costCredits > 0) {
+    costText = shown(costCredits);
+  }
+
   if (compareChatPrices && model && subscription === null) {
     costText = formatCreditEstimate(costCredits, locale, 2);
+  }
+
+  if (perAnswer && perMessage) {
+    costText = formatAnswerPriceLabel(costCredits, locale);
   }
 
   // Human scale next to the credit price: "≈ $0.04" in the checkout currency
   const moneyText =
     showMoney && !perMessage && subscription === null
-      ? formatCreditsAsMoney(costCredits, locale)
+      ? formatCreditsAsMoney(costCredits, priceLocale)
       : null;
   const moneySuffix = moneyText ? (
     <Span className={cn("ml-1 font-normal opacity-70", moneyClassName)}>
@@ -789,6 +818,37 @@ export function ModelCreditDisplay({
         </PopoverContent>
       </Popover>
     </Div>
+  );
+}
+
+/** The dot moves to the next line together with the estimate. */
+const ESTIMATE_SEPARATOR = " \u00B7\u00A0";
+
+/**
+ * What an answer costs, right behind a model name and in its line:
+ * "Kimi K3 · ~5 credits per answer". Plain text, so that it fits into the
+ * button of a picker row and wraps between words with the name.
+ */
+export function AnswerEstimate({
+  id,
+  ...props
+}: Pick<ModelCreditDisplayProps, "modelId" | "locale"> & {
+  user: JwtPayloadType;
+  /** Of the estimate alone, for `aria-describedby`. */
+  id?: string;
+}): JSX.Element {
+  return (
+    <>
+      {ESTIMATE_SEPARATOR}
+      <Span id={id}>
+        <ViewerModelCreditDisplay
+          {...props}
+          variant="text"
+          perAnswer
+          interactive={false}
+        />
+      </Span>
+    </>
   );
 }
 

@@ -223,6 +223,12 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Aprox. {{cost}} créditos/mensaje",
       shortReplyEstimate: "~{{cost}} créditos · respuesta breve",
       chatReplyEstimate: "~{{cost}} créditos · este chat",
+      perAnswer: {
+        one: "~{{count}} crédito por respuesta",
+        few: "~{{count}} créditos por respuesta",
+        other: "~{{count}} créditos por respuesta",
+        underOne: "menos de 1 crédito",
+      },
       exactPerMsg: "{{cost}} créditos/solicitud",
       perImg: "{{cost}} créditos/imagen",
       perClip: "{{cost}} créditos/clip",

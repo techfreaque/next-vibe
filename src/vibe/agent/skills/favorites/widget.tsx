@@ -79,8 +79,8 @@ import { useModelSelectorState } from "../../chat/model-selector-state";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import { parseSkillId } from "../../chat/slugify";
 import {
+  AnswerEstimate,
   ChatPriceComparisonNote,
-  ViewerModelCreditDisplay,
 } from "../../models/widget/model-credit-display";
 import { ShareSkillDialog } from "../[id]/share-skill";
 import { DEFAULT_SKILLS } from "../config";
@@ -92,6 +92,7 @@ import { getSkillVariantLabel } from "../variant-label";
 import definition, { type FavoriteCard } from "./definition";
 import { useFavoriteSelectOverride } from "./favorite-select-context";
 import { scopedTranslation } from "./i18n";
+import { distinctFavorites, withIdenticalFavorites } from "./identical";
 import reorderDefinition from "./reorder/definition";
 
 /**
@@ -246,10 +247,14 @@ interface ActionDeps {
  * that was never actually deleted.
  */
 async function removeFavorites(
-  ids: string[],
+  shownIds: string[],
   { logger, user, locale }: ActionDeps,
 ): Promise<void> {
   const deleteBatchDefinitions = await import("./delete-batch/definition");
+  const list = apiClient.getEndpointData(definition.GET, logger);
+  const ids = list?.success
+    ? withIdenticalFavorites(shownIds, list.data.favorites)
+    : shownIds;
   try {
     const result = await apiClient.mutate(
       deleteBatchDefinitions.default.POST,
@@ -413,8 +418,7 @@ function MoveMenuItems({
 
 /**
  * One selectable model under a character.
- * Layout: [select: model icon + label/model] [price] [active check] [menu].
- * Price lives outside the select button (it's its own popover trigger).
+ * Layout: [select: model icon + label / model · estimate] [active check] [menu].
  */
 const VariantRow = React.memo(function VariantRow({
   item,
@@ -519,23 +523,16 @@ const VariantRow = React.memo(function VariantRow({
               </Span>
               <Span className="max-w-full break-words text-xs leading-tight text-muted-foreground">
                 {subtitle}
+                {item.modelId && (
+                  <AnswerEstimate
+                    modelId={item.modelId}
+                    locale={deps.locale}
+                    user={deps.user}
+                  />
+                )}
               </Span>
             </Div>
           </Button>
-
-          <Div className="flex w-14 shrink-0 justify-end text-right sm:w-20">
-            {item.modelId && (
-              <ViewerModelCreditDisplay
-                modelId={item.modelId}
-                variant="text"
-                compareChatPrices
-                showMoney={false}
-                className="whitespace-normal break-words text-xs leading-tight text-muted-foreground tabular-nums"
-                locale={deps.locale}
-                user={deps.user}
-              />
-            )}
-          </Div>
         </Div>
 
         <Div className="flex w-5 shrink-0 justify-center">
@@ -1063,7 +1060,10 @@ export function FavoritesListContainer(): React.JSX.Element {
       };
     });
   }, [rawFavoritesList, favoriteSelectOverride]);
-  const groups = useMemo(() => groupBySkill(favoritesList), [favoritesList]);
+  const groups = useMemo(
+    () => groupBySkill(distinctFavorites(favoritesList)),
+    [favoritesList],
+  );
 
   const { t: tFav } = scopedTranslation.scopedT(locale);
 
@@ -1115,7 +1115,16 @@ export function FavoritesListContainer(): React.JSX.Element {
           currentPage: oldData?.success ? oldData.data.currentPage : null,
           totalPages: oldData?.success ? oldData.data.totalPages : null,
           hint: oldData?.success ? oldData.data.hint : null,
-          favorites: updatedItems,
+          // Identical entries stay in the list: other screens look them up.
+          favorites: [
+            ...updatedItems,
+            ...(oldData?.success
+              ? oldData.data.favorites.filter(
+                  (favorite) =>
+                    !updatedItems.some((item) => item.id === favorite.id),
+                )
+              : []),
+          ],
         },
       }));
 

@@ -619,6 +619,7 @@ function ModelCard({
           <ViewerModelCreditDisplay
             modelId={model.id}
             variant="text"
+            perAnswer
             className="text-xs opacity-45 leading-none"
             locale={locale}
             user={user}
@@ -1498,6 +1499,7 @@ function VariantCard({
                 <ViewerModelCreditDisplay
                   modelId={resolved.chat.id}
                   variant="text"
+                  perAnswer
                   className="text-xs text-muted-foreground"
                   locale={locale}
                   user={user}

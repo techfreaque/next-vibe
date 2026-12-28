@@ -98,6 +98,45 @@ export function formatCreditAmount(
   }).format(credits);
 }
 
+/** For reading: at most 2 decimals, "< 0.01" for anything smaller. */
+export function formatCreditRounded(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: 2,
+  });
+  return credits > 0 && credits < 0.01
+    ? `< ${formatter.format(0.01)}`
+    : formatter.format(credits);
+}
+
+/** For columns: always 2 decimals, so the figures line up. */
+export function formatCreditColumn(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return credits > 0 && credits < 0.01
+    ? `< ${formatter.format(0.01)}`
+    : formatter.format(credits);
+}
+
+/** The same for an entry, with its sign: "-0.31", "+500.00". */
+export function formatCreditSigned(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  }).format(credits);
+}
+
 /** Rounded for planning, while keeping small nonzero estimates visible. */
 export function formatCreditEstimate(
   credits: number,

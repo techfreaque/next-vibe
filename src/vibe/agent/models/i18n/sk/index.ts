@@ -223,6 +223,12 @@ export const translations: typeof enTranslations = {
       approxPerMsg: "Približne {{cost}} kreditov za správu",
       shortReplyEstimate: "Asi {{cost}} kreditov · krátka odpoveď",
       chatReplyEstimate: "Asi {{cost}} kreditov · tento chat",
+      perAnswer: {
+        one: "asi {{count}} kredit za odpoveď",
+        few: "asi {{count}} kredity za odpoveď",
+        other: "asi {{count}} kreditov za odpoveď",
+        underOne: "menej ako 1 kredit",
+      },
       exactPerMsg: "Kredity za požiadavku: {{cost}}",
       perImg: "Kredity za obrázok: {{cost}}",
       perClip: "Kredity za klip: {{cost}}",

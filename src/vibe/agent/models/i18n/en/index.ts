@@ -215,6 +215,12 @@ export const translations = {
       approxPerMsg: "Est. {{cost}} credits/msg",
       shortReplyEstimate: "~{{cost}} credits · short reply",
       chatReplyEstimate: "~{{cost}} credits · this chat",
+      perAnswer: {
+        one: "~{{count}} credit per answer",
+        few: "~{{count}} credits per answer",
+        other: "~{{count}} credits per answer",
+        underOne: "under 1 credit",
+      },
       exactPerMsg: "{{cost}} credits/request",
       perImg: "{{cost}} credits/img",
       perClip: "{{cost}} credits/clip",

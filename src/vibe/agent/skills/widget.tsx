@@ -1345,6 +1345,7 @@ export function VariantRow({
               <ViewerModelCreditDisplay
                 modelId={char.modelId}
                 variant="text"
+                perAnswer
                 className="text-xs text-muted-foreground"
                 locale={locale}
                 user={user}
@@ -1637,6 +1638,7 @@ export function SkillCard({
                 <ViewerModelCreditDisplay
                   modelId={char.modelId}
                   variant="text"
+                  perAnswer
                   className="text-xs text-muted-foreground"
                   locale={locale}
                   user={user}
@@ -2490,6 +2492,7 @@ export function FavoritesList({
                     <ViewerModelCreditDisplay
                       modelId={fav.modelId}
                       variant="text"
+                      perAnswer
                       className="text-xs"
                       locale={locale}
                       user={user}

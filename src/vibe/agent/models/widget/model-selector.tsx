@@ -135,7 +135,7 @@ import {
   PRICE_TIER_CHEAP_MAX_CREDITS,
   PRICE_TIER_STANDARD_MAX_CREDITS,
 } from "../models";
-import { formatChatPriceLabel } from "../price-label";
+import { formatAnswerPriceLabel, formatChatPriceLabel } from "../price-label";
 import type {
   AnyRoleModelSelection,
   FiltersModelSelection,
@@ -456,7 +456,8 @@ interface ModelCardProps {
   facts?: readonly ModelFact[];
   /** Show which media the model reads (chat lists only) */
   showInputIcons?: boolean;
-  compareChatPrices: boolean;
+  /** Chat models: the estimate stands in the line under the name. */
+  priceInSubtitle: boolean;
 }
 
 export function ModelCard({
@@ -475,7 +476,7 @@ export function ModelCard({
   priceModel,
   facts = [],
   showInputIcons = true,
-  compareChatPrices,
+  priceInSubtitle,
 }: ModelCardProps): JSX.Element {
   const isUnavailable = disabled || Boolean(setupRequired);
 
@@ -515,18 +516,35 @@ export function ModelCard({
           </>
         }
         subtitle={
-          <ModelSubtitle
-            maker={modelProviders[model.provider]?.name ?? model.provider}
-            facts={facts}
-            locale={locale}
-          />
+          <>
+            <ModelSubtitle
+              maker={modelProviders[model.provider]?.name ?? model.provider}
+              facts={facts}
+              locale={locale}
+            />
+            {priceInSubtitle && !setupRequired && (
+              <Span className="whitespace-nowrap">
+                {
+                  // oxlint-disable-next-line i18n/no-literal-string
+                  " · "
+                }
+                <ModelCreditDisplay
+                  modelId={model.id}
+                  modelOption={priceModel ?? model}
+                  perAnswer
+                  variant="text"
+                  className="text-xs text-muted-foreground"
+                  locale={locale}
+                  viewerIsOwner={viewerIsOwner}
+                />
+              </Span>
+            )}
+          </>
         }
         // Narrow cards (phones, the nested skill editor): price and preview
         // button move to their own line, so the name keeps the full width.
         trailingClassName={
-          compareChatPrices
-            ? "w-24 justify-end"
-            : "@max-sm:basis-full @max-sm:justify-end"
+          priceInSubtitle ? undefined : "@max-sm:basis-full @max-sm:justify-end"
         }
         trailing={
           <>
@@ -540,19 +558,13 @@ export function ModelCard({
               >
                 {t("selector.setupRequired")}
               </Badge>
-            ) : (
+            ) : priceInSubtitle ? null : (
               <ModelCreditDisplay
                 modelId={model.id}
                 modelOption={priceModel ?? model}
-                compareChatPrices={compareChatPrices}
-                variant={compareChatPrices ? "text" : "badge"}
-                showMoney={!compareChatPrices}
+                variant="badge"
                 badgeVariant={selected ? "outline" : "secondary"}
-                className={
-                  compareChatPrices
-                    ? "text-right text-xs text-muted-foreground tabular-nums"
-                    : "text-xs h-5"
-                }
+                className="text-xs h-5"
                 // By card width, not viewport: in the ~400 px popover the
                 // dollar hint would squeeze names onto two lines.
                 moneyClassName="hidden @lg:inline"
@@ -560,7 +572,7 @@ export function ModelCard({
                 viewerIsOwner={viewerIsOwner}
               />
             )}
-            {(compareChatPrices || (selected && !setupRequired)) && (
+            {(priceInSubtitle || (selected && !setupRequired)) && (
               <Check
                 className={cn(
                   "h-4 w-4 shrink-0 text-primary",
@@ -1132,7 +1144,7 @@ export function ModelSelector({
   }, [allowedRoles]);
   const [modelTypeTab, setModelTypeTab] =
     useState<ModelType>(defaultModelTypeTab);
-  const compareChatPrices = kind === "chat" && modelTypeTab === "text";
+  const isChatList = kind === "chat" && modelTypeTab === "text";
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -1859,7 +1871,7 @@ export function ModelSelector({
             label: hasVariableSttPrice(priced.id, priced.apiProvider)
               ? t("kind.price.approxPerMinute", { cost: minute ?? cost })
               : typeof priced.creditCost === "function"
-                ? formatChatPriceLabel(cost, "short", locale)
+                ? formatAnswerPriceLabel(cost, locale)
                 : cost === 0
                   ? t("selector.free")
                   : cost === 1
@@ -2042,7 +2054,7 @@ export function ModelSelector({
           viewerIsOwner={isAdmin}
           facts={modelFactsFor(model, kind)}
           showInputIcons={profile.inputIcons}
-          compareChatPrices={compareChatPrices}
+          priceInSubtitle={isChatList}
         />
       ));
     }
@@ -2085,7 +2097,7 @@ export function ModelSelector({
             }
             facts={modelFactsFor(representative, kind)}
             showInputIcons={profile.inputIcons}
-            compareChatPrices={compareChatPrices}
+            priceInSubtitle={isChatList}
           />
           {group.options.length > 1 && (
             <ProviderChips
@@ -2284,7 +2296,7 @@ export function ModelSelector({
                   locale={locale}
                 />
               </Span>
-              {!compareChatPrices && (
+              {!isChatList && (
                 <ModelCreditDisplay
                   modelId={bestModel.id}
                   modelOption={
@@ -2342,6 +2354,7 @@ export function ModelSelector({
                   modelOption={model}
                   locale={locale}
                   variant="text"
+                  perAnswer
                 />
               </Div>
             ))}
@@ -2626,10 +2639,9 @@ export function ModelSelector({
 
         {/* Models list */}
         <Div className="flex flex-col gap-3">
-          {compareChatPrices &&
-            (hasDisplayModels || searchExtraModels.length > 0) && (
-              <ChatPriceComparisonNote locale={locale} />
-            )}
+          {isChatList && (hasDisplayModels || searchExtraModels.length > 0) && (
+            <ChatPriceComparisonNote locale={locale} />
+          )}
           {!hasDisplayModels ? (
             <Div className="p-4 text-center text-sm text-muted-foreground border rounded-lg">
               {searchQuery.trim()
@@ -2964,6 +2976,7 @@ export function ModelSelectorTrigger({
                       ) ?? resolvedModel
                     }
                     variant="text"
+                    perAnswer
                     className="text-xs text-muted-foreground"
                     locale={locale}
                     viewerIsOwner={viewerIsOwner}

@@ -4,7 +4,6 @@ import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
-import { formatCreditEstimate } from "@/products/credit-money";
 
 import {
   ChatModelId,
@@ -16,6 +15,7 @@ import { AgentAvailabilityProvider } from "../../env-availability-store";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { SttModelId, sttModelOptions } from "../../speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
+import { formatAnswerPriceLabel } from "../price-label";
 import {
   ChatPriceComparisonNote,
   ChatPriceContext,
@@ -106,7 +106,7 @@ test("token-priced chat badges identify the message price as an estimate", () =>
   expect(contextual).toContain("~3.8 credits");
 });
 
-test("chat picker puts the shared basis above the rounded prices", () => {
+test("chat picker shows whole credits per answer under the shared basis", () => {
   const model = chatModelOptionsPool.find(
     (option) => typeof option.creditCost === "function",
   );
@@ -120,17 +120,26 @@ test("chat picker puts the shared basis above the rounded prices", () => {
         modelId={model.id}
         modelOption={model}
         locale="en-US"
-        compareChatPrices
+        perAnswer
         variant="text"
         interactive={false}
-        showMoney={false}
       />
     </>,
   );
   expect(html.match(/short reply/g)).toHaveLength(1);
-  expect(html).toMatch(/>(?:&lt;)?[\d,.]+<\/span>$/);
-  expect(formatCreditEstimate(0.404, "en-US", 2)).toBe("0.4");
-  expect(formatCreditEstimate(0.0004, "en-US", 2)).toBe("<0.01");
+  expect(html).toMatch(/>(?:~\d+ credits? per answer|under 1 credit)<\/span>$/);
+});
+
+test("the estimate beside a model name is whole credits with the right plural", () => {
+  expect(formatAnswerPriceLabel(0, "en-US")).toBe("Free");
+  expect(formatAnswerPriceLabel(0.18, "en-US")).toBe("under 1 credit");
+  expect(formatAnswerPriceLabel(0.99, "de-DE")).toBe("unter 1 Credit");
+  expect(formatAnswerPriceLabel(1.2, "en-US")).toBe("~1 credit per answer");
+  expect(formatAnswerPriceLabel(5.05, "en-US")).toBe("~5 credits per answer");
+  expect(formatAnswerPriceLabel(9.5, "de-DE")).toBe("ca. 10 Credits pro Antwort");
+  expect(formatAnswerPriceLabel(3, "pl-PL")).toBe("ok. 3 kredyty za odpowiedź");
+  expect(formatAnswerPriceLabel(5, "pl-PL")).toBe("ok. 5 kredytów za odpowiedź");
+  expect(formatAnswerPriceLabel(12, "hi-IN")).toBe("लगभग 12 क्रेडिट प्रति जवाब");
 });
 
 test("Whisper Large V3 shows its listed rate as an estimate on both the direct and relay route", () => {
