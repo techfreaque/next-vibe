@@ -672,11 +672,15 @@ export const translations: typeof enTranslations = {
   // PO create
   orderCreate: {
     post: {
-      title: "Creare ordine di acquisto",
-      titleShort: "Creare Ordine",
+      title: "Nuovo ordine d'acquisto",
+      titleShort: "Nuovo ordine",
       description:
         "Creare un nuovo ordine di acquisto in Situazione di progetto.",
       errors: {
+        linePrice:
+          "Per «{{line}}» non è salvato alcun prezzo fornitore. Inserisci un prezzo unitario.",
+        lineAmount:
+          "«{{line}}»: la quantità o il prezzo ha più di quattro decimali o è troppo alto.",
         validation: {
           title: "Errore di convalida",
           description: "Controlla tutti i campi e riprova",
@@ -716,15 +720,16 @@ export const translations: typeof enTranslations = {
         description: "Ordine di acquisto creato in Situazione di progetto",
       },
       widget: {
+        submit: "Salva ordine",
         browseVendors: "Sfoglia i fornitori",
         browseWarehouses: "Sfoglia i Magazzini",
         viewOrder: "Ordine di acquisto aperto",
         backToList: "Torna alla lista",
         subtitle:
-          "Scegli il fornitore e dove arriva la merce. Le righe nel passo successivo.",
+          "Da chi ordini, cosa e dove va consegnato. Resta una bozza finché non lo invii.",
         cancel: "Annulla",
         nextStep:
-          "La bozza è pronta. Aggiungi le righe, poi segnala come inviata.",
+          "La bozza è salvata. Segnala come inviata quando il fornitore l'ha ricevuta.",
         sectionSupplier: "Fornitore",
         sectionDelivery: "Consegna",
       },
@@ -755,8 +760,8 @@ export const translations: typeof enTranslations = {
     },
     expectedDeliveryDate: {
       label: "Consegna prevista",
-      description: "Data di consegna prevista (opzionale)",
-      placeholder: "2024-03-01",
+      description: "Quando dovrebbe arrivare la merce.",
+      placeholder: "Scegli una data",
     },
     deliveryWarehouseId: {
       label: "Magazzino di consegna",
@@ -766,7 +771,7 @@ export const translations: typeof enTranslations = {
     notes: {
       label: "Osservazioni",
       description: "Note interne per questo ordine di acquisto",
-      placeholder: "Ordine rush",
+      placeholder: "Facoltativo",
     },
     lines: {
       label: "Elementi di linea",
@@ -896,7 +901,7 @@ export const translations: typeof enTranslations = {
   // PO get
   orderGet: {
     get: {
-      title: "Ottenere l'acquisto",
+      title: "Vedi ordine di acquisto",
       titleShort: "Ordinare dettagli",
       description:
         "Recuperare un ordine di acquisto con tutte le linee e la cronologia delle ricevute.",
@@ -1011,7 +1016,7 @@ export const translations: typeof enTranslations = {
   orderUpdate: {
     patch: {
       title: "Aggiornare l'ordine di acquisto",
-      titleShort: "Aggiornamento dell'ordine",
+      titleShort: "Modifica ordine",
       description:
         "Modificare un progetto di ordine di acquisto. campi e linee.",
       widget: {
@@ -1039,8 +1044,8 @@ export const translations: typeof enTranslations = {
       },
       expectedDeliveryDate: {
         label: "Consegna prevista",
-        description: "Data di consegna prevista",
-        placeholder: "2024-03-01",
+        description: "Quando dovrebbe arrivare la merce.",
+        placeholder: "Scegli una data",
       },
       deliveryWarehouseId: {
         label: "Magazzino di consegna",
@@ -1050,7 +1055,7 @@ export const translations: typeof enTranslations = {
       notes: {
         label: "Osservazioni",
         description: "Note interne per questo ordine di acquisto",
-        placeholder: "Ordine rush",
+        placeholder: "Facoltativo",
       },
       lines: {
         label: "Elementi di linea",

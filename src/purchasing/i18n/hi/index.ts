@@ -661,10 +661,14 @@ export const translations: typeof enTranslations = {
   // PO create
   orderCreate: {
     post: {
-      title: "परचेज़ ऑर्डर बनाएँ",
-      titleShort: "ऑर्डर बनाएँ",
+      title: "नया खरीद ऑर्डर",
+      titleShort: "नया ऑर्डर",
       description: "ड्राफ़्ट स्टेटस में नया परचेज़ ऑर्डर बनाएँ।",
       errors: {
+        linePrice:
+          "“{{line}}” के लिए सप्लायर की कोई कीमत सेव नहीं है। प्रति इकाई कीमत भरें।",
+        lineAmount:
+          "“{{line}}”: मात्रा या कीमत में चार से ज़्यादा दशमलव अंक हैं या वह बहुत बड़ी है।",
         validation: {
           title: "वैलिडेशन एरर",
           description: "सभी फ़ील्ड जाँचें और दोबारा कोशिश करें",
@@ -704,13 +708,14 @@ export const translations: typeof enTranslations = {
         description: "परचेज़ ऑर्डर ड्राफ़्ट स्टेटस में बन गया",
       },
       widget: {
+        submit: "ऑर्डर सेव करें",
         browseVendors: "वेंडर ब्राउज़ करें",
         browseWarehouses: "वेयरहाउस देखें",
         viewOrder: "परचेज़ ऑर्डर खोलें",
         backToList: "सूची पर वापस",
-        subtitle: "सप्लायर चुनें और माल कहाँ जाएगा। लाइनें अगली स्क्रीन पर जोड़ें।",
+        subtitle: "किससे, क्या और कहां मंगाना है। भेजने तक यह ड्राफ़्ट रहता है।",
         cancel: "रद्द करें",
-        nextStep: "ड्राफ़्ट तैयार है। इसकी लाइनें जोड़ें, फिर इसे भेजा हुआ मार्क करें।",
+        nextStep: "ड्राफ़्ट सेव हो गया। सप्लायर को मिल जाने पर इसे भेजा हुआ चिह्नित करें।",
         sectionSupplier: "सप्लायर",
         sectionDelivery: "डिलीवरी",
       },
@@ -741,8 +746,8 @@ export const translations: typeof enTranslations = {
     },
     expectedDeliveryDate: {
       label: "अपेक्षित डिलीवरी",
-      description: "अपेक्षित डिलीवरी तारीख़ (वैकल्पिक)",
-      placeholder: "2024-03-01",
+      description: "सामान कब तक पहुंचना चाहिए।",
+      placeholder: "तारीख चुनें",
     },
     deliveryWarehouseId: {
       label: "डिलीवरी वेयरहाउस",
@@ -752,7 +757,7 @@ export const translations: typeof enTranslations = {
     notes: {
       label: "नोट्स",
       description: "इस परचेज़ ऑर्डर के आंतरिक नोट",
-      placeholder: "रश ऑर्डर",
+      placeholder: "वैकल्पिक",
     },
     lines: {
       label: "लाइन आइटम",
@@ -881,7 +886,7 @@ export const translations: typeof enTranslations = {
   // PO get
   orderGet: {
     get: {
-      title: "परचेज़ ऑर्डर पाएँ",
+      title: "परचेज़ ऑर्डर देखें",
       titleShort: "ऑर्डर का ब्योरा",
       description: "सभी लाइन और रसीद हिस्ट्री के साथ परचेज़ ऑर्डर निकालें।",
       widget: {
@@ -994,7 +999,7 @@ export const translations: typeof enTranslations = {
   orderUpdate: {
     patch: {
       title: "परचेज़ ऑर्डर अपडेट करें",
-      titleShort: "ऑर्डर अपडेट करें",
+      titleShort: "ऑर्डर बदलें",
       description: "ड्राफ़्ट परचेज़ ऑर्डर की जानकारी और लाइन आइटम एडिट करें।",
       widget: {
         backToPO: "परचेज़ ऑर्डर पर वापस",
@@ -1021,8 +1026,8 @@ export const translations: typeof enTranslations = {
       },
       expectedDeliveryDate: {
         label: "अपेक्षित डिलीवरी",
-        description: "अपेक्षित डिलीवरी तारीख़",
-        placeholder: "2024-03-01",
+        description: "सामान कब तक पहुंचना चाहिए।",
+        placeholder: "तारीख चुनें",
       },
       deliveryWarehouseId: {
         label: "डिलीवरी वेयरहाउस",
@@ -1032,7 +1037,7 @@ export const translations: typeof enTranslations = {
       notes: {
         label: "नोट्स",
         description: "इस परचेज़ ऑर्डर के आंतरिक नोट",
-        placeholder: "रश ऑर्डर",
+        placeholder: "वैकल्पिक",
       },
       lines: {
         label: "लाइन आइटम",

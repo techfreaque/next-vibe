@@ -30,6 +30,7 @@ import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
   salesErrorTypes,
+  salesLineInputSchema,
 } from "../../definition-shared";
 
 const OrderUpdateWidgetLazy = lazyWidget(() =>
@@ -123,7 +124,7 @@ const { PATCH } = createEndpoint({
         description: "fields.commitmentDate.description" as const,
         placeholder: "fields.commitmentDate.placeholder" as const,
         columns: 6,
-        schema: accountingDateSchema.optional(),
+        schema: accountingDateSchema.nullable().optional(),
       }),
       paymentTermsDays: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -132,7 +133,7 @@ const { PATCH } = createEndpoint({
         description: "fields.paymentTermsDays.description" as const,
         placeholder: "fields.paymentTermsDays.placeholder" as const,
         columns: 6,
-        schema: z.coerce.number().int().min(0).max(365).optional(),
+        schema: z.coerce.number().int().min(0).max(365).nullable().optional(),
       }),
       customerReference: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -151,6 +152,20 @@ const { PATCH } = createEndpoint({
         placeholder: "fields.notes.placeholder" as const,
         columns: 12,
         schema: z.string().trim().max(2000).nullable().optional(),
+      }),
+      lines: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.lines.label" as const,
+        description: "fields.lines.replaceDescription" as const,
+        schema: z
+          .array(
+            salesLineInputSchema.extend({
+              unitPrice: salesLineInputSchema.shape.unitPrice.optional(),
+            }),
+          )
+          .max(200)
+          .optional(),
       }),
 
       order: objectField(scopedTranslation, {

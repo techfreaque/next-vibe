@@ -152,6 +152,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Opsional",
     },
     lines: {
+      replaceDescription:
+        "Daftar baris baru yang lengkap. Kosongkan untuk mempertahankan baris tersimpan.",
       label: "Baris",
       description:
         "Produk atau jasa dengan jumlah, harga, diskon, dan tarif pajak.",

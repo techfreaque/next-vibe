@@ -15,6 +15,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
   formatMoney,
+  formatPercent,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
@@ -39,6 +40,7 @@ import { type JSX, type ReactNode, useState } from "react";
 
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
+import { OrderLinesTable } from "@/finance/order-lines-table";
 
 import {
   SalesInvoiceStatus,
@@ -156,6 +158,13 @@ export function SalesOrderGetWidget({
       }),
     );
   };
+  const openCustomer = (): void => {
+    void import("@/contacts/partner/[partnerId]/get/definition").then((def) =>
+      navigation.push(def.default.GET, {
+        urlPathParams: { partnerId: order.partnerId },
+      }),
+    );
+  };
   const openInvoice = (invoiceId: string): void => {
     void import("@/payment/invoice/[invoiceId]/get/definition").then((def) =>
       navigation.push(def.default.GET, { urlPathParams: { invoiceId } }),
@@ -249,91 +258,80 @@ export function SalesOrderGetWidget({
   );
 
   const lineTable = (
-    <Div className="overflow-x-auto rounded-sm border">
-      {order.lines.length === 0 ? (
-        <Span className="block p-4 text-sm text-muted-foreground">
-          {t("orderGet.widget.noLines")}
-        </Span>
-      ) : (
-        <Div className="min-w-[44rem] text-sm">
-          <Div className="grid grid-cols-[minmax(0,3fr)_repeat(6,minmax(0,1fr))] gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
-            <Span>{t("orderGet.widget.colDescription")}</Span>
-            <Span className="text-right">
-              {t("orderGet.widget.colQuantity")}
-            </Span>
-            <Span className="text-right">{t("orderGet.widget.colPrice")}</Span>
-            <Span className="text-right">
-              {t("orderGet.widget.colDiscount")}
-            </Span>
-            <Span className="text-right">{t("orderGet.widget.colTax")}</Span>
-            <Span className="text-right">
-              {t("orderGet.widget.colDelivered")}
-            </Span>
-            <Span className="text-right">{t("orderGet.widget.colNet")}</Span>
-          </Div>
-          {order.lines.map((line) => (
-            <Div
-              key={line.id}
-              className="grid grid-cols-[minmax(0,3fr)_repeat(6,minmax(0,1fr))] items-start gap-2 border-b px-3 py-2 last:border-b-0"
-            >
-              <Div className="flex min-w-0 flex-col gap-0.5">
-                <Span className="[overflow-wrap:anywhere]">
-                  {line.description}
-                </Span>
-                <Span className="text-xs text-muted-foreground">
-                  {t("orderGet.widget.colInvoiced")}{" "}
-                  {quantity(line.quantityInvoiced, locale)}
-                </Span>
-                {interactive && isDraft && order.canWrite && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto self-start p-0 text-destructive"
-                    onClick={() => removeLine(line.id)}
-                  >
-                    {t("orderGet.widget.removeLine")}
-                  </Button>
-                )}
-              </Div>
-              <Span className="text-right tabular-nums">
-                {quantity(line.quantity, locale)}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {money(line.unitPrice)}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {line.discountPercent
-                  ? `${quantity(line.discountPercent, locale)} %`
-                  : t("orderGet.widget.noValue")}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {`${quantity(line.taxRate * 100, locale)} %`}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {line.stocked
-                  ? quantity(line.quantityDelivered, locale)
-                  : t("orderGet.widget.noValue")}
-              </Span>
-              <Span className="text-right font-medium tabular-nums">
-                {money(line.lineTotal)}
-              </Span>
-            </Div>
-          ))}
-          <Div className="flex flex-col items-end gap-1 border-t bg-muted/20 px-3 py-2">
-            <Span className="tabular-nums">
-              {t("response.subtotal")}: {money(order.subtotal)}
-            </Span>
-            <Span className="tabular-nums">
-              {t("response.taxAmount")}: {money(order.taxAmount)}
-            </Span>
-            <Span className="font-semibold tabular-nums">
-              {t("response.total")}: {money(order.total)}
-            </Span>
-          </Div>
-        </Div>
-      )}
-    </Div>
+    <OrderLinesTable
+      nameLabel={t("orderGet.widget.colDescription")}
+      netLabel={t("orderGet.widget.colNet")}
+      empty={t("orderGet.widget.noLines")}
+      columns={[
+        { id: "quantity", label: t("orderGet.widget.colQuantity") },
+        { id: "price", label: t("orderGet.widget.colPrice") },
+        { id: "discount", label: t("orderGet.widget.colDiscount") },
+        { id: "tax", label: t("orderGet.widget.colTax") },
+        { id: "delivered", label: t("orderGet.widget.colDelivered") },
+      ]}
+      lines={order.lines.map((line) => {
+        const none = t("orderGet.widget.noValue");
+        const amount = quantity(line.quantity, locale);
+        const price = money(line.unitPrice);
+        const discount = line.discountPercent
+          ? formatPercent(line.discountPercent / 100, locale)
+          : undefined;
+        const tax = formatPercent(line.taxRate, locale);
+        const delivered = quantity(line.quantityDelivered, locale);
+        return {
+          id: line.id,
+          description: line.description,
+          net: money(line.lineTotal),
+          cells: [
+            { id: "quantity", text: amount },
+            { id: "price", text: price },
+            { id: "discount", text: discount ?? none },
+            { id: "tax", text: tax },
+            {
+              id: "delivered",
+              text: line.stocked ? delivered : none,
+              done: line.stocked && line.quantityDelivered >= line.quantity,
+            },
+          ],
+          summary: [
+            `${amount} \u00D7 ${price}`,
+            ...(discount
+              ? [`${t("orderGet.widget.colDiscount")} ${discount}`]
+              : []),
+            `${t("orderGet.widget.colTax")} ${tax}`,
+            ...(line.stocked
+              ? [`${t("orderGet.widget.colDelivered")} ${delivered}/${amount}`]
+              : []),
+          ].join(" · "),
+          remarks:
+            line.quantityInvoiced > 0
+              ? [
+                  {
+                    id: "invoiced",
+                    text: `${t("orderGet.widget.colInvoiced")} ${quantity(line.quantityInvoiced, locale)}`,
+                  },
+                ]
+              : undefined,
+        };
+      })}
+      totals={[
+        {
+          id: "net",
+          label: t("response.subtotal"),
+          value: money(order.subtotal),
+        },
+        {
+          id: "tax",
+          label: t("response.taxAmount"),
+          value: money(order.taxAmount),
+        },
+        { id: "total", label: t("response.total"), value: money(order.total) },
+      ]}
+      removeLabel={t("orderGet.widget.removeLine")}
+      onRemove={
+        interactive && isDraft && order.canWrite ? removeLine : undefined
+      }
+    />
   );
 
   const deliveryNote = (delivery: Delivery): JSX.Element => (
@@ -467,6 +465,18 @@ export function SalesOrderGetWidget({
       </Div>
     );
 
+  const customer = interactive ? (
+    <Button
+      type="button"
+      variant="link"
+      className="h-auto justify-start p-0 text-left whitespace-normal"
+      onClick={openCustomer}
+    >
+      {order.partnerName}
+    </Button>
+  ) : (
+    order.partnerName
+  );
   const sheet = (
     <RecordSheet>
       <RecordSheetTitle
@@ -476,11 +486,14 @@ export function SalesOrderGetWidget({
           .join(" · ")}
         badges={
           <>
-            <StatusPill
-              status={order.status}
-              label={status.label}
-              variant={status.variant}
-            />
+            {/* The stage bar above already names an open order's status. */}
+            {(!interactive || order.status === SalesOrderStatus.CANCELLED) && (
+              <StatusPill
+                status={order.status}
+                label={status.label}
+                variant={status.variant}
+              />
+            )}
             <StatusPill
               status={order.invoiceStatus}
               label={invoicing.label}
@@ -497,7 +510,7 @@ export function SalesOrderGetWidget({
             {
               id: "partner",
               label: t("response.partnerName"),
-              value: order.partnerName,
+              value: customer,
             },
             {
               id: "shipTo",

@@ -17,9 +17,18 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { salesOrders } from "../../../db";
+import { resolveDocumentCustomer } from "@/contacts/document-partner";
+
+import { salesOrderLines, salesOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { validSalesReferences, withDraftOrder } from "../../shared";
+import { resolveOrderLineUnitPrice } from "../../../pricing";
+import {
+  insertOrderLines,
+  refreshOrderTotals,
+  salesLineAmounts,
+  validSalesReferences,
+  withDraftOrder,
+} from "../../shared";
 import type {
   SalesOrderUpdateRequestOutput,
   SalesOrderUpdateResponseOutput,
@@ -46,11 +55,22 @@ export class SalesOrderUpdateRepository {
           notDraft: t("errors.notDraft"),
         },
         async (tx, order) => {
+          const partnerId = data.partnerId
+            ? (
+                await resolveDocumentCustomer(
+                  tx,
+                  data.partnerId,
+                  order.companyId,
+                )
+              )?.id
+            : order.partnerId;
           if (
+            !partnerId ||
             !(await validSalesReferences(tx, order.companyId, userId, {
-              partnerId: data.partnerId,
+              partnerId,
               deliveryPartnerId: data.deliveryPartnerId,
               warehouseId: data.warehouseId,
+              productIds: data.lines?.map((line) => line.productId),
             }))
           ) {
             return fail({
@@ -58,10 +78,41 @@ export class SalesOrderUpdateRepository {
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
           }
+          if (data.lines) {
+            // Check every line before the old ones go: a refusal keeps them.
+            const lines = [];
+            for (const line of data.lines) {
+              const unitPrice = await resolveOrderLineUnitPrice(tx, {
+                companyId: order.companyId,
+                userId,
+                partnerId,
+                pricelistId: order.pricelistId,
+                productId: line.productId,
+                quantity: line.quantity,
+                currency: order.currency,
+                unitPrice: line.unitPrice,
+              });
+              if (
+                unitPrice === undefined ||
+                !salesLineAmounts({ ...line, unitPrice }, order.currency)
+              ) {
+                return fail({
+                  message: t("errors.invalidLine"),
+                  errorType: ErrorResponseTypes.VALIDATION_ERROR,
+                });
+              }
+              lines.push({ ...line, unitPrice });
+            }
+            await tx
+              .delete(salesOrderLines)
+              .where(eq(salesOrderLines.orderId, order.id));
+            await insertOrderLines(tx, order.id, order.currency, lines);
+            await refreshOrderTotals(tx, order.id);
+          }
           const [updated] = await tx
             .update(salesOrders)
             .set({
-              ...(data.partnerId ? { partnerId: data.partnerId } : {}),
+              partnerId,
               ...(data.deliveryPartnerId !== undefined
                 ? { deliveryPartnerId: data.deliveryPartnerId }
                 : {}),

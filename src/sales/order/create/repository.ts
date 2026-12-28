@@ -21,7 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { customerPartnerIdFor } from "@/contacts/document-partner";
+import { resolveDocumentCustomer } from "@/contacts/document-partner";
 
 import { scopedTranslation } from "../../i18n";
 import { resolveOrderLineUnitPrice } from "../../pricing";
@@ -74,12 +74,11 @@ export class SalesOrderCreateRepository {
               ),
             )
             .for("update");
-          // A picked platform account resolves to its linked contact record.
-          const partnerId = await customerPartnerIdFor(
-            tx,
-            data.companyId,
-            data.partnerId,
-          );
+          // A picked platform account resolves to its linked contact record,
+          // and ordering makes a contact a customer.
+          const partnerId = (
+            await resolveDocumentCustomer(tx, data.partnerId, data.companyId)
+          )?.id;
           if (
             !company ||
             !partnerId ||

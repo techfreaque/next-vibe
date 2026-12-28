@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  // Lines of orders and other documents
+  documentLine: {
+    searchProduct: "नाम या आइटम नंबर",
+    noProduct: "कोई प्रोडक्ट नहीं मिला।",
+    supplierPrice: "सप्लायर की कीमत",
+    supplierPricesOnSave: "सप्लायर की कीमतें सेव करने पर जुड़ेंगी",
+    item: "सामान या सेवा",
+    itemExample: "यह क्या है?",
+    quantity: "मात्रा",
+    unitPrice: "प्रति इकाई कीमत",
+    discount: "छूट %",
+    taxRate: "VAT",
+    otherRate: "दूसरी दर",
+    total: "कुल",
+    net: "कर से पहले",
+    add: "पंक्ति जोड़ें",
+    remove: "पंक्ति हटाएं",
+    empty: "अभी कोई पंक्ति नहीं है। इन्हें बाद में भी जोड़ा जा सकता है।",
+    invalid: "नाम, 0 से ज़्यादा मात्रा और कीमत भरें।",
+    pick: "प्रोडक्ट चुनें",
+    linked: "प्रोडक्ट सूची से",
+    unlink: "लिंक हटाएं",
+    listPrice: "सूची की कीमत",
+    pricesOnSave: "सूची की कीमतें सेव करने पर जुड़ेंगी",
+  },
+
   // Product category
   category: "प्रोडक्ट",
 

@@ -150,6 +150,8 @@ export const translations = {
       placeholder: "Optional",
     },
     lines: {
+      replaceDescription:
+        "The new full list of lines. Leave out to keep the saved lines.",
       label: "Lines",
       description:
         "Products or services with quantity, price, discount and tax rate.",

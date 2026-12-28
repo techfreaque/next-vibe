@@ -154,6 +154,29 @@ export async function resolveDocumentCustomer(
   };
 }
 
+/**
+ * Ordering from or booking a bill of a contact makes it a supplier, the same
+ * way a quote makes it a customer. Unknown or archived contacts stay as they
+ * are; the caller's own check refuses them.
+ */
+export async function markPartnerAsSupplier(
+  tx: Writer,
+  companyId: string,
+  partnerId: string,
+): Promise<void> {
+  await tx
+    .update(contactPartners)
+    .set({ isVendor: true, updatedAt: new Date() })
+    .where(
+      and(
+        eq(contactPartners.id, partnerId),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isActive, true),
+        eq(contactPartners.isVendor, false),
+      ),
+    );
+}
+
 /** Due date from the partner's customer payment terms, counted from `from`. */
 export function dueDateFromTerms(
   from: Date,

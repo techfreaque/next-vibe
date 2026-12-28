@@ -124,6 +124,8 @@ export function NumberFieldWidget<
       ? upperBound
       : undefined);
   const allowDecimals = numeric?.isInt === false;
+  // An edit form must be able to say "empty it": undefined means unchanged.
+  const cleared = field.schema.isNullable() ? null : undefined;
 
   return (
     <FormField
@@ -186,7 +188,7 @@ export function NumberFieldWidget<
                   }
                   value={formField.value}
                   onChange={formField.onChange}
-                  onClear={() => formField.onChange(undefined)}
+                  onClear={() => formField.onChange(cleared)}
                   onBlur={formField.onBlur}
                   disabled={isDisabled || field.disabled || field.readonly}
                   className={cn(styleClassName.inputClassName, "tabular-nums")}
@@ -205,7 +207,7 @@ export function NumberFieldWidget<
                       : undefined
                   }
                   onChange={(value) => formField.onChange(value)}
-                  onClear={() => formField.onChange(undefined)}
+                  onClear={() => formField.onChange(cleared)}
                   onBlur={formField.onBlur}
                   min={effectiveMin}
                   max={effectiveMax}

@@ -318,6 +318,83 @@ describe("sales orders", () => {
   );
 
   it(
+    "edits all lines at once, empties optional fields and keeps the old lines on a refusal",
+    async () => {
+      const line = { discountPercent: 0, taxRate: 0.19 };
+      const created = await createOrder(
+        admin,
+        fixture.companyId,
+        fixture.partnerId,
+        [
+          { ...line, description: "Consulting", quantity: 2, unitPrice: 100 },
+          { ...line, description: "Travel", quantity: 1, unitPrice: 40 },
+        ],
+      );
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      const orderId = created.data.order.id;
+      const update = async (
+        data: typeof updateDefinition.PATCH.types.RequestOutput,
+      ): Promise<boolean> =>
+        (
+          await sendTestRequest({
+            toolExecutionContext: undefined,
+            endpoint: updateDefinition.PATCH,
+            urlPathParams: { orderId },
+            data,
+            user: admin,
+          })
+        ).success;
+      const read = async (): Promise<
+        typeof getDefinition.GET.types.ResponseOutput | undefined
+      > => {
+        const order = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: getDefinition.GET,
+          urlPathParams: { orderId },
+          user: admin,
+        });
+        return order.success ? order.data : undefined;
+      };
+
+      expect(
+        await update({
+          commitmentDate: new Date("2026-12-30T00:00:00.000Z"),
+          paymentTermsDays: 21,
+          lines: [
+            { ...line, description: "Consulting", quantity: 3, unitPrice: 100 },
+          ],
+        }),
+      ).toBe(true);
+      expect(await read()).toMatchObject({
+        subtotal: 300,
+        total: 357,
+        paymentTermsDays: 21,
+        lines: [{ description: "Consulting", quantity: 3 }],
+      });
+
+      // A free line without a price is refused, and nothing is lost.
+      expect(
+        await update({
+          lines: [{ ...line, description: "No price", quantity: 1 }],
+        }),
+      ).toBe(false);
+      expect(await update({ commitmentDate: null, paymentTermsDays: null })).toBe(
+        true,
+      );
+      expect(await read()).toMatchObject({
+        total: 357,
+        commitmentDate: null,
+        paymentTermsDays: null,
+        lines: [{ description: "Consulting", quantity: 3 }],
+      });
+    },
+    TIMEOUT,
+  );
+
+  it(
     "cancels open orders until goods have left, then refuses",
     async () => {
       const draft = await createOrder(

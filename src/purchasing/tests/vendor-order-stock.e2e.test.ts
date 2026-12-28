@@ -42,6 +42,8 @@ import createVendor from "../vendor/create/definition";
 import deactivateVendor from "../vendor/[vendorId]/deactivate/definition";
 import updateVendor from "../vendor/[vendorId]/update/definition";
 import { contactPartners } from "@/contacts/db";
+import { scopedTranslation as contactsTranslation } from "@/contacts/i18n";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 const companyName = "E2E Purchase Workshop";
 const vendorName = "E2E Birch Components";
@@ -127,6 +129,8 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         });
       });
       const { t } = scopedTranslation.scopedT(E2E_LOCALE);
+      const { t: contacts } = contactsTranslation.scopedT(E2E_LOCALE);
+      const { t: products } = productsTranslation.scopedT(E2E_LOCALE);
       const submit = (label: string) =>
         page
           .getByRole("button", { name: label, exact: true })
@@ -196,12 +200,21 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
 
       await fixtures.open(createOrder.POST, {
         query: { companyId },
-        ready: () => submit(t("orderCreate.post.title")).waitFor(),
+        ready: () => submit(t("orderCreate.post.widget.submit")).waitFor(),
       });
-      await picker(t("orderCreate.vendorId.label"), vendorName);
+      await submit(contacts("widget.pickSupplier")).click();
+      await page
+        .getByPlaceholder(contacts("widget.pickSearch"))
+        .fill(vendorName);
+      await page
+        .getByRole("option", { name: new RegExp(`^${vendorName}`) })
+        .first()
+        .click();
+      // The order is saved without lines first; the next step adds one.
+      await submit(products("documentLine.remove")).click();
       await picker(t("orderCreate.deliveryWarehouseId.label"), warehouseName);
       await submitAction(
-        t("orderCreate.post.title"),
+        t("orderCreate.post.widget.submit"),
         "/purchasing/order/create",
       );
       const [draft] = await db
@@ -261,23 +274,18 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       });
       if (!line) return;
 
-      const openOrder = async (ready: () => Promise<void>): Promise<void> => {
-        await fixtures.open(orderDefinition.GET, {
-          query: { poId: draft.id },
-          ready,
-        });
-      };
+      // Every action leads back to the order by itself.
       const send = submit(t("orderGet.get.widget.send"));
-      await openOrder(() => send.waitFor());
+      await send.waitFor();
       await send.click();
       await visibleText(t("orderSend.post.widget.consequence")).waitFor();
       await submitAction(t("orderSend.post.title"), `${apiOrder}/send`);
       const confirm = submit(t("orderGet.get.widget.confirm"));
-      await openOrder(() => confirm.waitFor());
+      await confirm.waitFor();
       await confirm.click();
       await submitAction(t("orderConfirm.post.title"), `${apiOrder}/confirm`);
       const receive = submit(t("orderGet.get.widget.receive"));
-      await openOrder(() => receive.waitFor());
+      await receive.waitFor();
       await receive.click();
       await picker(t("orderReceive.post.warehouseId.label"), warehouseName);
       await page.getByLabel(productName, { exact: true }).fill(String(units));
@@ -285,6 +293,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         t("orderReceive.post.title"),
         `${apiOrder}/receive`,
       );
+      await submit(t("orderGet.get.widget.convertToBill")).waitFor();
       const receipt = z
         .object({
           success: z.literal(true),
@@ -418,7 +427,11 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
           await visibleText(
             localized("orderGet.get.widget.precision"),
           ).waitFor();
-          await visibleText(formatMoney(orderGross, "EUR", locale)).waitFor();
+          await page
+            .getByText(formatMoney(orderGross, "EUR", locale))
+            .filter({ visible: true })
+            .first()
+            .waitFor();
         };
         const listQuery = new URLSearchParams({
           "arg.companyId": companyId,
@@ -429,11 +442,10 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
           locale,
         );
         await page.setViewportSize({ width: 390, height: 844 });
-        // The row button reads "Open <number>" in the viewer's words; match
-        // the order number inside it.
+        // The row is named after its supplier and shows the order number.
         const openOrder = page
-          .getByRole("button", { name: draft.poNumber })
-          .filter({ visible: true })
+          .getByRole("button")
+          .filter({ hasText: draft.poNumber, visible: true })
           .first();
         await openOrder.waitFor({ timeout: 75_000 });
         await saveAdminViewMatrix(
@@ -506,7 +518,10 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
 
       // Received order -> supplier bill through the confirmation page.
       const convertToBill = submit(t("orderGet.get.widget.convertToBill"));
-      await openOrder(() => convertToBill.waitFor());
+      await fixtures.open(orderDefinition.GET, {
+        query: { poId: draft.id },
+        ready: () => convertToBill.waitFor(),
+      });
       await convertToBill.click();
       await visibleText(
         t("orderConvertToBill.post.widget.consequence"),

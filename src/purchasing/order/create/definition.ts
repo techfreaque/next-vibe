@@ -29,6 +29,7 @@ import {
   PurchaseOrderStatusOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { purchaseLineInputSchema } from "../line-schema";
 
 const OrderCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.OrderCreateWidget })),
@@ -123,6 +124,13 @@ const { POST } = createEndpoint({
         placeholder: "orderCreate.notes.placeholder" as const,
         columns: 12,
         schema: z.string().optional(),
+      }),
+      lines: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "orderCreate.lines.label" as const,
+        description: "orderCreate.lines.description" as const,
+        schema: z.array(purchaseLineInputSchema).max(200).optional(),
       }),
 
       result: objectField(scopedTranslation, {
@@ -235,6 +243,14 @@ const { POST } = createEndpoint({
         expectedDeliveryDate: undefined,
         deliveryWarehouseId: undefined,
         notes: undefined,
+        lines: [
+          {
+            description: "Toner black",
+            quantity: 10,
+            unitPrice: 37.9,
+            taxRate: 0.19,
+          },
+        ],
       },
     },
     responses: {
@@ -243,9 +259,9 @@ const { POST } = createEndpoint({
           id: "789e1234-e89b-12d3-a456-426614174000",
           poNumber: "PO-2024-0001",
           status: PurchaseOrderStatus.DRAFT,
-          subtotal: 0,
-          taxAmount: 0,
-          total: 0,
+          subtotal: 379,
+          taxAmount: 72.01,
+          total: 451.01,
           createdAt: new Date("2024-06-01"),
         },
       },

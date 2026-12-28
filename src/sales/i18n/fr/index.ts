@@ -159,6 +159,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Facultatif",
     },
     lines: {
+      replaceDescription:
+        "La nouvelle liste complète des lignes. À omettre pour garder les lignes enregistrées.",
       label: "Lignes",
       description:
         "Articles ou prestations avec quantité, prix, remise et taux de TVA.",

@@ -30,6 +30,7 @@ import { z } from "zod";
 
 import { PartnerRoleFilter, PartnerStatusFilter } from "../enum";
 import { scopedTranslation } from "../i18n";
+import partnerGetDefinition from "./[partnerId]/get/definition";
 import partnerListDefinition from "./list/definition";
 
 const pickedSchema = z.object({
@@ -218,5 +219,58 @@ export function CustomerPicker({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** The picker for a form that stores only the contact's id. */
+export function PartnerIdPicker({
+  companyId,
+  partnerId,
+  knownName,
+  partnerRole = "customer",
+  invalid,
+  disabled,
+  onSelect,
+}: {
+  companyId: string | undefined;
+  partnerId: string | undefined;
+  /** Name of a saved choice while its contact loads. */
+  knownName?: string | null;
+  partnerRole?: "customer" | "supplier";
+  invalid?: boolean;
+  disabled?: boolean;
+  onSelect: (partnerId: string) => void;
+}): JSX.Element {
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const [picked, setPicked] = useState<PickedCustomer>();
+  const contact = useApiQuery({
+    endpoint: partnerGetDefinition.GET,
+    urlPathParams: { partnerId: partnerId ?? "" },
+    options: { enabled: Boolean(partnerId) && picked?.id !== partnerId },
+    logger,
+    user,
+  }).data;
+  const selected = !partnerId
+    ? undefined
+    : picked?.id === partnerId
+      ? picked
+      : contact?.id === partnerId
+        ? { name: contact.name, email: contact.email }
+        : knownName
+          ? { name: knownName, email: null }
+          : undefined;
+  return (
+    <CustomerPicker
+      companyId={companyId}
+      selected={selected}
+      partnerRole={partnerRole}
+      invalid={invalid}
+      disabled={disabled}
+      onSelect={(choice) => {
+        setPicked(choice);
+        onSelect(choice.id);
+      }}
+    />
   );
 }

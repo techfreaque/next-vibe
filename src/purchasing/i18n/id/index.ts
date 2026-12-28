@@ -681,10 +681,14 @@ export const translations: typeof enTranslations = {
   // PO create
   orderCreate: {
     post: {
-      title: "Buat pesanan pembelian",
-      titleShort: "Buat pesanan",
+      title: "Pesanan pembelian baru",
+      titleShort: "Pesanan baru",
       description: "Buat draf pesanan pembelian baru.",
       errors: {
+        linePrice:
+          "Belum ada harga pemasok untuk “{{line}}”. Isi harga satuannya.",
+        lineAmount:
+          "“{{line}}”: jumlah atau harga memiliki lebih dari empat desimal atau terlalu besar.",
         validation: {
           title: "Validasi gagal",
           description: "Periksa semua kolom, lalu coba lagi",
@@ -724,15 +728,16 @@ export const translations: typeof enTranslations = {
         description: "Pesanan pembelian disimpan sebagai draf",
       },
       widget: {
+        submit: "Simpan pesanan",
         browseVendors: "Lihat daftar pemasok",
         browseWarehouses: "Lihat daftar gudang",
         viewOrder: "Buka pesanan pembelian",
         backToList: "Kembali ke daftar",
         subtitle:
-          "Pilih pemasok dan tujuan pengiriman. Tambahkan barang di layar berikutnya.",
+          "Dari siapa, apa, dan dikirim ke mana. Tetap draf sampai dikirim.",
         cancel: "Batalkan",
         nextStep:
-          "Draf sudah siap. Tambahkan barang, lalu tandai pesanan sebagai terkirim.",
+          "Draf tersimpan. Tandai terkirim setelah pemasok menerimanya.",
         sectionSupplier: "Pemasok",
         sectionDelivery: "Pengiriman",
       },
@@ -763,8 +768,8 @@ export const translations: typeof enTranslations = {
     },
     expectedDeliveryDate: {
       label: "Perkiraan pengiriman",
-      description: "Perkiraan tanggal pengiriman (opsional)",
-      placeholder: "2024-03-01",
+      description: "Kapan barang seharusnya tiba.",
+      placeholder: "Pilih tanggal",
     },
     deliveryWarehouseId: {
       label: "Gudang tujuan",
@@ -774,7 +779,7 @@ export const translations: typeof enTranslations = {
     notes: {
       label: "Catatan",
       description: "Catatan internal untuk pesanan pembelian ini",
-      placeholder: "Pesanan mendesak",
+      placeholder: "Opsional",
     },
     lines: {
       label: "Daftar item",
@@ -908,7 +913,7 @@ export const translations: typeof enTranslations = {
   // PO get
   orderGet: {
     get: {
-      title: "Ambil pesanan pembelian",
+      title: "Lihat pesanan pembelian",
       titleShort: "Detail pesanan",
       description:
         "Ambil pesanan pembelian beserta semua item dan riwayat penerimaan barang.",
@@ -1023,7 +1028,7 @@ export const translations: typeof enTranslations = {
   orderUpdate: {
     patch: {
       title: "Perbarui pesanan pembelian",
-      titleShort: "Perbarui pesanan",
+      titleShort: "Ubah pesanan",
       description: "Edit detail dan daftar item pada draf pesanan pembelian.",
       widget: {
         backToPO: "Kembali ke pesanan pembelian",
@@ -1050,8 +1055,8 @@ export const translations: typeof enTranslations = {
       },
       expectedDeliveryDate: {
         label: "Perkiraan pengiriman",
-        description: "Perkiraan tanggal pengiriman",
-        placeholder: "2024-03-01",
+        description: "Kapan barang seharusnya tiba.",
+        placeholder: "Pilih tanggal",
       },
       deliveryWarehouseId: {
         label: "Gudang tujuan",
@@ -1061,7 +1066,7 @@ export const translations: typeof enTranslations = {
       notes: {
         label: "Catatan",
         description: "Catatan internal untuk pesanan pembelian ini",
-        placeholder: "Pesanan mendesak",
+        placeholder: "Opsional",
       },
       lines: {
         label: "Daftar item",

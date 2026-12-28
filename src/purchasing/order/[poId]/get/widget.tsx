@@ -11,30 +11,44 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
   formatMoney,
+  formatPercent,
   formatQuantity,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { RecordStageActions } from "next-vibe/unified-ui/templates/record/declared-status";
 import { useDeclaredRecordStatusShown } from "next-vibe/unified-ui/templates/record/declared-status-context";
+import {
+  RecordFieldGroup,
+  RecordFieldGroups,
+  RecordSheet,
+} from "next-vibe/unified-ui/templates/record/form-view";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useMemo } from "react";
 
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
+import { OrderLinesTable } from "@/finance/order-lines-table";
+import warehouseGetDefinition from "@/inventory/warehouse/[warehouseId]/get/definition";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import { PurchaseOrderStatus } from "../../../enum";
 import { isPurchaseDeliveryOverdue, purchaseOrderStatus } from "../../status";
 import type definition from "./definition";
 
-const MULTIPLY_SIGN = "\u00D7";
+type Order = NonNullable<
+  (typeof definition.GET)["types"]["ResponseOutput"]["result"]
+>;
 
 // Only DRAFT and SENT can be cancelled
 const CANCELLABLE_STATUSES = new Set<string>([
@@ -74,6 +88,25 @@ export function OrderGetWidget({
   const responseOnly = useWidgetResponseOnly();
   const statusbarShown = useDeclaredRecordStatusShown();
 
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const warehouseId = data?.result?.deliveryWarehouseId ?? "";
+  const warehouseOptions = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { warehouseId },
+        queryOptions: { enabled: warehouseId !== "" },
+      },
+    }),
+    [warehouseId],
+  );
+  const warehouse = useEndpoint(
+    warehouseGetDefinition,
+    warehouseOptions,
+    logger,
+    user,
+  ).read?.data?.result;
+
   if (!data?.result) {
     return (
       <Div className="max-w-2xl mx-auto w-full px-4 pt-8 pb-6 flex flex-col gap-4">
@@ -86,6 +119,14 @@ export function OrderGetWidget({
   }
 
   const { result } = data;
+
+  const openSupplier = (): void => {
+    void import("@/contacts/partner/[partnerId]/get/definition").then((def) =>
+      navigation.push(def.default.GET, {
+        urlPathParams: { partnerId: result.vendorId },
+      }),
+    );
+  };
 
   const handleSend = (e?: ButtonMouseEvent): void => {
     e?.stopPropagation();
@@ -207,8 +248,28 @@ export function OrderGetWidget({
       ? (): void => handleReceive()
       : undefined;
 
+  const supplier =
+    canAct && result.vendorName ? (
+      <Button
+        type="button"
+        variant="link"
+        className="h-auto justify-start p-0 text-left whitespace-normal"
+        onClick={openSupplier}
+      >
+        {result.vendorName}
+      </Button>
+    ) : (
+      result.vendorName
+    );
+  const expected = result.expectedDeliveryDate ? (
+    <Span className={overdue ? "font-medium text-destructive" : undefined}>
+      {formatDocDate(result.expectedDeliveryDate, locale)}
+      {overdue ? ` ${t("orderGet.get.widget.overdue")}` : ""}
+    </Span>
+  ) : null;
+
   return (
-    <WidgetShell layout="page" className="mx-auto w-full max-w-4xl">
+    <WidgetShell layout="page" className="mx-auto w-full max-w-7xl">
       <RecordStageActions
         actions={{
           [PurchaseOrderStatus.SENT]:
@@ -312,189 +373,208 @@ export function OrderGetWidget({
         }
       />
 
-      {/* Delivery info */}
-      {result.expectedDeliveryDate ? (
-        <Div className="flex items-center gap-2 text-sm">
-          <Span className="text-muted-foreground">
-            {t("orderGet.get.widget.delivery")}
-          </Span>
-          <Span className={overdue ? "text-destructive font-medium" : ""}>
-            {formatDocDate(result.expectedDeliveryDate, locale)}
-            {overdue ? ` ${t("orderGet.get.widget.overdue")}` : ""}
-          </Span>
-        </Div>
-      ) : null}
-
-      {/* Totals */}
-      <Div className="grid grid-cols-3 gap-2 text-sm">
-        <Div className="p-3 rounded-lg border">
-          <Span className="text-muted-foreground block text-xs">
-            {t("orderGet.get.response.subtotal")}
-          </Span>
-          <Span className="font-medium">
-            {formatMoney(result.subtotal, result.currency, locale)}
-          </Span>
-        </Div>
-        <Div className="p-3 rounded-lg border">
-          <Span className="text-muted-foreground block text-xs">
-            {t("orderGet.get.response.taxAmount")}
-          </Span>
-          <Span className="font-medium">
-            {formatMoney(result.taxAmount, result.currency, locale)}
-          </Span>
-        </Div>
-        <Div className="p-3 rounded-lg border bg-muted/30">
-          <Span className="text-muted-foreground block text-xs">
-            {t("orderGet.get.response.total")}
-          </Span>
-          <Span className="font-semibold">
-            {formatMoney(result.total, result.currency, locale)}
-          </Span>
-        </Div>
-      </Div>
-
-      {/* Line items */}
-      <Div>
-        <Span className="text-sm font-medium block mb-2">
-          {t("orderGet.get.widget.linesHeader")}
-        </Span>
-        {result.lines.length === 0 ? (
-          <Span className="text-sm text-muted-foreground">
-            {t("orderGet.get.widget.noLines")}
-          </Span>
-        ) : (
-          <Div className="rounded-lg border overflow-hidden">
-            {/* Header row */}
-            <Div className="flex items-center gap-2 px-3 py-2 bg-muted/40 border-b text-xs font-medium text-muted-foreground">
-              <Span className="flex-1">
-                {t("orderGet.get.widget.colDescription")}
+      <Div className="@container/rf grid min-w-0 items-start gap-4 @4xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <RecordSheet>
+          <RecordFieldGroups>
+            <RecordFieldGroup
+              fields={[
+                {
+                  id: "supplier",
+                  label: t("orderCreate.post.widget.sectionSupplier"),
+                  value: supplier,
+                },
+                {
+                  id: "ordered",
+                  label: t("orderGet.get.response.createdAt"),
+                  value: formatDocDate(result.createdAt, locale),
+                },
+              ]}
+            />
+            <RecordFieldGroup
+              fields={[
+                {
+                  id: "expected",
+                  label: t("orderGet.get.response.expectedDeliveryDate"),
+                  value: expected,
+                },
+                {
+                  id: "warehouse",
+                  label: t("orderGet.get.response.deliveryWarehouseId"),
+                  value: warehouse?.name,
+                },
+              ]}
+            />
+          </RecordFieldGroups>
+          <PurchaseLines
+            order={result}
+            onRemove={
+              canAct && LINE_EDITABLE_STATUSES.has(result.status)
+                ? handleRemoveLine
+                : undefined
+            }
+          />
+          {preciseCost && (
+            <Span className="text-xs text-muted-foreground">
+              {t("orderGet.get.widget.precision")}
+            </Span>
+          )}
+          {/* Receipt history */}
+          {result.receipts.length > 0 && (
+            <Div>
+              <Span className="text-sm font-medium block mb-2">
+                {t("orderGet.get.widget.receiptsHeader")}
               </Span>
-              <Span className="shrink-0 w-28 text-right">
-                {t("orderGet.get.widget.colQtyPrice")}
-              </Span>
-              <Span className="shrink-0 w-20 text-right">
-                {t("orderGet.get.widget.colLineTotal")}
-              </Span>
-            </Div>
-            {result.lines.map((line) => (
-              <Div
-                key={line.id}
-                className="flex items-center gap-2 px-3 py-2 border-b last:border-b-0 text-sm"
-              >
-                <Div className="flex-1 min-w-0">
-                  <Span className="block">{line.description}</Span>
-                  {line.expectedVendorTierUnitPrice !== undefined && (
-                    <Span className="block text-xs text-warning">
-                      {t("orderGet.get.widget.vendorTierDifference", {
-                        order: `${formatQuantity(line.unitPrice, locale)} ${result.currency}`,
-                        tier: `${formatQuantity(line.expectedVendorTierUnitPrice, locale)} ${result.currency}`,
-                      })}
-                    </Span>
-                  )}
-                  {interactive &&
-                    !responseOnly &&
-                    LINE_EDITABLE_STATUSES.has(result.status) && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-auto min-h-11 justify-start whitespace-normal p-0 text-left text-destructive"
-                        aria-label={`${t("orderLineRemove.post.titleShort")} ${line.description}`}
-                        onClick={() => handleRemoveLine(line.id)}
-                      >
-                        {t("orderLineRemove.post.titleShort")}
-                      </Button>
-                    )}
-                  {line.quantityReceived > 0 && (
-                    <Span className="text-xs text-success block">
-                      {line.quantityReceived}/{line.quantity}{" "}
-                      {t("orderGet.get.widget.received")}
-                    </Span>
-                  )}
-                </Div>
-                <Span className="shrink-0 w-28 text-right text-muted-foreground">
-                  {line.quantity} {MULTIPLY_SIGN}{" "}
-                  {formatMoney(line.unitPrice, result.currency, locale)}
-                </Span>
-                <Span className="shrink-0 w-20 text-right font-medium">
-                  {formatMoney(line.lineTotal, result.currency, locale)}
-                </Span>
-              </Div>
-            ))}
-          </Div>
-        )}
-      </Div>
-
-      {preciseCost && (
-        <Span className="text-xs text-muted-foreground">
-          {t("orderGet.get.widget.precision")}
-        </Span>
-      )}
-      {/* Receipt history */}
-      {result.receipts.length > 0 && (
-        <Div>
-          <Span className="text-sm font-medium block mb-2">
-            {t("orderGet.get.widget.receiptsHeader")}
-          </Span>
-          <Div className="flex flex-col gap-1">
-            {result.receipts.map((receipt) => (
-              <Div
-                key={receipt.id}
-                className="flex flex-col gap-1 rounded border p-2 text-sm"
-              >
-                <Span>
-                  {new Intl.DateTimeFormat(stableIntlLocale(locale), {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(receipt.receivedAt))}
-                </Span>
-                {receipt.lines.map((line) => (
+              <Div className="flex flex-col gap-1">
+                {result.receipts.map((receipt) => (
                   <Div
-                    key={line.poLineId}
-                    className="flex justify-between gap-2 text-muted-foreground"
+                    key={receipt.id}
+                    className="flex flex-col gap-1 rounded border p-2 text-sm"
                   >
                     <Span>
-                      {
-                        result.lines.find(({ id }) => id === line.poLineId)
-                          ?.description
-                      }
+                      {new Intl.DateTimeFormat(stableIntlLocale(locale), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(new Date(receipt.receivedAt))}
                     </Span>
-                    <Span className="tabular-nums">
-                      {new Intl.NumberFormat(stableIntlLocale(locale), {
-                        maximumFractionDigits: 4,
-                      }).format(line.quantityReceived)}
-                    </Span>
+                    {receipt.lines.map((line) => (
+                      <Div
+                        key={line.poLineId}
+                        className="flex justify-between gap-2 text-muted-foreground"
+                      >
+                        <Span>
+                          {
+                            result.lines.find(({ id }) => id === line.poLineId)
+                              ?.description
+                          }
+                        </Span>
+                        <Span className="tabular-nums">
+                          {new Intl.NumberFormat(stableIntlLocale(locale), {
+                            maximumFractionDigits: 4,
+                          }).format(line.quantityReceived)}
+                        </Span>
+                      </Div>
+                    ))}
+                    {receipt.notes ? (
+                      <Span className="text-muted-foreground">
+                        {receipt.notes}
+                      </Span>
+                    ) : null}
                   </Div>
                 ))}
-                {receipt.notes ? (
-                  <Span className="text-muted-foreground">{receipt.notes}</Span>
-                ) : null}
               </Div>
-            ))}
-          </Div>
-        </Div>
-      )}
+            </Div>
+          )}
 
-      {/* Notes */}
-      {result.notes ? (
-        <Div className="text-sm text-muted-foreground border-t pt-2">
-          {result.notes}
-        </Div>
-      ) : null}
-
-      {/* Converted bill indicator */}
-      {result.billId ? (
-        <Div className="text-sm text-muted-foreground border-t pt-2">
-          {t("orderGet.get.widget.billCreated")}
-        </Div>
-      ) : null}
-      {interactive && !responseOnly ? (
-        <RecordAttachmentsPanel
-          companyId={result.companyId}
-          recordType={AttachmentRecordType.PURCHASE_ORDER}
-          recordId={result.id}
-        />
-      ) : null}
+          {result.notes ? (
+            <Span className="border-t pt-3 text-sm whitespace-pre-wrap text-muted-foreground">
+              {result.notes}
+            </Span>
+          ) : null}
+          {result.billId ? (
+            <Span className="border-t pt-3 text-sm text-muted-foreground">
+              {t("orderGet.get.widget.billCreated")}
+            </Span>
+          ) : null}
+        </RecordSheet>
+        {canAct ? (
+          <RecordAttachmentsPanel
+            companyId={result.companyId}
+            recordType={AttachmentRecordType.PURCHASE_ORDER}
+            recordId={result.id}
+          />
+        ) : null}
+      </Div>
     </WidgetShell>
+  );
+}
+
+function PurchaseLines({
+  order,
+  onRemove,
+}: {
+  order: Order;
+  onRemove?: (lineId: string) => void;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const { t: products } = productsTranslation.scopedT(locale);
+  const money = (amount: number): string =>
+    formatMoney(amount, order.currency, locale);
+  const labels = {
+    tax: products("documentLine.taxRate"),
+    received: t("orderGet.get.response.lineQuantityReceived"),
+  };
+  return (
+    <OrderLinesTable
+      nameLabel={t("orderGet.get.widget.colDescription")}
+      netLabel={products("documentLine.net")}
+      empty={t("orderGet.get.widget.noLines")}
+      columns={[
+        { id: "quantity", label: t("orderGet.get.response.lineQuantity") },
+        { id: "price", label: t("orderGet.get.response.lineUnitPrice") },
+        { id: "tax", label: labels.tax },
+        { id: "received", label: labels.received },
+      ]}
+      lines={order.lines.map((line) => {
+        const amount = formatQuantity(line.quantity, locale);
+        const price = money(line.unitPrice);
+        const tax = formatPercent(line.taxRate, locale);
+        const received = `${formatQuantity(line.quantityReceived, locale)}/${amount}`;
+        return {
+          id: line.id,
+          description: line.description,
+          net: money(line.lineTotal - line.taxAmount),
+          cells: [
+            { id: "quantity", text: amount },
+            { id: "price", text: price },
+            { id: "tax", text: tax },
+            {
+              id: "received",
+              text: line.quantityReceived > 0 ? received : "-",
+              done: line.quantityReceived >= line.quantity,
+            },
+          ],
+          summary: [
+            `${amount} \u00D7 ${price}`,
+            `${labels.tax} ${tax}`,
+            ...(line.quantityReceived > 0
+              ? [`${labels.received} ${received}`]
+              : []),
+          ].join(" · "),
+          remarks:
+            line.expectedVendorTierUnitPrice === undefined
+              ? undefined
+              : [
+                  {
+                    id: "tier",
+                    warning: true,
+                    text: t("orderGet.get.widget.vendorTierDifference", {
+                      order: `${formatQuantity(line.unitPrice, locale)} ${order.currency}`,
+                      tier: `${formatQuantity(line.expectedVendorTierUnitPrice, locale)} ${order.currency}`,
+                    }),
+                  },
+                ],
+        };
+      })}
+      totals={[
+        {
+          id: "net",
+          label: t("orderGet.get.response.subtotal"),
+          value: money(order.subtotal),
+        },
+        {
+          id: "tax",
+          label: t("orderGet.get.response.taxAmount"),
+          value: money(order.taxAmount),
+        },
+        {
+          id: "total",
+          label: t("orderGet.get.response.total"),
+          value: money(order.total),
+        },
+      ]}
+      removeLabel={t("orderLineRemove.post.titleShort")}
+      onRemove={onRemove}
+    />
   );
 }

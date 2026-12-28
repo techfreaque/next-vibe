@@ -1,4 +1,30 @@
 export const translations = {
+  // Lines of orders and other documents
+  documentLine: {
+    searchProduct: "Name or article number",
+    noProduct: "No product found.",
+    supplierPrice: "Supplier price",
+    supplierPricesOnSave: "Supplier prices are filled in when you save",
+    item: "Item or service",
+    itemExample: "What is it?",
+    quantity: "Quantity",
+    unitPrice: "Unit price",
+    discount: "Discount %",
+    taxRate: "VAT",
+    otherRate: "Other rate",
+    total: "Total",
+    net: "Net",
+    add: "Add line",
+    remove: "Remove line",
+    empty: "No lines yet. You can also add them later.",
+    invalid: "Fill in what it is, a quantity above 0 and a price.",
+    pick: "Choose a product",
+    linked: "From the product list",
+    unlink: "Unlink",
+    listPrice: "List price",
+    pricesOnSave: "List prices are filled in when you save",
+  },
+
   // Product category
   category: "Products",
 

@@ -153,6 +153,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Opcjonalnie",
     },
     lines: {
+      replaceDescription:
+        "Nowa pełna lista pozycji. Pomiń, aby zachować zapisane.",
       label: "Pozycje",
       description:
         "Produkty lub usługi z ilością, ceną, rabatem i stawką podatku.",

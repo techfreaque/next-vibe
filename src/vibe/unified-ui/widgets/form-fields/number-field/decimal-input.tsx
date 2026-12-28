@@ -27,6 +27,7 @@ interface DecimalInputProps {
   id?: string;
   ref?: Ref<InputRefObject>;
   className?: string;
+  placeholder?: string;
   "aria-label"?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
@@ -77,7 +78,7 @@ export function DecimalInput({
         type="text"
         keyboardType="decimal-pad"
         className={cn(
-          "w-full text-right tabular-nums",
+          "h-10 w-full text-right tabular-nums",
           suffix && "pr-12",
           className,
         )}

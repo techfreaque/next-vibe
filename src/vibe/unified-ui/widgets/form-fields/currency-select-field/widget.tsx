@@ -101,10 +101,14 @@ export function CurrencySelectFieldWidget<
 
         return (
           <FormItem
-            className={cn(styleClassName.containerClassName, field.className)}
+            className={cn(
+              styleClassName.containerClassName,
+              "min-w-0 space-y-0 gap-1.5",
+              field.className,
+            )}
           >
             <Div className="flex flex-col gap-1">
-              <Div className="flex flex-row items-center gap-1.5">
+              <Div className="flex min-h-6 flex-row items-center gap-1.5">
                 <FormLabel
                   className={cn(
                     styleClassName.labelClassName,
@@ -115,13 +119,13 @@ export function CurrencySelectFieldWidget<
                   {field.label && style === "asterisk" && isRequired && (
                     <Span className="text-info font-bold">*</Span>
                   )}
-                  {field.description && descriptionStyle === "tooltip" && (
-                    <FieldInfoTooltip
-                      text={t(field.description)}
-                      label={field.label ? t(field.label) : undefined}
-                    />
-                  )}
                 </FormLabel>
+                {field.description && descriptionStyle === "tooltip" && (
+                  <FieldInfoTooltip
+                    text={t(field.description)}
+                    label={field.label ? t(field.label) : undefined}
+                  />
+                )}
                 {style === "badge" && isRequired && (
                   <Badge
                     variant="secondary"

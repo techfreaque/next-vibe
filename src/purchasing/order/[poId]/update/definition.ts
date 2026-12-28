@@ -30,17 +30,13 @@ import {
   PurchaseOrderStatusOptions,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import { purchaseLineInputSchema } from "../../line-schema";
 
 const OrderUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.OrderUpdateWidget })),
 );
 
-const lineSchema = z.object({
-  description: z.string().min(1).max(255),
-  productId: z.uuid().optional(),
-  quantity: z.number().positive(),
-  unitPrice: z.number().min(0),
-  taxRate: z.number().min(0).max(1).default(0),
+const lineSchema = purchaseLineInputSchema.extend({
   sortOrder: z.number().int().optional(),
 });
 
@@ -113,7 +109,7 @@ const { PATCH } = createEndpoint({
         placeholder:
           "orderUpdate.patch.expectedDeliveryDate.placeholder" as const,
         columns: 4,
-        schema: accountingDateSchema.optional(),
+        schema: accountingDateSchema.nullable().optional(),
       }),
       deliveryWarehouseId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -127,7 +123,7 @@ const { PATCH } = createEndpoint({
         placeholder:
           "orderUpdate.patch.deliveryWarehouseId.placeholder" as const,
         columns: 4,
-        schema: z.uuid().optional(),
+        schema: z.uuid().nullable().optional(),
       }),
       notes: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

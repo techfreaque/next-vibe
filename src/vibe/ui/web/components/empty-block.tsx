@@ -100,7 +100,9 @@ export function EmptyBlock({
                   "min-h-11 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 action.variant === "destructive"
                   ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  : "bg-primary text-primary-foreground hover:bg-primary/90",
+                  : action.variant === "outline"
+                    ? "border border-input text-foreground hover:bg-accent hover:text-accent-foreground"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90",
               )}
             >
               {action.label}

@@ -390,7 +390,9 @@ export function AdminRecordDetail({
     />
   );
   return (
-    <WidgetShell layout="page">
+    // A document form keeps its total bar in view: a scroll box of its own that
+    // never scrolls would pin the bar to the end of the page instead.
+    <WidgetShell layout="page" scroll={!wideBody}>
       {inTools ? (
         <Div
           data-record-header

@@ -29,6 +29,8 @@ export type NumberWidgetSchema =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   | z.ZodOptional<z.ZodCoercedNumber<any>>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | z.ZodOptional<z.ZodNullable<z.ZodCoercedNumber<any>>>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   | z.ZodNullable<z.ZodCoercedNumber<any>>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   | z.ZodDefault<z.ZodOptional<z.ZodCoercedNumber<any>>>
@@ -78,6 +80,7 @@ export type DateWidgetSchema =
   | typeof dateSchema
   | z.ZodOptional<typeof dateSchema>
   | z.ZodNullable<typeof dateSchema>
+  | z.ZodOptional<z.ZodNullable<typeof dateSchema>>
   | z.ZodDefault<typeof dateSchema>;
 
 /**

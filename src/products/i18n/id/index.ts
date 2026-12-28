@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  // Lines of orders and other documents
+  documentLine: {
+    searchProduct: "Nama atau nomor barang",
+    noProduct: "Produk tidak ditemukan.",
+    supplierPrice: "Harga pemasok",
+    supplierPricesOnSave: "Harga pemasok terisi saat disimpan",
+    item: "Barang atau jasa",
+    itemExample: "Apa ini?",
+    quantity: "Jumlah",
+    unitPrice: "Harga satuan",
+    discount: "Diskon %",
+    taxRate: "PPN",
+    otherRate: "Tarif lain",
+    total: "Total",
+    net: "Sebelum pajak",
+    add: "Tambah baris",
+    remove: "Hapus baris",
+    empty: "Belum ada baris. Bisa juga ditambahkan nanti.",
+    invalid: "Isi nama, jumlah di atas 0, dan harga.",
+    pick: "Pilih produk",
+    linked: "Dari daftar produk",
+    unlink: "Lepas tautan",
+    listPrice: "Harga daftar",
+    pricesOnSave: "Harga daftar terisi saat disimpan",
+  },
+
   // Product category
   category: "Produk",
 

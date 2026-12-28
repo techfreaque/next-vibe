@@ -214,6 +214,7 @@ export class ReplenishmentOrderRepository {
           : undefined,
         deliveryWarehouseId: first.warehouseId,
         notes: undefined,
+        lines: undefined,
       },
       logger,
       locale,

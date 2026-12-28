@@ -22,11 +22,17 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { markPartnerAsSupplier } from "@/contacts/document-partner";
 
-import { purchaseOrders } from "../../db";
+import { purchaseOrderLines, purchaseOrders } from "../../db";
 import { PurchaseOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { nextPurchaseOrderNumber, validOrderReferences } from "../draft";
+import {
+  nextPurchaseOrderNumber,
+  purchaseTotals,
+  validOrderReferences,
+} from "../draft";
+import { preparePurchaseLines } from "../prepare-lines";
 import type {
   OrderCreateRequestOutput,
   OrderCreateResponseOutput,
@@ -67,16 +73,42 @@ export class OrderCreateRepository {
             and(eq(companies.id, data.companyId), eq(companies.isActive, true)),
           )
           .for("update");
+        if (company) {
+          await markPartnerAsSupplier(tx, data.companyId, data.vendorId);
+        }
         if (
           !company ||
           !(await validOrderReferences(tx, data.companyId, userId, {
             vendorId: data.vendorId,
             warehouseId: data.deliveryWarehouseId,
+            productIds: data.lines?.flatMap((line) =>
+              line.productId ? [line.productId] : [],
+            ),
           }))
         ) {
           return fail({
             message: t("orderCreate.post.errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        const priced = await preparePurchaseLines(
+          tx,
+          {
+            companyId: data.companyId,
+            vendorId: data.vendorId,
+            currency: data.currency,
+          },
+          data.lines ?? [],
+        );
+        if ("refused" in priced) {
+          return fail({
+            message: t(
+              priced.refused.reason === "price"
+                ? "orderCreate.post.errors.linePrice"
+                : "orderCreate.post.errors.lineAmount",
+              { line: priced.refused.description },
+            ),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
         const poNumber = await nextPurchaseOrderNumber(tx, data.companyId);
@@ -105,6 +137,22 @@ export class OrderCreateRepository {
           });
         }
 
+        let totals = { subtotal: 0, taxAmount: 0, total: 0 };
+        if (priced.lines.length > 0) {
+          await tx.insert(purchaseOrderLines).values(
+            priced.lines.map((line, sortOrder) => ({
+              poId: created.id,
+              ...line,
+              sortOrder,
+            })),
+          );
+          totals = await purchaseTotals(tx, created.id);
+          await tx
+            .update(purchaseOrders)
+            .set(totals)
+            .where(eq(purchaseOrders.id, created.id));
+        }
+
         logger.info("Purchase order created", {
           poId: created.id,
           poNumber: created.poNumber,
@@ -116,9 +164,7 @@ export class OrderCreateRepository {
             id: created.id,
             poNumber: created.poNumber,
             status: created.status,
-            subtotal: created.subtotal,
-            taxAmount: created.taxAmount,
-            total: created.total,
+            ...totals,
             createdAt: created.createdAt,
           },
         });

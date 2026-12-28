@@ -240,7 +240,7 @@ export function EntityPickerFieldWidget<
         className={
           isFilled
             ? "text-xs h-7 px-2 shrink-0 text-muted-foreground hover:text-foreground"
-            : "w-full justify-start text-muted-foreground hover:text-foreground gap-2"
+            : "h-10 w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
         }
         onClick={handleOpen}
       >
@@ -312,10 +312,13 @@ export function EntityPickerFieldWidget<
       name={name}
       render={({ field: formField }) => (
         <FormItem
-          className={cn("flex min-w-0 flex-col gap-2", field.className)}
+          className={cn(
+            "flex min-w-0 flex-col gap-1.5 space-y-0",
+            field.className,
+          )}
         >
           {showLabel && field.label && (
-            <Div className="flex flex-row items-center gap-1.5">
+            <Div className="flex min-h-6 flex-row items-center gap-1.5">
               <FormLabel className="flex items-center gap-1.5 text-sm font-medium">
                 <Span>{resolvedLabel}</Span>
                 {theme.style === "asterisk" && isRequired && (
@@ -493,7 +496,7 @@ export function EntityPickerField({
       type="button"
       variant="outline"
       size="sm"
-      className="w-full justify-start text-muted-foreground hover:text-foreground gap-2"
+      className="h-10 w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
       onClick={handleOpen}
     >
       {/* eslint-disable-next-line i18n/no-literal-string */}

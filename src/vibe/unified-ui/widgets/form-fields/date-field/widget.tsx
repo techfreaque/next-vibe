@@ -83,6 +83,8 @@ export function DateFieldWidget<
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
   }
   const isRequired = !field.schema.isOptional();
+  // An edit form must be able to say "no date": undefined means unchanged.
+  const cleared = field.schema.isNullable() ? null : undefined;
 
   return (
     <FormField
@@ -127,7 +129,8 @@ export function DateFieldWidget<
                   }
                   onChange={(date) =>
                     formField.onChange(
-                      utcCalendarDay ? utcDayFromPickerDate(date) : date,
+                      (utcCalendarDay ? utcDayFromPickerDate(date) : date) ??
+                        cleared,
                     )
                   }
                   ref={formField.ref}

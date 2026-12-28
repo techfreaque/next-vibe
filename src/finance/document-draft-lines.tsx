@@ -13,17 +13,22 @@ import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-fi
 import type { JSX, ReactNode } from "react";
 
 export type DraftNumberKey = "quantity" | "unitPrice" | "taxRate";
-type LineKey = DraftNumberKey | "description";
+type LineKey = DraftNumberKey | "description" | "discount";
 
 interface DraftLine {
   id: string;
   description: string;
   quantity: number;
-  unitPrice: number;
+  /** Undefined: the price comes from a price list when the document is saved. */
+  unitPrice: number | undefined;
+  /** Percent, 10 for ten percent; only with `onDiscount`. */
+  discountPercent?: number;
   taxRate: number;
   formattedTotal: string;
   errors?: Partial<Record<LineKey, boolean>>;
   taxControl?: ReactNode;
+  /** Shown under the description, for example the linked product. */
+  descriptionExtra?: ReactNode;
 }
 interface DraftLineLabels {
   title: string;
@@ -32,6 +37,9 @@ interface DraftLineLabels {
   descriptionPlaceholder?: string;
   quantity: string;
   unitPrice: string;
+  /** Shown while the unit price is left to the price list. */
+  automaticPrice?: string;
+  discount?: string;
   taxRate: string;
   total: string;
   add: string;
@@ -49,6 +57,8 @@ export function DocumentDraftLines({
   framed = true,
   onDescription,
   onNumber,
+  onClearPrice,
+  onDiscount,
   onAdd,
   onRemove,
 }: {
@@ -61,13 +71,20 @@ export function DocumentDraftLines({
   framed?: boolean;
   onDescription: (index: number, text: string) => void;
   onNumber: (index: number, key: DraftNumberKey, value: number) => void;
+  /** Lets an emptied price fall back to the price list. */
+  onClearPrice?: (index: number) => void;
+  /** Adds a discount column. */
+  onDiscount?: (index: number, percent: number) => void;
   onAdd: () => void;
   onRemove: (index: number) => void;
 }): JSX.Element {
-  const keys: readonly DraftNumberKey[] = ["quantity", "unitPrice", "taxRate"];
+  const keys: readonly (DraftNumberKey | "discount")[] = onDiscount
+    ? ["quantity", "unitPrice", "discount", "taxRate"]
+    : ["quantity", "unitPrice", "taxRate"];
   // Wide: one header over plain rows. Narrow: every row carries its labels.
-  const grid =
-    "@2xl:grid-cols-[minmax(10rem,3fr)_minmax(4.5rem,0.7fr)_minmax(6.5rem,1fr)_minmax(7.5rem,1.1fr)_minmax(6rem,1fr)_2.5rem]";
+  const grid = onDiscount
+    ? "@2xl:grid-cols-[minmax(10rem,3fr)_minmax(4.5rem,0.7fr)_minmax(6.5rem,1fr)_minmax(4.5rem,0.7fr)_minmax(7.5rem,1.1fr)_minmax(6rem,1fr)_2.5rem]"
+    : "@2xl:grid-cols-[minmax(10rem,3fr)_minmax(4.5rem,0.7fr)_minmax(6.5rem,1fr)_minmax(7.5rem,1.1fr)_minmax(6rem,1fr)_2.5rem]";
   const lines = (
     <Div className="flex min-w-0 flex-col gap-3">
       {rows.length > 0 && (
@@ -79,6 +96,9 @@ export function DocumentDraftLines({
             <Span>{labels.description}</Span>
             <Span className="text-right">{labels.quantity}</Span>
             <Span className="text-right">{labels.unitPrice}</Span>
+            {onDiscount && (
+              <Span className="text-right">{labels.discount}</Span>
+            )}
             <Span>{labels.taxRate}</Span>
             <Span className="text-right">{labels.total}</Span>
             <Span />
@@ -104,6 +124,7 @@ export function DocumentDraftLines({
                     disabled={disabled}
                     onChangeText={(value) => onDescription(index, value)}
                   />
+                  {row.descriptionExtra}
                 </Div>
                 {keys.map((key) => (
                   <Div key={key} className="flex min-w-0 flex-col gap-1">
@@ -112,6 +133,19 @@ export function DocumentDraftLines({
                     </Span>
                     {key === "taxRate" && row.taxControl ? (
                       row.taxControl
+                    ) : key === "discount" ? (
+                      <DecimalInput
+                        className="h-10"
+                        aria-label={labels.discount}
+                        presentation="percent"
+                        value={(row.discountPercent ?? 0) / 100}
+                        locale={locale}
+                        disabled={disabled}
+                        aria-invalid={Boolean(row.errors?.discount)}
+                        onChange={(value) =>
+                          onDiscount?.(index, Math.round(value * 10_000) / 100)
+                        }
+                      />
                     ) : (
                       <DecimalInput
                         className="h-10"
@@ -124,6 +158,16 @@ export function DocumentDraftLines({
                               : "quantity"
                         }
                         value={row[key]}
+                        placeholder={
+                          key === "unitPrice" && row.unitPrice === undefined
+                            ? labels.automaticPrice
+                            : undefined
+                        }
+                        onClear={
+                          key === "unitPrice" && onClearPrice
+                            ? (): void => onClearPrice(index)
+                            : undefined
+                        }
                         locale={locale}
                         disabled={disabled}
                         aria-invalid={Boolean(row.errors?.[key])}

@@ -657,10 +657,14 @@ export const translations = {
   // PO create
   orderCreate: {
     post: {
-      title: "Create purchase order",
-      titleShort: "Create order",
+      title: "New purchase order",
+      titleShort: "New order",
       description: "Create a new purchase order in draft status.",
       errors: {
+        linePrice:
+          "No supplier price is stored for “{{line}}”. Enter a unit price.",
+        lineAmount:
+          "“{{line}}” has a quantity or price with more than four decimals, or it is too large.",
         validation: {
           title: "Validation error",
           description: "Check all fields and try again",
@@ -700,14 +704,16 @@ export const translations = {
         description: "Purchase order created in draft status",
       },
       widget: {
+        submit: "Save order",
         browseVendors: "Browse vendors",
         browseWarehouses: "Browse warehouses",
         viewOrder: "Open purchase order",
         backToList: "Back to list",
         subtitle:
-          "Pick the supplier and where the goods go. Add lines on the next screen.",
+          "Who you order from, what, and where it goes. It stays a draft until you send it.",
         cancel: "Cancel",
-        nextStep: "The draft is ready. Add its lines, then mark it as sent.",
+        nextStep:
+          "The draft is saved. Mark it as sent once the supplier has it.",
         sectionSupplier: "Supplier",
         sectionDelivery: "Delivery",
       },
@@ -738,8 +744,8 @@ export const translations = {
     },
     expectedDeliveryDate: {
       label: "Expected delivery",
-      description: "Expected delivery date (optional)",
-      placeholder: "2024-03-01",
+      description: "When the goods should arrive.",
+      placeholder: "Pick a date",
     },
     deliveryWarehouseId: {
       label: "Delivery warehouse",
@@ -749,7 +755,7 @@ export const translations = {
     notes: {
       label: "Notes",
       description: "Internal notes for this purchase order",
-      placeholder: "Rush order",
+      placeholder: "Optional",
     },
     lines: {
       label: "Line items",
@@ -879,7 +885,7 @@ export const translations = {
   // PO get
   orderGet: {
     get: {
-      title: "Get purchase order",
+      title: "View purchase order",
       titleShort: "Order details",
       description:
         "Retrieve a purchase order with all lines and receipt history.",
@@ -994,7 +1000,7 @@ export const translations = {
   orderUpdate: {
     patch: {
       title: "Update purchase order",
-      titleShort: "Update order",
+      titleShort: "Edit order",
       description: "Edit the details and line items on a draft purchase order.",
       widget: {
         backToPO: "Back to purchase order",
@@ -1021,8 +1027,8 @@ export const translations = {
       },
       expectedDeliveryDate: {
         label: "Expected delivery",
-        description: "Expected delivery date",
-        placeholder: "2024-03-01",
+        description: "When the goods should arrive.",
+        placeholder: "Pick a date",
       },
       deliveryWarehouseId: {
         label: "Delivery warehouse",
@@ -1032,7 +1038,7 @@ export const translations = {
       notes: {
         label: "Notes",
         description: "Internal notes for this purchase order",
-        placeholder: "Rush order",
+        placeholder: "Optional",
       },
       lines: {
         label: "Line items",

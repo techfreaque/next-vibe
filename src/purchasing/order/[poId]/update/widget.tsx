@@ -5,9 +5,14 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetDisabled,
   useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -15,20 +20,26 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
+import { PartnerIdPicker } from "@/contacts/partner/customer-picker";
+import { DocumentField } from "@/finance/document-form";
+import { ProductDocumentLines } from "@/finance/product-document-lines";
 import warehouseGetDefinition from "@/inventory/warehouse/[warehouseId]/get/definition";
 
 import { PurchaseOrderStatus } from "../../../enum";
+import {
+  purchaseLine,
+  purchaseLinePreview,
+  PurchaseLinesTotalBar,
+} from "../../lines-total";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -43,6 +54,9 @@ export function OrderUpdateWidget({
   const form = useWidgetForm<typeof definition.PATCH>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const disabled = useWidgetDisabled();
   const poId = form?.watch("poId") ?? "";
 
   // Load the saved order so the form opens with its current values.
@@ -99,6 +113,17 @@ export function OrderUpdateWidget({
       opts,
     );
     form.setValue("notes", order.notes ?? undefined, opts);
+    form.setValue(
+      "lines",
+      order.lines.map((line) => ({
+        productId: line.productId ?? undefined,
+        description: line.description,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        taxRate: line.taxRate,
+      })),
+      opts,
+    );
   }, [order, form]);
 
   const backButton = navigation.canGoBack ? (
@@ -142,84 +167,127 @@ export function OrderUpdateWidget({
   }
 
   const editable = !order || order.status === PurchaseOrderStatus.DRAFT;
+  if ((poId !== "" && !order && read?.isLoading) || !editable) {
+    return (
+      <AdminForm
+        title={t("orderUpdate.patch.widget.title")}
+        description={subtitle}
+        backButton={backButton}
+        primaryAction={null}
+      >
+        {editable ? (
+          <LoadingBlock />
+        ) : (
+          <ResultBanner
+            variant="warning"
+            title={t("orderUpdate.patch.widget.lockedTitle")}
+            message={t("orderUpdate.patch.widget.lockedMessage")}
+          />
+        )}
+      </AdminForm>
+    );
+  }
+
+  const errors = form?.formState.errors;
+  const lines = form?.watch("lines") ?? [];
+  const currency = form?.watch("currency") ?? order?.currency ?? "EUR";
+  const money = (amount: number): string =>
+    formatMoney(amount, currency, locale);
 
   return (
-    <AdminForm
+    <AdminRecordDetail
+      wideBody
       title={t("orderUpdate.patch.widget.title")}
-      description={subtitle}
+      subtitle={subtitle}
       backButton={backButton}
-      secondaryActions={
-        navigation.canGoBack ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigation.pop()}
-          >
-            {t("orderUpdate.patch.widget.cancel")}
-          </Button>
-        ) : undefined
-      }
-      primaryAction={
-        editable ? (
-          <SubmitButtonWidget<typeof definition.PATCH>
-            field={{ text: "orderUpdate.patch.widget.save" }}
-          />
-        ) : null
-      }
     >
-      {poId !== "" && !order && read?.isLoading ? (
-        <LoadingBlock />
-      ) : !editable ? (
-        <ResultBanner
-          variant="warning"
-          title={t("orderUpdate.patch.widget.lockedTitle")}
-          message={t("orderUpdate.patch.widget.lockedMessage")}
+      <FormAlertWidget field={{}} />
+      <Div className="flex w-full min-w-0 flex-col gap-6">
+        {interactive ? (
+          <DocumentField
+            label={t("orderCreate.post.widget.sectionSupplier")}
+            error={errors?.vendorId?.message}
+          >
+            <PartnerIdPicker
+              partnerRole="supplier"
+              companyId={orderCompanyId}
+              partnerId={form?.watch("vendorId")}
+              knownName={order?.vendorName}
+              disabled={disabled}
+              invalid={Boolean(errors?.vendorId)}
+              onSelect={(id) =>
+                form?.setValue("vendorId", id, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
+          </DocumentField>
+        ) : (
+          <EntityPickerFieldWidget
+            fieldName="vendorId"
+            field={field.children.vendorId}
+            listData={companyListData}
+            selectedLabel={order?.vendorName ?? undefined}
+          />
+        )}
+        <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
+          <DateFieldWidget
+            fieldName="expectedDeliveryDate"
+            utcCalendarDay
+            field={withValue(
+              field.children.expectedDeliveryDate,
+              undefined,
+              null,
+            )}
+          />
+          <EntityPickerFieldWidget
+            fieldName="deliveryWarehouseId"
+            field={field.children.deliveryWarehouseId}
+            listData={companyListData}
+            selectedLabel={deliveryWarehouseName}
+          />
+          <CurrencySelectFieldWidget
+            fieldName="currency"
+            field={withValue(field.children.currency, undefined, null)}
+          />
+        </Div>
+        <ProductDocumentLines
+          startWithLine={false}
+          lines={lines}
+          errors={Array.isArray(errors?.lines) ? errors.lines : undefined}
+          companyId={orderCompanyId}
+          disabled={disabled}
+          money={money}
+          lineTotal={(line) => purchaseLinePreview(line).lineTotal}
+          onChange={(next, typed) =>
+            form?.setValue("lines", next.map(purchaseLine), {
+              shouldDirty: typed,
+              shouldValidate: form.formState.isSubmitted,
+            })
+          }
         />
-      ) : (
-        <>
-          <AdminFormSection
-            title={t("orderCreate.post.widget.sectionSupplier")}
-            columns={2}
-          >
-            <EntityPickerFieldWidget
-              fieldName="vendorId"
-              field={field.children.vendorId}
-              listData={companyListData}
-              selectedLabel={order?.vendorName ?? undefined}
+        <TextareaFieldWidget
+          fieldName="notes"
+          field={withValue(field.children.notes, undefined, null)}
+        />
+        <PurchaseLinesTotalBar lines={lines} money={money}>
+          <Div className="flex flex-wrap gap-2">
+            {navigation.canGoBack && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigation.pop()}
+              >
+                {t("orderUpdate.patch.widget.cancel")}
+              </Button>
+            )}
+            <SubmitButtonWidget<typeof definition.PATCH>
+              field={{ text: "orderUpdate.patch.widget.save" }}
             />
-            <CurrencySelectFieldWidget
-              fieldName="currency"
-              field={withValue(field.children.currency, undefined, null)}
-            />
-          </AdminFormSection>
-          <AdminFormSection
-            title={t("orderCreate.post.widget.sectionDelivery")}
-            columns={2}
-          >
-            <DateFieldWidget
-              fieldName="expectedDeliveryDate"
-              utcCalendarDay
-              field={withValue(
-                field.children.expectedDeliveryDate,
-                undefined,
-                null,
-              )}
-            />
-            <EntityPickerFieldWidget
-              fieldName="deliveryWarehouseId"
-              field={field.children.deliveryWarehouseId}
-              listData={companyListData}
-              selectedLabel={deliveryWarehouseName}
-            />
-            <Div className="@lg:col-span-2">
-              <TextareaFieldWidget
-                fieldName="notes"
-                field={withValue(field.children.notes, undefined, null)}
-              />
-            </Div>
-          </AdminFormSection>
-        </>
-      )}
-    </AdminForm>
+          </Div>
+        </PurchaseLinesTotalBar>
+      </Div>
+    </AdminRecordDetail>
   );
 }

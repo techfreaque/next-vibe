@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  // Lines of orders and other documents
+  documentLine: {
+    searchProduct: "Name oder Artikelnummer",
+    noProduct: "Kein Produkt gefunden.",
+    supplierPrice: "Lieferantenpreis",
+    supplierPricesOnSave: "Lieferantenpreise kommen beim Speichern dazu",
+    item: "Artikel oder Leistung",
+    itemExample: "Worum geht es?",
+    quantity: "Menge",
+    unitPrice: "Einzelpreis",
+    discount: "Rabatt %",
+    taxRate: "USt.",
+    otherRate: "Anderer Satz",
+    total: "Gesamt",
+    net: "Netto",
+    add: "Position hinzufügen",
+    remove: "Position entfernen",
+    empty: "Noch keine Positionen. Sie lassen sich auch später ergänzen.",
+    invalid: "Es fehlen noch Bezeichnung, eine Menge über 0 oder der Preis.",
+    pick: "Produkt auswählen",
+    linked: "Aus der Produktliste",
+    unlink: "Verknüpfung lösen",
+    listPrice: "Listenpreis",
+    pricesOnSave: "Listenpreise kommen beim Speichern dazu",
+  },
+
   // Product category
   category: "Produkte",
 

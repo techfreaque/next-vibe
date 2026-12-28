@@ -683,10 +683,14 @@ export const translations: typeof enTranslations = {
   // PO create
   orderCreate: {
     post: {
-      title: "Créer un bon de commande",
-      titleShort: "Créer une commande",
+      title: "Nouvelle commande fournisseur",
+      titleShort: "Nouvelle commande",
       description: "Créer un nouveau bon de commande au statut Brouillon.",
       errors: {
+        linePrice:
+          "Aucun prix fournisseur n'est enregistré pour « {{line}} ». Saisissez un prix unitaire.",
+        lineAmount:
+          "« {{line}} » : la quantité ou le prix a plus de quatre décimales ou est trop élevé.",
         validation: {
           title: "Erreur de validation",
           description: "Vérifiez tous les champs et réessayez",
@@ -726,15 +730,16 @@ export const translations: typeof enTranslations = {
         description: "Bon de commande créé au statut Brouillon",
       },
       widget: {
+        submit: "Enregistrer la commande",
         browseVendors: "Parcourir les fournisseurs",
         browseWarehouses: "Parcourir les entrepôts",
         viewOrder: "Ouvrir le bon de commande",
         backToList: "Retour à la liste",
         subtitle:
-          "Choisissez le fournisseur et le lieu de livraison. Les lignes viennent ensuite.",
+          "À qui vous commandez, quoi et où livrer. La commande reste un brouillon jusqu'à l'envoi.",
         cancel: "Annuler",
         nextStep:
-          "Le brouillon est prêt. Ajoutez ses lignes, puis marquez-le comme envoyé.",
+          "Le brouillon est enregistré. Marquez-le comme envoyé dès que le fournisseur l'a reçu.",
         sectionSupplier: "Fournisseur",
         sectionDelivery: "Livraison",
       },
@@ -765,8 +770,8 @@ export const translations: typeof enTranslations = {
     },
     expectedDeliveryDate: {
       label: "Livraison prévue",
-      description: "Date de livraison prévue (facultatif)",
-      placeholder: "2024-03-01",
+      description: "Quand la marchandise doit arriver.",
+      placeholder: "Choisir une date",
     },
     deliveryWarehouseId: {
       label: "Entrepôt de livraison",
@@ -776,7 +781,7 @@ export const translations: typeof enTranslations = {
     notes: {
       label: "Notes",
       description: "Notes internes pour ce bon de commande",
-      placeholder: "Commande urgente",
+      placeholder: "Facultatif",
     },
     lines: {
       label: "Lignes",
@@ -909,7 +914,7 @@ export const translations: typeof enTranslations = {
   // PO get
   orderGet: {
     get: {
-      title: "Consulter le bon de commande",
+      title: "Voir le bon de commande",
       titleShort: "Détails de la commande",
       description:
         "Afficher un bon de commande avec toutes ses lignes et l'historique des réceptions.",
@@ -1053,8 +1058,8 @@ export const translations: typeof enTranslations = {
       },
       expectedDeliveryDate: {
         label: "Livraison prévue",
-        description: "Date de livraison prévue",
-        placeholder: "2024-03-01",
+        description: "Quand la marchandise doit arriver.",
+        placeholder: "Choisir une date",
       },
       deliveryWarehouseId: {
         label: "Entrepôt de livraison",
@@ -1064,7 +1069,7 @@ export const translations: typeof enTranslations = {
       notes: {
         label: "Notes",
         description: "Notes internes pour ce bon de commande",
-        placeholder: "Commande urgente",
+        placeholder: "Facultatif",
       },
       lines: {
         label: "Lignes",

@@ -146,6 +146,8 @@ export const translations: typeof enTranslations = {
       placeholder: "वैकल्पिक",
     },
     lines: {
+      replaceDescription:
+        "पंक्तियों की नई पूरी सूची। सेव की हुई पंक्तियां रखने के लिए इसे छोड़ दें।",
       label: "लाइनें",
       description: "प्रोडक्ट या सर्विस, मात्रा, कीमत, डिस्काउंट और टैक्स रेट के साथ।",
     },

@@ -17,14 +17,16 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { markPartnerAsSupplier } from "@/contacts/document-partner";
+
 import { purchaseOrderLines, purchaseOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import {
-  purchaseLineAmounts,
   purchaseTotals,
   validOrderReferences,
   withDraftOrder,
 } from "../../draft";
+import { preparePurchaseLines } from "../../prepare-lines";
 import type {
   OrderUpdateRequestOutput,
   OrderUpdateResponseOutput,
@@ -51,6 +53,9 @@ export class OrderUpdateRepository {
           conflict: t("orderUpdate.patch.errors.conflict.title"),
         },
         async (tx, po) => {
+          if (data.vendorId) {
+            await markPartnerAsSupplier(tx, po.companyId, data.vendorId);
+          }
           const valid = await validOrderReferences(tx, po.companyId, userId, {
             vendorId: data.vendorId,
             warehouseId: data.deliveryWarehouseId,
@@ -65,23 +70,33 @@ export class OrderUpdateRepository {
             });
           }
           if (data.lines) {
-            const prepared = [];
-            for (const [index, line] of data.lines.entries()) {
-              const amounts = purchaseLineAmounts(line);
-              if (!amounts) {
-                return fail({
-                  message: t("orderUpdate.patch.errors.validation.title"),
-                  errorType: ErrorResponseTypes.VALIDATION_ERROR,
-                });
-              }
-              prepared.push({
-                poId,
-                ...line,
-                ...amounts,
-                sortOrder: line.sortOrder ?? index,
-                quantityReceived: 0,
+            const priced = await preparePurchaseLines(
+              tx,
+              {
+                companyId: po.companyId,
+                vendorId: data.vendorId ?? po.vendorId,
+                currency: data.currency ?? po.currency,
+              },
+              data.lines,
+            );
+            if ("refused" in priced) {
+              return fail({
+                message: t(
+                  priced.refused.reason === "price"
+                    ? "orderCreate.post.errors.linePrice"
+                    : "orderCreate.post.errors.lineAmount",
+                  { line: priced.refused.description },
+                ),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
               });
             }
+            const { lines } = data;
+            const prepared = priced.lines.map((line, index) => ({
+              poId,
+              ...line,
+              sortOrder: lines[index]?.sortOrder ?? index,
+              quantityReceived: 0,
+            }));
             await tx
               .delete(purchaseOrderLines)
               .where(eq(purchaseOrderLines.poId, poId));
@@ -105,7 +120,9 @@ export class OrderUpdateRepository {
               ...(data.deliveryWarehouseId !== undefined
                 ? { deliveryWarehouseId: data.deliveryWarehouseId }
                 : {}),
-              ...(data.notes !== undefined ? { notes: data.notes } : {}),
+              ...(data.notes !== undefined
+                ? { notes: data.notes || null }
+                : {}),
               ...totals,
               updatedAt: new Date(),
             })

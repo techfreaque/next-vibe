@@ -21,6 +21,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
+import { markPartnerAsSupplier } from "@/contacts/document-partner";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
   partnerPaymentTermsId,
@@ -195,6 +196,9 @@ export class BillCreateRepository {
           }
         }
         const vendorId = data.vendorId ?? order?.vendorId;
+        if (vendorId) {
+          await markPartnerAsSupplier(tx, data.companyId, vendorId);
+        }
         const [vendor] = vendorId
           ? await tx
               .select({

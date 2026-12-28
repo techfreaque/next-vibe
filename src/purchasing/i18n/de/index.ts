@@ -678,10 +678,14 @@ export const translations: typeof enTranslations = {
 
   orderCreate: {
     post: {
-      title: "Bestellung erstellen",
-      titleShort: "Bestellung erstellen",
+      title: "Neue Bestellung",
+      titleShort: "Neue Bestellung",
       description: "Neue Bestellung im Entwurfsstatus anlegen.",
       errors: {
+        linePrice:
+          "Für „{{line}}“ ist kein Lieferantenpreis hinterlegt. Bitte einen Einzelpreis eingeben.",
+        lineAmount:
+          "„{{line}}“: Menge oder Preis hat mehr als vier Nachkommastellen oder ist zu groß.",
         validation: {
           title: "Validierungsfehler",
           description: "Alle Felder prüfen und erneut versuchen",
@@ -722,15 +726,16 @@ export const translations: typeof enTranslations = {
         description: "Bestellung im Entwurfsstatus angelegt",
       },
       widget: {
+        submit: "Bestellung speichern",
         browseVendors: "Lieferanten durchsuchen",
         browseWarehouses: "Lager durchsuchen",
         viewOrder: "Bestellung öffnen",
         backToList: "Zurück zur Liste",
         subtitle:
-          "Lieferant und Lieferort wählen. Positionen folgen im nächsten Schritt.",
+          "Bei wem Sie bestellen, was und wohin. Bis zum Versand bleibt es ein Entwurf.",
         cancel: "Abbrechen",
         nextStep:
-          "Der Entwurf steht. Positionen hinzufügen und dann als versendet markieren.",
+          "Der Entwurf ist gespeichert. Markieren Sie ihn als gesendet, sobald der Lieferant ihn hat.",
         sectionSupplier: "Lieferant",
         sectionDelivery: "Lieferung",
       },
@@ -761,8 +766,8 @@ export const translations: typeof enTranslations = {
     },
     expectedDeliveryDate: {
       label: "Geplante Lieferung",
-      description: "Geplantes Lieferdatum (optional)",
-      placeholder: "2024-03-01",
+      description: "Wann die Ware ankommen soll.",
+      placeholder: "Datum wählen",
     },
     deliveryWarehouseId: {
       label: "Ziellager",
@@ -772,7 +777,7 @@ export const translations: typeof enTranslations = {
     notes: {
       label: "Notizen",
       description: "Interne Notizen zur Bestellung",
-      placeholder: "Eilauftrag",
+      placeholder: "Optional",
     },
     lines: { label: "Positionen", description: "Bestellte Artikel und Mengen" },
     lineDescription: {
@@ -900,7 +905,7 @@ export const translations: typeof enTranslations = {
 
   orderGet: {
     get: {
-      title: "Bestellung abrufen",
+      title: "Bestellung ansehen",
       titleShort: "Bestellungsdetails",
       description:
         "Bestellung mit allen Positionen und Wareneingangshistorie abrufen.",
@@ -1011,7 +1016,7 @@ export const translations: typeof enTranslations = {
   orderUpdate: {
     patch: {
       title: "Bestellung aktualisieren",
-      titleShort: "Bestellung aktualisieren",
+      titleShort: "Bestellung bearbeiten",
       description:
         "Bearbeiten Sie die Daten und Positionen des Bestellentwurfs.",
       widget: {
@@ -1036,8 +1041,8 @@ export const translations: typeof enTranslations = {
       },
       expectedDeliveryDate: {
         label: "Geplante Lieferung",
-        description: "Geplantes Lieferdatum",
-        placeholder: "2024-03-01",
+        description: "Wann die Ware ankommen soll.",
+        placeholder: "Datum wählen",
       },
       deliveryWarehouseId: {
         label: "Ziellager",
@@ -1047,7 +1052,7 @@ export const translations: typeof enTranslations = {
       notes: {
         label: "Notizen",
         description: "Interne Notizen zur Bestellung",
-        placeholder: "Eilauftrag",
+        placeholder: "Optional",
       },
       lines: {
         label: "Positionen",

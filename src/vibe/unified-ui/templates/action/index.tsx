@@ -34,15 +34,15 @@ export function ActionTemplate(props: EndpointTemplateProps): JSX.Element {
       ? { action: action.data, title: translator.t(ui.preview.title) }
       : null;
 
-  const showAction =
-    !props.pickerMode && props.state.kind !== "missing-argument";
+  // Also while a required field is still empty: the sheet must not appear
+  // around the form the moment the last one is filled.
+  const showAction = !props.pickerMode;
   return (
     <ActionPageContext.Provider value={showAction}>
       <ActionPreviewContext.Provider value={preview}>
         {/*
-          One tree for both states: filling the last required picker flips
-          showAction, and a changed wrapper would remount the form and lose
-          what the user already entered.
+          One tree for both states: a changed wrapper would remount the form
+          and lose what the user already entered.
         */}
         <Div
           data-tool-template={showAction ? "action" : undefined}

@@ -55,10 +55,14 @@ export function AttachmentCollectionControls({
             locale={locale}
             label={t("list.widget.upload")}
             onClick={() => {
-              void import("../upload/definition").then(({ default: endpoint }) =>
-                navigation.push(endpoint.POST, {
-                  data: { companyId, recordType: AttachmentRecordType.COMPANY },
-                }),
+              void import("../upload/definition").then(
+                ({ default: endpoint }) =>
+                  navigation.push(endpoint.POST, {
+                    data: {
+                      companyId,
+                      recordType: AttachmentRecordType.COMPANY,
+                    },
+                  }),
               );
             }}
           />
@@ -349,7 +353,11 @@ export function AttachmentListWidget(): JSX.Element {
           }
           action={
             interactive && recordMode && data.canWrite
-              ? { label: t("list.widget.attach"), onClick: attach }
+              ? {
+                  label: t("list.widget.attach"),
+                  onClick: attach,
+                  variant: "outline",
+                }
               : interactive && filtered
                 ? {
                     label: t("list.widget.clearFilters"),

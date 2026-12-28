@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Facoltativo",
     },
     lines: {
+      replaceDescription:
+        "Il nuovo elenco completo delle righe. Da omettere per tenere quelle salvate.",
       label: "Righe",
       description:
         "Articoli o servizi con quantità, prezzo, sconto e aliquota IVA.",

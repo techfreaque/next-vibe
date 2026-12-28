@@ -688,10 +688,14 @@ export const translations: typeof enTranslations = {
   },
   orderCreate: {
     post: {
-      title: "Vytvoriť nákupnú objednávku",
-      titleShort: "Vytvoriť objednávku",
+      title: "Nová nákupná objednávka",
+      titleShort: "Nová objednávka",
       description: "Vytvorte koncept nákupnej objednávky.",
       errors: {
+        linePrice:
+          "Pre „{{line}}“ nie je uložená cena dodávateľa. Zadajte jednotkovú cenu.",
+        lineAmount:
+          "„{{line}}“: množstvo alebo cena má viac ako štyri desatinné miesta alebo je príliš vysoká.",
         validation: {
           title: "Neplatné údaje",
           description: "Skontrolujte všetky polia a skúste to znova",
@@ -735,15 +739,16 @@ export const translations: typeof enTranslations = {
         description: "Objednávka sa uložila ako koncept.",
       },
       widget: {
+        submit: "Uložiť objednávku",
         browseVendors: "Zobraziť dodávateľov",
         browseWarehouses: "Zobraziť sklady",
         viewOrder: "Otvoriť nákupnú objednávku",
         backToList: "Späť na zoznam",
         subtitle:
-          "Vyberte dodávateľa a miesto dodania. Položky pridáte v ďalšom kroku.",
+          "U koho objednávate, čo a kam. Do odoslania zostáva konceptom.",
         cancel: "Zrušiť",
         nextStep:
-          "Koncept je pripravený. Pridajte položky a potom ho označte ako odoslaný.",
+          "Koncept je uložený. Označte ho ako odoslaný, keď ho dodávateľ dostane.",
         sectionSupplier: "Dodávateľ",
         sectionDelivery: "Dodanie",
       },
@@ -774,8 +779,8 @@ export const translations: typeof enTranslations = {
     },
     expectedDeliveryDate: {
       label: "Očakávané dodanie",
-      description: "Predpokladaný dátum dodania (nepovinné)",
-      placeholder: "2024-03-01",
+      description: "Kedy má tovar prísť.",
+      placeholder: "Vybrať dátum",
     },
     deliveryWarehouseId: {
       label: "Cieľový sklad",
@@ -785,7 +790,7 @@ export const translations: typeof enTranslations = {
     notes: {
       label: "Poznámky",
       description: "Interné poznámky k objednávke",
-      placeholder: "Naliehavá objednávka",
+      placeholder: "Nepovinné",
     },
     lines: {
       label: "Položky",
@@ -917,7 +922,7 @@ export const translations: typeof enTranslations = {
   },
   orderGet: {
     get: {
-      title: "Načítať nákupnú objednávku",
+      title: "Zobraziť objednávku",
       titleShort: "Podrobnosti o objednávke",
       description:
         "Zobrazte nákupnú objednávku vrátane položiek a doterajších príjemiek.",
@@ -1060,8 +1065,8 @@ export const translations: typeof enTranslations = {
       },
       expectedDeliveryDate: {
         label: "Očakávané dodanie",
-        description: "Predpokladaný dátum dodania",
-        placeholder: "2024-03-01",
+        description: "Kedy má tovar prísť.",
+        placeholder: "Vybrať dátum",
       },
       deliveryWarehouseId: {
         label: "Cieľový sklad",
@@ -1071,7 +1076,7 @@ export const translations: typeof enTranslations = {
       notes: {
         label: "Poznámky",
         description: "Interné poznámky k objednávke",
-        placeholder: "Naliehavá objednávka",
+        placeholder: "Nepovinné",
       },
       lines: {
         label: "Položky",

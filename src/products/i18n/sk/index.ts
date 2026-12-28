@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  // Lines of orders and other documents
+  documentLine: {
+    searchProduct: "Názov alebo číslo tovaru",
+    noProduct: "Nenašiel sa žiadny produkt.",
+    supplierPrice: "Cena dodávateľa",
+    supplierPricesOnSave: "Ceny dodávateľa sa doplnia pri uložení",
+    item: "Tovar alebo služba",
+    itemExample: "O čo ide?",
+    quantity: "Množstvo",
+    unitPrice: "Jedn. cena",
+    discount: "Zľava %",
+    taxRate: "DPH",
+    otherRate: "Iná sadzba",
+    total: "Spolu",
+    net: "Bez DPH",
+    add: "Pridať položku",
+    remove: "Odstrániť položku",
+    empty: "Zatiaľ žiadne položky. Dajú sa doplniť aj neskôr.",
+    invalid: "Chýba názov, množstvo väčšie ako 0 alebo cena.",
+    pick: "Vybrať produkt",
+    linked: "Zo zoznamu produktov",
+    unlink: "Odpojiť",
+    listPrice: "Cenníková cena",
+    pricesOnSave: "Cenníkové ceny sa doplnia pri uložení",
+  },
+
   // Product category
   category: "Produkty",
 

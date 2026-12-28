@@ -150,6 +150,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Voliteľné",
     },
     lines: {
+      replaceDescription:
+        "Nový úplný zoznam položiek. Vynechajte, ak majú zostať uložené.",
       label: "Položky",
       description:
         "Produkty alebo služby s množstvom, cenou, zľavou a sadzbou DPH.",
