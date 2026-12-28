@@ -2,7 +2,10 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import { SignupBounceReason } from "../bounce-reason";
-import { parseDeliveryReport } from "./delivery-report";
+import {
+  isRecipientDeliveryFailure,
+  parseDeliveryReport,
+} from "./delivery-report";
 import { DeliveryReportParser } from "./delivery-report-parser";
 
 async function sample(name: string): ReturnType<typeof parseDeliveryReport> {
@@ -249,6 +252,39 @@ describe("signup delivery reports", () => {
     );
     expect(invalid?.failures[0]?.remoteMta).toBeUndefined();
     expect(invalid?.relayQueueId).toBeUndefined();
+  });
+
+  it("keeps a permanent dispatch failure from suppressing an address when Postfix could not connect", async () => {
+    const raw = await readFile(
+      new URL("./fixtures/office365-policy.eml", import.meta.url),
+      "utf8",
+    );
+    const receipt = raw
+      .replace("Status: 5.7.1", "Status: 5.4.0")
+      .replace(
+        /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
+        "Diagnostic-Code: X-Postfix; delivery temporarily suspended: connect to\n mx.example.net[2001:db8::8]:25: Connection refused",
+      );
+    const report = await parseDeliveryReport(Buffer.from(receipt));
+    expect(report?.failures).toMatchObject([
+      {
+        deliveryStatus: "5.4.0",
+        remoteMta: "mx.example.net",
+        relayConnectFailure: "refused",
+        temporary: true,
+      },
+    ]);
+    expect(report?.failures.filter(isRecipientDeliveryFailure)).toEqual([]);
+    const addressOnly = await parseDeliveryReport(
+      Buffer.from(
+        receipt.replace(
+          "mx.example.net[2001:db8::8]",
+          "203.0.113.8.[203.0.113.8]",
+        ),
+      ),
+    );
+    expect(addressOnly?.failures[0]?.relayConnectFailure).toBe("refused");
+    expect(addressOnly?.failures[0]?.remoteMta).toBeUndefined();
   });
 
   it("accepts a Gmail failure without a structured MIME part", async () => {

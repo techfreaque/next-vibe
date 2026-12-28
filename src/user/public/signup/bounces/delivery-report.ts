@@ -1,5 +1,7 @@
 import "server-only";
 
+import { isIP } from "node:net";
+
 import { beginPhase } from "next-vibe/tasks/watchdog/phase-tracker";
 
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
@@ -16,6 +18,7 @@ export interface FailedRecipient {
   deliveryStatus?: string;
   remoteSmtpStatus?: string;
   remoteMta?: string;
+  relayConnectFailure?: "timeout" | "refused" | "unreachable";
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
   recipient: string;
   reason: typeof SignupBounceReasonValue;
@@ -36,6 +39,7 @@ export interface DeliveryReport {
 
 export function isRecipientDeliveryFailure(failure: FailedRecipient): boolean {
   return (
+    !failure.relayConnectFailure &&
     !failure.policy?.block &&
     (failure.reason === SignupBounceReason.MAILBOX_FULL ||
       (!failure.temporary && !failure.delayed))
@@ -60,11 +64,39 @@ function dnsMta(header: string | undefined): string | undefined {
     ?.toLowerCase()
     .replace(/\.$/, "");
   return host &&
+    !isIP(host) &&
     /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
       host,
     )
     ? host
     : undefined;
+}
+
+function postfixConnectDiagnostic(diagnostic: string):
+  | {
+      remoteMta: string | undefined;
+      failure: NonNullable<FailedRecipient["relayConnectFailure"]>;
+    }
+  | undefined {
+  // Postfix can omit Remote-MTA when the connection never opened. Keep
+  // the validated DNS target and reason, never the address or raw text.
+  const [, host, reason] =
+    /^x-postfix;\s*(?:delivery temporarily suspended:\s*)?connect to ([a-z0-9.-]{1,253})\[[a-f0-9:.]+\]:\d{1,5}: (Connection timed out|Connection refused|No route to host|Network is unreachable)\.?$/i.exec(
+      diagnostic,
+    ) ?? [];
+  if (!host || !reason) {
+    return undefined;
+  }
+  const normalized = reason.toLowerCase();
+  return {
+    remoteMta: dnsMta(`dns; ${host}`),
+    failure:
+      normalized === "connection timed out"
+        ? "timeout"
+        : normalized === "connection refused"
+          ? "refused"
+          : "unreachable",
+  };
 }
 
 function recipientAddress(value: string): string | undefined {
@@ -145,7 +177,8 @@ function structuredFailures(status: string): FailedRecipient[] {
         /^(?:smtp;\s*|x-postfix;.*?refused to talk to me:\s*)([45]\d{2})(?:[ -]|$)/i.exec(
           remoteDiagnostic,
         )?.[1];
-      const remoteMta = dnsMta(fields.get("remote-mta"));
+      const connect = postfixConnectDiagnostic(remoteDiagnostic);
+      const remoteMta = dnsMta(fields.get("remote-mta")) ?? connect?.remoteMta;
       const smtpStatus =
         policy?.status ??
         (/\b[45]\.\d{1,3}\.\d{1,3}\b/.exec(diagnostic)?.[0] || undefined);
@@ -156,8 +189,12 @@ function structuredFailures(status: string): FailedRecipient[] {
         ...(deliveryStatus && { deliveryStatus }),
         ...(remoteSmtpStatus && { remoteSmtpStatus }),
         ...(remoteMta && { remoteMta }),
+        ...(connect && { relayConnectFailure: connect.failure }),
         ...(policy && { policy }),
-        ...((delayed || code.startsWith("4.") || code === "5.4.7") && {
+        ...((connect ||
+          delayed ||
+          code.startsWith("4.") ||
+          code === "5.4.7") && {
           temporary: true as const,
         }),
         ...(delayed && { delayed: true as const }),

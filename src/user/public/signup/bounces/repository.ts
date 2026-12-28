@@ -705,6 +705,7 @@ export async function recordOutgoingDeliveryFailures(
           reportingMta: report.reportingMta ?? null,
           relayQueueId: report.relayQueueId ?? null,
           remoteMta: failure.remoteMta ?? null,
+          relayConnectFailure: failure.relayConnectFailure ?? null,
           dispatchAgeMs:
             outbound.sentAt && receivedAt >= outbound.sentAt
               ? receivedAt.getTime() - outbound.sentAt.getTime()
