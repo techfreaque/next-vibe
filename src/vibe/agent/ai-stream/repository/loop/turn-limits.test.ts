@@ -927,6 +927,25 @@ it("asks for text only after a second rename without a word", async () => {
   expect(requestBodies[2]).toContain('"tool_choice":"none"');
 });
 
+it("asks once more when that text-only step brings nothing", async () => {
+  // Prod 2026-12-28 Fj49NVqi: two tool steps, then the loop's own text-only
+  // step ended "stop" without a word; the turn ended there with an error.
+  const { loop, replay, warnings } = makeRenameReplay([
+    { args: rename },
+    { args: { ...rename, input: { title: "Trip plans" } } },
+    { finalAnswer: [], args: {} },
+    { finalAnswer: ["Here is the visible answer."], args: {} },
+  ]);
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(4);
+  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+  expect(
+    warnings.mock.calls.some(
+      ([message]) => message === "[AI Stream] Turn ended without answer text",
+    ),
+  ).toBe(false);
+});
+
 it("still answers when an ai-run maxTurns cap of 1 was spent on the silent rename", async () => {
   // Prod 2026-12-18: an ai-run sub-agent with maxTurns 1 renamed its new
   // thread (endLoop) in step 0; the cap stopped the owed answer step and the

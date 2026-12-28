@@ -267,7 +267,10 @@ export function missingFinalAnswer(turn: {
  * answer recovery step should run. Whether the empty step carried reasoning
  * does not matter: GLM 5.3 Flash on Venice stopped with neither text nor
  * reasoning (prod n2JStfd_lW6WxvB9, C3HdvJ8jnPbQXxP8), and the person got an
- * error where a reasoning-only stop was asked again.
+ * error where a reasoning-only stop was asked again. A text-only step the loop
+ * asked for itself (an unanswered rename or spent tool rounds) is asked again
+ * only when it brought nothing, not even reasoning, and nobody is charged for
+ * it (prod 2026-12-28 Fj49NVqi). The caller runs this once per turn.
  */
 export function needsAnswerRetry(input: {
   finishReason: string;
@@ -277,7 +280,8 @@ export function needsAnswerRetry(input: {
   producedMedia: boolean;
   emptyStepAfterTools: EmptyStepAfterTools | null;
   needsAnswer: boolean;
-  forcedAnswerStepUsed: boolean;
+  /** The loop's own text-only step was used, and it brought or cost something. */
+  forcedAnswerStepSpent: boolean;
   hasProviderError: boolean;
   isNativeSession: boolean;
   pausedOrStopped: boolean;
@@ -286,7 +290,7 @@ export function needsAnswerRetry(input: {
     input.finishReason !== "stop" ||
     input.finalStepToolCallCount > 0 ||
     input.finalStepFileCount > 0 ||
-    input.forcedAnswerStepUsed ||
+    input.forcedAnswerStepSpent ||
     input.hasProviderError ||
     input.isNativeSession ||
     input.pausedOrStopped ||

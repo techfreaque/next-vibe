@@ -1462,6 +1462,8 @@ export async function complete(
             offeredToolCount: Object.keys(state.p.tools ?? {}).length,
             sdkReportedToolCallCount: toolCalls.length,
             steps: ctx.tokenStepCount,
+            // Requests that brought nothing: 2 when the answer was asked twice.
+            emptySteps: ctx.emptyModelSteps,
             outputTokens: usage.outputTokens,
             reasoningTokens,
             creditCost: actualCreditCost,

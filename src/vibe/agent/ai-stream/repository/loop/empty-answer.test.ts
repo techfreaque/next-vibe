@@ -277,7 +277,7 @@ describe("needsAnswerRetry", () => {
     producedMedia: false,
     emptyStepAfterTools: null,
     needsAnswer: true,
-    forcedAnswerStepUsed: false,
+    forcedAnswerStepSpent: false,
     hasProviderError: false,
     isNativeSession: false,
     pausedOrStopped: false,
@@ -308,15 +308,15 @@ describe("needsAnswerRetry", () => {
     ).toBe(true);
   });
 
-  it("does not retry length limits, answered turns, or a second time", () => {
+  it("does not retry length limits, answered turns, a spent forced step or provider errors", () => {
+    expect(needsAnswerRetry({ ...base, forcedAnswerStepSpent: true })).toBe(
+      false,
+    );
     expect(
       needsAnswerRetry({ ...base, finishReason: "length" }),
     ).toBe(false);
     expect(
       needsAnswerRetry({ ...base, turnHasAnswerText: true }),
-    ).toBe(false);
-    expect(
-      needsAnswerRetry({ ...base, forcedAnswerStepUsed: true }),
     ).toBe(false);
     expect(
       needsAnswerRetry({ ...base, hasProviderError: true }),

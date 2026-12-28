@@ -2159,7 +2159,12 @@ export class StreamLoop implements StreamLoopState {
           Boolean(ctx.dbWriter.lastGeneratedMediaUrl),
         emptyStepAfterTools: ctx.emptyStepAfterTools,
         needsAnswer: endLoopNeedsAnswerStep(this.p.toolExecutionContext),
-        forcedAnswerStepUsed: ctx.forcedAnswerStepUsed,
+        forcedAnswerStepSpent:
+          ctx.forcedAnswerStepUsed &&
+          (primaryLastStep.outcome.kind === "billed" ||
+            primaryLastStep.reasoningTokens > 0 ||
+            // Its receipts are charged whatever they brought.
+            this.p.modelConfig.apiProvider === ApiProvider.OPENUNCENSORED),
         hasProviderError:
           ctx.lastProviderErrorRecorded || ctx.lastProviderErrorText !== null,
         isNativeSession: Boolean(this.p.nativeSession),
