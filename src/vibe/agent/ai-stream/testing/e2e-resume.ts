@@ -369,7 +369,10 @@ export async function leaveChatAfterSend(
     await page.goto(new URL(`/${defaultLocale}${NEW_THREAD_PAGE}`, url).href);
   } else {
     // Let Chromium run the real document lifecycle before reopening the chat.
-    await page.close({ runBeforeUnload: incognito });
+    await Promise.all([
+      page.waitForEvent("close"),
+      page.close({ runBeforeUnload: incognito }),
+    ]);
   }
   if (!incognito) {
     await until(
