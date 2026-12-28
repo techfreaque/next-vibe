@@ -1,7 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  dashboard: {
+  tags: {
+    accounting: "Contabilidad",
+  },
+  title: "Panel de contabilidad",
+  get: {
     title: "Panel de contabilidad",
     titleShort: "Panel",
     description:
@@ -9,19 +13,51 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Empresa",
       description: "Empresa de la que cargar el panel contable",
-      placeholder: "Seleccionar empresa",
     },
-    response: {
-      currentPeriod: "Período actual",
-      accountCount: "Cuentas",
-      draftEntryCount: "Asientos en borrador",
-      postedThisMonthCount: "Contabilizados este mes",
-      hasSetup: "Configuración inicial",
-      currency: "Moneda",
+    period: "Periodo",
+    selectCompany: {
+      title: "Selecciona una empresa para ver sus registros contables.",
+      message:
+        "Elige una empresa arriba para consultar saldos, período abierto y accesos directos.",
+      action: "Gestionar empresas",
     },
-    success: {
-      title: "Panel cargado",
-      description: "Resumen contable recuperado",
+    setup: {
+      title: "Configura tu contabilidad",
+      message:
+        "Prepara las cuentas y los ajustes fiscales de tu empresa antes de registrar operaciones.",
+      askAdmin:
+        "Pide a un administrador de la empresa que configure la contabilidad.",
+      action: "Empezar",
+    },
+    actions: {
+      newEntry: "Nuevo asiento",
+      createPeriod: "Crear período",
+    },
+    groups: {
+      daily: "Trabajo diario y revisión",
+      reports: "Informes financieros",
+      setup: "Configuración y exportación",
+    },
+    links: {
+      bills: "Facturas de proveedores",
+      invoices: "Facturas de venta",
+      bank: "Conciliación bancaria",
+      journalEntries: "Asientos contables",
+      postingReview: "Revisión de asientos",
+      periods: "Períodos",
+      supplierEvidence: "Justificantes de proveedores",
+      profitLoss: "Pérdidas y ganancias",
+      trialBalance: "Balance de sumas y saldos",
+      balanceSheet: "Balance de situación",
+      receivablesAging: "Antigüedad de cobros",
+      payablesAging: "Antigüedad de pagos",
+      vatReturn: "Borrador de IVA",
+      taxReport: "Informe fiscal",
+      statutoryStatements: "Cuentas anuales (borrador)",
+      journalExport: "Exportar diario",
+      chartOfAccounts: "Plan contable",
+      exchangeRates: "Tipos de cambio",
+      companies: "Empresas",
     },
     errors: {
       unauthorized: {
@@ -44,7 +80,10 @@ export const translations: typeof enTranslations = {
         title: "Error desconocido",
         description: "Ocurrió un error inesperado",
       },
-      conflict: { title: "Conflicto", description: "Conflicto de datos" },
+      conflict: {
+        title: "Conflicto",
+        description: "Conflicto de datos",
+      },
       network: {
         title: "Error de red",
         description: "No podía llegar al servidor",
@@ -58,71 +97,9 @@ export const translations: typeof enTranslations = {
         description: "Tienes cambios sin guardar",
       },
     },
-    widget: {
-      noPeriodHint: "Abra un periodo contable antes de contabilizar asientos.",
-      zeroMetricsHint:
-        "Las cifras se actualizan al emitir facturas, aprobar facturas de proveedores y contabilizar operaciones.",
-      financialOverview: "Resumen financiero",
-      openReceivables: "Pendiente de cobro",
-      approvedPayables: "Facturas de proveedores aprobadas por pagar",
-      cashBalance: "Caja y bancos",
-      monthToDateProfit: "Resultado del mes",
-      needsAttention: "Requiere atención",
-      currentPeriod: "Período actual",
-      noPeriod: "No hay período abierto",
-      createPeriod: "Crear período",
-      totalAccounts: "Cuentas",
-      viewAccounts: "Ver",
-      draftEntries: "Asientos en borrador",
-      viewDrafts: "Ver",
-      postedThisMonth: "Contabilizados este mes",
-      configured: "Configurado",
-      notSetUp: "Configura tu contabilidad",
-      runSetup: "Empezar",
-      setupHint:
-        "Prepara las cuentas y los ajustes fiscales de tu empresa antes de registrar operaciones.",
-      setupAskAdmin:
-        "Pide a un administrador de la empresa que configure la contabilidad.",
-      setupStatus: "Configuración inicial",
-      loading: "Cargando panel…",
-      noData: "No hay datos contables disponibles.",
-      navTitle: "Contabilidad",
-      chartOfAccounts: "Plan contable",
-      journalEntries: "Asientos contables",
-      periods: "Períodos",
-      balanceSheet: "Balance de situación",
-      profitLoss: "Pérdidas y ganancias",
-      trialBalance: "Balance de sumas y saldos",
-      taxReport: "Informe fiscal",
-      companies: "Empresas",
-      invoices: "Facturas de venta",
-      bills: "Facturas de proveedores",
-      newInvoice: "Nueva factura",
-      newEntry: "Nuevo asiento",
-      statutoryStatements: "Cuentas anuales (borrador)",
-      vatReturn: "Borrador de IVA",
-      bank: "Conciliación bancaria",
-      exchangeRates: "Tipos de cambio",
-      journalExport: "Exportar diario",
-      postingReview: "Revisión de asientos",
-      receivablesAging: "Antigüedad de cobros",
-      payablesAging: "Antigüedad de pagos",
-      supplierEvidence: "Justificantes de proveedores",
-      dailyTasks: "Trabajo diario y revisión",
-      reportsGroup: "Informes financieros",
-      setupGroup: "Configuración y exportación",
-      reviewPeriods: "Revisar y cerrar",
-      cashAsOf: "Saldos contables contabilizados hasta hoy",
-      cashLastPosted:
-        "Último movimiento de caja/banco contabilizado: {{timestamp}}",
-      cashCalculatedAt:
-        "Calculado el {{timestamp}} (aún sin movimientos de caja/banco contabilizados)",
-      openCompanies: "Gestionar empresas",
-      selectCompanyHint:
-        "Elige una empresa arriba para consultar saldos, período abierto y accesos directos.",
-      selectCompany: "Selecciona una empresa para ver sus registros contables.",
+    success: {
+      title: "Panel cargado",
+      description: "Resumen contable recuperado",
     },
   },
-  category: "Contabilidad",
-  tag: "dashboard",
 };

@@ -47,7 +47,7 @@ export class PaymentDashboardRepository {
       period,
       editing,
       logger,
-      notice: member ? undefined : t("get.noCompany"),
+      notice: member ? undefined : { title: t("get.noCompany") },
       actions:
         member && member.role !== CompanyMemberRole.VIEWER
           ? [

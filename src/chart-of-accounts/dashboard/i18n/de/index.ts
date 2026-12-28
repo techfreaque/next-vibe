@@ -1,7 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  dashboard: {
+  tags: {
+    accounting: "Buchhaltung",
+  },
+  title: "Buchhaltungs-Übersicht",
+  get: {
     title: "Buchhaltungs-Übersicht",
     titleShort: "Übersicht",
     description:
@@ -9,19 +13,51 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Unternehmen",
       description: "Unternehmen, für das die Übersicht geladen wird",
-      placeholder: "Unternehmen wählen",
     },
-    response: {
-      currentPeriod: "Aktuelle Periode",
-      accountCount: "Konten",
-      draftEntryCount: "Entwürfe",
-      postedThisMonthCount: "Buchungen diesen Monat",
-      hasSetup: "Einrichtung",
-      currency: "Währung",
+    period: "Zeitraum",
+    selectCompany: {
+      title: "Wählen Sie ein Unternehmen aus, um seine Buchhaltung zu öffnen.",
+      message:
+        "Wählen Sie oben ein Unternehmen aus, um Salden, laufende Periode und Berichte zu sehen.",
+      action: "Unternehmen verwalten",
     },
-    success: {
-      title: "Übersicht geladen",
-      description: "Buchhaltungsübersicht abgerufen",
+    setup: {
+      title: "Richten Sie Ihre Buchhaltung ein",
+      message:
+        "Richten Sie die Konten und Steuereinstellungen für Ihr Unternehmen ein, bevor Sie Geschäftsvorfälle erfassen.",
+      askAdmin:
+        "Bitten Sie eine Person mit Administratorrechten im Unternehmen, die Buchhaltung einzurichten.",
+      action: "Einrichtung starten",
+    },
+    actions: {
+      newEntry: "Neue Buchung",
+      createPeriod: "Periode erstellen",
+    },
+    groups: {
+      daily: "Tagesgeschäft & Prüfung",
+      reports: "Finanzberichte",
+      setup: "Einrichtung & Export",
+    },
+    links: {
+      bills: "Eingangsrechnungen",
+      invoices: "Rechnungen",
+      bank: "Bankabgleich",
+      journalEntries: "Buchungsjournal",
+      postingReview: "Buchungsprüfung",
+      periods: "Perioden",
+      supplierEvidence: "Lieferantenbelege",
+      profitLoss: "GuV",
+      trialBalance: "Probebilanz",
+      balanceSheet: "Bilanz",
+      receivablesAging: "Offene Forderungen",
+      payablesAging: "Offene Verbindlichkeiten",
+      vatReturn: "USt-Entwurf & Export",
+      taxReport: "Steuerauswertung",
+      statutoryStatements: "Jahresabschluss (Entwurf)",
+      journalExport: "Journal-Export",
+      chartOfAccounts: "Kontenplan",
+      exchangeRates: "Wechselkurse",
+      companies: "Unternehmen",
     },
     errors: {
       unauthorized: {
@@ -44,7 +80,10 @@ export const translations: typeof enTranslations = {
         title: "Unbekannter Fehler",
         description: "Ein unerwarteter Fehler ist aufgetreten",
       },
-      conflict: { title: "Konflikt", description: "Datenkonflikt" },
+      conflict: {
+        title: "Konflikt",
+        description: "Datenkonflikt",
+      },
       network: {
         title: "Netzwerkfehler",
         description: "Server nicht erreichbar",
@@ -58,72 +97,9 @@ export const translations: typeof enTranslations = {
         description: "Sie haben ungespeicherte Änderungen",
       },
     },
-    widget: {
-      noPeriodHint:
-        "Öffnen Sie eine Buchungsperiode, bevor Sie Buchungen erfassen.",
-      zeroMetricsHint:
-        "Die Beträge ändern sich, wenn Sie Rechnungen ausstellen, Eingangsrechnungen freigeben und Geschäftsvorfälle buchen.",
-      financialOverview: "Finanzübersicht",
-      openReceivables: "Offene Kundenforderungen",
-      approvedPayables: "Freigegebene Lieferantenrechnungen",
-      cashBalance: "Kasse und Bank",
-      monthToDateProfit: "Gewinn in diesem Monat",
-      needsAttention: "Handlungsbedarf",
-      currentPeriod: "Aktuelle Periode",
-      noPeriod: "Keine offene Periode",
-      createPeriod: "Periode erstellen",
-      totalAccounts: "Konten",
-      viewAccounts: "Anzeigen",
-      draftEntries: "Entwürfe",
-      viewDrafts: "Anzeigen",
-      postedThisMonth: "Buchungen diesen Monat",
-      setupStatus: "Einrichtung",
-      loading: "Dashboard wird geladen…",
-      noData: "Keine Buchhaltungsdaten verfügbar.",
-      configured: "Eingerichtet",
-      notSetUp: "Richten Sie Ihre Buchhaltung ein",
-      runSetup: "Einrichtung starten",
-      setupHint:
-        "Richten Sie die Konten und Steuereinstellungen für Ihr Unternehmen ein, bevor Sie Geschäftsvorfälle erfassen.",
-      setupAskAdmin:
-        "Bitten Sie eine Person mit Administratorrechten im Unternehmen, die Buchhaltung einzurichten.",
-      navTitle: "Buchhaltung",
-      chartOfAccounts: "Kontenplan",
-      journalEntries: "Buchungsjournal",
-      periods: "Perioden",
-      balanceSheet: "Bilanz",
-      profitLoss: "GuV",
-      trialBalance: "Probebilanz",
-      taxReport: "Steuerauswertung",
-      companies: "Unternehmen",
-      invoices: "Rechnungen",
-      bills: "Eingangsrechnungen",
-      newInvoice: "Neue Rechnung",
-      newEntry: "Neue Buchung",
-      statutoryStatements: "Jahresabschluss (Entwurf)",
-      vatReturn: "USt-Entwurf & Export",
-      bank: "Bankabgleich",
-      exchangeRates: "Wechselkurse",
-      journalExport: "Journal-Export",
-      postingReview: "Buchungsprüfung",
-      receivablesAging: "Offene Forderungen",
-      payablesAging: "Offene Verbindlichkeiten",
-      supplierEvidence: "Lieferantenbelege",
-      dailyTasks: "Tagesgeschäft & Prüfung",
-      reportsGroup: "Finanzberichte",
-      setupGroup: "Einrichtung & Export",
-      reviewPeriods: "Prüfen & abschließen",
-      cashAsOf: "Gebuchte Hauptbuchsalden bis heute",
-      cashLastPosted: "Letzte gebuchte Kassen-/Bankbuchung {{timestamp}}",
-      cashCalculatedAt:
-        "Berechnet am {{timestamp}} (noch keine Kassen-/Bankbuchungen)",
-      openCompanies: "Unternehmen verwalten",
-      selectCompanyHint:
-        "Wählen Sie oben ein Unternehmen aus, um Salden, laufende Periode und Berichte zu sehen.",
-      selectCompany:
-        "Wählen Sie ein Unternehmen aus, um seine Buchhaltung zu öffnen.",
+    success: {
+      title: "Übersicht geladen",
+      description: "Buchhaltungsübersicht abgerufen",
     },
   },
-  category: "Buchhaltung",
-  tag: "Dashboard",
 };

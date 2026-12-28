@@ -74,12 +74,23 @@ export async function lockLedgerCompany(
 }
 
 export async function findOpenPeriod(
-  tx: LedgerTransaction,
+  tx: Pick<LedgerTransaction, "select">,
   companyId: string,
   date: Date,
-): Promise<{ id: string } | undefined> {
+): Promise<
+  | Pick<
+      typeof accountingPeriods.$inferSelect,
+      "id" | "name" | "startDate" | "endDate"
+    >
+  | undefined
+> {
   const [period] = await tx
-    .select({ id: accountingPeriods.id })
+    .select({
+      id: accountingPeriods.id,
+      name: accountingPeriods.name,
+      startDate: accountingPeriods.startDate,
+      endDate: accountingPeriods.endDate,
+    })
     .from(accountingPeriods)
     .where(
       and(

@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       unpaidBills: {
         label: "Tagihan belum lunas",
       },
+      billsToPay: {
+        label: "Tagihan yang harus dibayar",
+        description:
+          "Tagihan pemasok yang disetujui dikurangi yang sudah dibayar",
+      },
       draftInvoices: {
         label: "Draf faktur",
         note: "Belum terbit",

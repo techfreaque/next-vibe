@@ -27,6 +27,10 @@ export const translations: typeof enTranslations = {
       unpaidBills: {
         label: "अनचुकाए बिल",
       },
+      billsToPay: {
+        label: "चुकाने वाले बिल",
+        description: "मंज़ूर सप्लायर बिल, पहले से चुकाई रकम घटाकर",
+      },
       draftInvoices: {
         label: "ड्राफ़्ट इनवॉइस",
         note: "अभी जारी नहीं हुआ",

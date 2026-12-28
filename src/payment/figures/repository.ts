@@ -5,7 +5,16 @@
 
 import "server-only";
 
-import { and, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -33,7 +42,10 @@ import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { companies } from "@/companies/db";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { documentStatusVariant } from "@/finance/document-status";
 
@@ -121,6 +133,7 @@ export class PaymentFiguresRepository {
       const [
         receivables,
         unpaidBills,
+        billsToPay,
         draftInvoices,
         sentQuotes,
         recentInvoices,
@@ -128,6 +141,7 @@ export class PaymentFiguresRepository {
       ] = await Promise.all([
         wants("openInvoices", "overdueInvoices") ? readReceivables(scope) : {},
         wants("unpaidBills") ? readUnpaidBills(scope) : undefined,
+        wants("billsToPay") ? readBillsToPay(scope) : undefined,
         wants("draftInvoices") ? readDraftInvoices(scope) : undefined,
         wants("sentQuotes") ? readSentQuotes(scope) : undefined,
         wants("recentInvoices") ? readRecentInvoices(scope) : undefined,
@@ -136,6 +150,7 @@ export class PaymentFiguresRepository {
       return success({
         ...receivables,
         unpaidBills,
+        billsToPay,
         draftInvoices,
         sentQuotes,
         recentInvoices,
@@ -255,6 +270,46 @@ async function readUnpaidBills({
       t,
     ),
     link: listLink("payment-bill-list", t("get.links.bills"), companyId),
+  });
+}
+
+/** Approved bills less what was already paid or credited. */
+async function readBillsToPay({
+  companyId,
+  currency,
+  t,
+}: Scope): Promise<PaymentFiguresResponseOutput["billsToPay"]> {
+  const payments = getBillPaymentsSubquery(db, companyId);
+  const open = sql`greatest(0, ${paymentBills.total} - coalesce(${payments.paid}, 0))`;
+  const rows = await db
+    .select({
+      currency: paymentBills.currency,
+      count: count(),
+      amount: sql`coalesce(sum(${open}), 0)`.mapWith(Number),
+    })
+    .from(paymentBills)
+    .leftJoin(
+      payments,
+      and(
+        sql`${payments.billId}::text = ${paymentBills.id}::text`,
+        eq(payments.currency, paymentBills.currency),
+      ),
+    )
+    .where(
+      and(
+        eq(paymentBills.companyId, companyId),
+        eq(paymentBills.status, BillStatus.APPROVED),
+        isNull(paymentBills.paidAt),
+        sql`${open} > 0`,
+      ),
+    )
+    .groupBy(paymentBills.currency);
+  return moneyFigure(rows, currency, {
+    note: documentNote(
+      sumOf(rows, (row) => row.count),
+      t,
+    ),
+    link: listLink("coa-payables-aging", t("get.links.bills"), companyId),
   });
 }
 

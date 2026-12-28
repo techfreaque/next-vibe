@@ -27,6 +27,10 @@ export const translations: typeof enTranslations = {
       unpaidBills: {
         label: "Fatture fornitori da pagare",
       },
+      billsToPay: {
+        label: "Fatture da pagare",
+        description: "Fatture fornitori approvate meno quanto già pagato",
+      },
       draftInvoices: {
         label: "Bozze di fattura",
         note: "Non ancora emesse",

@@ -27,6 +27,10 @@ export const translations: typeof enTranslations = {
       unpaidBills: {
         label: "Nieopłacone rachunki",
       },
+      billsToPay: {
+        label: "Faktury do zapłaty",
+        description: "Zatwierdzone faktury zakupu minus to, co już zapłacone",
+      },
       draftInvoices: {
         label: "Szkice faktur",
         note: "Jeszcze nie wystawione",

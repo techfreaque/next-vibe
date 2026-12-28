@@ -27,6 +27,10 @@ export const translations: typeof enTranslations = {
       unpaidBills: {
         label: "Neuhradené prijaté faktúry",
       },
+      billsToPay: {
+        label: "Faktúry na úhradu",
+        description: "Schválené dodávateľské faktúry mínus už uhradené sumy",
+      },
       draftInvoices: {
         label: "Koncepty faktúr",
         note: "Zatiaľ nevystavené",

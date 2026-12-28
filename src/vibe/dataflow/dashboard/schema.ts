@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 
+import { iconSchema } from "../../core/definition/common.schema";
 import {
   senseIntervalSchema,
   senseLinkSchema,
@@ -200,6 +201,22 @@ export const senseFigureSchema = z.object({
 });
 export type SenseFigure = z.infer<typeof senseFigureSchema>;
 
+/** Another page. Pages of one group stand together under its name. */
+const dashboardLinkSchema = senseLinkSchema.extend({
+  group: z.string().optional(),
+  icon: iconSchema.optional(),
+});
+export type DashboardLink = z.infer<typeof dashboardLinkSchema>;
+
+/** Shown instead of blocks while there is nothing to show them for. */
+const dashboardNoticeSchema = z.object({
+  title: z.string(),
+  message: z.string().optional(),
+  /** The step that ends this state. */
+  action: senseLinkSchema.optional(),
+});
+export type DashboardNotice = z.infer<typeof dashboardNoticeSchema>;
+
 export const LAYOUT_ORIGINS = ["default", "company", "own"] as const;
 
 export const dashboardViewSchema = z.object({
@@ -207,8 +224,7 @@ export const dashboardViewSchema = z.object({
   dashboard: z.string(),
   title: z.string(),
   companyId: z.uuid().nullable(),
-  /** Shown instead of blocks while there is nothing to show them for. */
-  notice: z.string().optional(),
+  notice: dashboardNoticeSchema.optional(),
   origin: z.enum(LAYOUT_ORIGINS),
   /** May set the layout everyone in the company sees. */
   canShare: z.boolean(),
@@ -216,8 +232,8 @@ export const dashboardViewSchema = z.object({
   range: senseIntervalSchema.nullable(),
   /** Create buttons, the main one last. */
   actions: z.array(senseLinkSchema),
-  /** Lists behind the dashboard. */
-  links: z.array(senseLinkSchema),
+  /** Pages behind the dashboard. */
+  links: z.array(dashboardLinkSchema),
   blocks: z.array(shownBlockSchema),
   /** Every figure this viewer may add. Only sent while editing. */
   figures: z.array(senseFigureSchema).optional(),

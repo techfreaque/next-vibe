@@ -69,6 +69,10 @@ const { GET } = createEndpoint({
       unpaidBills: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.unpaidBills.label",
       }),
+      billsToPay: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.billsToPay.label",
+        description: "get.figures.billsToPay.description",
+      }),
       draftInvoices: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.draftInvoices.label",
       }),

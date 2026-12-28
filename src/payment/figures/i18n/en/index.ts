@@ -25,6 +25,10 @@ export const translations = {
       unpaidBills: {
         label: "Unpaid bills",
       },
+      billsToPay: {
+        label: "Bills to pay",
+        description: "Approved supplier bills less what is already paid",
+      },
       draftInvoices: {
         label: "Draft invoices",
         note: "Not issued yet",

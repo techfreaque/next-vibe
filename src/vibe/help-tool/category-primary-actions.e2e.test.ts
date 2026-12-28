@@ -228,12 +228,16 @@ describe("category landing primary actions", () => {
           );
           expect(response.status).toBe(200);
           const data = dashboardResponse.parse(await response.json()).data;
-          expect(data.selectedCompanyId).toBe(company.companyId);
-          expect(data.primaryActionAlias).toBe(states[index]?.alias);
+          const { view } = data;
+          expect(view.companyId).toBe(company.companyId);
+          const action = view.notice?.action ?? view.actions.at(-1);
+          expect(action?.tool).toBe(
+            company === restricted ? "coa-profit-loss" : states[index]?.alias,
+          );
           if (company === empty) {
-            expect(data.primaryActionArgs).toMatchObject({
-              companyId: company.companyId,
-              openFirstPeriod: "true",
+            expect(action).toMatchObject({
+              urlPathParams: { companyId: company.companyId },
+              data: { openFirstPeriod: true },
             });
           }
         }

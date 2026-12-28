@@ -1,7 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  dashboard: {
+  tags: {
+    accounting: "Contabilidade",
+  },
+  title: "Painel contábil",
+  get: {
     title: "Painel contábil",
     titleShort: "Painel",
     description:
@@ -9,19 +13,51 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Empresa",
       description: "Empresa que você quer consultar no painel",
-      placeholder: "Selecione uma empresa",
     },
-    response: {
-      currentPeriod: "Período atual",
-      accountCount: "Contas",
-      draftEntryCount: "Rascunhos",
-      postedThisMonthCount: "Efetivados neste mês",
-      hasSetup: "Configuração",
-      currency: "Moeda",
+    period: "Período",
+    selectCompany: {
+      title: "Selecione uma empresa para carregar os registros contábeis.",
+      message:
+        "Escolha uma empresa acima para ver os saldos, o período atual e os atalhos da contabilidade.",
+      action: "Gerenciar empresas",
     },
-    success: {
-      title: "Painel carregado",
-      description: "O resumo contábil foi carregado.",
+    setup: {
+      title: "Configure sua contabilidade",
+      message:
+        "Prepare as contas e as configurações fiscais da empresa antes de registrar movimentações.",
+      askAdmin:
+        "Peça a um administrador da empresa para configurar a contabilidade.",
+      action: "Começar configuração",
+    },
+    actions: {
+      newEntry: "Novo lançamento",
+      createPeriod: "Criar período",
+    },
+    groups: {
+      daily: "Rotina e revisão",
+      reports: "Relatórios financeiros",
+      setup: "Configuração e exportação",
+    },
+    links: {
+      bills: "Contas a pagar",
+      invoices: "Faturas",
+      bank: "Conciliação bancária",
+      journalEntries: "Lançamentos contábeis",
+      postingReview: "Revisão de lançamentos",
+      periods: "Períodos",
+      supplierEvidence: "Comprovantes de fornecedores",
+      profitLoss: "Demonstração do resultado",
+      trialBalance: "Balancete",
+      balanceSheet: "Balanço patrimonial",
+      receivablesAging: "Contas a receber por vencimento",
+      payablesAging: "Contas a pagar por vencimento",
+      vatReturn: "Rascunho da declaração de IVA",
+      taxReport: "Relatório fiscal",
+      statutoryStatements: "Demonstrações por país (rascunho)",
+      journalExport: "Exportar livro diário",
+      chartOfAccounts: "Plano de contas",
+      exchangeRates: "Taxas de câmbio",
+      companies: "Empresas",
     },
     errors: {
       unauthorized: {
@@ -44,7 +80,10 @@ export const translations: typeof enTranslations = {
         title: "Erro desconhecido",
         description: "Ocorreu um erro inesperado",
       },
-      conflict: { title: "Conflito", description: "Conflito de dados" },
+      conflict: {
+        title: "Conflito",
+        description: "Conflito de dados",
+      },
       network: {
         title: "Erro de rede",
         description: "Não foi possível conectar ao servidor.",
@@ -58,72 +97,9 @@ export const translations: typeof enTranslations = {
         description: "Você tem alterações não salvas.",
       },
     },
-    widget: {
-      noPeriodHint: "Abra um período contábil antes de efetivar lançamentos.",
-      zeroMetricsHint:
-        "Os valores mudam conforme você emite faturas, aprova contas e efetiva lançamentos.",
-      financialOverview: "Resumo financeiro",
-      openReceivables: "A receber de clientes",
-      approvedPayables: "Contas aprovadas a pagar a fornecedores",
-      cashBalance: "Caixa e bancos",
-      monthToDateProfit: "Lucro do mês",
-      needsAttention: "Requer atenção",
-      currentPeriod: "Período atual",
-      noPeriod: "Nenhum período aberto",
-      createPeriod: "Criar período",
-      totalAccounts: "Contas",
-      viewAccounts: "Ver",
-      draftEntries: "Rascunhos",
-      viewDrafts: "Ver",
-      postedThisMonth: "Efetivados neste mês",
-      configured: "Configurado",
-      notSetUp: "Configure sua contabilidade",
-      runSetup: "Começar configuração",
-      setupHint:
-        "Prepare as contas e as configurações fiscais da empresa antes de registrar movimentações.",
-      setupAskAdmin:
-        "Peça a um administrador da empresa para configurar a contabilidade.",
-      setupStatus: "Configuração",
-      loading: "Carregando painel…",
-      noData: "Nenhum dado contábil disponível.",
-      navTitle: "Contabilidade",
-      chartOfAccounts: "Plano de contas",
-      journalEntries: "Lançamentos contábeis",
-      periods: "Períodos",
-      balanceSheet: "Balanço patrimonial",
-      profitLoss: "Demonstração do resultado",
-      trialBalance: "Balancete",
-      taxReport: "Relatório fiscal",
-      companies: "Empresas",
-      invoices: "Faturas",
-      bills: "Contas a pagar",
-      newInvoice: "Nova fatura",
-      newEntry: "Novo lançamento",
-      statutoryStatements: "Demonstrações por país (rascunho)",
-      vatReturn: "Rascunho da declaração de IVA",
-      bank: "Conciliação bancária",
-      exchangeRates: "Taxas de câmbio",
-      journalExport: "Exportar livro diário",
-      postingReview: "Revisão de lançamentos",
-      receivablesAging: "Contas a receber por vencimento",
-      payablesAging: "Contas a pagar por vencimento",
-      supplierEvidence: "Comprovantes de fornecedores",
-      dailyTasks: "Rotina e revisão",
-      reportsGroup: "Relatórios financeiros",
-      setupGroup: "Configuração e exportação",
-      reviewPeriods: "Revisão e fechamento",
-      cashAsOf: "Saldos contábeis com os lançamentos efetivados até hoje",
-      cashLastPosted:
-        "Último lançamento efetivado em caixa ou bancos em {{timestamp}}",
-      cashCalculatedAt:
-        "Cálculo de {{timestamp}}. Ainda não há lançamentos efetivados em caixa ou bancos.",
-      openCompanies: "Gerenciar empresas",
-      selectCompanyHint:
-        "Escolha uma empresa acima para ver os saldos, o período atual e os atalhos da contabilidade.",
-      selectCompany:
-        "Selecione uma empresa para carregar os registros contábeis.",
+    success: {
+      title: "Painel carregado",
+      description: "O resumo contábil foi carregado.",
     },
   },
-  category: "Contabilidade",
-  tag: "Painel",
 };

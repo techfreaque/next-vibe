@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       unpaidBills: {
         label: "Factures fournisseurs impayées",
       },
+      billsToPay: {
+        label: "Factures à payer",
+        description:
+          "Factures fournisseurs approuvées moins ce qui est déjà réglé",
+      },
       draftInvoices: {
         label: "Brouillons de factures",
         note: "Pas encore émises",

@@ -155,6 +155,9 @@ function Section({
   );
 }
 
+/** The section already draws the frame. */
+const ROW = "rounded-none border-0";
+
 function Note({ children }: { children: ReactNode }): JSX.Element {
   return (
     <P className="px-4 py-2 text-center text-sm text-muted-foreground">
@@ -419,6 +422,7 @@ function SeriesTable({
               {rows.map(({ id, label, values }) => (
                 <ListItem
                   key={id}
+                  className={ROW}
                   title={label}
                   trailing={
                     <Span className="text-sm tabular-nums">
@@ -561,7 +565,7 @@ function Rows({
       {result.rows.map((row) => (
         <Div key={row.key} className="flex min-w-0 flex-col">
           <ListItem
-            className="rounded-none border-0"
+            className={ROW}
             title={formatCell(name, row, locale)}
             subtitle={rest
               .filter(
@@ -662,6 +666,7 @@ function Funnel({
         {result.steps.map((step) => (
           <ListItem
             key={step.key}
+            className={ROW}
             title={step.label}
             trailing={
               <Span className="text-sm tabular-nums">
@@ -774,6 +779,7 @@ function StatusList({
           {items.map((item) => (
             <ListItem
               key={item.key}
+              className={ROW}
               title={item.label}
               subtitle={item.detail}
               trailing={

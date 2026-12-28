@@ -29,9 +29,13 @@ import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-dd
 
 const pg = new PGlite();
 const db = drizzle(pg);
+const asAdmin = (_userId: string, member: string) =>
+  Promise.resolve(
+    success({ companyId: member, role: CompanyMemberRole.ADMIN }),
+  );
 mock.module("next-vibe/database", () => ({ db }));
 mock.module("@/companies/repository", () => ({
-  CompanyAuthRepository: { requireMember: () => Promise.resolve(success({})) },
+  CompanyAuthRepository: { requireMember: asAdmin, openCompany: asAdmin },
 }));
 
 const id = (n: number): string =>
@@ -79,7 +83,7 @@ beforeAll(async () => {
       country text NOT NULL DEFAULT 'GLOBAL', is_active boolean NOT NULL DEFAULT true
     );
     CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
-    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb, partner_id uuid, payment_terms_id uuid);
+    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb, partner_id uuid, payment_terms_id uuid, due_date timestamp);
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, total numeric(10,2), currency text, status text, paid_at timestamp, bill_date timestamp, bill_number text, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, code text NOT NULL,
@@ -435,6 +439,10 @@ test("automatic journal posting skips nonpostable accounts and rolls back a fail
 test("accounting dashboard loads a single active company and its current open period", async () => {
   const { AccountingDashboardRepository } =
     await import("../dashboard/repository");
+  const { AccountingFiguresRepository } = await import("../figures/repository");
+  await pg.exec(`CREATE TABLE sense_dashboards (
+    id uuid, dashboard text, company_id uuid, user_id uuid, blocks jsonb, updated_at timestamptz
+  )`);
   const current = new Date();
   current.setUTCHours(0, 0, 0, 0);
   const future = new Date(current);
@@ -457,19 +465,35 @@ test("accounting dashboard loads a single active company and its current open pe
     },
   ]);
 
-  const dashboard = await AccountingDashboardRepository.getDashboard(
-    {},
+  // While editing, the layout comes without its numbers.
+  const open = () =>
+    AccountingDashboardRepository.open(
+      { editing: true },
+      user,
+      logger,
+      defaultLocale,
+    );
+  const dashboard = await open();
+  expect(dashboard.success).toBe(true);
+  if (!dashboard.success) {
+    return;
+  }
+  const { view } = dashboard.data;
+  expect(view.companyId).toBe(companyId);
+  expect(view.notice).toBeUndefined();
+  expect(view.actions.at(-1)?.tool).toBe("coa-journal-create");
+  const figures = await AccountingFiguresRepository.read(
+    user.id,
+    { companyId, figures: ["books"] },
     logger,
-    user,
     defaultLocale,
   );
-  expect(dashboard).toMatchObject({
+  expect(figures).toMatchObject({
     success: true,
     data: {
-      selectedCompanyId: companyId,
-      selectedCompanyName: "Alpha Company",
-      currentPeriodId: id(52),
-      accountCount: 3,
+      books: {
+        items: [{ label: "Current Period: Current period", state: "ok" }],
+      },
     },
   });
 
@@ -477,15 +501,16 @@ test("accounting dashboard loads a single active company and its current open pe
     "update company_members set is_active = true where company_id = $1",
     [otherCompanyId],
   );
-  const needsSelection = await AccountingDashboardRepository.getDashboard(
-    {},
-    logger,
-    user,
-    defaultLocale,
-  );
+  const needsSelection = await open();
   expect(needsSelection).toMatchObject({
     success: true,
-    data: { selectedCompanyId: null },
+    data: {
+      view: {
+        companyId: null,
+        blocks: [],
+        notice: { action: { tool: "companies-list" } },
+      },
+    },
   });
 });
 
@@ -657,9 +682,10 @@ test("financial reports keep historic currencies separate and carry unclosed ear
   });
 });
 
-test("dashboard money uses the company currency, live document balances and posted reversal movements", async () => {
-  const { AccountingDashboardRepository } =
-    await import("../dashboard/repository");
+test("dashboard money keeps currencies apart and uses live document balances and posted reversal movements", async () => {
+  const { AccountingFiguresRepository } = await import("../figures/repository");
+  const { PaymentFiguresRepository } =
+    await import("@/payment/figures/repository");
   const metricCompany = id(90);
   const periodId = id(91);
   const cashAccount = id(92);
@@ -724,27 +750,41 @@ test("dashboard money uses the company currency, live document balances and post
       ('${id(118)}', '${cashAccount}', '${LineType.CREDIT}', 25.1251, 'EUR');
   `);
 
-  const dashboard = await AccountingDashboardRepository.getDashboard(
+  const ledger = await AccountingFiguresRepository.read(
+    user.id,
     { companyId: metricCompany },
     logger,
-    user,
     defaultLocale,
   );
-  expect(dashboard).toMatchObject({
+  const inDollars = [{ value: 1000, unit: { currency: "USD" } }];
+  expect(ledger).toMatchObject({
     success: true,
     data: {
-      currency: "EUR",
-      selectedCompanyId: metricCompany,
-      openReceivables: 50,
-      approvedPayables: 50,
-      cashBalance: 244.8749,
-      monthToDateProfit: 124.8749,
+      cashBalance: {
+        current: { value: 244.8749 },
+        unit: { currency: "EUR" },
+        more: inDollars,
+      },
+      profit: {
+        current: { value: 124.8749 },
+        unit: { currency: "EUR" },
+        more: inDollars,
+      },
     },
   });
-  const fixture = process.env.ERP_DASHBOARD_KPI_FIXTURE;
-  if (fixture && dashboard.success) {
-    await Bun.write(fixture, JSON.stringify(dashboard.data));
-  }
+  const documents = await PaymentFiguresRepository.read(
+    user.id,
+    { companyId: metricCompany, figures: ["openInvoices", "billsToPay"] },
+    logger,
+    defaultLocale,
+  );
+  expect(documents).toMatchObject({
+    success: true,
+    data: {
+      openInvoices: { current: { value: 50 }, more: inDollars },
+      billsToPay: { current: { value: 50 }, more: inDollars },
+    },
+  });
 
   const { CoaAccountListRepository } =
     await import("../account/list/repository");

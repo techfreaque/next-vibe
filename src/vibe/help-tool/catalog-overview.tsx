@@ -10,11 +10,15 @@ import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { P } from "next-vibe/ui/components/typography";
 import type { ComponentProps, JSX } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import { Methods } from "../core/definition/enums";
 import { coreClientEnv } from "../core/env-client";
+import {
+  dashboardAnswerSchema,
+  type DashboardView,
+} from "../dataflow/dashboard/schema";
+import type { SenseLink } from "../dataflow/views/contracts/schema";
 import { Environment } from "../env/env-util";
 import { resolveEndpoint } from "../unified-ui/hooks/resolve-endpoint";
 import { useEndpoint } from "../unified-ui/hooks/use-endpoint";
@@ -91,11 +95,22 @@ type ReportActionHandler = (
   actionArgs: Record<string, string> | undefined,
 ) => void;
 
-const companyActionResponse = z.object({
-  selectedCompanyId: z.string(),
-  primaryActionAlias: z.string().optional(),
-  primaryActionArgs: z.record(z.string(), z.string()).optional(),
-});
+/** What the overview suggests next: the way out of a notice, else its main button. */
+function mainAction({ notice, actions }: DashboardView): SenseLink | undefined {
+  return notice ? notice.action : actions.at(-1);
+}
+
+function actionArgs({
+  data,
+  urlPathParams,
+}: SenseLink): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries({ ...data, ...urlPathParams }).map(([key, value]) => [
+      key,
+      String(value),
+    ]),
+  );
+}
 
 function LoadedOverview({
   reportAlias,
@@ -138,25 +153,20 @@ function LoadedOverview({
   const [elapsed, setElapsed] = useState<number | null>(null);
   const settled = read?.response !== undefined;
   const response = read?.response;
-  const actionResponse = useMemo(
-    () =>
+  const companyAction = useMemo(() => {
+    const view =
       onReportAction && response?.success
-        ? companyActionResponse.safeParse(response.data)
-        : undefined,
-    [onReportAction, response],
-  );
-  const companyAction =
-    actionResponse?.success &&
-    actionResponse.data.selectedCompanyId === companyId
-      ? actionResponse.data
-      : undefined;
+        ? dashboardAnswerSchema.safeParse(response.data).data?.view
+        : undefined;
+    return view?.companyId === companyId && view ? mainAction(view) : undefined;
+  }, [companyId, onReportAction, response]);
   useEffect(() => {
     if (companyId) {
       onReportAction?.(
         reportAlias,
         companyId,
-        companyAction?.primaryActionAlias,
-        companyAction?.primaryActionArgs,
+        companyAction?.tool,
+        companyAction && actionArgs(companyAction),
       );
     }
   }, [companyAction, companyId, onReportAction, reportAlias]);

@@ -29,6 +29,8 @@ import { senseShapeOf } from "./fields";
 import { scopedTranslation } from "./i18n";
 import {
   dashboardAnswerSchema,
+  type DashboardLink,
+  type DashboardNotice,
   type DashboardView,
   displaysFor,
   type SenseBlock,
@@ -55,9 +57,9 @@ export interface OpenDashboardInput {
   canShare: boolean;
   period?: SensePeriod;
   editing?: boolean;
-  notice?: string;
+  notice?: DashboardNotice;
   actions?: SenseLink[];
-  links?: SenseLink[];
+  links?: DashboardLink[];
   logger: EndpointLogger;
 }
 

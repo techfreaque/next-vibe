@@ -116,7 +116,7 @@ const measurementSchema = z.object({
 export const senseLinkSchema = z.object({
   tool: z.string().min(1).max(160),
   label: z.string().max(120).optional(),
-  data: z.record(z.string(), z.string()).optional(),
+  data: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
   urlPathParams: z.record(z.string(), z.string()).optional(),
   /** After a create form: open the new record, its id read from the response. */
   created: z

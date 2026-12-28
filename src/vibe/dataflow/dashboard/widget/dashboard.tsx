@@ -33,6 +33,7 @@ import { scopedTranslation } from "../i18n";
 import saveDefinition from "../save/definition";
 import {
   dashboardAnswerSchema,
+  type DashboardNotice,
   type DashboardView,
   displaysFor,
   SENSE_PERIODS,
@@ -44,6 +45,7 @@ import {
 } from "../schema";
 import { BlockEditor, Choice } from "./block-editor";
 import { FigurePicker } from "./figure-picker";
+import { DashboardLinks } from "./links";
 import { BlockResult } from "./results";
 
 const OWN_PERIODS = "own";
@@ -169,7 +171,7 @@ export function SenseDashboardWidget(): JSX.Element {
         />
       )}
       {view.notice ? (
-        <EmptyBlock title={view.notice} />
+        <Notice notice={view.notice} onOpen={canOpen} />
       ) : (
         <>
           {interactive && !embedded && <PeriodChoice view={view} />}
@@ -209,24 +211,32 @@ export function SenseDashboardWidget(): JSX.Element {
               ))}
             </Div>
           )}
-          {interactive && !embedded && view.links.length > 0 && (
-            <Div className="flex flex-wrap gap-2">
-              {view.links.map((link) => (
-                <Button
-                  key={link.tool}
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => open(link)}
-                >
-                  {link.label}
-                </Button>
-              ))}
-            </Div>
+          {interactive && !embedded && (
+            <DashboardLinks links={view.links} onOpen={open} />
           )}
         </>
       )}
     </WidgetShell>
+  );
+}
+
+function Notice({
+  notice: { title, message, action },
+  onOpen,
+}: {
+  notice: DashboardNotice;
+  onOpen?: (link: SenseLink) => void;
+}): JSX.Element {
+  return (
+    <EmptyBlock
+      title={title}
+      message={message}
+      action={
+        action?.label && onOpen
+          ? { label: action.label, onClick: () => onOpen(action) }
+          : undefined
+      }
+    />
   );
 }
 

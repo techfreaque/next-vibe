@@ -27,6 +27,11 @@ export const translations: typeof enTranslations = {
       unpaidBills: {
         label: "Offene Verbindlichkeiten",
       },
+      billsToPay: {
+        label: "Rechnungen zu zahlen",
+        description:
+          "Freigegebene Lieferantenrechnungen abzüglich bereits gezahlter Beträge",
+      },
       draftInvoices: {
         label: "Rechnungsentwürfe",
         note: "Noch nicht ausgestellt",
