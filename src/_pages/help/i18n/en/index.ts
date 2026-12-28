@@ -132,6 +132,11 @@ export const translations = {
             answer:
               "Abliterated models are mainstream models with their refusal behavior removed, so they answer instead of dodging. Uncensored LM is different: it is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
           },
+          longChats: {
+            question: "How do I keep a long chat or campaign?",
+            answer:
+              "Start in Private to keep the chat in your account. Incognito chats stay in the browser you used, so download a copy before clearing site data or switching browsers. In the chat's menu, choose Export, then Markdown (readable) or JSON (all data). When the AI summarises older messages, you can still read the original messages in the chat. To carry details across sessions, keep a campaign log in Cortex under Documents and ask the AI to read it at the start of each session and update it at the end. You can also give a Favorite or a custom Skill a higher Context Memory Budget, within the model's limit. Sending more history can cost more per reply.",
+          },
           q7: {
             question: "How do I get API access?",
             answer:

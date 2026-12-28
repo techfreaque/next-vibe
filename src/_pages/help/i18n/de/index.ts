@@ -134,6 +134,12 @@ export const translations: typeof enTranslations = {
             answer:
               "Abliterierte Modelle sind Mainstream-Modelle, denen das Verweigern abtrainiert wurde: Sie antworten, statt auszuweichen. Uncensored LM ist anders: Es wurde mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit gegenläufigen politischen Ansichten.",
           },
+          longChats: {
+            question:
+              "Wie kann ich einen langen Chat oder eine Kampagne behalten?",
+            answer:
+              "Starte im Ordner Privat, damit der Chat in deinem Konto gespeichert wird. Inkognito-Chats bleiben in dem Browser, den du benutzt hast. Lade deshalb eine Kopie herunter, bevor du Websitedaten löschst oder den Browser wechselst. Wähle im Chatmenü Exportieren und dann Markdown (lesbar) oder JSON (alle Daten). Wenn die KI ältere Nachrichten zusammenfasst, kannst du die Originale weiterhin im Chat lesen. Halte wichtige Details in Cortex unter Dokumente fest. Bitte die KI, das Kampagnenprotokoll zu Beginn jeder Sitzung zu lesen und am Ende zu aktualisieren. In den Einstellungen eines Favoriten oder eines eigenen Skills kannst du das Kontextgedächtnis bis zur Modellgrenze erhöhen. Mehr Chatverlauf kann jede Antwort verteuern.",
+          },
           q7: {
             question: "Wie bekomme ich API-Zugang?",
             answer:

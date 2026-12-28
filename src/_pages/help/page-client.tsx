@@ -161,6 +161,11 @@ export default function HelpPageClient({
       href: `/${locale}/story/privacy-policy`,
     },
     {
+      question: t("pages.help.faq.questions.longChats.question"),
+      answer: t("pages.help.faq.questions.longChats.answer"),
+      href: `/${locale}/cortex`,
+    },
+    {
       question: t("pages.help.faq.questions.q7.question"),
       answer: t("pages.help.faq.questions.q7.answer"),
       href: `/${locale}/docs/api`,

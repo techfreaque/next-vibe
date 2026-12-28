@@ -134,6 +134,11 @@ export const translations: typeof enTranslations = {
             answer:
               "Los modelos abliterados son modelos populares a los que se les ha quitado el reflejo de negarse, así que responden en lugar de esquivar. Uncensored LM es distinto: está entrenado con libros y documentos prohibidos en el internet convencional, y el resultado es un modelo con opiniones políticas a contracorriente.",
           },
+          longChats: {
+            question: "¿Cómo guardo un chat largo o una campaña?",
+            answer:
+              "Empieza en Privado para guardar el chat en tu cuenta. Los chats de incógnito se quedan en el navegador que usaste. Descarga una copia antes de borrar los datos del sitio o cambiar de navegador. En el menú del chat, elige Exportar y luego Markdown (legible) o JSON (todos los datos). Cuando la IA resume los mensajes antiguos, puedes seguir leyendo los originales en el chat. Lleva un diario de campaña en Documentos, dentro de Cortex. Pídele a la IA que lo lea al inicio de cada sesión y lo actualice al terminar. Puedes aumentar el límite de memoria de la conversación de un favorito o de una habilidad propia hasta el límite del modelo. Enviar más historial puede encarecer cada respuesta.",
+          },
           q7: {
             question: "¿Cómo consigo acceso a la API?",
             answer:

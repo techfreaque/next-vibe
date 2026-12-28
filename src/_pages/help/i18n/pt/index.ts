@@ -134,6 +134,11 @@ export const translations: typeof enTranslations = {
             answer:
               "Modelos abliterados são modelos populares sem o comportamento de recusa, então respondem em vez de desconversar. O Uncensored LM é diferente: ele foi treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
           },
+          longChats: {
+            question: "Como guardo uma conversa longa ou uma campanha?",
+            answer:
+              "Comece na pasta Privada para salvar a conversa na sua conta. As conversas no modo anônimo ficam no navegador que você usou. Baixe uma cópia antes de limpar os dados do site ou trocar de navegador. No menu da conversa, escolha Exportar e depois Markdown (legível) ou JSON (todos os dados). Quando a IA resumir mensagens antigas, você ainda pode ler as originais na conversa. Mantenha um diário da campanha na seção Documentos do Cortex. Peça à IA para lê-lo no início de cada sessão e atualizá-lo no final. Você também pode aumentar o limite da memória da conversa de um favorito ou de uma habilidade personalizada até o limite do modelo. Enviar mais histórico pode aumentar o custo de cada resposta.",
+          },
           q7: {
             question: "Como consigo acesso à API?",
             answer:

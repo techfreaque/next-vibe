@@ -134,6 +134,11 @@ export const translations: typeof enTranslations = {
             answer:
               "Modele abliterowane to popularne modele z usuniętym odruchem odmowy, więc odpowiadają zamiast się wykręcać. Uncensored LM działa inaczej: został wytrenowany na książkach i dokumentach zakazanych w głównym nurcie internetu, przez co ma przeciwne poglądy polityczne.",
           },
+          longChats: {
+            question: "Jak zachować długi czat lub kampanię?",
+            answer:
+              "Zacznij w folderze Prywatny, aby zapisać czat na koncie. Czaty incognito zostają w używanej przeglądarce. Pobierz kopię przed wyczyszczeniem danych witryny lub zmianą przeglądarki. W menu czatu wybierz Eksportuj, a potem Markdown (do czytania) albo JSON (wszystkie dane). Gdy AI streści starsze wiadomości, nadal możesz przeczytać ich oryginały w czacie. Prowadź dziennik kampanii w sekcji Dokumenty w Cortex. Poproś AI, by czytała go na początku każdej sesji, a na końcu dopisywała nowe informacje. W ulubionych lub we własnej umiejętności możesz zwiększyć budżet pamięci kontekstu do granicy obsługiwanej przez model. Dłuższy fragment historii może zwiększyć koszt odpowiedzi.",
+          },
           q7: {
             question: "Jak uzyskać dostęp do API?",
             answer:

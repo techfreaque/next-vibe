@@ -134,6 +134,12 @@ export const translations: typeof enTranslations = {
             answer:
               "Les modèles ablitérés sont des modèles grand public dont on a retiré le réflexe de refus : ils répondent au lieu d'esquiver. Uncensored LM est différent : il est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
           },
+          longChats: {
+            question:
+              "Comment conserver une longue conversation ou une campagne ?",
+            answer:
+              "Démarrez dans le dossier Privé pour enregistrer la conversation dans votre compte. Les conversations en mode incognito restent dans le navigateur utilisé. Téléchargez une copie avant d’effacer les données du site ou de changer de navigateur. Dans le menu de la conversation, choisissez Exporter, puis Markdown (lisible) ou JSON (toutes les données). Quand l’IA résume les anciens messages, vous pouvez toujours lire les originaux dans la conversation. Tenez un journal de campagne dans Documents, dans Cortex. Demandez à l’IA de le lire au début de chaque session et de le mettre à jour à la fin. Vous pouvez augmenter le budget de mémoire du contexte d’un favori ou d’une compétence personnalisée dans la limite du modèle. Envoyer un historique plus long peut augmenter le coût de chaque réponse.",
+          },
           q7: {
             question: "Comment obtenir l'accès à l'API ?",
             answer:
