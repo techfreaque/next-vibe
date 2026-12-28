@@ -20,7 +20,9 @@ import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import { getOpsOverview } from "next-vibe/logger/error-monitor/overview";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import {
+  type AnalyticsWindow,
   resolveAnalyticsWindow,
   serializeWindow,
 } from "next-vibe/unified-ui/analytics/window";
@@ -68,6 +70,10 @@ const overviewCache = new Map<
   string,
   { at: number; data: BusinessOverviewResponseOutput }
 >();
+const pendingOverviews = new Map<
+  string,
+  Promise<BusinessOverviewResponseOutput>
+>();
 
 export class BusinessOverviewRepository {
   static async getOverview(
@@ -77,61 +83,28 @@ export class BusinessOverviewRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<BusinessOverviewResponseOutput>> {
     try {
-      const [floor] = await db
-        .select({ first: min(leads.createdAt) })
-        .from(leads);
+      const [floor] =
+        data.range === AnalyticsRange.ALL_TIME
+          ? await db.select({ first: min(leads.createdAt) }).from(leads)
+          : [];
       const win = resolveAnalyticsWindow(data, new Date(), floor?.first);
-      const cacheKey = `${locale}|${win.from.toISOString()}|${win.to.toISOString()}|${win.bucket}`;
+      const cacheKey = `${locale}|${win.from.getTime()}|${win.to.getTime()}|${win.bucket}|${win.previousFrom?.getTime() ?? ""}`;
       const cached = overviewCache.get(cacheKey);
       if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
         return success(cached.data);
       }
-
-      // One section at a time. Each section already runs its aggregates in
-      // parallel (up to 5 at once). All four together took ~15 connections
-      // for up to 30 s (prod 2026-12-08 00:35, then still on the request
-      // pool: anonymous lead creation 503, a chat send failed). The route now
-      // runs on the long-running pool (5 connections), which one section at
-      // a time fits without queueing.
-      const acquisition = await section(
-        "acquisition",
-        () => getAcquisitionOverview(win, logger, locale),
-        logger,
-      );
-      const referral = await section(
-        "referral",
-        () => getReferralOverview(win, logger),
-        logger,
-      );
-      const money = await section(
-        "money",
-        () => getMoneyOverview(win, logger, locale),
-        logger,
-      );
-      const ops = await section(
-        "ops",
-        () => getOpsOverview(win, logger),
-        logger,
-      );
-
-      const result: BusinessOverviewResponseOutput = {
-        window: serializeWindow(win),
-        generatedAt: new Date().toISOString(),
-        acquisition,
-        referral,
-        money,
-        ops,
-      };
-      if (acquisition && referral && money && ops) {
-        overviewCache.set(cacheKey, { at: Date.now(), data: result });
-        if (overviewCache.size > 50) {
-          const oldest = overviewCache.keys().next().value;
-          if (oldest !== undefined) {
-            overviewCache.delete(oldest);
-          }
-        }
+      const pending = pendingOverviews.get(cacheKey);
+      if (pending) {
+        return success(await pending);
       }
-      return success(result);
+      const load = BusinessOverviewRepository.loadOverview(
+        win,
+        locale,
+        logger,
+        cacheKey,
+      ).finally(() => pendingOverviews.delete(cacheKey));
+      pendingOverviews.set(cacheKey, load);
+      return success(await load);
     } catch (error) {
       logger.error("Business overview failed", parseError(error));
       return fail({
@@ -139,5 +112,49 @@ export class BusinessOverviewRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  private static async loadOverview(
+    win: AnalyticsWindow,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    cacheKey: string,
+  ): Promise<BusinessOverviewResponseOutput> {
+    // Each section can fill the long-running pool by itself.
+    const acquisition = await section(
+      "acquisition",
+      () => getAcquisitionOverview(win, logger, locale),
+      logger,
+    );
+    const referral = await section(
+      "referral",
+      () => getReferralOverview(win, logger),
+      logger,
+    );
+    const money = await section(
+      "money",
+      () => getMoneyOverview(win, logger, locale),
+      logger,
+    );
+    const ops = await section("ops", () => getOpsOverview(win, logger), logger);
+
+    const result: BusinessOverviewResponseOutput = {
+      window: serializeWindow(win),
+      generatedAt: new Date().toISOString(),
+      acquisition,
+      referral,
+      money,
+      ops,
+    };
+    if (acquisition && referral && money && ops) {
+      overviewCache.set(cacheKey, { at: Date.now(), data: result });
+      if (overviewCache.size > 50) {
+        const oldest = overviewCache.keys().next().value;
+        if (oldest !== undefined) {
+          overviewCache.delete(oldest);
+        }
+      }
+    }
+    return result;
   }
 }

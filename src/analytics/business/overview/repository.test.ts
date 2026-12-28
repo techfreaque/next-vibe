@@ -37,18 +37,23 @@ void mock.module("next-vibe/logger/error-monitor/overview", () => ({
 }));
 
 describe("business overview", () => {
-  it("loads its sections one at a time so the request pool stays free", async () => {
+  it("shares one sequential report load across concurrent cache misses", async () => {
     const { BusinessOverviewRepository } = await import("./repository");
     const { GET } = (await import("./definition")).default;
     const { scopedTranslation } = await import("./i18n");
     const { t } = scopedTranslation.scopedT("en-GLOBAL");
-    const result = await BusinessOverviewRepository.getOverview(
-      GET.requestSchema.parse(GET.examples.requests?.default),
-      createEndpointLogger(false, "en-GLOBAL"),
-      t,
-      "en-GLOBAL",
-    );
+    const input = GET.requestSchema.parse(GET.examples.requests?.default);
+    const read = () =>
+      BusinessOverviewRepository.getOverview(
+        input,
+        createEndpointLogger(false, "en-GLOBAL"),
+        t,
+        "en-GLOBAL",
+      );
+    const [result, concurrent] = await Promise.all([read(), read()]);
     expect(result.success).toBe(true);
+    expect(concurrent).toEqual(result);
+    expect(await read()).toEqual(result);
     expect(order).toEqual(["acquisition", "referral", "money", "ops"]);
     expect(peak).toBe(1);
   });
