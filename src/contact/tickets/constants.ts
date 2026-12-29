@@ -100,3 +100,5 @@ export function ticketPagePath(ticketNumber: number): string {
 
 // eslint-disable-next-line i18next/no-literal-string -- URL path
 export const TICKET_LIST_PAGE_PATH = "/user/support";
+
+export const FIRST_REPLY_DEFAULT_PERIOD = "last-30-days";

@@ -5,8 +5,11 @@ import { Div } from "next-vibe/ui/components/div";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Send } from "next-vibe/ui/components/icons/Send";
 import { Span } from "next-vibe/ui/components/span";
-import { Textarea } from "next-vibe/ui/components/textarea";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import {
+  Textarea,
+  type TextareaRefObject,
+} from "next-vibe/ui/components/textarea";
+import { type JSX, type ReactNode, useId, useRef, useState } from "react";
 
 /** Text box with a send button; `onSend` resolves to an error text or null. */
 export function ConversationComposer({
@@ -29,6 +32,7 @@ export function ConversationComposer({
   validate?: () => boolean;
 }): JSX.Element {
   const errorId = useId();
+  const input = useRef<TextareaRefObject>(null);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +41,9 @@ export function ConversationComposer({
     if (sending) {
       return;
     }
-    if (trimmed.length < 2) {
+    const draft = input.current?.value ?? body;
+    const message = draft.trim();
+    if (message.length < 2) {
       setError(shortMessageError ?? null);
       return;
     }
@@ -45,14 +51,15 @@ export function ConversationComposer({
     if (validate && !validate()) {
       return;
     }
+    setBody(draft);
     setSending(true);
-    void onSend(trimmed)
+    void onSend(message)
       .then((failure) => {
         if (failure) {
           setError(failure);
           return failure;
         }
-        setBody((current) => (current === body ? "" : current));
+        setBody((current) => (current === draft ? "" : current));
         return null;
       })
       .finally(() => setSending(false));
@@ -60,6 +67,7 @@ export function ConversationComposer({
   return (
     <Div className="flex flex-col gap-2 rounded-xl border bg-card p-3">
       <Textarea
+        ref={input}
         value={body}
         onChangeText={(text) => {
           setBody(text);

@@ -307,7 +307,8 @@ export const translations: typeof enTranslations = {
       replyTimes: "पहले जवाब का समय",
       averageReplyTime: "पहला जवाब देने में लगा औसत समय",
       replyTimeScope:
-        "पिछले {{days}} दिनों में खोले गए अनुरोध। गिने गए जवाब: {{count}}। जिन अनुरोधों को पहला जवाब अभी नहीं मिला, वे इसमें शामिल नहीं हैं।",
+        "इस अवधि में खोले गए सभी सहायता अनुरोध। गिने गए पहले जवाब: {{count}}।",
+      otherMessages: "जवाब देने के अन्य तरीके",
       previousMessages: "पिछले संदेश",
       requestDetails: "अनुरोध की जानकारी",
       sendAndWait: "जवाब भेजकर प्रतीक्षा करें",

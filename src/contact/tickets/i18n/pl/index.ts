@@ -315,7 +315,8 @@ export const translations: typeof enTranslations = {
       replyTimes: "Czas do pierwszej odpowiedzi",
       averageReplyTime: "Średni czas do pierwszej odpowiedzi",
       replyTimeScope:
-        "Zgłoszenia z ostatnich {{days}} dni. Liczba uwzględnionych odpowiedzi: {{count}}. Wynik nie obejmuje zgłoszeń bez pierwszej odpowiedzi.",
+        "Wszystkie zgłoszenia z tego okresu. Liczba pierwszych odpowiedzi: {{count}}.",
+      otherMessages: "Inne sposoby odpowiedzi",
       previousMessages: "Wcześniejsze wiadomości",
       requestDetails: "Szczegóły zgłoszenia",
       sendAndWait: "Wyślij odpowiedź i poczekaj",

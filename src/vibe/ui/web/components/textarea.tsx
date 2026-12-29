@@ -191,7 +191,9 @@ const TextareaInner = (
       focus: (): void => element.focus(),
       blur: (): void => element.blur(),
       select: (): void => element.select(),
-      value: element.value,
+      get value() {
+        return element.value;
+      },
     };
   }, []);
 

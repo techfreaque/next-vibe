@@ -316,7 +316,8 @@ export const translations: typeof enTranslations = {
       replyTimes: "Waktu hingga balasan pertama",
       averageReplyTime: "Rata-rata waktu hingga balasan pertama",
       replyTimeScope:
-        "Permintaan yang dibuka dalam {{days}} hari terakhir. Balasan yang dihitung: {{count}}. Permintaan yang belum mendapat balasan pertama tidak dihitung.",
+        "Semua permintaan dukungan yang dibuka pada periode ini. Balasan pertama yang dihitung: {{count}}.",
+      otherMessages: "Cara lain untuk membalas",
       previousMessages: "Pesan sebelumnya",
       requestDetails: "Detail permintaan",
       sendAndWait: "Kirim balasan dan tunggu",

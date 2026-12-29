@@ -7,6 +7,12 @@
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { scopedTranslation as senseTranslation } from "next-vibe/dataflow/dashboard/i18n";
+import {
+  SENSE_PERIODS,
+  type SensePeriod,
+} from "next-vibe/dataflow/dashboard/schema";
+import { Choice } from "next-vibe/dataflow/dashboard/widget/block-editor";
 import { BlockResult } from "next-vibe/dataflow/dashboard/widget/results";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
@@ -19,6 +25,7 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Inbox } from "next-vibe/ui/components/icons/Inbox";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -34,13 +41,17 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
 import { type JSX, type ReactNode, useState } from "react";
 
 import { isCliPlatform, TicketStatusPill } from "../../[ticketId]/widget";
-import { SUPPORT_TICKETS_ADMIN_ALIAS } from "../../constants";
+import {
+  FIRST_REPLY_DEFAULT_PERIOD,
+  SUPPORT_TICKETS_ADMIN_ALIAS,
+} from "../../constants";
 import { scopedTranslation } from "../../i18n";
 import type { SupportTicketAdminRow } from "./definition";
 import definition from "./definition";
@@ -51,7 +62,9 @@ interface CustomWidgetProps {
 
 function FirstReplyTime({
   result,
+  period,
 }: {
+  period?: SensePeriod;
   result: NonNullable<
     ReturnType<typeof useWidgetValue<typeof definition.GET>>
   >["firstReplyTime"];
@@ -61,7 +74,7 @@ function FirstReplyTime({
   return result ? (
     <BlockResult
       locale={locale}
-      period={null}
+      period={period ?? FIRST_REPLY_DEFAULT_PERIOD}
       block={{
         id: "firstReplyTime",
         source: { tool: SUPPORT_TICKETS_ADMIN_ALIAS, figure: "firstReplyTime" },
@@ -83,10 +96,24 @@ export function SupportQueueControls({
   const value = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { t: senseT } = senseTranslation.scopedT(locale);
   const [showTimes, setShowTimes] = useState(false);
+  const [period, setPeriod] = useState<SensePeriod>(FIRST_REPLY_DEFAULT_PERIOD);
   const embedded = Boolean(
     form?.watch("customerId") || form?.watch("partnerId"),
   );
+  const selectedTime = useApiQuery({
+    endpoint: definition.GET,
+    user,
+    logger,
+    requestData: { replyPeriod: period, paginationInfo: { page: 1, limit: 1 } },
+    options: {
+      enabled: showTimes && !embedded && period !== FIRST_REPLY_DEFAULT_PERIOD,
+    },
+  });
   return (
     <CollectionSlots
       toolbarLeading={
@@ -103,7 +130,35 @@ export function SupportQueueControls({
           </Button>
         )
       }
-      header={showTimes && <FirstReplyTime result={value?.firstReplyTime} />}
+      header={
+        showTimes && (
+          <Div className="flex flex-col gap-2 pb-2">
+            <Div className="w-full max-w-56">
+              <Choice
+                label={senseT("view.period")}
+                value={period}
+                options={SENSE_PERIODS.map((option) => ({
+                  value: option,
+                  label: senseT(`view.periods.${option}`),
+                }))}
+                onSelect={setPeriod}
+              />
+            </Div>
+            {period === FIRST_REPLY_DEFAULT_PERIOD ? (
+              <FirstReplyTime result={value?.firstReplyTime} period={period} />
+            ) : selectedTime.isLoading ? (
+              <LoadingBlock message={t("widget.loading")} />
+            ) : selectedTime.data?.firstReplyTime ? (
+              <FirstReplyTime
+                result={selectedTime.data.firstReplyTime}
+                period={period}
+              />
+            ) : (
+              <Span role="alert">{senseT("view.failed")}</Span>
+            )}
+          </Div>
+        )
+      }
       rowActions={(row) => {
         if (
           row.waitingOnSupport !== true ||

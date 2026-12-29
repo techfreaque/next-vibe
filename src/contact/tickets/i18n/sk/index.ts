@@ -311,7 +311,8 @@ export const translations: typeof enTranslations = {
       replyTimes: "Čas do prvej odpovede",
       averageReplyTime: "Priemerný čas do prvej odpovede",
       replyTimeScope:
-        "Žiadosti z posledných {{days}} dní. Započítané odpovede: {{count}}. Žiadosti bez prvej odpovede sa do výsledku nezapočítavajú.",
+        "Všetky žiadosti o pomoc z tohto obdobia. Počet prvých odpovedí: {{count}}.",
+      otherMessages: "Ďalšie spôsoby odpovede",
       previousMessages: "Staršie správy",
       requestDetails: "Podrobnosti žiadosti",
       sendAndWait: "Odošli odpoveď a počkaj",

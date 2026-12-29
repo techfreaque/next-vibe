@@ -85,8 +85,9 @@ export function SupportTicketAdminReplyWidget({
   const openRelated = useRelatedEntityNavigation();
   const canNavigate = interactive && !responseOnly;
   const openQueue = (): void =>
-    openRelated(() =>
-      import("../../list/definition").then((m) => m.default.GET),
+    openRelated(
+      () => import("../../list/definition").then((m) => m.default.GET),
+      { data: { needsReply: true, search: "" } },
     );
 
   if (value?.success) {
@@ -154,7 +155,7 @@ export function SupportTicketAdminReplyWidget({
         field={{
           text:
             kind === TicketReplyKind.REPLY &&
-            (!status || status === ContactStatus.WAITING_FOR_USER)
+            status === ContactStatus.WAITING_FOR_USER
               ? "admin.workflow.sendAndWait"
               : `widget.composer.${kind === TicketReplyKind.NOTE ? "note" : kind === TicketReplyKind.USER_EMAIL ? "userEmail" : "reply"}.send`,
           loadingText: "widget.sending",

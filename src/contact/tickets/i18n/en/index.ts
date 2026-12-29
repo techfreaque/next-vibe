@@ -307,7 +307,8 @@ export const translations = {
       replyTimes: "First reply times",
       averageReplyTime: "Average time to first reply",
       replyTimeScope:
-        "Requests opened in the past {{days}} days. Replies counted: {{count}}. Requests still awaiting a first reply are excluded.",
+        "All support requests opened in this period. First replies counted: {{count}}.",
+      otherMessages: "Other ways to respond",
       previousMessages: "Previous messages",
       requestDetails: "Request details",
       sendAndWait: "Send reply and wait",

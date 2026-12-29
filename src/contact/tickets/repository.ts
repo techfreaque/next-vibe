@@ -967,7 +967,7 @@ export class SupportTicketRepository {
           .groupBy(contacts.status),
         data.customerId || data.partnerId || data.beforeCreatedAt
           ? undefined
-          : readFirstReplyTime(t),
+          : readFirstReplyTime(t, data.replyPeriod),
       ]);
       const tickets = rows.map(({ contact }) => contact);
       const [stats, names, details] = await Promise.all([

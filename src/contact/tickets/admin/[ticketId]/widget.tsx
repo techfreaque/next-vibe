@@ -378,11 +378,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
       ticket.status === ContactStatus.IN_PROGRESS ||
       ticket.status === ContactStatus.WAITING_FOR_USER);
   const openQueue = (): void => {
-    if (navigation.canGoBack) {
-      navigation.pop();
-    } else {
-      navigation.push(listDefinitions.GET);
-    }
+    navigation.push(listDefinitions.GET, {
+      data: { needsReply: true, search: "" },
+    });
   };
 
   const refreshQueue = async (): Promise<void> => {
@@ -698,7 +696,12 @@ export function SupportTicketAdminWidget(): JSX.Element {
       }
       onSend={sendMessage}
       extra={
-        <Div className="flex flex-col gap-2">
+        <Details className="text-sm">
+          <Summary className="cursor-pointer text-muted-foreground">
+            {replyKind === TicketReplyKind.REPLY
+              ? t("admin.workflow.otherMessages")
+              : t(replyKind)}
+          </Summary>
           <Div className="flex flex-row flex-wrap gap-1">
             {REPLY_KINDS.map((kind) => (
               <Button
@@ -718,10 +721,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
             ))}
           </Div>
           {replyKind === TicketReplyKind.REPLY && (
-            <Details className="text-sm">
-              <Summary className="cursor-pointer text-muted-foreground">
-                {t("replyProtection.allowSecondReply")}
-              </Summary>
+            <Div className="flex flex-col gap-2">
               <Div className="mt-2 flex flex-row items-center gap-2">
                 <Checkbox
                   id="ticket-second-reply"
@@ -764,9 +764,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
                   )}
                 </Div>
               )}
-            </Details>
+            </Div>
           )}
-        </Div>
+        </Details>
       }
     />
   ) : null;

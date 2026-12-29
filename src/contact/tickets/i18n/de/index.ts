@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   replyProtection: {
-    allowSecondReply: "Zweite Antwort erlauben",
+    allowSecondReply:
+      "Trotz vorhandener Antwort noch einmal an den Kunden schreiben",
     secondReplyReason: "Grund für die zweite Antwort",
   },
   tags: {
@@ -316,7 +317,8 @@ export const translations: typeof enTranslations = {
       replyTimes: "Zeit bis zur ersten Antwort",
       averageReplyTime: "Durchschnittliche Zeit bis zur ersten Antwort",
       replyTimeScope:
-        "Gezählt wurden die ersten Antworten auf Anfragen aus den letzten {{days}} Tagen. Ausgewertete Antworten: {{count}}.",
+        "Alle Kundenanfragen aus diesem Zeitraum. Ausgewertete erste Antworten: {{count}}.",
+      otherMessages: "Weitere Schreibmöglichkeiten",
       previousMessages: "Frühere Nachrichten",
       requestDetails: "Angaben zur Anfrage",
       sendAndWait: "Antwort senden und auf Rückmeldung warten",
@@ -341,7 +343,7 @@ export const translations: typeof enTranslations = {
         label: "Suche",
         description:
           "Suche nach Namen, E-Mail-Adresse, Nachrichtentext oder Anfragenummer.",
-        placeholder: "Name oder Nachricht…",
+        placeholder: "Name, Nachricht oder Anfragenummer…",
       },
       category: {
         label: "Kategorie",

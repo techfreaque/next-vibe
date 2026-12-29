@@ -2,22 +2,25 @@ import "server-only";
 
 import { and, asc, count, eq, gte, lt, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
-import type { Scalar } from "next-vibe/dataflow/dashboard/figures";
+import { coveredDays, type Scalar } from "next-vibe/dataflow/dashboard/figures";
+import {
+  type SensePeriod,
+  sensePeriodRange,
+} from "next-vibe/dataflow/dashboard/schema";
 
 import { contacts } from "../../../db";
+import { FIRST_REPLY_DEFAULT_PERIOD } from "../../constants";
 import { contactTicketMessages } from "../../db";
 import { TicketAuthorType } from "../../enum";
 import type { SupportTicketsT } from "../../i18n";
 
-const WINDOW_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** Time from opening an inquiry to the first public staff response. */
 export async function readFirstReplyTime(
   t: SupportTicketsT,
+  period: SensePeriod = FIRST_REPLY_DEFAULT_PERIOD,
   now = new Date(),
 ): Promise<Scalar> {
-  const openedSince = new Date(now.getTime() - WINDOW_DAYS * DAY_MS);
+  const range = sensePeriodRange(period, now);
   const first = db
     .select({ at: contactTicketMessages.createdAt })
     .from(contactTicketMessages)
@@ -44,7 +47,10 @@ export async function readFirstReplyTime(
     .from(contacts)
     .innerJoinLateral(first, sql`true`)
     .where(
-      and(gte(contacts.createdAt, openedSince), lt(contacts.createdAt, now)),
+      and(
+        gte(contacts.createdAt, range.from),
+        lt(contacts.createdAt, range.to),
+      ),
     );
   const average = result?.average ?? null;
   return {
@@ -52,8 +58,8 @@ export async function readFirstReplyTime(
     unit: { kind: "duration", scale: "ms" },
     current: { value: average, state: average === null ? "missing" : "ready" },
     baseline: null,
+    range: coveredDays(range),
     note: t("admin.workflow.replyTimeScope", {
-      days: WINDOW_DAYS,
       count: result?.count ?? 0,
     }),
   };

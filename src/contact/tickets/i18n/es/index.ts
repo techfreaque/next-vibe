@@ -316,7 +316,8 @@ export const translations: typeof enTranslations = {
       replyTimes: "Tiempo hasta la primera respuesta",
       averageReplyTime: "Tiempo medio hasta la primera respuesta",
       replyTimeScope:
-        "Solicitudes abiertas en los últimos {{days}} días. Respuestas contabilizadas: {{count}}. Se excluyen las solicitudes que aún esperan su primera respuesta.",
+        "Todas las solicitudes de soporte abiertas en este período. Primeras respuestas contabilizadas: {{count}}.",
+      otherMessages: "Otras formas de responder",
       previousMessages: "Mensajes anteriores",
       requestDetails: "Datos de la solicitud",
       sendAndWait: "Enviar respuesta y esperar",

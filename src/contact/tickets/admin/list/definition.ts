@@ -13,6 +13,7 @@ import {
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
+import { sensePeriodSchema } from "next-vibe/dataflow/dashboard/schema";
 import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -201,6 +202,14 @@ const fields = customWidgetObject({
         closed: z.number(),
       }),
     }),
+    replyPeriod: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "admin.workflow.replyTimes",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: sensePeriodSchema.optional(),
+    }),
     firstReplyTime: senseFigureField(scopedTranslation, "scalar", {
       label: "admin.workflow.averageReplyTime",
     }),
@@ -237,7 +246,8 @@ const { GET } = createEndpoint({
       title: "title",
       presentation: {
         reference: "requesterName",
-        priority: ["waitingSince", "status"],
+        wrapTitle: true,
+        priority: ["ticketRef", "waitingSince", "status"],
       },
       columns: [
         "title",
