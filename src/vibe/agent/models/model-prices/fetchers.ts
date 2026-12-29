@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { AimlApiPriceFetcher } from "./providers/aiml-api";
 import type { PriceFetcher } from "./providers/base";
 import { DeepgramPriceFetcher } from "./providers/deepgram";
 import { EdenAiPriceFetcher } from "./providers/eden-ai";
@@ -29,6 +30,7 @@ import { WebSearchToolPriceFetcher } from "./providers/web-search-tools";
 
 /** Without the relay fetcher: it needs the results of all others first. */
 export const PRICE_FETCHERS: readonly PriceFetcher[] = [
+  new AimlApiPriceFetcher(),
   new DeepgramPriceFetcher(),
   new EdenAiPriceFetcher(),
   new ElevenLabsPriceFetcher(),

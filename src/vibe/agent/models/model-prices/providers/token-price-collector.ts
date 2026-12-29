@@ -36,8 +36,9 @@ export interface TokenPriceEntry {
   nativeTools?: boolean;
   /** Most pictures one request to the model may carry */
   maxImagesPerRequest?: number;
-  inputs: Modality[];
-  outputs: Modality[];
+  /** Left out by a list that does not say what the model reads. */
+  inputs?: Modality[];
+  outputs?: Modality[];
 }
 
 export interface TokenPriceCollection {
@@ -196,6 +197,9 @@ export function collectTokenPriceUpdates(params: {
           source,
           enumKey,
         });
+      }
+      if (!entry.inputs || !entry.outputs) {
+        continue;
       }
       const verifyOnly = primaryProvider !== apiProvider;
       if (
