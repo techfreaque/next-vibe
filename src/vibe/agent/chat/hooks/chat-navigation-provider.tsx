@@ -51,7 +51,14 @@ export function ChatNavigationProvider({
       currentSubFolderId,
       leafMessageId,
       isEmbedded,
-      writeLeafToUrl: browserHistory?.pushState,
+      writeLeafToUrl: browserHistory
+        ? (url, behavior): void => {
+            if (behavior === "preserve") {
+              scroll.preserveLeaf(new URL(url).searchParams.get("message"));
+            }
+            browserHistory.pushState(url);
+          }
+        : undefined,
     }),
   );
   useLayoutEffect(() => {

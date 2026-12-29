@@ -19,6 +19,9 @@ import { type Context, createContext, useContext } from "react";
 import type { StoreApi } from "zustand";
 import { createStore, useStore } from "zustand";
 
+type LeafScroll = "anchor" | "preserve";
+type WriteLeafToUrl = (url: string, scroll: LeafScroll) => void;
+
 /**
  * Navigation state shape
  */
@@ -45,7 +48,7 @@ export interface ChatNavigationState {
   /** Set subfolder ID */
   setCurrentSubFolderId: (subFolderId: string | null) => void;
   /** Set leaf message ID - updates store and pushes ?message= to URL */
-  setLeafMessageId: (leafMessageId: string | null) => void;
+  setLeafMessageId: (leafMessageId: string | null, scroll?: LeafScroll) => void;
   /** Set sidebar search query */
   setSidebarSearchQuery: (query: string) => void;
   /** Batch update all navigation state at once (avoids multiple re-renders) */
@@ -67,7 +70,8 @@ type ChatNavigationStore = StoreApi<ChatNavigationState>;
 
 function updateLeafInUrl(
   leafMessageId: string | null,
-  updateUrl: (url: string) => void,
+  scroll: LeafScroll,
+  writeLeafToUrl?: WriteLeafToUrl,
 ): void {
   const currentUrl = getCurrentUrl();
   if (!currentUrl) {
@@ -83,7 +87,11 @@ function updateLeafInUrl(
   } else {
     url.searchParams.set("message", leafMessageId);
   }
-  updateUrl(url.toString());
+  if (writeLeafToUrl) {
+    writeLeafToUrl(url.toString(), scroll);
+  } else {
+    silentPushState(url.toString());
+  }
 }
 
 /**
@@ -95,7 +103,7 @@ export function createChatNavigationStore(opts?: {
   currentSubFolderId: string | null;
   leafMessageId: string | null;
   isEmbedded: boolean;
-  writeLeafToUrl?: (url: string) => void;
+  writeLeafToUrl?: WriteLeafToUrl;
 }): ChatNavigationStore {
   return createStore<ChatNavigationState>((set, get) => ({
     activeThreadId: opts?.activeThreadId ?? null,
@@ -117,13 +125,10 @@ export function createChatNavigationStore(opts?: {
         sidebarSearchQuery: query,
         sidebarSearchRootId: get().currentRootFolderId,
       }),
-    setLeafMessageId: (leafMessageId): void => {
+    setLeafMessageId: (leafMessageId, scroll = "anchor"): void => {
       set({ leafMessageId });
       if (!opts?.isEmbedded) {
-        updateLeafInUrl(
-          leafMessageId || null,
-          opts?.writeLeafToUrl ?? silentPushState,
-        );
+        updateLeafInUrl(leafMessageId || null, scroll, opts?.writeLeafToUrl);
       }
     },
     setNavigation: (state): void => {

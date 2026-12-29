@@ -66,6 +66,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, NEW_MESSAGE_ID, ViewMode } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import {
+  type ChatNavigationState,
   useChatNavigationStore,
   useChatNavigationStoreApi,
 } from "../../../../hooks/use-chat-navigation-store";
@@ -215,10 +216,10 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const navSetLeafMessageId = useChatNavigationStore((s) => s.setLeafMessageId);
   const messagesForm = useWidgetForm();
   const leafMessageId = navLeafMessageId;
-  const setLeafMessageId = useCallback(
-    (id: string | null) => {
+  const setLeafMessageId = useCallback<ChatNavigationState["setLeafMessageId"]>(
+    (id, scroll) => {
       messagesForm?.setValue("leafMessageId", id ?? null);
-      navSetLeafMessageId(id);
+      navSetLeafMessageId(id, scroll);
     },
     [messagesForm, navSetLeafMessageId],
   );
@@ -1178,7 +1179,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                           if (!leafMessageId) {
                             const currentLeaf = realPath.at(-1);
                             if (currentLeaf) {
-                              setLeafMessageId(currentLeaf.id);
+                              setLeafMessageId(currentLeaf.id, "preserve");
                             }
                           }
                           loadOlderHistory(oldestLoadedId);

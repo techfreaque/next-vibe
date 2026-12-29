@@ -16,6 +16,7 @@ function scrollKey(location: ChatScrollLocation): string {
 
 export function createChatHistoryScroll(): {
   restore: (location: ChatScrollLocation, returning: boolean) => void;
+  preserveLeaf: (messageId: string | null) => void;
   cancel: () => void;
 } {
   const positions = new Map<string, number>();
@@ -27,21 +28,33 @@ export function createChatHistoryScroll(): {
     pending = null;
   };
 
+  const moveTo = (
+    location: ChatScrollLocation,
+  ): ReturnType<typeof getElementById> => {
+    const previousContainer = getElementById(DOM_IDS.MESSAGES_CONTAINER);
+    if (current?.threadId && previousContainer && !pending) {
+      positions.set(scrollKey(current), previousContainer.scrollTop);
+    }
+    cancel();
+    current = location;
+    return previousContainer;
+  };
+
   return {
     cancel,
+    preserveLeaf: (messageId): void => {
+      if (current && current.messageId !== messageId) {
+        moveTo({ ...current, messageId });
+      }
+    },
     restore: (location, returning): void => {
       const key = scrollKey(location);
       if (current && scrollKey(current) === key) {
         return;
       }
-      const previousContainer = getElementById(DOM_IDS.MESSAGES_CONTAINER);
       const replaceContainer =
         current !== null && current.threadId !== location.threadId;
-      if (current?.threadId && previousContainer && !pending) {
-        positions.set(scrollKey(current), previousContainer.scrollTop);
-      }
-      cancel();
-      current = location;
+      const previousContainer = moveTo(location);
       const position = returning ? positions.get(key) : undefined;
       const body = getDocumentBody();
       if (!body || (position === undefined && !location.messageId)) {

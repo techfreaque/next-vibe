@@ -19,6 +19,7 @@ import {
 } from "react";
 
 import type { ChatMessage } from "../../../../db";
+import type { ChatNavigationState } from "../../../../hooks/use-chat-navigation-store";
 
 export const BRANCH_INDEX_KEY = "__root__";
 
@@ -28,7 +29,7 @@ interface UseBranchManagementProps {
   /** The current leaf message ID */
   leafMessageId: string | null;
   /** Callback to update the leaf message ID */
-  setLeafMessageId: (id: string | null) => void;
+  setLeafMessageId: ChatNavigationState["setLeafMessageId"];
   /** The active thread ID */
   threadId: string;
   logger: EndpointLogger;
@@ -220,7 +221,7 @@ export function useBranchManagement({
         newLeaf,
         threadId,
       });
-      setLeafMessageId(newLeaf);
+      setLeafMessageId(newLeaf, "preserve");
     }
   }, [messageIds, threadId, logger, setLeafMessageId]);
 
