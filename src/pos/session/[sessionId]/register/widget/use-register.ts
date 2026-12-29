@@ -10,6 +10,7 @@ import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 
+import { PosPaymentMethod } from "@/pos/enum";
 import addItemDefinition from "@/pos/order/[orderId]/add-item/definition";
 import addPaymentDefinition from "@/pos/order/[orderId]/add-payment/definition";
 import completeDefinition from "@/pos/order/[orderId]/complete/definition";
@@ -201,4 +202,16 @@ export function parseAmount(input: string): number | undefined {
   }
   const value = Number(normalized);
   return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+export function paymentAmount(
+  due: number,
+  input: string,
+  method: (typeof PosPaymentMethod)[keyof typeof PosPaymentMethod],
+): number | undefined {
+  const exact = Math.round(due * 100) / 100;
+  const amount = input.trim() ? parseAmount(input) : exact;
+  return amount === undefined || method === PosPaymentMethod.CASH
+    ? amount
+    : Math.min(amount, exact);
 }

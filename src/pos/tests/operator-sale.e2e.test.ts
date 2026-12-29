@@ -271,7 +271,7 @@ describe("POS operator cash and stock on Atlas", () => {
       const { t: reg } = registerTranslation.scopedT("en-US");
       const closeDrawer = async (sessionId: string): Promise<void> => {
         await page.goto(
-          `${baseUrl}/en-US/tools/pos-register?sessionId=${sessionId}`,
+          `${baseUrl}/en-US/tools/pos-register?arg.sessionId=${sessionId}`,
           { waitUntil: "commit", timeout: 60_000 },
         );
         await click(reg("widget.closeTill"));
@@ -490,7 +490,7 @@ describe("POS operator cash and stock on Atlas", () => {
       const paying = waitForPost("/add-payment");
       const completing = waitForPost("/complete");
       await click(
-        reg("widget.tender.take", { amount: formatMoney(25, "PLN", "en-US") }),
+        reg("widget.tender.pay", { amount: formatMoney(25, "PLN", "en-US") }),
       );
       const paid = await paying;
       expect(paid.ok()).toBe(true);

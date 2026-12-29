@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     subtitle: "{{company}} · otwarta od {{time}}",
     takings: "Utarg zmiany: {{total}} · Sprzedaże: {{count}}",
     sales: "Sprzedaże",
-    closeTill: "Zamknij kasę",
+    closeTill: "Policz gotówkę",
     search: {
       label: "Szukaj produktów",
       placeholder: "Zeskanuj kod lub wyszukaj produkt",
@@ -139,13 +139,15 @@ export const translations: typeof enTranslations = {
       amount: "Otrzymana kwota",
       reference: "Odniesienie (opcjonalnie)",
       referencePlaceholder: "Potwierdzenie karty lub ID przelewu",
-      exact: "Odliczone",
       take: "Przyjmij {{amount}}",
       takeShort: "Przyjmij płatność",
       changeHint: "Reszta do wydania: {{amount}}",
       complete: "Zakończ sprzedaż",
       retryComplete: "Zakończ sprzedaż",
-      pay: "Zapłać {{amount}}",
+      pay: "Przyjmij {{amount}} w gotówce",
+      cashNotes: "Przyjmij jedną z tych kwot w gotówce",
+      invalidAmount:
+        "Wpisz kwotę większą od zera z najwyżej dwoma miejscami po przecinku.",
       shortcut: "Ctrl+Enter",
     },
     void: {

@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     subtitle: "{{company}} · {{time}} से खुला",
     takings: "शिफ़्ट की कमाई: {{total}} · बिक्री: {{count}}",
     sales: "बिक्री",
-    closeTill: "टिल बंद करें",
+    closeTill: "नकदी गिनो",
     search: {
       label: "प्रोडक्ट खोजें",
       placeholder: "बारकोड स्कैन करें या प्रोडक्ट खोजें",
@@ -138,13 +138,15 @@ export const translations: typeof enTranslations = {
       amount: "मिली राशि",
       reference: "रेफ़रेंस (वैकल्पिक)",
       referencePlaceholder: "कार्ड स्लिप या ट्रांसफ़र ID",
-      exact: "सही राशि",
       take: "{{amount}} लें",
       takeShort: "पेमेंट लें",
       changeHint: "लौटाने के पैसे: {{amount}}",
       complete: "बिक्री पूरी करें",
       retryComplete: "बिक्री पूरी करें",
-      pay: "{{amount}} चुकाएँ",
+      pay: "{{amount}} नकद लो",
+      cashNotes: "इनमें से कोई रकम नकद लो",
+      invalidAmount:
+        "शून्य से ज़्यादा रकम लिखो। दशमलव के बाद अधिकतम दो अंक लिख सकते हो।",
       shortcut: "Ctrl+Enter",
     },
     void: {

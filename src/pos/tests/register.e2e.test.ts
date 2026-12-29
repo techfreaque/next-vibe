@@ -190,7 +190,7 @@ describe("POS register on Atlas", () => {
           .where(eq(posOrderItems.orderId, orderId));
 
       await page.goto(
-        `${baseUrl}/en-US/tools/pos-register?sessionId=${sessionId}`,
+        `${baseUrl}/en-US/tools/pos-register?arg.sessionId=${sessionId}`,
         { waitUntil: "domcontentloaded", timeout: 90_000 },
       );
       await page.locator("#pos-register-search").waitFor({ timeout: 90_000 });
@@ -198,19 +198,16 @@ describe("POS register on Atlas", () => {
 
       // Two taps on one tile make one line with quantity 2.
       const creating = posted("/pos/order/create");
-      await button(/Register flat white/u).click();
+      await button(/Register flat white/u).dblclick();
       const created = await creating;
       const firstOrderId = sessionResult.parse(await created.json()).data.result
         .id;
-      await eventually(async () => (await linesOf(firstOrderId)).length, 1);
-      const merging = posted("/add-item");
-      await button(/Register flat white/u).click();
-      expect((await merging).ok()).toBe(true);
       await eventually(
         async () => (await linesOf(firstOrderId))[0]?.quantity,
         2,
       );
       await eventually(async () => total.textContent(), euro(7));
+      expect(await linesOf(firstOrderId)).toHaveLength(1);
 
       // Minus lowers the quantity without dropping the line.
       const lowering = posted("/remove-item");
@@ -302,10 +299,12 @@ describe("POS register on Atlas", () => {
       const cardAgain = posted("/add-payment");
       await button(t("widget.tender.take", { amount: euro(5) })).click();
       expect((await cardAgain).ok()).toBe(true);
-      await button(t("widget.tender.cash")).click();
+      await show(t("widget.cart.due"));
+      await page.getByRole("button", { name: t("widget.tender.cash"), exact: true }).click();
+      await show(t("widget.tender.cashNotes"));
       const cash = posted("/add-payment");
       const completing = posted("/complete");
-      await button(euro(20)).click();
+      await page.getByRole("button", { name: euro(20), exact: true }).click();
       expect((await cash).ok()).toBe(true);
       expect((await completing).ok()).toBe(true);
       await show(t("widget.receipt.title"));

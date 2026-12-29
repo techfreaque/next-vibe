@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     subtitle: "{{company}} · Buka sejak {{time}}",
     takings: "Penerimaan sif: {{total}} · Penjualan: {{count}}",
     sales: "Penjualan",
-    closeTill: "Tutup kasir",
+    closeTill: "Hitung uang tunai",
     search: {
       label: "Cari produk",
       placeholder: "Pindai kode batang atau cari produk",
@@ -141,13 +141,15 @@ export const translations: typeof enTranslations = {
       amount: "Jumlah yang diterima",
       reference: "Referensi (opsional)",
       referencePlaceholder: "Bukti pembayaran kartu atau ID transfer",
-      exact: "Uang pas",
       take: "Terima {{amount}}",
       takeShort: "Terima pembayaran",
       changeHint: "Berikan kembalian: {{amount}}",
       complete: "Selesaikan penjualan",
       retryComplete: "Selesaikan penjualan",
-      pay: "Bayar {{amount}}",
+      pay: "Terima {{amount}} tunai",
+      cashNotes: "Terima salah satu jumlah tunai ini",
+      invalidAmount:
+        "Masukkan jumlah di atas nol dengan paling banyak dua angka desimal.",
       shortcut: "Ctrl+Enter",
     },
     void: {

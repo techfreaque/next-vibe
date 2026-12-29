@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
@@ -10,7 +11,6 @@ import { Kbd } from "next-vibe/ui/components/kbd";
 import { Label } from "next-vibe/ui/components/label";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
   useWidgetTranslation,
@@ -19,6 +19,12 @@ import type { JSX, RefObject } from "react";
 import { useState } from "react";
 
 import type { VatRateChoice } from "@/finance/document-vat-rates";
+import { formatPosSettlement } from "@/pos/order/shared/format-settlement";
+import { TaxCalculator } from "@/tax/calculator";
+import {
+  calculateSettledTaxLine,
+  supportsLineCentSettlement,
+} from "@/tax/line-settlement";
 
 import type definition from "../definition";
 import { parseAmount, type RegisterProduct } from "./use-register";
@@ -39,6 +45,7 @@ interface ProductPanelProps {
   currency: string;
   quantities: ReadonlyMap<string, number>;
   disabled: boolean;
+  customDisabled: boolean;
   onAddProduct: (product: RegisterProduct) => void;
   onAddCustom: (item: CustomItemInput) => void;
   vatChoices: readonly VatRateChoice[];
@@ -56,6 +63,7 @@ export function ProductPanel({
   currency,
   quantities,
   disabled,
+  customDisabled,
   onAddProduct,
   onAddCustom,
   vatChoices,
@@ -64,6 +72,9 @@ export function ProductPanel({
 }: ProductPanelProps): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const currencyName = new Intl.DisplayNames(stableIntlLocale(locale), {
+    type: "currency",
+  }).of(currency);
   const [customOpen, setCustomOpen] = useState(false);
   const trimmed = query.trim();
 
@@ -117,10 +128,10 @@ export function ProductPanel({
 
       {customOpen ? (
         <CustomItemForm
-          currency={currency}
+          currency={currencyName ?? currency}
           vatChoices={vatChoices}
           vatExempt={vatExempt}
-          disabled={disabled}
+          disabled={customDisabled}
           onCancel={() => setCustomOpen(false)}
           onAdd={(item) => {
             onAddCustom(item);
@@ -129,13 +140,21 @@ export function ProductPanel({
         />
       ) : null}
 
-      <Div className="grid grid-cols-2 gap-2.5 @md:grid-cols-3 @6xl:grid-cols-4">
+      <Div className="grid grid-cols-2 gap-2.5 @lg:grid-cols-3 @6xl:grid-cols-4">
         {loading
           ? [...Array.from({ length: 8 }).keys()].map((index) => (
               <Skeleton key={index} className="h-[92px] rounded-lg" />
             ))
           : products.map((product) => {
               const inCart = quantities.get(product.id) ?? 0;
+              const line = {
+                quantity: 1,
+                unitPrice: product.basePrice,
+                taxRate: vatExempt ? 0 : (product.defaultTaxRate ?? 0),
+              };
+              const price = supportsLineCentSettlement(product.currency)
+                ? calculateSettledTaxLine(line).lineTotal
+                : TaxCalculator.calculateLineItemTax(line).total;
               return (
                 <Button
                   key={product.id}
@@ -146,7 +165,7 @@ export function ProductPanel({
                   onClick={() => onAddProduct(product)}
                   className={`relative flex min-h-[92px] flex-col items-stretch justify-between gap-2 whitespace-normal rounded-lg p-3 text-left font-normal ${inCart > 0 ? "border-primary/60 bg-primary/5" : ""}`}
                 >
-                  <Span className="line-clamp-2 text-sm font-medium leading-snug">
+                  <Span className="text-sm font-medium leading-snug [overflow-wrap:anywhere]">
                     {product.name}
                   </Span>
                   <Div className="flex items-end justify-between gap-2">
@@ -154,7 +173,7 @@ export function ProductPanel({
                       {product.sku ?? ""}
                     </Span>
                     <Span className="shrink-0 text-sm font-semibold tabular-nums">
-                      {formatMoney(product.basePrice, product.currency, locale)}
+                      {formatPosSettlement(price, product.currency, locale)}
                     </Span>
                   </Div>
                   {inCart > 0 ? (
@@ -175,7 +194,7 @@ export function ProductPanel({
             type="button"
             variant="outline"
             size="unset"
-            disabled={disabled}
+            disabled={customDisabled}
             onClick={() => setCustomOpen(true)}
             className="flex min-h-[92px] flex-col items-start justify-between gap-2 whitespace-normal rounded-lg border-dashed p-3 text-left font-normal"
           >
@@ -195,7 +214,9 @@ export function ProductPanel({
           <Span className="text-sm text-muted-foreground">
             {trimmed
               ? t("widget.products.none", { query: trimmed })
-              : t("widget.products.emptyCatalog", { currency })}
+              : t("widget.products.emptyCatalog", {
+                  currency: currencyName ?? currency,
+                })}
           </Span>
           {!trimmed ? (
             <Button

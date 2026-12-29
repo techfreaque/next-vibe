@@ -20,7 +20,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
-import { useDeferredValue, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
 import { PosOrderStatus, PosPaymentMethod, PosSessionStatus } from "@/pos/enum";
@@ -39,7 +39,7 @@ import {
 } from "./sale-panel";
 import {
   outstandingOf,
-  parseAmount,
+  paymentAmount,
   type RegisterOrder,
   type RegisterProduct,
   toUnits,
@@ -93,6 +93,9 @@ export function PosRegisterWidget(
   const [error, setError] = useState<string | null>(null);
   const searchRef = useRef<InputRefObject | null>(null);
   const saleRef = useRef<DivRefObject | null>(null);
+  const startedOrderId = useRef<string | undefined>(undefined);
+  const productQueue = useRef(Promise.resolve());
+  const [queuedProducts, setQueuedProducts] = useState(0);
 
   const activeOrderId =
     selection.kind === "order" || selection.kind === "receipt"
@@ -111,6 +114,12 @@ export function PosRegisterWidget(
     (loadedOrder.status === PosOrderStatus.OPEN || selection.kind === "receipt")
       ? loadedOrder
       : undefined;
+  const isReceipt = selection.kind === "receipt" && order !== undefined;
+  useEffect(() => {
+    if (isReceipt) {
+      saleRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isReceipt]);
 
   const { products, loading: productsLoading } = useRegisterProducts(
     session?.companyId,
@@ -122,7 +131,7 @@ export function PosRegisterWidget(
     session !== undefined,
   );
 
-  const busy =
+  const mutating =
     actions.create.isPending ||
     actions.addItem.isPending ||
     actions.removeItem.isPending ||
@@ -130,6 +139,7 @@ export function PosRegisterWidget(
     actions.removePayment.isPending ||
     actions.complete.isPending ||
     actions.voidOrder.isPending;
+  const busy = mutating || queuedProducts > 0;
 
   const back = navigation.canGoBack ? (
     <Button
@@ -216,6 +226,9 @@ export function PosRegisterWidget(
     if (selection.kind === "order") {
       return selection.orderId;
     }
+    if (startedOrderId.current) {
+      return startedOrderId.current;
+    }
     const created = await actions.create.mutateAsync({
       requestData: {
         details: { sessionId: session.id, currency: session.currency },
@@ -225,7 +238,8 @@ export function PosRegisterWidget(
       report(created.message);
       return undefined;
     }
-    return created.data.result.id;
+    startedOrderId.current = created.data.result.id;
+    return startedOrderId.current;
   };
 
   /**
@@ -247,7 +261,10 @@ export function PosRegisterWidget(
     await refreshPosOrder(orderId, logger);
   };
 
-  const addProduct = async (product: RegisterProduct): Promise<void> => {
+  const addProduct = async (
+    product: RegisterProduct,
+    keepSearchFocus: boolean,
+  ): Promise<void> => {
     report(null);
     const orderId = await ensureOrder();
     if (!orderId) {
@@ -265,8 +282,21 @@ export function PosRegisterWidget(
       return;
     }
     await showSale(orderId);
-    setQuery("");
-    searchRef.current?.focus();
+    setQuery((value) => (value === query ? "" : value));
+    if (keepSearchFocus) {
+      searchRef.current?.focus();
+    }
+  };
+
+  const queueProduct = (
+    product: RegisterProduct,
+    keepSearchFocus = false,
+  ): void => {
+    setQueuedProducts((count) => count + 1);
+    const add = (): Promise<void> => addProduct(product, keepSearchFocus);
+    productQueue.current = productQueue.current.then(add, add).finally(() => {
+      setQueuedProducts((count) => count - 1);
+    });
   };
 
   const addCustom = async (item: CustomItemInput): Promise<void> => {
@@ -351,9 +381,8 @@ export function PosRegisterWidget(
     }
     resetTender();
     await refreshOrder();
+    startedOrderId.current = undefined;
     setSelection({ kind: "receipt", orderId });
-    // Phones stack the sale under the product grid: bring the receipt up.
-    saleRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   const takePayment = async (amount: number): Promise<void> => {
@@ -420,6 +449,7 @@ export function PosRegisterWidget(
       return;
     }
     resetTender();
+    startedOrderId.current = undefined;
     setSelection({ kind: "new" });
   };
 
@@ -461,12 +491,12 @@ export function PosRegisterWidget(
     );
     const pick = exact ?? (matches.length === 1 ? matches.at(0) : undefined);
     if (pick) {
-      await addProduct(pick);
+      queueProduct(pick, true);
     }
   };
 
   const primaryShortcut = (): void => {
-    if (!order || busy) {
+    if (!order?.items.length || busy || isReceipt) {
       return;
     }
     const due = outstandingOf(order);
@@ -474,8 +504,10 @@ export function PosRegisterWidget(
       void completeSale(order.id);
       return;
     }
-    const typed = parseAmount(amountInput);
-    void takePayment(typed ?? Math.round(due * 100) / 100);
+    const amount = paymentAmount(due, amountInput, method);
+    if (amount !== undefined) {
+      void takePayment(amount);
+    }
   };
 
   const quantities = new Map<string, number>();
@@ -488,12 +520,12 @@ export function PosRegisterWidget(
     }
   }
   const parked = openOrders.filter((entry) => entry.id !== activeOrderId);
-  const isReceipt = selection.kind === "receipt" && order !== undefined;
   const itemCount = (order?.items ?? []).reduce(
     (sum, item) => sum + item.quantity,
     0,
   );
   const due = order ? outstandingOf(order) : 0;
+  const amount = paymentAmount(due, amountInput, method);
 
   return (
     <WidgetShell layout="page">
@@ -571,6 +603,38 @@ export function PosRegisterWidget(
           </ResultBanner>
         ) : null}
 
+        {order && itemCount > 0 && !isReceipt ? (
+          <Div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-2 @4xl:hidden">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 flex-1 whitespace-normal"
+              onClick={() =>
+                saleRef.current?.scrollIntoView({ block: "start" })
+              }
+            >
+              {`${t("widget.cart.items", { count: String(itemCount) })} · ${t("widget.tender.title")}`}
+            </Button>
+            <Button
+              type="button"
+              className="min-h-11 flex-1 whitespace-normal"
+              disabled={busy || (due > 0 && amount === undefined)}
+              onClick={primaryShortcut}
+            >
+              {due <= 0
+                ? t("widget.tender.complete")
+                : t(
+                    method === PosPaymentMethod.CASH
+                      ? "widget.tender.pay"
+                      : "widget.tender.take",
+                    {
+                      amount: money(amount ?? due),
+                    },
+                  )}
+            </Button>
+          </Div>
+        ) : null}
+
         <Div className="grid grid-cols-1 gap-5 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]">
           <ProductPanel
             query={query}
@@ -581,8 +645,9 @@ export function PosRegisterWidget(
             loading={productsLoading}
             currency={session.currency}
             quantities={quantities}
-            disabled={busy}
-            onAddProduct={(product) => void addProduct(product)}
+            disabled={mutating && queuedProducts === 0}
+            customDisabled={busy}
+            onAddProduct={queueProduct}
             onAddCustom={(item) => void addCustom(item)}
             vatChoices={vatChoices}
             vatExempt={exemptionNotice !== null}
@@ -595,7 +660,7 @@ export function PosRegisterWidget(
 
           <Div
             ref={saleRef}
-            className="flex min-w-0 flex-col self-start overflow-hidden rounded-xl border bg-card @4xl:sticky @4xl:top-4"
+            className={`flex min-w-0 scroll-mt-20 flex-col self-start overflow-hidden rounded-xl border bg-card @4xl:sticky @4xl:top-4 ${isReceipt ? "order-first @4xl:order-none" : ""}`}
           >
             <Div className="flex items-center justify-between gap-2 border-b px-4 py-3">
               <Span className="truncate text-sm font-semibold">
@@ -619,6 +684,7 @@ export function PosRegisterWidget(
                     disabled={busy}
                     onClick={() => {
                       resetTender();
+                      startedOrderId.current = undefined;
                       setSelection({ kind: "order", orderId: entry.id });
                     }}
                   >
@@ -638,13 +704,14 @@ export function PosRegisterWidget(
                 order={order}
                 onNewSale={() => {
                   resetTender();
+                  startedOrderId.current = undefined;
                   setSelection({ kind: "new" });
                   searchRef.current?.focus();
                 }}
                 onRefund={() => {
                   void import("@/pos/order/[orderId]/refund/definition").then(
                     (def) =>
-                      navigation.push(def.default.GET, {
+                      navigation.push(def.default.POST, {
                         urlPathParams: { orderId: order.id },
                       }),
                   );
@@ -688,7 +755,7 @@ export function PosRegisterWidget(
                     reference={reference}
                     onReferenceChange={setReference}
                     busy={busy}
-                    onTake={(amount) => void takePayment(amount)}
+                    onTake={(payment) => void takePayment(payment)}
                     onComplete={() => void completeSale(order.id)}
                   />
                 ) : null}
@@ -702,6 +769,7 @@ export function PosRegisterWidget(
                         disabled={busy}
                         onClick={() => {
                           resetTender();
+                          startedOrderId.current = undefined;
                           setSelection({ kind: "new" });
                         }}
                       >
@@ -721,31 +789,6 @@ export function PosRegisterWidget(
             )}
           </Div>
         </Div>
-
-        {order && order.items.length > 0 && !isReceipt ? (
-          <Div className="sticky bottom-0 z-20 -mx-4 -mb-8 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur @md:-mx-6 @4xl:hidden">
-            <Div className="flex min-w-0 flex-1 flex-col">
-              <Span className="text-xs text-muted-foreground">
-                {t("widget.cart.items", { count: String(itemCount) })}
-              </Span>
-              <Span className="text-lg font-bold tabular-nums">
-                {money(due > 0 ? due : order.total)}
-              </Span>
-            </Div>
-            <Button
-              type="button"
-              size="lg"
-              onClick={() =>
-                saleRef.current?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "end",
-                })
-              }
-            >
-              {t("widget.tender.pay", { amount: money(due) })}
-            </Button>
-          </Div>
-        ) : null}
       </Div>
     </WidgetShell>
   );

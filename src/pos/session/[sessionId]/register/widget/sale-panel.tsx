@@ -40,7 +40,7 @@ import { formatPosSettlement } from "@/pos/order/shared/format-settlement";
 import type definition from "../definition";
 import {
   outstandingOf,
-  parseAmount,
+  paymentAmount,
   quickCashAmounts,
   type RegisterOrder,
   toUnits,
@@ -131,7 +131,9 @@ export function CartPanel({
             </Div>
             <Div className="flex items-center justify-between gap-2">
               <Span className="min-w-0 truncate text-xs text-muted-foreground tabular-nums">
-                {t("widget.cart.each", { price: money(item.unitPrice) })}
+                {t("widget.cart.each", {
+                  price: money(item.lineTotal / item.quantity),
+                })}
               </Span>
               <Div className="flex shrink-0 items-center gap-1">
                 <Button
@@ -339,7 +341,7 @@ export function TenderPanel({
         <Button
           type="button"
           size="unset"
-          className="h-14 w-full text-base font-semibold"
+          className="hidden h-14 w-full text-base font-semibold @4xl:flex"
           disabled={busy}
           onClick={onComplete}
         >
@@ -350,29 +352,29 @@ export function TenderPanel({
     );
   }
 
-  const typed = parseAmount(amountInput);
-  const amount = typed ?? Math.round(due * 100) / 100;
+  const amount = paymentAmount(due, amountInput, method);
   const isCash = method === PosPaymentMethod.CASH;
-  // Only cash can exceed the amount due; the drawer returns the change.
-  const capped = isCash
-    ? amount
-    : Math.min(amount, Math.round(due * 100) / 100);
-  const change = isCash
-    ? Math.max(0, (toUnits(amount) - toUnits(due)) / 10_000)
-    : 0;
-  const invalid = amountInput.trim() !== "" && typed === undefined;
+  const change =
+    isCash && amount !== undefined
+      ? Math.max(0, (toUnits(amount) - toUnits(due)) / 10_000)
+      : 0;
+  const invalid = amount === undefined;
+  const takeLabel = t(isCash ? "widget.tender.pay" : "widget.tender.take", {
+    amount: money(amount ?? due),
+  });
 
   return (
     <Div className="flex flex-col gap-3 border-t px-4 py-4">
       <Span className="text-sm font-semibold">{t("widget.tender.title")}</Span>
-      <Div className="grid grid-cols-4 gap-2">
+      <Div className="grid grid-cols-2 gap-2 @sm:grid-cols-4">
         {METHODS.map(({ method: value, key, Icon }) => (
           <Button
             key={value}
             type="button"
             size="unset"
-            variant={method === value ? "default" : "outline"}
-            className="flex h-14 flex-col gap-1 px-1 text-xs"
+            variant={method === value ? "secondary" : "outline"}
+            aria-pressed={method === value}
+            className="flex min-h-12 flex-col gap-1 whitespace-normal px-1 py-2 text-xs"
             onClick={() => onMethodChange(value)}
           >
             <Icon className="h-4 w-4" />
@@ -388,31 +390,48 @@ export function TenderPanel({
           placeholder={money(due)}
           keyboardType="decimal-pad"
           aria-invalid={invalid}
+          aria-describedby={invalid ? "pos-tender-amount-error" : undefined}
           className="h-12 text-right text-lg font-semibold tabular-nums"
           onChangeText={onAmountInputChange}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !invalid) {
+            if (event.key === "Enter" && amount !== undefined && !busy) {
               event.preventDefault();
-              onTake(capped);
+              onTake(amount);
             }
           }}
         />
+        {invalid ? (
+          <Span
+            id="pos-tender-amount-error"
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {t("widget.tender.invalidAmount")}
+          </Span>
+        ) : null}
       </Div>
       {isCash ? (
-        <Div className="grid grid-cols-4 gap-2">
-          {quickCashAmounts(due).map((value, index) => (
-            <Button
-              key={value}
-              type="button"
-              variant="outline"
-              size="unset"
-              className="h-11 text-sm tabular-nums"
-              disabled={busy}
-              onClick={() => onTake(value)}
-            >
-              {index === 0 ? t("widget.tender.exact") : money(value)}
-            </Button>
-          ))}
+        <Div className="flex flex-col gap-1.5">
+          <Span className="text-sm text-muted-foreground">
+            {t("widget.tender.cashNotes")}
+          </Span>
+          <Div className="grid grid-cols-3 gap-2">
+            {quickCashAmounts(due)
+              .slice(1)
+              .map((value) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="outline"
+                  size="unset"
+                  className="h-11 text-sm tabular-nums"
+                  disabled={busy}
+                  onClick={() => onTake(value)}
+                >
+                  {money(value)}
+                </Button>
+              ))}
+          </Div>
         </Div>
       ) : (
         <Div className="flex flex-col gap-1.5">
@@ -437,12 +456,12 @@ export function TenderPanel({
       <Button
         type="button"
         size="unset"
-        className="h-14 w-full text-base font-semibold"
+        className="hidden h-14 w-full text-base font-semibold @4xl:flex"
         disabled={busy || invalid}
-        aria-label={t("widget.tender.take", { amount: money(capped) })}
-        onClick={() => onTake(capped)}
+        aria-label={takeLabel}
+        onClick={() => amount !== undefined && onTake(amount)}
       >
-        {t("widget.tender.take", { amount: money(capped) })}
+        {takeLabel}
         <Kbd className="ml-3 hidden border-primary-foreground/30 bg-transparent text-primary-foreground/80 @lg:inline-flex">
           {t("widget.tender.shortcut")}
         </Kbd>
