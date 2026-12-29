@@ -41,6 +41,7 @@ import {
   isRouteStalled,
   type ProviderAccountHold,
 } from "../../providers/routing/route-stall-breaker";
+import { describeProviderTransportError } from "../../providers/wire/stream-transport";
 import { AbortReason, isStreamAbort } from "../run-state/constants";
 import {
   detectVisionRefusal,
@@ -84,6 +85,7 @@ type VisionFailureAttempt = {
   providerResponseDate?: string;
   edgeRequestId?: string;
   errorName?: string;
+  transportErrorCode?: string;
   failureStage?: "generation" | "description-result";
 };
 
@@ -97,6 +99,7 @@ function visionFailureEvidence(
     requestId: visionAttempt.requestId,
     edgeRequestId: visionAttempt.edgeRequestId,
     upstreamStatus: visionAttempt.upstreamStatus,
+    transportErrorCode: visionAttempt.transportErrorCode,
     outcome: row.outcome,
     failureStage: visionAttempt.failureStage,
     finishReason: visionAttempt.finishReason,
@@ -439,6 +442,10 @@ export async function describeWithVisionFallback<
       const upstreamError = APICallError.isInstance(lastError)
         ? lastError
         : undefined;
+      const { nativeErrorCode, nativeCauseCode } =
+        describeProviderTransportError(
+          lastError instanceof Error ? lastError : undefined,
+        );
       const moderation = isModerationError(reason);
       if (moderation) {
         reason = "blocked by provider content filter";
@@ -453,6 +460,7 @@ export async function describeWithVisionFallback<
         upstreamStatus: upstreamError?.statusCode,
         upstreamRetryable: upstreamError?.isRetryable,
         sdkAttemptCount: sdkRetryError?.errors.length,
+        transportErrorCode: nativeCauseCode ?? nativeErrorCode ?? undefined,
         ...mediaResponseReceipt(upstreamError?.responseHeaders),
         errorName:
           error instanceof Error &&

@@ -463,6 +463,11 @@ describe("describeWithVisionFallback", () => {
           endReason: undefined,
           upstreamRetryable: true,
           errorName: "AI_APICallError",
+          transportErrorCode: "ECONNRESET",
+        }),
+        occurrenceEvidence: expect.objectContaining({
+          recovered: true,
+          transportErrorCode: "ECONNRESET",
         }),
       }),
     );
