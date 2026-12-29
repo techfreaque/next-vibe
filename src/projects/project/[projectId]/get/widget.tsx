@@ -17,6 +17,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -49,12 +50,18 @@ export function ProjectGetWidget(): JSX.Element {
   const hours = useHoursLabel();
   const payment = paymentTranslation.scopedT(locale).t;
 
-  if (!data) {
+  const response = useWidgetResponse();
+
+  if (!data || response?.success === false) {
     return (
       <AdminRecordDetail
         title={t("projectGet.title")}
         backButton={<ProjectsBackButton />}
-        state={{ kind: "loading", label: t("widget.loading") }}
+        state={
+          response?.success === false
+            ? { kind: "error", title: response.message }
+            : { kind: "loading", label: t("widget.loading") }
+        }
       />
     );
   }
