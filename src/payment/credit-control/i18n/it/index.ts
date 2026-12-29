@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       "Questo piano rateale non ha saldo residuo da rinegoziare.",
     choosePlan: "Scegli un piano",
     whichInstalment: "Quale rata",
-    oldestFirst: "Dalla rata con la scadenza più vicina",
+    oldestFirst: "Prima la rata meno recente",
     bookTitle: "Questo aggiorna solo il piano",
     bookHint:
       "La fattura {{invoice}} risulterà ancora da incassare finché non registri il pagamento anche sulla fattura.",
