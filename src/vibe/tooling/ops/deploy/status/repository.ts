@@ -11,7 +11,7 @@ import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 
 import { imagePushEnv } from "../../../image-push/env";
 import { loadHaDeployConfig } from "../../../image-push/ha-config";
-import { ImagePushRepository } from "../../../image-push/repository";
+import { readRunningNode } from "../../../image-push/remote";
 import { execOpsCommand } from "../../source-reader";
 import { runningNodeSchema } from "../schema";
 import { readDeployActivity } from "./activity";
@@ -55,7 +55,7 @@ export async function readDeployStatus(
     }
     try {
       const result = runningNodeSchema.safeParse(
-        await ImagePushRepository.readRunningNode(edge, config.config[edge]),
+        await readRunningNode(edge, config.config[edge]),
       );
       if (!result.success) {
         return null;

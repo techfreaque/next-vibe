@@ -36,6 +36,7 @@ import {
 } from "../../image-push/ha-config";
 import { scopedTranslation as imagePushTranslation } from "../../image-push/i18n";
 import { HA_NODES, rollStillApplies } from "../../image-push/pair-roll";
+import { inspectPair, readRunningNode } from "../../image-push/remote";
 import { ImagePushRepository } from "../../image-push/repository";
 import { migrationsSince, planRollback } from "../../image-push/rollback";
 import { tools as imagePushTools } from "../../image-push/route";
@@ -162,7 +163,7 @@ export async function runRelease(
           report: { revision, status: "blocked", reason: "rollbackFailed" },
         };
       }
-      const pair = await ImagePushRepository.inspectPair(config, scripts);
+      const pair = await inspectPair(config, scripts);
       const unfinished = readOpenRollback(directory);
       let record =
         unfinished &&
@@ -313,8 +314,8 @@ export async function runRelease(
 
     async function readNodes(): Promise<Nodes> {
       const [s1, s2] = await Promise.all([
-        ImagePushRepository.readRunningNode("s1", config.s1),
-        ImagePushRepository.readRunningNode("s2", config.s2),
+        readRunningNode("s1", config.s1),
+        readRunningNode("s2", config.s2),
       ]);
       return { s1, s2 };
     }

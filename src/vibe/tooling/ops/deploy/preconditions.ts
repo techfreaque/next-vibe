@@ -20,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { imagePushEnv } from "../../image-push/env";
 import type { HaDeployConfig } from "../../image-push/ha-config";
+import { inspectPair } from "../../image-push/remote";
 import { ImagePushRepository } from "../../image-push/repository";
 import { execOpsCommand } from "../source-reader";
 
@@ -156,7 +157,7 @@ export async function rolloutRefusal(
     if (!ImagePushRepository.exportHaScripts("HEAD", scripts)) {
       return { reason: "nodeUnavailable", details: [] };
     }
-    const pair = await ImagePushRepository.inspectPair(params.config, scripts);
+    const pair = await inspectPair(params.config, scripts);
     // Both nodes read the same database, one of them replicated.
     const applied = pair.s1?.applied ?? pair.s2?.applied;
     const release = ImagePushRepository.releaseMigrations(
