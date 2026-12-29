@@ -113,7 +113,10 @@ const measurementSchema = z.object({
 });
 
 const linkValueSchema = z.union([z.string(), z.number(), z.boolean()]);
-const linkGroupSchema = z.record(z.string(), linkValueSchema);
+const linkGroupSchema = z.record(
+  z.string(),
+  z.union([linkValueSchema, z.array(linkValueSchema)]),
+);
 
 /** Opens the tool behind a number, through that tool's own permissions. */
 export const senseLinkSchema = z.object({

@@ -75,6 +75,11 @@ export class PosDashboardRepository {
             }
           : undefined,
       actions: [
+        {
+          tool: POS_ORDER_LIST_ALIAS,
+          label: t("get.actions.salesHistory"),
+          data,
+        },
         ...(canWrite
           ? [
               {
@@ -83,11 +88,6 @@ export class PosDashboardRepository {
               },
             ]
           : []),
-        {
-          tool: POS_ORDER_LIST_ALIAS,
-          label: t("get.actions.salesHistory"),
-          data,
-        },
       ],
       links: [
         { tool: POS_ORDER_LIST_ALIAS, label: t("get.links.sales"), data },

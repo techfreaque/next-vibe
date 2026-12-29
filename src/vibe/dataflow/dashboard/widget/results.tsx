@@ -518,13 +518,14 @@ const TONE_VARIANT = {
   quiet: "muted",
 } as const satisfies Record<string, StatusPillVariant>;
 
+/** Of several actions the first is the one people come for. */
 function rowActions(row: Row, onOpen: (link: SenseLink) => void): ReactNode {
-  return row.actions?.map((link) => (
+  return row.actions?.map((link, index, all) => (
     <Button
       key={link.tool}
       type="button"
       size="sm"
-      variant="outline"
+      variant={index === 0 && all.length > 1 ? "default" : "outline"}
       onClick={(event) => {
         event.stopPropagation();
         onOpen(link);
@@ -533,6 +534,31 @@ function rowActions(row: Row, onOpen: (link: SenseLink) => void): ReactNode {
       {link.label}
     </Button>
   ));
+}
+
+function rowActionCell(
+  row: Row,
+  onOpen: (link: SenseLink) => void,
+): JSX.Element {
+  return (
+    <Div className="flex justify-end gap-2">{rowActions(row, onOpen)}</Div>
+  );
+}
+
+function tableCell(
+  column: SenseColumn,
+  row: Row,
+  locale: CountryLanguage,
+): ReactNode {
+  if (column.type === "status") {
+    return pill(column, row, locale);
+  }
+  const value = formatCell(column, row, locale);
+  return column.type === "timestamp" ? (
+    <Span className="whitespace-nowrap">{value}</Span>
+  ) : (
+    value
+  );
 }
 
 function Rows({
@@ -544,7 +570,9 @@ function Rows({
 }: RowsProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const columns = shownColumns(result.columns);
-  const [name, ...rest] = columns;
+  // A list leads with who or what it is about, a date follows below.
+  const name = columns.find(({ type }) => type !== "timestamp") ?? columns[0];
+  const rest = columns.filter((column) => column !== name);
   const count =
     result.filteredTotal > result.rows.length || display === "list"
       ? formatUnit(result.filteredTotal, undefined, locale)
@@ -630,13 +658,11 @@ function Rows({
               ...Object.fromEntries(
                 columns.map((column) => [
                   column.id,
-                  column.type === "status"
-                    ? pill(column, row, locale)
-                    : formatCell(column, row, locale),
+                  tableCell(column, row, locale),
                 ]),
               ),
               ...(onOpen && hasActions
-                ? { [ACTIONS_COLUMN]: rowActions(row, onOpen) }
+                ? { [ACTIONS_COLUMN]: rowActionCell(row, onOpen) }
                 : {}),
             },
           }))}

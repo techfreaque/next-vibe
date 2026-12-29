@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       status: "Status",
     },
     states: {
-      selling: "Verkauft",
+      selling: "Verkauf läuft",
       ready: "Bereit",
       inactive: "Inaktiv",
     },
