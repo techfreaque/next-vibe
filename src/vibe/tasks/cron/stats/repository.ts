@@ -466,28 +466,33 @@ export class CronStatsRepository {
       const candidates = [...statsByTask.entries()]
         .filter(([, st]) => st.failed > 0)
         .map(([id]) => id);
-      const recentOk = new Map<string, boolean>(
-        await Promise.all(
-          candidates.map(async (id): Promise<[string, boolean]> => {
-            const last = await db
-              .select({ status: cronTaskExecutions.status })
-              .from(cronTaskExecutions)
-              .where(
-                and(
-                  eq(cronTaskExecutions.taskId, id),
-                  inArray(cronTaskExecutions.status, finishedStatuses),
-                ),
-              )
-              .orderBy(desc(cronTaskExecutions.startedAt))
-              .limit(RECOVERY_RUNS);
-            return [
-              id,
-              last.length === RECOVERY_RUNS &&
-                last.every((r) => r.status === CronTaskStatus.COMPLETED),
-            ];
-          }),
-        ),
-      );
+      const recentOk = new Map<string, boolean>();
+      if (candidates.length > 0) {
+        const lastRuns = db
+          .select({ status: cronTaskExecutions.status })
+          .from(cronTaskExecutions)
+          .where(
+            and(
+              eq(cronTaskExecutions.taskId, cronTasks.id),
+              inArray(cronTaskExecutions.status, finishedStatuses),
+            ),
+          )
+          .orderBy(desc(cronTaskExecutions.startedAt))
+          .limit(RECOVERY_RUNS)
+          .as("last_runs");
+        const rows = await db
+          .select({
+            id: cronTasks.id,
+            allOk: sql<boolean>`count(*) = ${RECOVERY_RUNS} AND bool_and(${lastRuns.status} = ${CronTaskStatus.COMPLETED})`,
+          })
+          .from(cronTasks)
+          .innerJoinLateral(lastRuns, sql`true`)
+          .where(inArray(cronTasks.id, candidates))
+          .groupBy(cronTasks.id);
+        for (const { id, allOk } of rows) {
+          recentOk.set(id, allOk);
+        }
+      }
 
       // ── Classify every task ─────────────────────────────────────────────
       const windowRuns = (id: string): TaskWindowRuns => {
