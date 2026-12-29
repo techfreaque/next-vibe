@@ -4512,7 +4512,7 @@ describe("Scrappey proxy failures", () => {
  * 2.8-4 s. A quiet browser now gets request mode beside it.
  */
 function laneFetch(
-  request: () => Promise<Response>,
+  request: (body: string) => Promise<Response>,
   browser: (signal: AbortSignal | null | undefined) => Promise<Response>,
   seen: ScrapeAttempt["mode"][],
   direct: (target: URL) => Promise<Response> = () =>
@@ -4524,11 +4524,12 @@ function laneFetch(
       if (target.hostname !== "publisher.scrappey.com") {
         return direct(target);
       }
-      const lane = String(init?.body).includes('"requestType":"request"')
+      const body = String(init?.body);
+      const lane = body.includes('"requestType":"request"')
         ? "request"
         : "browser";
       seen.push(lane);
-      return lane === "request" ? request() : browser(init?.signal);
+      return lane === "request" ? request(body) : browser(init?.signal);
     },
     { preconnect: fetch.preconnect },
   );
@@ -4910,18 +4911,20 @@ describe("Quiet browser hedge", () => {
           service.fetchUrl(
             url,
             laneFetch(
-              () =>
-                Promise.resolve(
-                  Response.json({
-                    data: "success",
-                    solution: {
-                      currentUrl: url,
-                      statusCode: 200,
-                      verified: true,
-                      response: "<main>Verified request page</main>",
-                    },
-                  }),
-                ),
+              (body) =>
+                body.includes('"premiumProxy":true')
+                  ? Promise.resolve(
+                      Response.json({
+                        data: "success",
+                        solution: {
+                          currentUrl: url,
+                          statusCode: 200,
+                          verified: true,
+                          response: "<main>Verified request page</main>",
+                        },
+                      }),
+                    )
+                  : unsolved(),
               hanging,
               seen,
             ),
@@ -4935,12 +4938,18 @@ describe("Quiet browser hedge", () => {
               failureStage: "proxy-headers",
               deadlineFired: true,
             },
-            { mode: "request", ok: true },
+            { mode: "request", ok: true, providerStepEvidence: { premiumProxy: true } },
           ],
+          data: { content: "Verified request page", statusCode: 200 },
+          requestModePreference: { saved: false },
         });
         expect(await recover(`https://${host}/fourth`)).toMatchObject({
           ok: true,
-          laneMemory: "quiet-browser-host",
+          laneMemory: "browser-host",
+          scraperAttempts: [
+            { mode: "browser", deadlineFired: true },
+            { mode: "request", ok: true, providerStepEvidence: { premiumProxy: true } },
+          ],
         });
       } finally {
         Object.defineProperty(service, "BROWSER_DEADLINE_MS", {

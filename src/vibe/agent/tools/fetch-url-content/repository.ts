@@ -884,8 +884,8 @@ class FetchUrlService {
    * the browser after 20.4 s of supplier time while every hedged request
    * lane failed with "Cloudflare was not solved on requestType request".
    * Their pages go straight to the browser lane: no extra request call at
-   * the quiet mark. The sequential fallback to request mode still runs if
-   * the browser fails.
+   * the quiet mark. If the browser fails, the request fallback uses the
+   * premium pool because the default pool already failed the challenge.
    */
   private browserHosts = laneMemoryStore("browser-host");
   /** Exact URLs where request mode was refused while the browser answered. */
@@ -1069,6 +1069,7 @@ class FetchUrlService {
     const url = attempt?.targetUrlEvidence;
     return (
       attempt?.mode === "request" &&
+      attempt.providerStepEvidence?.premiumProxy !== true &&
       (attempt.failureStage === "target-no-content" ||
         (attempt.failureStage === "target-status" &&
           (attempt.targetStatusCode === 401 ||
@@ -1840,6 +1841,9 @@ class FetchUrlService {
           browserAttempt.proxyErrorCode === "CODE-0019") ||
         this.isBrowserCode0021Failure(browserAttempt)) &&
       requestAttempt?.mode === "request" &&
+      // This preference launches the default pool, which did not prove a page
+      // when only the premium pool succeeded.
+      requestAttempt.providerStepEvidence?.premiumProxy !== true &&
       requestAttempt.solutionVerified === true &&
       // Any verified 2xx page: prod 2026-12-07 a publisher answered 203
       // (Non-Authoritative Information) and the host was never remembered.
@@ -2114,6 +2118,7 @@ class FetchUrlService {
       kept,
       directStandIn,
       () => this.directStandInEligible(url, first),
+      browserHost,
     );
     return keepStatuslessPage(
       {
@@ -2145,6 +2150,7 @@ class FetchUrlService {
     kept: KeptStatuslessPage,
     directStandIn: (() => Promise<DirectLaneResult>) | undefined,
     standInAllowed: () => boolean,
+    premiumProxy = false,
   ): Promise<{
     result: FetchResult<ScrappeyResponse>;
     standIn?: DirectLaneResult;
@@ -2158,6 +2164,9 @@ class FetchUrlService {
           allowTargetErrorHtml,
           attempts,
           kept,
+          undefined,
+          undefined,
+          premiumProxy,
         ),
       };
     }
@@ -2170,6 +2179,8 @@ class FetchUrlService {
       attempts,
       kept,
       cancel.signal,
+      undefined,
+      premiumProxy,
     );
     let quietTimer: ReturnType<typeof setTimeout> | undefined;
     const quiet = new Promise<"quiet">((resolve) => {
@@ -2795,7 +2806,7 @@ class FetchUrlService {
       ...(hedgeStartedAtMs === undefined ? {} : { hedgeStartedAtMs }),
       otherAttemptsAtStart,
       otherAttemptsAtFinish: this.activeScrappeyAttempts,
-      providerStepEvidence: result.ok
+      providerStepEvidence: result.ok && !premiumProxy
         ? undefined
         : {
             peerHeadersDuringAttempt,
