@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Tindakan",
     modeDescription:
-      "Verifikasi rilis aktif, periksa atau rilis commit, lanjutkan rilis atau rollback yang terputus, atau kembali ke image sebelumnya yang tersimpan. Rollback mengosongkan dan memulihkan node satu per satu, lalu memverifikasi keduanya.",
+      "Verifikasi rilis aktif, periksa atau rilis commit, lanjutkan rilis atau rollback yang terputus, atau kembali ke image sebelumnya yang tersimpan. Rollback mengosongkan dan memulihkan node satu per satu, lalu memverifikasi keduanya. browserTests menjalankan tes browser yang tidak dijalankan rilis mana pun.",
     commitDescription:
       "Commit yang diperiksa, dirilis, atau diverifikasi. Untuk rollback, biarkan HEAD agar memakai image tersimpan, atau sebutkan rilis tujuan.",
     checked: "Commit lolos pemeriksaan rilis",

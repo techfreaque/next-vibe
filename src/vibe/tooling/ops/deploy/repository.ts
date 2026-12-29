@@ -138,6 +138,7 @@ export async function runRelease(
       input: {
         commit: revision,
         checkOnly,
+        browserTests: request.mode === "browserTests",
         takeover: request.takeover,
         ...(tag ? { tag } : {}),
       },
@@ -256,7 +257,7 @@ export async function runRelease(
       { signal: abortSignal },
     );
     let revision = healthRevisionSchema.parse(stdout.trim());
-    if (request.mode === "check") {
+    if (request.mode === "check" || request.mode === "browserTests") {
       return await push(revision, true);
     }
 

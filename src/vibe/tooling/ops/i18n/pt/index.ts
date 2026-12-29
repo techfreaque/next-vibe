@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Ação",
     modeDescription:
-      "Verifique a implantação ativa, analise ou publique um commit, retome uma implantação ou reversão interrompida ou volte à imagem anterior salva. A reversão esvazia e restaura um nó por vez e depois verifica os dois.",
+      "Verifique a implantação ativa, analise ou publique um commit, retome uma implantação ou reversão interrompida ou volte à imagem anterior salva. A reversão esvazia e restaura um nó por vez e depois verifica os dois. browserTests executa os testes no navegador que nenhuma versão executa.",
     commitDescription:
       "Commit a analisar, publicar ou verificar. Para reverter, mantenha HEAD e use a imagem salva, ou informe a versão à qual deseja voltar.",
     checked: "O commit passou pelas verificações de implantação",

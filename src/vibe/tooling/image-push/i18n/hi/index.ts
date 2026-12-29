@@ -107,6 +107,11 @@ export const translations: typeof enTranslations = {
         description:
           "कमिट एक्सपोर्ट करें, बिल्ड से पहले का सेफ़्टी गेट (vibe gen ड्रिफ़्ट जाँच और पूरे रेपो का vibe check) चलाएँ, पास होने पर .checked मार्कर लिखें, और Docker इमेज बिल्ड या पुश करने से पहले रुक जाएँ।",
       },
+      browserTests: {
+        title: "ब्राउज़र टेस्ट",
+        description:
+          "checkOnly के साथ: रिलीज़ की जाँचों की जगह वे ब्राउज़र टेस्ट चलाता है जिन्हें कोई रिलीज़ नहीं चलाती। किसी बिल्ड या जाँच को एक्सपोर्ट चाहिए तो रन मौजूदा फ़ाइल के बाद रुकता है और अगला रन वहीं से आगे बढ़ता है। रिपोर्ट .tmp/image-build/browser-tests/report.md में है।",
+      },
       success: {
         title: "सफल",
       },

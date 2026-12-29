@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Eksportuje commit, uruchamia bramkę przed buildem (vibe gen i pełny vibe check), zapisuje znacznik .checked po zaliczeniu i kończy przed budowaniem oraz wysyłką obrazu Docker.",
       },
+      browserTests: {
+        title: "Testy w przeglądarce",
+        description:
+          "Razem z checkOnly: zamiast kontroli wydania uruchamia testy w przeglądarce, których nie uruchamia żadne wydanie. Gdy build lub kontrola potrzebuje eksportu, przebieg kończy się po bieżącym pliku, a następny rusza od tego miejsca. Raport jest w .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Sukces",
       },

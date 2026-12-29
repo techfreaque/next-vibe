@@ -181,7 +181,7 @@ describe("E2E: chat resumes after an intentional background park", () => {
       await reply.waitFor({ state: "visible", timeout: 4_000 });
       expect(await reply.count()).toBe(1);
       await page
-        .getByTitle(t("actions.stopGeneration"), { exact: true })
+        .getByRole("button", { name: t("actions.stopGeneration"), exact: true })
         .waitFor({ state: "detached", timeout: 4_000 });
     }, 60_000);
   }

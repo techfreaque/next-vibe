@@ -12,13 +12,11 @@ import "server-only";
 import { spawn, spawnSync } from "node:child_process";
 import {
   accessSync,
-  closeSync,
   constants,
   createReadStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  openSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -66,6 +64,7 @@ import {
 } from "./deploy-gate";
 import { edgeManifestSyncFile, writeEdgeManifest } from "./edge-manifest";
 import { imagePushEnv } from "./env";
+import { takeExportLane } from "./export-lane";
 import {
   type HaDeployConfig,
   haScriptCommand,
@@ -844,33 +843,14 @@ export class ImagePushRepository {
       return commitResult;
     }
     const { buildRoot } = ImagePushRepository.buildPaths();
-    let lane: number | undefined;
-    try {
-      mkdirSync(buildRoot, { recursive: true });
-      lane = openSync(join(buildRoot, "context.lock"), "a");
-      const locked = spawnSync("flock", ["-n", "3"], {
-        stdio: ["ignore", "ignore", "inherit", lane],
-      });
-      if (locked.status !== 0) {
-        closeSync(lane);
-        return fail({
-          message: t("post.repository.messages.exportFailed", {
-            sha: commitResult.data.shortSha,
-            error: locked.error?.message ?? "The release export lane is busy",
-          }),
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
-      }
-    } catch (error) {
-      if (lane !== undefined) {
-        closeSync(lane);
-      }
+    const lane = await takeExportLane(buildRoot, data.browserTests, logger);
+    if ("error" in lane) {
       return fail({
         message: t("post.repository.messages.exportFailed", {
           sha: commitResult.data.shortSha,
-          error: parseError(error).message,
+          error: lane.error,
         }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        errorType: ErrorResponseTypes.CONFLICT,
       });
     }
     try {
@@ -884,7 +864,7 @@ export class ImagePushRepository {
         t,
       );
     } finally {
-      closeSync(lane);
+      lane.release();
     }
   }
 
@@ -1025,6 +1005,7 @@ export class ImagePushRepository {
         buildRoot,
         repoRoot,
         skipCheck: data.skipCheck,
+        browserTests: data.browserTests,
       },
       logger,
       t,

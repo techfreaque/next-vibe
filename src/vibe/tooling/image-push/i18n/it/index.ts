@@ -109,6 +109,11 @@ export const translations: typeof enTranslations = {
         description:
           "Esporta il commit, esegue il controllo di sicurezza pre-build (verifica di allineamento vibe gen e vibe check completo), scrive il marcatore .checked se superato e si ferma prima di compilare o pubblicare l'immagine Docker.",
       },
+      browserTests: {
+        title: "Test del browser",
+        description:
+          "Insieme a checkOnly: esegue i test del browser che nessuna release esegue, al posto dei controlli della release. Se una build o un controllo ha bisogno dell’esportazione, l’esecuzione termina dopo il file in corso e la successiva riprende da lì. Il report è in .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Riuscito",
       },

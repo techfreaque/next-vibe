@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Acción",
     modeDescription:
-      "Verifica el despliegue activo, comprueba o despliega un commit, reanuda un despliegue o una reversión a medias, o vuelve a la imagen anterior guardada. La reversión vacía y restaura un nodo cada vez y después verifica ambos.",
+      "Verifica el despliegue activo, comprueba o despliega un commit, reanuda un despliegue o una reversión a medias, o vuelve a la imagen anterior guardada. La reversión vacía y restaura un nodo cada vez y después verifica ambos. browserTests ejecuta las pruebas de navegador que ninguna versión ejecuta.",
     commitDescription:
       "Commit que se comprueba, despliega o verifica. Para revertir, deja HEAD y se usará la imagen guardada, o indica la versión a la que quieres volver.",
     checked: "El commit superó los controles de despliegue",

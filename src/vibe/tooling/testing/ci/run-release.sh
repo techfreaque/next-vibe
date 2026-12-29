@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# run-release.sh <log folder>: every test a release needs, for the commit in the current folder.
+# run-release.sh <log folder> [browsers <commit>]: every test a release needs, for the commit in the
+# current folder. With `browsers`, the browser tests that no release runs.
 # The deploy gate starts it in the exported commit. It uses disposable databases and an empty
 # home folder, never the .env or the servers of the project around it.
 # Prints one line "FAILED <job>: <test>" per failure. The full logs are in the log folder.
 set -uo pipefail
 
-logs=${1:?log folder}
+logs=${1:?log folder} commit=${3:-}
 root=$PWD
 if [[ ! -d "$root/.git" || -s "$root/.env" || "$root" != */.tmp/image-build/* ]]; then
   echo "This runs in the release export with an empty .env. The deploy gate starts it." >&2
@@ -85,6 +86,7 @@ start_database() {
 }
 
 names=(shard-1 shard-2 shard-3 shard-4 gateway app)
+if [[ "${2:-}" == browsers ]]; then names=(browsers); fi
 for _ in "${names[@]}"; do # one each
   start_database || { echo "FAILED setup: a test database did not start"; exit 1; }
 done
@@ -114,13 +116,14 @@ run_job() { # <index> <command...>
   jobs_running[index]=$!
 }
 for shard in 1 2 3 4; do
+  [[ "${names[$((shard - 1))]:-}" == "shard-$shard" ]] || continue
   run_job $((shard - 1)) bun src/vibe/tooling/testing/ci/run.ts "--shard=$shard/4"
 done
 
 # What a new user does first: install a fresh clone. Each set of packages is tried once.
 packages=$(cat package.json bun.lock bunfig.toml patches/* | sha256sum | cut -c1-16)
 installed="$(dirname "$logs")/install-$packages.passed"
-if [[ ! -e "$installed" ]]; then
+if [[ "${names[0]}" != browsers && ! -e "$installed" ]]; then
   names+=(install)
   run_job 6 env -u CI "BUN_INSTALL_CACHE_DIR=$(bun pm cache)" bash -euo pipefail -c '
     mkdir "$1"
@@ -142,7 +145,11 @@ start_replay() { # <index>
         bun test --isolate --timeout=60000 \
         ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
       ;;
-    app) run_job "$1" VIBE_RELEASE_TESTS=1 "VIBE_RELEASE_LOGS=$(realpath "$logs")" bash src/vibe/tooling/testing/ci/run-app-replays.sh ;;
+    app | browsers)
+      run_job "$1" VIBE_RELEASE_TESTS=1 "VIBE_RELEASE_LOGS=$(realpath "$logs")" \
+        "VIBE_RELEASE_COMMIT=$commit" \
+        bash src/vibe/tooling/testing/ci/run-app-replays.sh "${names[$1]}"
+      ;;
   esac
 }
 

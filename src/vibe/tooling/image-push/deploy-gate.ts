@@ -123,6 +123,8 @@ export interface RunDeployGateParams {
   buildRoot: string;
   repoRoot: string;
   skipCheck: string | undefined;
+  /** Run the browser tests that no release runs instead of the release checks. */
+  browserTests?: boolean;
 }
 
 export interface GateCommandOptions {
@@ -551,13 +553,21 @@ export async function runDeployGate(
             : options.env,
       }),
   };
-  const { sha, shortSha, contextDir, buildRoot, repoRoot, skipCheck } = params;
+  const {
+    sha,
+    shortSha,
+    contextDir,
+    buildRoot,
+    repoRoot,
+    skipCheck,
+    browserTests = false,
+  } = params;
   const checkedMarker = checkedMarkerPath(buildRoot, sha);
   const dirtyMarker = gateDirtyMarkerPath(buildRoot, sha);
 
   const decision = decideDeployGateAction({
     skipCheck,
-    hasCheckedMarker: deps.exists(checkedMarker),
+    hasCheckedMarker: !browserTests && deps.exists(checkedMarker),
   });
 
   if (decision.action === "skip") {
@@ -891,60 +901,70 @@ export async function runDeployGate(
 
     logger.info(t("post.repository.messages.gateGenPassed", { sha: shortSha }));
 
-    // 5. Run repo-wide `vibe check --full` inside the exported commit tree.
-    logger.info(
-      t("post.repository.messages.gateCheckStart", { sha: shortSha }),
-    );
-    const checkRun = await deps.runCommand(
-      deps.bunExecutable,
-      // `--full`: the deploy gate is THE one repo-wide check. Without it the
-      // check refuses when image-push runs from a coding agent session.
-      [vibeRuntimePath, "check", "--full"],
-      { cwd: contextDir, env: childEnv, streamOutput: true },
-    );
+    if (!browserTests) {
+      // 5. Run repo-wide `vibe check --full` inside the exported commit tree.
+      logger.info(
+        t("post.repository.messages.gateCheckStart", { sha: shortSha }),
+      );
+      const checkRun = await deps.runCommand(
+        deps.bunExecutable,
+        // `--full`: the deploy gate is THE one repo-wide check. Without it the
+        // check refuses when image-push runs from a coding agent session.
+        [vibeRuntimePath, "check", "--full"],
+        { cwd: contextDir, env: childEnv, streamOutput: true },
+      );
 
-    const checkVerdict = evaluateVibeCheckResult(checkRun);
-    if (!checkVerdict.ok) {
-      logger.error("Deploy blocked: vibe check did not pass", {
-        sha,
-        kind: checkVerdict.kind,
-        detail: checkVerdict.detail,
-        exitCode: checkRun.exitCode,
-        signal: checkRun.signal,
-      });
-      gateResult = fail({
-        message:
-          checkVerdict.kind === "incomplete"
-            ? t("post.repository.messages.gateCheckIncomplete", {
-                sha: shortSha,
-                error: checkVerdict.detail,
-              })
-            : t("post.repository.messages.gateCheckFailed", {
-                sha: shortSha,
-                error: checkVerdict.detail,
-              }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-      return gateResult;
+      const checkVerdict = evaluateVibeCheckResult(checkRun);
+      if (!checkVerdict.ok) {
+        logger.error("Deploy blocked: vibe check did not pass", {
+          sha,
+          kind: checkVerdict.kind,
+          detail: checkVerdict.detail,
+          exitCode: checkRun.exitCode,
+          signal: checkRun.signal,
+        });
+        gateResult = fail({
+          message:
+            checkVerdict.kind === "incomplete"
+              ? t("post.repository.messages.gateCheckIncomplete", {
+                  sha: shortSha,
+                  error: checkVerdict.detail,
+                })
+              : t("post.repository.messages.gateCheckFailed", {
+                  sha: shortSha,
+                  error: checkVerdict.detail,
+                }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+        return gateResult;
+      }
+
+      logger.info(
+        t("post.repository.messages.gateCheckPassed", { sha: shortSha }),
+      );
     }
-
-    logger.info(
-      t("post.repository.messages.gateCheckPassed", { sha: shortSha }),
-    );
 
     // 6. Run the release tests on the same tree. An empty .env keeps them from
     //    walking up to the real one of the repository around the export.
     if (createdEnvFile) {
       deps.writeFile(exportEnv, "");
     }
-    const logDir = join(buildRoot, `${sha}.tests`);
+    const logDir = join(
+      buildRoot,
+      browserTests ? "browser-tests" : `${sha}.tests`,
+    );
     logger.info(
       t("post.repository.messages.gateTestsStart", {
         sha: shortSha,
         dir: logDir,
       }),
     );
-    const testCommand = ["bash", RELEASE_TESTS_REL, logDir];
+    const testCommand = [
+      "bash",
+      RELEASE_TESTS_REL,
+      logDir,
+      ...(browserTests ? ["browsers", sha] : []),
+    ];
     const lane = imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE;
     const [testExecutable = "bash", ...testArgs] = lane
       ? [resolvePath(repoRoot, lane), ...testCommand]
@@ -1094,7 +1114,7 @@ export async function runDeployGate(
     }
   }
 
-  if (gateResult.success) {
+  if (gateResult.success && !browserTests) {
     try {
       deps.writeFile(checkedMarker, `${deps.isoNow()}\n`);
     } catch (error) {

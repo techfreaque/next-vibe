@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Działanie",
     modeDescription:
-      "Zweryfikuj bieżące wdrożenie, sprawdź lub wdróż commit, wznów przerwane wdrożenie albo wycofanie lub wróć do zapisanego poprzedniego obrazu. Wycofanie opróżnia i przywraca węzły po kolei, a potem sprawdza oba.",
+      "Zweryfikuj bieżące wdrożenie, sprawdź lub wdróż commit, wznów przerwane wdrożenie albo wycofanie lub wróć do zapisanego poprzedniego obrazu. Wycofanie opróżnia i przywraca węzły po kolei, a potem sprawdza oba. browserTests uruchamia testy w przeglądarce, których nie uruchamia żadne wydanie.",
     commitDescription:
       "Commit do sprawdzenia, wdrożenia lub weryfikacji. Przy wycofaniu zostaw HEAD, aby użyć zapisanego obrazu, albo podaj wersję, do której chcesz wrócić.",
     checked: "Commit przeszedł kontrolę wdrożeniową",

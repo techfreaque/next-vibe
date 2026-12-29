@@ -106,6 +106,11 @@ export const translations = {
         description:
           "Export the commit, run the pre-build safety gate (vibe gen drift check and repo-wide vibe check), write the .checked marker on pass, and stop before building or pushing the Docker image.",
       },
+      browserTests: {
+        title: "Browser tests",
+        description:
+          "With checkOnly: run the browser tests that no release runs instead of the release checks. A build or check that needs the export ends the run after the current file; the next run goes on there. The report is in .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Success",
       },

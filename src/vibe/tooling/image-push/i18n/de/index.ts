@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exportiert den Commit, führt die Vorab-Prüfung aus (vibe gen und vollständiges vibe check), schreibt bei Erfolg die .checked-Markierung und bricht vor Docker-Build und Push ab.",
       },
+      browserTests: {
+        title: "Browsertests",
+        description:
+          "Zusammen mit checkOnly: führt statt der Release-Prüfungen die Browsertests aus, die kein Release ausführt. Braucht ein Build oder eine Prüfung den Export, endet der Lauf nach der aktuellen Datei. Der nächste Lauf macht dort weiter. Der Bericht liegt in .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Erfolg",
       },

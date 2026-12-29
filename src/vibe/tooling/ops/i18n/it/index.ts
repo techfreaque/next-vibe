@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Azione",
     modeDescription:
-      "Verifica il rilascio attivo, controlla o distribuisci un commit, riprendi una distribuzione o un ripristino interrotto oppure torna all’immagine precedente salvata. Il ripristino svuota e ripristina un nodo alla volta, poi verifica entrambi.",
+      "Verifica il rilascio attivo, controlla o distribuisci un commit, riprendi una distribuzione o un ripristino interrotto oppure torna all’immagine precedente salvata. Il ripristino svuota e ripristina un nodo alla volta, poi verifica entrambi. browserTests esegue i test del browser che nessuna release esegue.",
     commitDescription:
       "Commit da controllare, distribuire o verificare. Per un ripristino lascia HEAD per usare l’immagine salvata, oppure indica la versione a cui tornare.",
     checked: "Il commit ha superato i controlli di rilascio",

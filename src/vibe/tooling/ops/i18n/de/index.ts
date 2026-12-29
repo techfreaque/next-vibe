@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Aktion",
     modeDescription:
-      "Live-Release verifizieren, Commit prüfen oder ausrollen, unterbrochenes Rollout oder Rollback fortsetzen oder auf das gespeicherte vorherige Image zurückgehen. Das Rollback leert und erneuert einen Knoten nach dem anderen und prüft dann beide.",
+      "Live-Release verifizieren, Commit prüfen oder ausrollen, unterbrochenes Rollout oder Rollback fortsetzen oder auf das gespeicherte vorherige Image zurückgehen. Das Rollback leert und erneuert einen Knoten nach dem anderen und prüft dann beide. browserTests führt die Browsertests aus, die kein Release ausführt.",
     commitDescription:
       "Commit zum Prüfen, Ausrollen oder Verifizieren. Beim Rollback steht HEAD für das gespeicherte Image. Alternativ das gewünschte Release angeben.",
     checked: "Commit hat die Freigabeprüfung bestanden",

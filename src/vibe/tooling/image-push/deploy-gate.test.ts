@@ -466,6 +466,38 @@ describe("runDeployGate orchestration", () => {
     expect(infos.some((line) => line.includes("already passed"))).toBe(true);
   });
 
+  it("runs only the browser tests on a checked commit and leaves its .checked alone", async () => {
+    const { logger } = createStubLogger();
+    const existing = baseExisting();
+    existing.add(checkedMarkerPath(buildRoot, TEST_SHA));
+    const { deps, calls, written } = makeFakeDeps({
+      existingFiles: existing,
+      commandHandler: () => ({ exitCode: 0, signal: null, output: "" }),
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+        browserTests: true,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(result.success).toBe(true);
+    expect(calls.some(({ args }) => args.includes("check"))).toBe(false);
+    expect(calls.find(({ command }) => command === "bash")?.args.slice(1)).toEqual(
+      [join(buildRoot, "browser-tests"), "browsers", TEST_SHA],
+    );
+    expect(written.has(checkedMarkerPath(buildRoot, TEST_SHA))).toBe(false);
+  });
+
   it("runs vibe gen + vibe check, restores export artifacts, and writes .checked on pass", async () => {
     const { logger } = createStubLogger();
     const existing = baseExisting();

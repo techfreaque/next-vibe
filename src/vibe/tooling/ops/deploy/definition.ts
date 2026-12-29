@@ -56,7 +56,14 @@ const { POST } = createEndpoint({
         label: "release.mode",
         description: "release.modeDescription",
         schema: z
-          .enum(["verify", "check", "roll", "resume", "rollback"])
+          .enum([
+            "verify",
+            "check",
+            "browserTests",
+            "roll",
+            "resume",
+            "rollback",
+          ])
           .default("verify"),
       }),
       takeover: requestField(scopedTranslation, {

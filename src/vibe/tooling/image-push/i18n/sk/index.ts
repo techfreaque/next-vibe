@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exportuje commit, spustí bezpečnostnú kontrolu pred zostavením (overenie vibe gen a úplný vibe check), pri úspechu zapíše značku .checked a skončí pred zostavením a odoslaním obrazu Docker.",
       },
+      browserTests: {
+        title: "Testy v prehliadači",
+        description:
+          "Spolu s checkOnly: namiesto kontrol vydania spustí testy v prehliadači, ktoré nespúšťa žiadne vydanie. Keď export potrebuje zostavenie alebo kontrola, beh sa skončí po aktuálnom súbore a ďalší pokračuje od neho. Správa je v .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Úspech",
       },

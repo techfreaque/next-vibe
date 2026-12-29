@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exporte le commit, exécute la barrière de sécurité avant build (dérive vibe gen et vibe check complet), écrit le marqueur .checked en cas de succès et s'arrête avant le build et le push Docker.",
       },
+      browserTests: {
+        title: "Tests navigateur",
+        description:
+          "Avec checkOnly : lance les tests navigateur qu’aucune version ne lance, à la place des contrôles de version. Si un build ou un contrôle a besoin de l’export, l’exécution s’arrête après le fichier en cours et la suivante reprend à cet endroit. Le rapport se trouve dans .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Succès",
       },

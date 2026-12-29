@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     commit: "Commit",
     mode: "Akcia",
     modeDescription:
-      "Overte živé nasadenie, skontrolujte alebo nasaďte commit, pokračujte v prerušenom nasadení či návrate alebo sa vráťte k uloženému predchádzajúcemu obrazu. Návrat vyprázdni a obnoví uzly po jednom a potom overí oba.",
+      "Overte živé nasadenie, skontrolujte alebo nasaďte commit, pokračujte v prerušenom nasadení či návrate alebo sa vráťte k uloženému predchádzajúcemu obrazu. Návrat vyprázdni a obnoví uzly po jednom a potom overí oba. browserTests spustí testy v prehliadači, ktoré nespúšťa žiadne vydanie.",
     commitDescription:
       "Commit na kontrolu, nasadenie alebo overenie. Pri návrate nechajte HEAD, použije sa uložený obraz, alebo zadajte verziu, ku ktorej sa chcete vrátiť.",
     checked: "Commit prešiel kontrolou nasadenia",

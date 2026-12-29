@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Ekspor commit, jalankan pemeriksaan sebelum build (perubahan hasil vibe gen dan vibe check seluruh repositori), tulis penanda .checked jika lolos, lalu berhenti sebelum membuat atau mengirim image Docker.",
       },
+      browserTests: {
+        title: "Tes browser",
+        description:
+          "Bersama checkOnly: menjalankan tes browser yang tidak dijalankan rilis mana pun, sebagai ganti pemeriksaan rilis. Jika build atau pemeriksaan memerlukan hasil ekspor, proses berhenti setelah file yang sedang berjalan dan proses berikutnya melanjutkan dari sana. Laporannya ada di .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Berhasil",
       },

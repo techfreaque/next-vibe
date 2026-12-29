@@ -108,6 +108,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exporte o commit e rode as verificações de segurança antes do build (detecção de divergências com vibe gen e análise do repositório inteiro com vibe check). Em caso de aprovação, grave o marcador .checked e pare antes de gerar ou publicar a imagem Docker.",
       },
+      browserTests: {
+        title: "Testes no navegador",
+        description:
+          "Com checkOnly: executa os testes no navegador que nenhuma versão executa, em vez das verificações da versão. Se um build ou uma verificação precisar da exportação, a execução termina após o arquivo atual e a próxima continua dali. O relatório fica em .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Sucesso",
       },

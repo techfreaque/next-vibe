@@ -109,6 +109,11 @@ export const translations: typeof enTranslations = {
         description:
           "Exporta el commit, ejecuta la puerta de seguridad previa a la compilación (comprobación de desvío de vibe gen y vibe check completo), escribe el marcador .checked si pasa y se detiene antes de compilar o subir la imagen Docker.",
       },
+      browserTests: {
+        title: "Pruebas de navegador",
+        description:
+          "Junto con checkOnly: ejecuta las pruebas de navegador que ninguna versión ejecuta, en lugar de las comprobaciones de la versión. Si una compilación o comprobación necesita la exportación, la ejecución termina tras el archivo actual y la siguiente continúa ahí. El informe está en .tmp/image-build/browser-tests/report.md.",
+      },
       success: {
         title: "Éxito",
       },

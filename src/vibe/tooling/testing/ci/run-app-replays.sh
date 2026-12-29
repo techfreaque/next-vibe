@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run HTTP and browser sync replays against two app instances of the release export.
+# run-app-replays.sh [browsers]: HTTP and browser replays against two app instances of the
+# release export. `browsers` runs the browser tests that are not in the release list below.
 set -euo pipefail
 
 if [[ "${VIBE_RELEASE_TESTS:-}" != 1 ]]; then
@@ -134,7 +135,7 @@ suite_log="$fixture_root/suite.log"
 run_suite() { # <file>
   local try
   for try in first repeat; do
-    if bun test --isolate --timeout=20000 "./$1" > "$suite_log" 2>&1; then
+    if timeout 1800 bun test --isolate --timeout=20000 "./$1" > "$suite_log" 2>&1; then
       grep -qE '^ *[1-9][0-9]* pass$' "$suite_log" && return
       echo "(fail) $1 ran no test" >> "$suite_log"
       return 1
@@ -146,31 +147,62 @@ run_suite() { # <file>
   done
 }
 
-# The run folder goes away with the next run. What explains a red suite stays with the logs.
+# The run folder goes away with the next run. What explains a red suite stays with the logs
+# until the suite runs again.
+evidence_of() { local name=${1#src/}; echo "$VIBE_RELEASE_LOGS/red-${name//\//-}"; }
 keep_evidence() { # <file> <first line of the app's log>
   local kept
-  kept="$VIBE_RELEASE_LOGS/red-$(basename "$1" .e2e.test.ts)"
+  kept=$(evidence_of "$1")
   mkdir -p "$kept"
   cp "$suite_log" "$kept/suite.log"
   tail -n "+$2" "$fixture_root/atlas.log" > "$kept/app.log"
-  if [[ -d "$atlas_root/.tmp/e2e/artifacts" ]]; then cp -r "$atlas_root/.tmp/e2e/artifacts" "$kept/"; fi
+  if [[ -d "$atlas_root/.tmp/e2e/artifacts" ]]; then mv "$atlas_root/.tmp/e2e/artifacts" "$kept/"; fi
   echo "KEPT $kept"
 }
 
+release_files=(
+  src/user/public/login/login.e2e.test.ts
+  src/user/public/signup/signup.e2e.test.ts
+  src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts
+  src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts
+  src/vibe/agent/ai-stream/stream/stream.e2e.test.ts
+  src/vibe/agent/ai-stream/run/run.e2e.test.ts
+  src/vibe/agent/skills/favorites/sync-browser.test.ts
+  src/vibe/agent/cortex/tests/cortex-sync.test.ts
+  src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts
+  src/_pages/story/story-pages.e2e.test.ts
+  src/_pages/seo-route-contract.e2e.test.ts
+  src/vibe/agent/media/media-studio/history/lost-response.e2e.test.ts
+)
+
 failed=0
-for file in \
-  src/user/public/login/login.e2e.test.ts \
-  src/user/public/signup/signup.e2e.test.ts \
-  src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts \
-  src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts \
-  src/vibe/agent/ai-stream/stream/stream.e2e.test.ts \
-  src/vibe/agent/ai-stream/run/run.e2e.test.ts \
-  src/vibe/agent/skills/favorites/sync-browser.test.ts \
-  src/vibe/agent/cortex/tests/cortex-sync.test.ts \
-  src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts \
-  src/_pages/story/story-pages.e2e.test.ts \
-  src/_pages/seo-route-contract.e2e.test.ts \
-  src/vibe/agent/media/media-studio/history/lost-response.e2e.test.ts; do
+if [[ "${1:-}" == browsers ]]; then
+  record="$VIBE_RELEASE_LOGS/record.tsv"
+  mapfile -t files < <(cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts next "$record" "${release_files[@]}")
+  for file in "${files[@]}"; do
+    if [[ -e "$VIBE_RELEASE_LOGS/../context.wanted" ]]; then
+      echo "STOPPED: a build or check needs the export. The next run goes on here."
+      break
+    fi
+    if ! kill -0 "$atlas_pid" || ! kill -0 "$hermes_pid"; then
+      echo "(fail) an app server ended before $file"
+      tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
+      failed=1
+      break
+    fi
+    app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1)) started=$SECONDS result=green
+    find "$(evidence_of "$file")" -delete 2>/dev/null || true
+    run_suite "$file" || { result=red failed=1; keep_evidence "$file" "$app_line"; }
+    cat "$suite_log"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$file" "$result" \
+      "$((SECONDS - started))" "$VIBE_RELEASE_COMMIT" >> "$record"
+  done
+  (cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts report "$record" "${release_files[@]}") \
+    > "$VIBE_RELEASE_LOGS/report.md"
+  exit "$failed"
+fi
+
+for file in "${release_files[@]}"; do
   app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1))
   run_suite "$file" || { failed=1; keep_evidence "$file" "$app_line"; }
   cat "$suite_log"

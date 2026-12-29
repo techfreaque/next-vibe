@@ -143,7 +143,7 @@ describe("E2E: run_code", () => {
     );
 
     await composer.fill(PROMPT);
-    await page.getByTitle(streamT("actions.sendMessage"), { exact: true }).click();
+    await page.getByRole("button", { name: streamT("actions.sendMessage"), exact: true }).click();
 
     // Tool calls fold under the steps summary and the running card stays
     // folded too; opened, it says the run waits for the sandbox, then it

@@ -37,7 +37,7 @@ export const translations = {
     commit: "Commit",
     mode: "Action",
     modeDescription:
-      "Verify the live release, check a commit, roll it out, resume an interrupted rollout or rollback, or roll back to the recorded previous image. Rollback drains and restores one node at a time, then verifies both.",
+      "Verify the live release, check a commit, roll it out, resume an interrupted rollout or rollback, or roll back to the recorded previous image. Rollback drains and restores one node at a time, then verifies both. browserTests runs the browser tests that no release runs.",
     commitDescription:
       "Commit to check, roll out or verify. For a rollback, leave it at HEAD to use the recorded image, or name the release to return to.",
     checked: "Commit passed the deploy gate",
