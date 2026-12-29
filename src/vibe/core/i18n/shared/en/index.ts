@@ -1,4 +1,5 @@
 export const translations = {
+  boolean: { yes: "Yes", no: "No" },
   error: {
     title: "Error",
     message: "An error occurred. Please try again.",

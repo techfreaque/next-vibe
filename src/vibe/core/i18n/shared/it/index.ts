@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  boolean: { yes: "Sì", no: "No" },
   error: {
     title: "Errore",
     message: "Si è verificato un errore. Per favore, riprovate.",

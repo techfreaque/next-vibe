@@ -9,7 +9,7 @@ test("localizes numbers without rounding and keeps false distinct from absence",
     "1.234,123456",
   );
   expect(extractTextData(0, identity, "de-DE")?.text).toBe("0");
-  expect(extractTextData(false, identity, "de-DE")?.text).toBe("false");
+  expect(extractTextData(false, identity, "de-DE")?.text).toBe("Nein");
   expect(extractTextData("", identity, "de-DE")?.text).toBe("");
   expect(extractTextData(undefined, identity, "de-DE")).toBeNull();
   expect(

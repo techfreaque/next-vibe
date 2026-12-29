@@ -7,6 +7,7 @@
 import { FieldDataType } from "../../../../core/definition/enums";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import type { TParams } from "../../../../core/i18n/core/static-types";
+import { scopedTranslation } from "../../../../core/i18n/shared";
 import type { WidgetData } from "../../../../core/utils/json";
 import {
   documentDateFormatter,
@@ -42,7 +43,14 @@ export function extractTextData(
   if (typeof value === "number") {
     return { text: exactNumberFormat(locale).format(value), format: "plain" };
   }
-  if (typeof value === "boolean" || value instanceof Date) {
+  if (typeof value === "boolean") {
+    const { t: sharedT } = scopedTranslation.scopedT(locale);
+    return {
+      text: sharedT(value ? "boolean.yes" : "boolean.no"),
+      format: "plain",
+    };
+  }
+  if (value instanceof Date) {
     return { text: String(value), format: "plain" };
   }
   if (Array.isArray(value)) {
