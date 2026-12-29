@@ -96,6 +96,29 @@ export function MandateRecordWidget(): JSX.Element {
             ]
           : []
       }
+      overview={
+        active ? undefined : (
+          <ResultBanner
+            variant={
+              mandate.status === MandateStatus.EXPIRED ? "warning" : "info"
+            }
+            title={
+              mandate.status === MandateStatus.EXPIRED
+                ? t("mandate.lapsedTitle")
+                : mandate.revokedOn
+                  ? t("mandate.revokedOn", {
+                      date: formatDocDate(mandate.revokedOn, locale),
+                    })
+                  : t(mandate.status)
+            }
+            message={
+              mandate.status === MandateStatus.EXPIRED
+                ? t("mandate.lapsedHint")
+                : (mandate.revokeReason ?? undefined)
+            }
+          />
+        )
+      }
       facts={[
         {
           key: "iban",
@@ -130,30 +153,10 @@ export function MandateRecordWidget(): JSX.Element {
           : []),
       ]}
     >
-      {active ? null : (
-        <ResultBanner
-          variant={
-            mandate.status === MandateStatus.EXPIRED ? "warning" : "info"
-          }
-          title={
-            mandate.status === MandateStatus.EXPIRED
-              ? t("mandate.lapsedTitle")
-              : mandate.revokedOn
-                ? t("mandate.revokedOn", {
-                    date: formatDocDate(mandate.revokedOn, locale),
-                  })
-                : t(mandate.status)
-          }
-          message={
-            mandate.status === MandateStatus.EXPIRED
-              ? t("mandate.lapsedHint")
-              : (mandate.revokeReason ?? undefined)
-          }
-        />
-      )}
       <CollectedItems
         on="mandate"
         items={data.items}
+        collecting={active}
         companyId={companyId}
         canManage={canManage}
       />

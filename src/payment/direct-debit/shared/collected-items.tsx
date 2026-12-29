@@ -32,11 +32,14 @@ export function CollectedItems({
   companyId,
   on,
   canManage,
+  collecting = true,
 }: {
   items: readonly CollectedItemOut[];
   companyId: string;
   on: "collection" | "mandate";
   canManage: boolean;
+  /** False when nothing more can be collected, as with an ended mandate. */
+  collecting?: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -145,7 +148,7 @@ export function CollectedItems({
         label={t("fields.items")}
         empty={{
           title: t("mandate.nothingCollected"),
-          message: t("mandate.nothingCollectedHint"),
+          message: collecting ? t("mandate.nothingCollectedHint") : undefined,
         }}
         compact={items.map((item) => (
           <RecordCompactRow
