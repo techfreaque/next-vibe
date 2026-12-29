@@ -594,13 +594,23 @@ export async function generateVideoWithAimlapi(params: {
       const accountRestricted = familyRestriction !== null;
       // Rejected submissions have no job ID. Retain the gateway receipt so
       // the supplier can locate their access or policy decision.
-      const requestId = extractHeaderRequestId(submitRes.headers, [
+      const providerRequestId = extractHeaderRequestId(submitRes.headers, [
         "x-request-id",
         "request-id",
       ])?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
       const edgeRequestId = submitRes.headers
         .get("cf-ray")
         ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+      // The logger reserves requestId for the app's inbound request.
+      const occurrenceEvidence =
+        providerRequestId || edgeRequestId
+          ? {
+              model: body.model,
+              status: submitRes.status,
+              providerRequestId,
+              edgeRequestId,
+            }
+          : undefined;
       if (accountRestricted) {
         const { hold, opened } = recordProviderFamilyHold(
           ApiProvider.AIMLAPI,
@@ -624,16 +634,7 @@ export async function generateVideoWithAimlapi(params: {
           familyLabel: hold.familyLabel,
           heldProviderModel: hold.providerModel,
           heldUntil: new Date(hold.until).toISOString(),
-          ...(requestId || edgeRequestId
-            ? {
-                occurrenceEvidence: {
-                  model: body.model,
-                  status: submitRes.status,
-                  requestId,
-                  edgeRequestId,
-                },
-              }
-            : {}),
+          occurrenceEvidence,
         };
         if (opened) {
           logger.error(
@@ -668,16 +669,7 @@ export async function generateVideoWithAimlapi(params: {
         error: detail.slice(0, 300),
         resolution: resolution ?? null,
         duration: durationSeconds,
-        ...(requestId || edgeRequestId
-          ? {
-              occurrenceEvidence: {
-                model: body.model,
-                status: submitRes.status,
-                requestId,
-                edgeRequestId,
-              },
-            }
-          : {}),
+        occurrenceEvidence,
       });
       return aimlapiFailure(detail, t, body.model, submitRes.status);
     }

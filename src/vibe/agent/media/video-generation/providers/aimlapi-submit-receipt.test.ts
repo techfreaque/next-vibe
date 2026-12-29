@@ -57,7 +57,7 @@ it("keeps the supplier receipt for a video submit rejected before a job exists",
       occurrenceEvidence: {
         model,
         status: 403,
-        requestId: "aiml-video-fixture",
+        providerRequestId: "aiml-video-fixture",
         edgeRequestId: "aabbccddeeff1234-FRA",
       },
     });
@@ -116,7 +116,10 @@ it("reports an account restriction without asking the user to change the prompt"
       "[AIMLAPI Video] Provider restricted video requests for the account",
     );
     expect(error.mock.calls[0]?.[1]).toMatchObject({
-      occurrenceEvidence: { requestId: "aiml-account-fixture", status: 403 },
+      occurrenceEvidence: {
+        providerRequestId: "aiml-account-fixture",
+        status: 403,
+      },
     });
     expect(
       activeProviderFamilyHold(ApiProvider.AIMLAPI, "google/veo-3.1-t2v"),
