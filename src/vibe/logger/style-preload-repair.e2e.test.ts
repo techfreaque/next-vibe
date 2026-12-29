@@ -20,11 +20,13 @@ afterEach(async () => {
 
 describe("a stylesheet preload that got no answer (prod O9yZK54FYHQoU99a)", () => {
   it.each([
-    ["chromium", chromium],
-    ["firefox", firefox],
+    ["chromium", 0, chromium],
+    ["firefox", 0, firefox],
+    ["chromium", 1000, chromium],
+    ["firefox", 1000, firefox],
   ] as const)(
-    "is loaded again before the page needs it in %s",
-    async (_name, type) => {
+    "is loaded again before the page needs it in %s, connection back after %d ms",
+    async (_name, deadForMs, type) => {
       const build = await Bun.build({
         entrypoints: [PAGE_ENTRY],
         target: "browser",
@@ -82,8 +84,14 @@ describe("a stylesheet preload that got no answer (prod O9yZK54FYHQoU99a)", () =
             }),
           [rel, CSS] as const,
         );
-      page.on("requestfailed", () => {
-        connectionDead = false;
+      page.once("requestfailed", () => {
+        if (deadForMs === 0) {
+          connectionDead = false;
+          return;
+        }
+        setTimeout(() => {
+          connectionDead = false;
+        }, deadForMs);
       });
       expect(await addLink("preload")).toBe("error");
       await page.waitForFunction(

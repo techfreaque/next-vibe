@@ -3225,6 +3225,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         | "recovered-before-retry"
         | null = null;
       let copyRetryAfterHidden: "waiting" | "sent" | null = null;
+      let stylePreloadRepaired: boolean | null = null;
       let cancelRetryWait: (() => void) | null = null;
       let reported = false;
       let chunkRetrySettledAt: number | null = null;
@@ -3631,7 +3632,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           (applicationBundle && script
             ? scriptEvidence.browserTransportDetail?.scriptLoadLifecycle
                 .elementLoad?.element === "failed-element"
-            : resourceRecovered(retryTarget, src, failedAt));
+            : (stylePreloadRepaired ??
+              resourceRecovered(retryTarget, src, failedAt)));
         const webpackPagehide =
           !completed &&
           applicationBundle &&
@@ -3792,7 +3794,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               ? {
                   recoveredLater,
                   recheckAfterMs:
-                    failedAt !== null && (retriedImage || neverRequested)
+                    failedAt !== null &&
+                    (retriedImage ||
+                      neverRequested ||
+                      stylePreloadRepaired !== null)
                       ? Math.round(performance.now() - failedAt)
                       : RESOURCE_RECHECK_MS,
                 }
@@ -3944,7 +3949,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         // At once: the page may need the file before a recheck is due.
         retryAfterFailure = "sent";
         void (async (): Promise<void> => {
-          await repairFailedStylePreload(src);
+          stylePreloadRepaired = await repairFailedStylePreload(src);
           reportRecheck(true);
         })();
       } else {

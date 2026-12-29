@@ -14,14 +14,23 @@ export function isStylePreloadRepair(target: EventTarget): boolean {
   return repairLinks.has(target);
 }
 
+/** A dead connection often lives on for a moment (prod 5c5wZw9HgyCfeLlI). */
+const SECOND_TRY_AFTER_MS = 2000;
+
 /**
- * Load the stylesheet so that the page finds it when it needs it. In Chromium
- * the first attempt only takes the remembered failure away.
+ * Load the stylesheet so that the page finds it when it needs it, and say
+ * whether it arrived. In Chromium the first attempt only takes the remembered
+ * failure away.
  */
-export async function repairFailedStylePreload(href: string): Promise<void> {
-  const load = (): ReturnType<typeof loadStylesheetUnapplied> =>
-    loadStylesheetUnapplied(href, (link) => repairLinks.add(link));
-  if ((await load()) === "error") {
-    await load();
+export async function repairFailedStylePreload(href: string): Promise<boolean> {
+  const load = async (): Promise<boolean> =>
+    (await loadStylesheetUnapplied(href, (link) => repairLinks.add(link))) ===
+    "load";
+  if ((await load()) || (await load())) {
+    return true;
   }
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, SECOND_TRY_AFTER_MS);
+  });
+  return load();
 }
