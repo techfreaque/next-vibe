@@ -135,7 +135,18 @@ export function TimeOffRequestCreateWidget({
     void import("../../allocation/create/definition").then(
       ({ default: allocation }) =>
         navigation.push(allocation.POST, {
-          data: { employeeId, typeId, year },
+          data: {
+            employeeId,
+            typeId,
+            year,
+            amount:
+              requested && balance && balance.remaining !== null
+                ? Math.max(
+                    0,
+                    Math.round((requested - balance.remaining) * 100) / 100,
+                  )
+                : undefined,
+          },
           renderInModal: true,
           popNavigationOnSuccess: 1,
         }),
@@ -228,10 +239,10 @@ export function TimeOffRequestCreateWidget({
       <Div className="flex flex-col gap-2">
         <EntityPickerFieldWidget
           fieldName="typeId"
-          field={c.typeId}
+          field={{ ...c.typeId, description: undefined }}
           showPrefilled
           selectedLabel={balance?.typeName}
-          listData={companyId ? { companyId } : undefined}
+          listData={{ choicesOnly: true, ...(companyId ? { companyId } : {}) }}
         />
         {balance && balance.remaining !== null ? (
           <P

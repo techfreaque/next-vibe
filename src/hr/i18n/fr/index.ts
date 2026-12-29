@@ -635,6 +635,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    upcoming: "Prochaines absences validées",
     nextWeek: "Semaine prochaine",
     weekLink: "Qui sera absent la semaine prochaine ?",
     weekRange: "Du {{start}} au {{end}}. Absences validées.",

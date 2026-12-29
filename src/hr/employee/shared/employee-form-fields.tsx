@@ -17,7 +17,6 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import type { JSX, ReactNode } from "react";
 
-import { EmploymentType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type { EmployeeGetResponseOutput } from "../[employeeId]/get/definition";
 import type createDefinition from "../create/definition";
@@ -55,11 +54,10 @@ export function EmployeeFormFields({
       "daysOff",
     ]);
   const { errors } = form.formState;
-  const [jobTitle, workEmail, loginEmail, employmentType] = form.watch([
+  const [jobTitle, workEmail, loginEmail] = form.watch([
     "jobTitle",
     "workEmail",
     "loginEmail",
-    "employmentType",
   ]);
   const listData = companyId ? { companyId } : undefined;
 
@@ -74,6 +72,10 @@ export function EmployeeFormFields({
           field={fields.weeklyHours}
         />
       </Div>
+      <SelectFieldWidget
+        fieldName="employmentType"
+        field={fields.employmentType}
+      />
       <AdminFormMore
         title={t("widget.sectionMore")}
         expanded={Boolean(
@@ -81,11 +83,9 @@ export function EmployeeFormFields({
           departmentId ||
           workEmail ||
           loginEmail ||
-          (employmentType && employmentType !== EmploymentType.FULL_TIME) ||
           saved?.managerId ||
           errors.jobTitle ||
           errors.departmentId ||
-          errors.employmentType ||
           errors.workEmail ||
           errors.loginEmail ||
           saved?.endDate ||
@@ -106,10 +106,6 @@ export function EmployeeFormFields({
           field={fields.departmentId}
           selectedLabel={(departmentId && saved?.departmentName) || undefined}
           listData={listData}
-        />
-        <SelectFieldWidget
-          fieldName="employmentType"
-          field={fields.employmentType}
         />
         <EmailFieldWidget fieldName="workEmail" field={fields.workEmail} />
         <EmailFieldWidget fieldName="loginEmail" field={fields.loginEmail} />

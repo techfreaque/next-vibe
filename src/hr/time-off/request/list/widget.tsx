@@ -17,6 +17,7 @@ import type { JSX, ReactNode } from "react";
 import { TimeOffRequestScope, TimeOffRequestScopeDB } from "../../../enum";
 import { HrFilterChips, HrListShell } from "../../../shared/list-shell";
 import {
+  formatTimeOffPeriod,
   TimeOffColumns,
   TimeOffStatusPill,
   useAmountLabel,
@@ -27,15 +28,6 @@ import type { TimeOffRequestListResponseOutput } from "./definition";
 
 type TimeOffRequest = TimeOffRequestListResponseOutput["requests"][number];
 type Action = "submit" | "approve" | "refuse" | "cancel";
-
-function formatPeriod(
-  start: string,
-  end: string,
-  locale: ReturnType<typeof useWidgetLocale>,
-): string {
-  const first = formatDocDate(start, locale);
-  return start === end ? first : `${first} – ${formatDocDate(end, locale)}`;
-}
 
 function statusPill(request: TimeOffRequest): JSX.Element {
   return <TimeOffStatusPill status={request.status} />;
@@ -55,7 +47,7 @@ export function TimeOffListControls({
     <TimeOffColumns
       rowDetail={({ startDate, endDate }) =>
         typeof startDate === "string" && typeof endDate === "string"
-          ? formatPeriod(startDate, endDate, locale)
+          ? formatTimeOffPeriod(startDate, endDate, locale)
           : undefined
       }
       header={
@@ -163,7 +155,7 @@ export function TimeOffRequestListWidget(): JSX.Element {
   };
 
   const period = (request: TimeOffRequest): string =>
-    formatPeriod(request.startDate, request.endDate, locale);
+    formatTimeOffPeriod(request.startDate, request.endDate, locale);
 
   const rows = (data?.requests ?? []).map((request) => ({
     id: request.id,

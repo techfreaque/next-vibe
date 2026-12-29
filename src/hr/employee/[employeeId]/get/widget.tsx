@@ -11,15 +11,24 @@ import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-det
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponse,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { type JSX, useState } from "react";
 
-import { HrBackButton, useAmountLabel } from "../../../shared/widget-parts";
+import { TimeOffRequestScope, TimeOffRequestStatus } from "../../../enum";
+import {
+  formatTimeOffPeriod,
+  HrBackButton,
+  useAmountLabel,
+} from "../../../shared/widget-parts";
 import { DEFAULT_WORK_WEEK } from "../../../shared/work-calendar";
+import requestList from "../../../time-off/request/list/definition";
 import type definition from "./definition";
 
 export function EmployeeGetWidget(): JSX.Element {
@@ -28,6 +37,27 @@ export function EmployeeGetWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const amount = useAmountLabel();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const [fromDate] = useState(
+    () => new Date(new Date().toISOString().slice(0, 10)),
+  );
+  const upcoming = useApiQuery({
+    endpoint: requestList.GET,
+    requestData: {
+      companyId: data?.companyId,
+      employeeId: data?.id,
+      scope: TimeOffRequestScope.ALL,
+      status: TimeOffRequestStatus.APPROVED,
+      fromDate,
+      page: 1,
+      pageSize: 3,
+    },
+    options: { enabled: Boolean(data && data.daysTakenThisYear !== null) },
+    logger,
+    user,
+  });
+  const upcomingRequests = upcoming.data?.requests ?? [];
 
   const response = useWidgetResponse();
 
@@ -160,6 +190,44 @@ export function EmployeeGetWidget(): JSX.Element {
       ]}
     >
       <Div className="flex min-w-0 flex-col gap-4">
+        {upcomingRequests.length > 0 && (
+          <SectionGroup title={t("workflow.upcoming")}>
+            <Div className="flex flex-col divide-y">
+              {upcomingRequests.map((request) => (
+                <Div
+                  key={request.id}
+                  className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm"
+                >
+                  <Span className="font-medium">
+                    {formatTimeOffPeriod(
+                      request.startDate,
+                      request.endDate,
+                      locale,
+                    )}
+                  </Span>
+                  <Span>
+                    {[
+                      request.typeName,
+                      amount(request.amount, request.unit),
+                    ].join(" · ")}
+                  </Span>
+                </Div>
+              ))}
+            </Div>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2"
+              onClick={() =>
+                navigation.push(requestList.GET, {
+                  data: { companyId: data.companyId, employeeId },
+                })
+              }
+            >
+              {t("requestList.titleShort")}
+            </Button>
+          </SectionGroup>
+        )}
         <SectionGroup title={t("widget.sectionWork")}>
           <DetailGrid columns={2}>
             {data.employeeNumber && (

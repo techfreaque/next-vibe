@@ -201,7 +201,7 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "name",
       presentation: {
-        priority: ["jobTitle", "departmentName", "employmentType"],
+        priority: ["employmentType", "startDate"],
       },
       columns: [
         "name",

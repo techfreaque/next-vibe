@@ -2,18 +2,25 @@
 
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { TimeOffUnit } from "../../../enum";
 import { HrActionPage } from "../../../shared/action-page";
 import { useAmountLabel } from "../../../shared/widget-parts";
+import balanceDefinition from "../../balance/definition";
 import type definition from "./definition";
 
 export function AllocationCreateWidget({
@@ -27,6 +34,29 @@ export function AllocationCreateWidget({
   const amount = useAmountLabel();
   const c = field.children;
   const saved = data?.allocation;
+  const form = useWidgetForm<typeof definition.POST>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const interactive = useWidgetIsInteractive();
+  const employeeId = form?.watch("employeeId") ?? "";
+  const typeId = form?.watch("typeId");
+  const year = form?.watch("year");
+  const { data: balances } = useApiQuery({
+    endpoint: balanceDefinition.GET,
+    requestData: { employeeId, year },
+    options: {
+      enabled: interactive && !saved && employeeId !== "" && Boolean(typeId),
+    },
+    logger,
+    user,
+  });
+  const selected = balances?.balances.find((row) => row.typeId === typeId);
+  const label =
+    selected?.unit === TimeOffUnit.DAYS
+      ? "enums.timeOffUnit.days"
+      : selected?.unit === TimeOffUnit.HOURS
+        ? "enums.timeOffUnit.hours"
+        : c.amount.label;
 
   return (
     <HrActionPage
@@ -34,7 +64,9 @@ export function AllocationCreateWidget({
       description={
         saved
           ? `${saved.employeeName} · ${saved.typeName} ${saved.year}: ${amount(saved.amount, saved.unit)}`
-          : t("allocationCreate.description")
+          : selected
+            ? `${selected.employeeName} · ${selected.typeName}`
+            : t("allocationCreate.description")
       }
       submit={
         <SubmitButtonWidget<typeof definition.POST>
@@ -68,7 +100,11 @@ export function AllocationCreateWidget({
       />
       <NumberFieldWidget
         fieldName="amount"
-        field={withValue(c.amount, undefined, null)}
+        field={{
+          ...withValue(c.amount, undefined, null),
+          label,
+          description: selected ? undefined : c.amount.description,
+        }}
       />
       <TextFieldWidget
         fieldName="note"

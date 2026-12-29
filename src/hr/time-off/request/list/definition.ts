@@ -41,6 +41,7 @@ import { type HrTranslationKey, scopedTranslation } from "../../../i18n";
 import {
   HR_EXAMPLE_IDS,
   hrAllowedRoles,
+  hrDateSchema,
   hrErrorTypes,
 } from "../../../shared/definition-shared";
 import {
@@ -69,7 +70,7 @@ const fields = customWidgetObject({
   render: RequestListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
-    companyId: hrCompanyFilterField,
+    companyId: { ...hrCompanyFilterField, includeInCacheKey: true },
     search: hrSearchField,
     requestId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -88,6 +89,13 @@ const fields = customWidgetObject({
       options: TimeOffRequestScopeOptions,
       schema: z.enum(TimeOffRequestScopeDB).default(TimeOffRequestScope.ALL),
     }),
+    fromDate: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.DATE,
+      label: "fields.startDate.label",
+      includeInCacheKey: true,
+      schema: hrDateSchema.optional(),
+    }),
     nextWeek: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.BOOLEAN,
@@ -101,12 +109,14 @@ const fields = customWidgetObject({
       description: "fields.requestStatus.description" as const,
       columns: 4,
       options: TimeOffRequestStatusOptions,
+      includeInCacheKey: true,
       schema: z.enum(TimeOffRequestStatusDB).optional(),
     }),
     employeeId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
       label: "fields.employeeId.label" as const,
+      includeInCacheKey: true,
       description: "fields.employeeFilter.description" as const,
       columns: 4,
       schema: z.uuid().optional(),

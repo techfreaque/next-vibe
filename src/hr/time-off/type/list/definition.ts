@@ -6,6 +6,7 @@
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -15,6 +16,7 @@ import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   objectField,
+  requestField,
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -53,6 +55,13 @@ const fields = customWidgetObject({
   children: {
     companyId: hrCompanyFilterField,
     status: hrStatusFilterField,
+    choicesOnly: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "fields.typeId.label",
+      hidden: true,
+      schema: z.boolean().optional(),
+    }),
     ...hrPagingFields,
 
     ...hrListResponseFields,

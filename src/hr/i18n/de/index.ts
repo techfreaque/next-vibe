@@ -42,8 +42,8 @@ export const translations: typeof enTranslations = {
     },
     requestScope: {
       all: "Alle Anträge",
-      mine: "Meine Anträge",
-      toApprove: "Zu genehmigen",
+      mine: "Meine",
+      toApprove: "Offen",
     },
   },
   defaultTypes: {
@@ -122,8 +122,8 @@ export const translations: typeof enTranslations = {
         "An wen die Person berichtet. Die oder der Vorgesetzte genehmigt ihre Abwesenheiten.",
     },
     employmentType: {
-      label: "Beschäftigungsart",
-      description: "Vollzeit, Teilzeit, freie Mitarbeit oder Praktikum.",
+      label: "Art der Beschäftigung",
+      description: "Wähl, was im Vertrag steht.",
     },
     employmentTypeFilter: {
       description: "Nur diese Beschäftigungsart.",
@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
         "Die oder der Vorgesetzte genehmigt jeden Antrag. Aus: Eingereichte Anträge gelten sofort als genehmigt.",
     },
     requiresAllocation: {
-      label: "Mit Anspruch",
+      label: "Braucht zugeteilte Tage",
       description:
         "Mitarbeiter nehmen nur, was ihnen für das Jahr zusteht. Aus: kein Limit, z. B. bei Krankheit.",
     },
@@ -553,7 +553,7 @@ export const translations: typeof enTranslations = {
   requestCreate: {
     title: "Freie Tage eintragen",
     titleShort: "Freie Tage eintragen",
-    description: "Wähl den Grund und die freien Tage.",
+    description: "Trag ein, wann die Person frei hat und warum.",
     success: {
       title: "Entwurf gespeichert",
       description:
@@ -632,6 +632,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    upcoming: "Nächste bestätigte Abwesenheiten",
     nextWeek: "Nächste Woche",
     weekLink: "Wer fehlt nächste Woche?",
     weekRange: "{{start}} bis {{end}}. Genehmigte Abwesenheiten.",
@@ -686,7 +687,7 @@ export const translations: typeof enTranslations = {
     sectionPrivate: "Vertraulich",
     sectionMore: "Weitere Angaben",
     sectionPay: "Bankverbindung, Kosten und Notizen (vertraulich)",
-    sectionTimeOff: "Abwesenheiten {{year}}",
+    sectionTimeOff: "Freie Tage {{year}}",
     noLogin: "Keine Anmeldung eingerichtet",
     remainingOf: "{{remaining}} von {{allocated}} übrig",
     unlimited: "Kein Limit",

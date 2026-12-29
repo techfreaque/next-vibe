@@ -23,6 +23,7 @@ export function TimeOffTypeListWidget(): JSX.Element {
   const form = useWidgetForm<typeof definition.GET>();
   const onPick = usePickerCallback<{ id: string; name: string }>();
   const status = form?.watch("status") ?? HrStatusFilter.ACTIVE;
+  const choicesOnly = Boolean(onPick && form?.watch("choicesOnly"));
   const companyId = data?.selectedCompanyId ?? undefined;
   const canEdit = Boolean(data?.canWrite) && !onPick;
 
@@ -54,13 +55,15 @@ export function TimeOffTypeListWidget(): JSX.Element {
   const rows = (data?.types ?? []).map((type) => ({
     id: type.id,
     title: type.name,
-    subtitle: [
-      t(type.unit),
-      type.isPaid ? t("fields.isPaid.label") : null,
-      type.requiresAllocation ? t("fields.requiresAllocation.label") : null,
-    ]
-      .filter(Boolean)
-      .join(" · "),
+    subtitle: choicesOnly
+      ? null
+      : [
+          t(type.unit),
+          type.isPaid ? t("fields.isPaid.label") : null,
+          type.requiresAllocation ? t("fields.requiresAllocation.label") : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
     muted: !type.isActive,
     onOpen: onPick || canEdit ? (): void => open(type) : undefined,
     cells: {
@@ -77,18 +80,21 @@ export function TimeOffTypeListWidget(): JSX.Element {
     <HrListShell
       title={t("typeList.title")}
       subtitle={t("typeList.description")}
+      pickerMode={choicesOnly}
       createLabel={canEdit ? t("widget.newType") : undefined}
       onCreate={canEdit ? create : undefined}
       filters={
-        <HrFilterChips
-          values={HrStatusFilterDB}
-          current={status}
-          label={(value) => t(value)}
-          onSelect={(value) => {
-            form?.setValue("page", 1, { shouldDirty: true });
-            form?.setValue("status", value, { shouldDirty: true });
-          }}
-        />
+        choicesOnly ? undefined : (
+          <HrFilterChips
+            values={HrStatusFilterDB}
+            current={status}
+            label={(value) => t(value)}
+            onSelect={(value) => {
+              form?.setValue("page", 1, { shouldDirty: true });
+              form?.setValue("status", value, { shouldDirty: true });
+            }}
+          />
+        )
       }
       loaded={data !== undefined}
       paging={data}

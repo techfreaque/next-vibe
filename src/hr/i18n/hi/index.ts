@@ -608,6 +608,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    upcoming: "आने वाली मंज़ूर छुट्टियाँ",
     nextWeek: "अगला हफ़्ता",
     weekLink: "अगले हफ़्ते कौन छुट्टी पर है?",
     weekRange: "{{start}} से {{end}} तक। मंज़ूर छुट्टियाँ।",

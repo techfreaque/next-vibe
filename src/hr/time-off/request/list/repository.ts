@@ -44,6 +44,7 @@ import {
   linkedEmployeeIds,
   resolveHrCompany,
 } from "../../../shared/access";
+import { isoDay } from "../../../shared/definition-shared";
 import { roundAmount, timeOffTypeName } from "../../../shared/time-off";
 import { nextWeekBounds } from "../../../shared/work-calendar";
 import type {
@@ -134,6 +135,9 @@ export class TimeOffRequestListRepository {
           : undefined,
         week ? lte(hrTimeOffRequests.startDate, week.end) : undefined,
         week ? gte(hrTimeOffRequests.endDate, week.start) : undefined,
+        data.fromDate
+          ? gte(hrTimeOffRequests.endDate, isoDay(data.fromDate))
+          : undefined,
         data.employeeId
           ? eq(hrTimeOffRequests.employeeId, data.employeeId)
           : undefined,
@@ -176,7 +180,7 @@ export class TimeOffRequestListRepository {
         )
         .where(where)
         .orderBy(
-          week
+          week || data.fromDate
             ? asc(hrTimeOffRequests.startDate)
             : desc(hrTimeOffRequests.startDate),
           asc(hrEmployees.name),

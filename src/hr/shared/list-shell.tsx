@@ -55,6 +55,7 @@ export function HrListShell({
   hint,
   paging,
   onPage,
+  pickerMode = false,
 }: {
   title: string;
   subtitle?: string;
@@ -71,6 +72,7 @@ export function HrListShell({
   hint?: string;
   paging?: ControlPanelPage;
   onPage?: (page: number) => void;
+  pickerMode?: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -88,8 +90,12 @@ export function HrListShell({
           {interactive && row.onOpen ? (
             <Button
               type="button"
-              variant="link"
-              className="h-auto justify-start p-0 text-left font-semibold"
+              variant={pickerMode ? "ghost" : "link"}
+              className={
+                pickerMode
+                  ? "min-h-11 w-full justify-start text-left font-medium"
+                  : "h-auto justify-start p-0 text-left font-semibold"
+              }
               onClick={row.onOpen}
             >
               {row.title}
@@ -108,19 +114,21 @@ export function HrListShell({
 
   return (
     <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={title}
-        subtitle={subtitle}
-        backButton={interactive ? <HrBackButton /> : undefined}
-        actions={
-          interactive && onCreate && createLabel ? (
-            <Button type="button" size="sm" onClick={onCreate}>
-              {createLabel}
-            </Button>
-          ) : undefined
-        }
-      />
+      {pickerMode ? null : (
+        <WidgetHeader
+          size="page"
+          title={title}
+          subtitle={subtitle}
+          backButton={interactive ? <HrBackButton /> : undefined}
+          actions={
+            interactive && onCreate && createLabel ? (
+              <Button type="button" size="sm" onClick={onCreate}>
+                {createLabel}
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
       <FormAlertWidget field={{}} />
       {interactive && (onSearch || filters) ? (
         <Div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
@@ -163,6 +171,8 @@ export function HrListShell({
               : undefined
           }
         />
+      ) : pickerMode ? (
+        compact
       ) : (
         <RecordTable
           label={title}
@@ -175,15 +185,19 @@ export function HrListShell({
           compact={compact}
         />
       )}
-      {interactive && paging && onPage && rows.length > 0 && (
-        <ControlPanelPager
-          locale={locale}
-          paging={paging}
-          rowCount={rows.length}
-          onPage={onPage}
-          disabled={read?.isLoading}
-        />
-      )}
+      {interactive &&
+        paging &&
+        onPage &&
+        rows.length > 0 &&
+        (!pickerMode || paging.total > paging.pageSizeApplied) && (
+          <ControlPanelPager
+            locale={locale}
+            paging={paging}
+            rowCount={rows.length}
+            onPage={onPage}
+            disabled={read?.isLoading}
+          />
+        )}
     </WidgetShell>
   );
 }

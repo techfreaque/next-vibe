@@ -608,6 +608,7 @@ export const translations = {
     },
   },
   workflow: {
+    upcoming: "Upcoming confirmed absences",
     nextWeek: "Next week",
     weekLink: "Who is away next week?",
     weekRange: "{{start}} to {{end}}. Confirmed absences.",

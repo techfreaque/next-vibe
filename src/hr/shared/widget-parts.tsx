@@ -171,9 +171,11 @@ export function useTimeOffResult(requestId: string | undefined): {
   return {
     current,
     describe: (request) => {
-      const start = formatDocDate(request.startDate, locale);
-      const end = formatDocDate(request.endDate, locale);
-      const period = start === end ? start : `${start} – ${end}`;
+      const period = formatTimeOffPeriod(
+        request.startDate,
+        request.endDate,
+        locale,
+      );
       return [
         request.employeeName,
         request.typeName,
@@ -222,6 +224,15 @@ function useTimeOffRequest(
     user,
   });
   return data?.requests.find((request) => request.id === requestId);
+}
+
+export function formatTimeOffPeriod(
+  start: string,
+  end: string,
+  locale: ReturnType<typeof useWidgetLocale>,
+): string {
+  const first = formatDocDate(start, locale);
+  return start === end ? first : `${first} – ${formatDocDate(end, locale)}`;
 }
 
 /** A stored "YYYY-MM-DD" as the local-midnight Date the date picker uses. */

@@ -620,6 +620,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    upcoming: "Nadchádzajúce schválené neprítomnosti",
     nextWeek: "Budúci týždeň",
     weekLink: "Kto bude budúci týždeň chýbať?",
     weekRange: "Od {{start}} do {{end}}. Schválené neprítomnosti.",

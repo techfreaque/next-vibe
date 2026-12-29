@@ -628,6 +628,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    upcoming: "Izin mendatang yang disetujui",
     nextWeek: "Minggu depan",
     weekLink: "Siapa yang libur minggu depan?",
     weekRange: "{{start}} sampai {{end}}. Izin yang sudah disetujui.",
