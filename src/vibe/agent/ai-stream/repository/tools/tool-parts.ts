@@ -410,6 +410,8 @@ async function logValidationFailure(
       | "fallback-result";
     response?: ErrorResponseType;
     modelError?: string;
+    validatedInput?: Record<string, WidgetData>;
+    validationIssues?: readonly string[];
   },
 ): Promise<string> {
   const raw = call.rawArgs ?? call.args;
@@ -448,7 +450,10 @@ async function logValidationFailure(
     isExecuteWrapper && isPlainRecord(raw)
       ? normalizeExecuteToolArgs(raw)
       : undefined;
-  const targetInput = isExecuteWrapper ? normalized?.["input"] : raw;
+  const sentTargetInput = isExecuteWrapper ? normalized?.["input"] : raw;
+  // A fallback can lift the raw envelope before validation. Diagnose the
+  // fields that actually reached the validator and keep the original shape.
+  const targetInput = evidence.validatedInput ?? sentTargetInput;
   const schemaTarget = isExecuteWrapper ? target : call.toolName;
   const localSelfTarget =
     isExecuteWrapper &&
@@ -462,7 +467,7 @@ async function logValidationFailure(
         )
       : targetInput;
   const argumentStructure = describeToolArgStructure(
-    targetInput === undefined ? raw : targetInput,
+    sentTargetInput === undefined ? raw : sentTargetInput,
   );
   const targetFields =
     !invalidJson &&
@@ -494,7 +499,11 @@ async function logValidationFailure(
           detail.includes(`callbackMode: ${INVALID_CALLBACK_MODE_HINT}`)
         ? "wrapper-callback-invalid"
         : validationIssueKind(call.toolName, raw);
-  const fieldCause = toolValidationCause(issueKind, targetFields, detail);
+  const fieldCause = toolValidationCause(
+    issueKind,
+    targetFields,
+    evidence.validationIssues?.join("\n") ?? detail,
+  );
   const routeFailure =
     evidence.response && httpFailureSource(evidence.response);
   // A handler can identify a failure that its translated reply describes
@@ -1610,7 +1619,7 @@ export async function onToolError(
   }
 
   const args = toolCallData.toolCall.rawArgs ?? toolCallData.toolCall.args;
-  let invalidConfirmation: ErrorResponseType | null = null;
+  let invalidConfirmation: FallbackToolRefusal | null = null;
   let repairedConfirmationArgs: Record<string, WidgetData> | undefined;
   if (requiresConfirmation) {
     const { validateBeforeConfirmation } =
@@ -1649,7 +1658,7 @@ export async function onToolError(
           invalidConfirmation = await discoveredToolInputError(
             state,
             part.toolName,
-            input,
+            completed.input,
             false,
             completed.issues,
           );
@@ -1659,27 +1668,38 @@ export async function onToolError(
         }
       }
     }
-    invalidConfirmation ??= input
-      ? await validateBeforeConfirmation({
-          ctx: {
-            toolName: part.toolName,
-            user,
-            locale,
-            logger,
-            toolExecutionContext,
-            platform: Platform.AI,
-          },
-          input,
-        })
-      : fail({
-          message: t("errors.toolExecutionErrorDetail", {
-            error:
-              part.toolName === EXECUTE_TOOL_ALIAS
-                ? EXECUTE_TOOL_ENVELOPE_HINT
-                : "Expected a JSON object matching the tool argument schema.",
-          }),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+    if (!invalidConfirmation) {
+      const error = input
+        ? await validateBeforeConfirmation({
+            ctx: {
+              toolName: part.toolName,
+              user,
+              locale,
+              logger,
+              toolExecutionContext,
+              platform: Platform.AI,
+            },
+            input,
+          })
+        : fail({
+            message: t("errors.toolExecutionErrorDetail", {
+              error:
+                part.toolName === EXECUTE_TOOL_ALIAS
+                  ? EXECUTE_TOOL_ENVELOPE_HINT
+                  : "Expected a JSON object matching the tool argument schema.",
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+      if (error) {
+        invalidConfirmation = {
+          error,
+          validatedInput:
+            part.toolName === EXECUTE_TOOL_ALIAS
+              ? undefined
+              : (input ?? undefined),
+        };
+      }
+    }
   }
 
   if (requiresConfirmation && !invalidConfirmation) {
@@ -1731,12 +1751,12 @@ export async function onToolError(
   const endFallbackTiming = invalidConfirmation
     ? undefined
     : state.p.timing?.fallbackToolExecution(part.toolCallId, part.toolName);
-  const fallbackResult = invalidConfirmation
-    ? { error: invalidConfirmation }
-    : await executeFallbackTool(state, part.toolName, args, part.toolCallId, {
-        toolMessageId,
-        leafMessageId: toolCallData.parentId,
-      }).finally(() => endFallbackTiming?.());
+  const fallbackResult =
+    invalidConfirmation ??
+    (await executeFallbackTool(state, part.toolName, args, part.toolCallId, {
+      toolMessageId,
+      leafMessageId: toolCallData.parentId,
+    }).finally(() => endFallbackTiming?.()));
 
   if (fallbackResult && "data" in fallbackResult) {
     applyEndLoop(state, toolCallData.toolCall);
@@ -1813,6 +1833,8 @@ export async function onToolError(
           toolMessageId,
           source: "fallback-result",
           response: errorResponse,
+          validatedInput: fallbackResult.validatedInput,
+          validationIssues: fallbackResult.validationIssues,
         },
       );
     } else {
@@ -1936,13 +1958,19 @@ function normalizeDiscoveredInput(
     : args;
 }
 
+interface FallbackToolRefusal {
+  error: ErrorResponseType;
+  validatedInput?: Record<string, WidgetData>;
+  validationIssues?: readonly string[];
+}
+
 async function discoveredToolInputError(
   state: StreamLoopState,
   toolName: string,
   input: Record<string, WidgetData>,
   invalidCallbackMode: boolean,
   openIssues: readonly string[] = [],
-): Promise<ErrorResponseType | null> {
+): Promise<FallbackToolRefusal | null> {
   const { modelTargetIssues } =
     await import("next-vibe/platforms/ai/tools-loader");
   const issues = await modelTargetIssues(
@@ -1964,12 +1992,16 @@ async function discoveredToolInputError(
     );
   }
   return issues.length > 0
-    ? fail({
-        message: state.p.t("errors.toolExecutionErrorDetail", {
-          error: issues.join(". "),
+    ? {
+        error: fail({
+          message: state.p.t("errors.toolExecutionErrorDetail", {
+            error: issues.join(". "),
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
         }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      })
+        validatedInput: toolName === EXECUTE_TOOL_ALIAS ? undefined : input,
+        validationIssues: issues,
+      }
     : null;
 }
 
@@ -1983,7 +2015,7 @@ async function executeFallbackTool(
   args: WidgetData | undefined,
   toolCallId: string,
   callMessage: { toolMessageId: string; leafMessageId: string | null },
-): Promise<{ data: WidgetData } | { error: ErrorResponseType } | null> {
+): Promise<{ data: WidgetData } | FallbackToolRefusal | null> {
   const { user, locale, logger, model, skill } = state.p;
   const sharedContext = state.p.toolExecutionContext;
   // The same per-call identity tools-loader gives a native call: without it
@@ -2038,6 +2070,7 @@ async function executeFallbackTool(
           ),
           { user, logger, toolExecutionContext },
         );
+    const validatedInput = wrapper ? undefined : inputArgs;
     const inputError = await discoveredToolInputError(
       state,
       toolName,
@@ -2046,7 +2079,7 @@ async function executeFallbackTool(
       openIssues,
     );
     if (inputError) {
-      return { error: inputError };
+      return inputError;
     }
     const callbackMode = wrapper
       ? CallbackMode.WAIT
@@ -2193,7 +2226,7 @@ async function executeFallbackTool(
       }
       // Detail that used to arrive via messageParams is now interpolated into
       // the message itself, so it needs no separate append.
-      return { error: result };
+      return { error: result, validatedInput };
     }
 
     // runInProcess wraps success data as { result: actualData } for MCP/AI display.
