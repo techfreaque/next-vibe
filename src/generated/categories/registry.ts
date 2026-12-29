@@ -1587,7 +1587,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     labels: {
       "en-US": "Email campaigns",
       "en-GLOBAL": "Email campaigns",
-      "de-DE": "E-Mail-Kampagnen",
+      "de-DE": "Rundbriefe und Kundenpost",
       "pl-PL": "Kampanie e-mail",
       "fr-FR": "Campagnes e-mail",
       "it-IT": "Campagne email",
@@ -1600,9 +1600,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     group: "analytics",
     icon: "send",
     order: -1,
-    defaultEntryAlias: "campaign-stats",
+    defaultEntryAlias: "newsletter-overview",
     landing: {
       destinations: [
+        "newsletter-write",
+        "newsletter-recipients",
         "campaign-stats",
         "campaign-queue",
         "lifecycle",
@@ -1614,7 +1616,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Sent, opened, clicked and bounced per journey and locale.",
           "de-DE":
-            "Gesendet, geöffnet, geklickt und gebounct je Journey und Sprache.",
+            "Sieh nach, wie viele E-Mails verschickt, geöffnet und angeklickt wurden oder unzustellbar waren.",
           "pl-PL":
             "Wysłane, otwarte, kliknięte i odbite według ścieżki i języka.",
           "fr-FR":
@@ -1635,7 +1637,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "campaign-queue": {
           "en-US": "Leads waiting for their next campaign email.",
           "en-GLOBAL": "Leads waiting for their next campaign email.",
-          "de-DE": "Leads, die auf ihre nächste Kampagnen-Mail warten.",
+          "de-DE": "Kontakte, die auf ihre nächste E-Mail warten.",
           "pl-PL": "Leady czekające na kolejny e-mail kampanii.",
           "fr-FR": "Leads en attente de leur prochain e-mail de campagne.",
           "it-IT": "Lead in attesa della prossima email della campagna.",
@@ -1650,7 +1652,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Journeys, enrollments and conversions, with the kill switch.",
           "en-GLOBAL":
             "Journeys, enrollments and conversions, with the kill switch.",
-          "de-DE": "Journeys, Anmeldungen und Conversions, mit Notschalter.",
+          "de-DE":
+            "Sieh nach, welche automatischen E-Mails anstehen, und halte sie bei Bedarf an.",
           "pl-PL": "Ścieżki, zapisy i konwersje, z wyłącznikiem awaryjnym.",
           "fr-FR":
             "Parcours, inscriptions et conversions, avec l’arrêt d’urgence.",
@@ -1669,7 +1672,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-US": "The email journeys leads can be enrolled in.",
           "en-GLOBAL": "The email journeys leads can be enrolled in.",
           "de-DE":
-            "Die E-Mail-Journeys, in die Leads aufgenommen werden können.",
+            "Sieh nach, welche E-Mails Kontakte in welcher Reihenfolge bekommen.",
           "pl-PL": "Ścieżki e-mailowe, do których można zapisać leady.",
           "fr-FR": "Les parcours e-mail auxquels un lead peut être inscrit.",
           "it-IT": "I percorsi email a cui iscrivere i lead.",
@@ -1687,7 +1690,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL":
         "Review subscribers, scheduled campaigns and delivery results.",
       "de-DE":
-        "Prüfen Sie Abonnenten, geplante Kampagnen und Zustellergebnisse.",
+        "Schreib Rundbriefe, prüf die Empfänger und sieh dir die Ergebnisse an.",
       "pl-PL": "Sprawdź subskrybentów, zaplanowane kampanie i wyniki wysyłek.",
       "fr-FR":
         "Consultez les abonnés, les campagnes prévues et les résultats des envois.",
@@ -1898,7 +1901,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
       },
     },
-    appHome: ["campaign-stats"],
+    appHome: ["newsletter-overview"],
     launcher: { group: "marketing", order: 2 },
     subcategories: {
       appMenuOverview: {
@@ -1918,7 +1921,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Visão geral",
           "id-ID": "Ringkasan",
         },
-        items: ["campaign-stats"],
+        items: ["newsletter-overview", "campaign-stats"],
       },
       emailCampaignsStats: {
         icon: "bar-chart-2",
@@ -1979,7 +1982,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "Bounce handling",
               "en-GLOBAL": "Bounce handling",
-              "de-DE": "Bounce-Verarbeitung",
+              "de-DE": "Unzustellbare E-Mails",
               "pl-PL": "Obsługa odbić",
               "fr-FR": "Gestion des rebonds",
               "it-IT": "Gestione dei rimbalzi",
@@ -2036,7 +2039,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Journeys",
           "en-GLOBAL": "Journeys",
-          "de-DE": "Journeys",
+          "de-DE": "E-Mail-Folgen",
           "pl-PL": "Podróże",
           "fr-FR": "Parcours",
           "it-IT": "Percorsi",
@@ -2054,7 +2057,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Newsletter",
           "en-GLOBAL": "Newsletter",
-          "de-DE": "Newsletter",
+          "de-DE": "Rundbriefe",
           "pl-PL": "Newsletter",
           "fr-FR": "Newsletter",
           "it-IT": "Newsletter",
@@ -2065,6 +2068,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Buletin",
         },
         items: [
+          "newsletter-write",
+          "newsletter-recipients",
+          "newsletter-blast",
+          "leads_campaigns_emails_test-mail_POST",
           "newsletter-status",
           "newsletter-credit-bonus",
           "newsletter-admin-remove",
