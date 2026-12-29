@@ -9,6 +9,8 @@ import { scopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { chatSettings } from "next-vibe/agent/chat/settings/db";
 import { ThreadsRepository } from "next-vibe/agent/chat/threads/repository";
+import { platformKv } from "next-vibe/agent/cortex/db";
+import { studioDefaults } from "next-vibe/agent/media/media-studio/defaults/db";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import { customSkills } from "next-vibe/agent/skills/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
@@ -21,7 +23,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { setHttpSecurityContext } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  setHttpSecurityContext,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -42,9 +47,57 @@ beforeAll(async () => {
   await pg.exec(looseTable(chatSettings));
   await pg.exec(looseTable(chatFavorites));
   await pg.exec(looseTable(chatThreads));
+  await pg.exec(looseTable(platformKv));
+  await pg.exec(looseTable(studioDefaults));
 });
 afterAll(async () => {
   await pg.close();
+});
+
+it.each([
+  { signal: undefined, denialCode: "chat-setup-claim-lost" },
+  { signal: AbortSignal.abort(), denialCode: "chat-setup-aborted" },
+])("retains the setup conflict cause as $denialCode", async ({ signal, denialCode }) => {
+  const { setupAiStream } = await import("./setup");
+  const leadId = crypto.randomUUID();
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const result = await setupAiStream({
+    data: streamDefinition.POST.requestSchema.parse({
+      ...streamDefinition.POST.examples?.requests?.default,
+      skill: NO_SKILL_ID,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      threadId: crypto.randomUUID(),
+      userMessageId: crypto.randomUUID(),
+      messageHistory: [],
+    }),
+    claimedRunId: crypto.randomUUID(),
+    parentAbortSignal: signal,
+    locale: defaultLocale,
+    logger,
+    aiStreamT: t,
+    leadId,
+    user: { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+    userId: undefined,
+    ipAddress: undefined,
+    request: undefined,
+    onCreditRefusal: () => undefined,
+    extraInstructions: undefined,
+    excludeMemories: undefined,
+    headless: undefined,
+    allowGuestBackgroundCreation: false,
+    subAgentDepth: 0,
+    isRevival: undefined,
+    favoriteIdOverride: undefined,
+    timing: new TurnTiming(performance.now()),
+  });
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+    message: t("outOfCredits.inFlight.title"),
+    expected: true,
+  });
+  expect(httpFailureSource(result)).toMatchObject({ denialCode });
 });
 
 it("refuses client history and missing message ids before processing the turn", async () => {

@@ -18,6 +18,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
@@ -616,11 +617,17 @@ async function prepareAiStream(
         ),
       );
     if (!ownsMain || streamAbortController.signal.aborted) {
-      return fail({
-        message: aiStreamT("outOfCredits.inFlight.title"),
-        errorType: ErrorResponseTypes.CONFLICT,
-        expected: true,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: aiStreamT("outOfCredits.inFlight.title"),
+          errorType: ErrorResponseTypes.CONFLICT,
+          expected: true,
+        }),
+        "handler-result",
+        streamAbortController.signal.aborted
+          ? "chat-setup-aborted"
+          : "chat-setup-claim-lost",
+      );
     }
     await claim.activate(data.threadId, false, ownsMain);
   }
