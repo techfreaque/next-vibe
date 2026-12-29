@@ -42,11 +42,11 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um mit der Pipeline zu arbeiten.",
+      description: "Melde dich an, um mit der Pipeline zu arbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in dieser Firma erlaubt das nicht.",
+      description: "Deine Rolle in dieser Firma erlaubt das nicht.",
     },
     notFound: {
       title: "Verkaufschance nicht gefunden",
@@ -56,55 +56,53 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Gerade nicht möglich",
       description:
-        "Der Datensatz wurde inzwischen geändert. Laden Sie ihn neu und versuchen Sie es erneut.",
+        "Der Datensatz wurde inzwischen geändert. Lade ihn neu und versuch es noch einmal.",
     },
     server: {
       title: "Serverfehler",
       description:
-        "Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+        "Die Änderung konnte nicht gespeichert werden. Versuch es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description:
-        "Da ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.",
+      description: "Da ist etwas schiefgelaufen. Versuch es noch einmal.",
     },
     network: {
       title: "Keine Verbindung",
-      description:
-        "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+      description: "Prüfe deine Internetverbindung und versuch es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
-    noCompany: "Legen Sie zuerst eine Firma an oder treten Sie einer bei.",
+    noCompany: "Lege zuerst eine Firma an oder tritt einer bei.",
     stageNotFound:
       "Die Phase existiert nicht oder gehört zu einer anderen Firma.",
     activityNotFound:
       "Die Aktivität existiert nicht oder gehört zu einer anderen Firma.",
     stageInUse:
-      "In dieser Phase liegen noch offene Verkaufschancen. Verschieben Sie diese zuerst in eine andere Phase.",
+      "In dieser Phase gibt es noch offene Verkaufschancen. Verschiebe sie zuerst in eine andere Phase.",
     lastStage: "Die Pipeline braucht mindestens eine aktive Phase.",
-    reorderMismatch: "Führen Sie jede aktive Phase genau einmal auf.",
-    stageNameRequired: "Geben Sie der Phase einen Namen.",
+    reorderMismatch: "Führe jede aktive Phase genau einmal auf.",
+    stageNameRequired: "Gib der Phase einen Namen.",
     invalidReference:
       "Phase, Verantwortlicher oder Kontakt gehört nicht zu dieser Firma.",
-    lostReasonRequired: "Geben Sie an, warum die Verkaufschance verloren ist.",
+    lostReasonRequired: "Gib an, warum die Verkaufschance verloren ging.",
     notOpen:
-      "Abgeschlossene Verkaufschancen lassen sich nicht verschieben. Öffnen Sie sie zuerst wieder.",
+      "Abgeschlossene Verkaufschancen lassen sich nicht verschieben. Öffne sie zuerst wieder.",
     alreadyOpen: "Die Verkaufschance ist bereits offen.",
     alreadyWon: "Die Verkaufschance ist bereits gewonnen.",
     alreadyLost: "Die Verkaufschance ist bereits als verloren markiert.",
     quoteExists: "Für diese Verkaufschance gibt es bereits ein Angebot.",
     quoteNeedsCustomer:
-      "Ein Angebot braucht einen Kunden. Tragen Sie zuerst Firmenname, Ansprechpartner oder E-Mail ein.",
+      "Für ein Angebot brauchst du einen Kunden. Trage zuerst den Firmennamen, einen Ansprechpartner oder eine E-Mail-Adresse ein.",
     alreadyDone: "Diese Aktivität ist bereits erledigt.",
     invalidPeriod: "Das Startdatum darf nicht nach dem Enddatum liegen.",
   },
   fields: {
     companyId: {
       label: "Firma",
-      description: "Die Firma, deren Pipeline Sie bearbeiten.",
+      description: "Die Firma, deren Pipeline du bearbeitest.",
       placeholder: "Firma wählen",
     },
     search: {
@@ -130,7 +128,7 @@ export const translations: typeof enTranslations = {
     },
     mine: {
       label: "Nur meine",
-      description: "Nur, was Ihnen zugewiesen ist.",
+      description: "Zeigt nur, was dir zugewiesen ist.",
     },
     ownerUserId: {
       self: "Ich selbst",
@@ -155,7 +153,7 @@ export const translations: typeof enTranslations = {
     },
     title: {
       label: "Verkaufschance",
-      description: 'Was Sie verkaufen wollen, z. B. "20 Bürostühle".',
+      description: 'Was du verkaufen willst, z. B. "20 Bürostühle".',
       placeholder: "20 Bürostühle für Muster GmbH",
     },
     partnerId: {
@@ -166,7 +164,7 @@ export const translations: typeof enTranslations = {
     },
     contactName: {
       label: "Ansprechpartner",
-      description: "Mit wem Sie sprechen.",
+      description: "Mit wem du sprichst.",
       placeholder: "Anna Schmidt",
     },
     companyName: {
@@ -186,7 +184,7 @@ export const translations: typeof enTranslations = {
     },
     expectedRevenue: {
       label: "Erwarteter Umsatz",
-      description: "Nettobetrag, den Sie voraussichtlich in Rechnung stellen.",
+      description: "Nettobetrag, den du voraussichtlich in Rechnung stellst.",
       placeholder: "4800",
     },
     currency: {
@@ -202,7 +200,7 @@ export const translations: typeof enTranslations = {
     },
     expectedCloseDate: {
       label: "Erwarteter Abschluss",
-      description: "Wann Sie mit der Entscheidung rechnen.",
+      description: "Wann du mit der Entscheidung rechnest.",
       placeholder: "Datum wählen",
     },
     source: {
@@ -278,7 +276,8 @@ export const translations: typeof enTranslations = {
       self: "Mir zuweisen",
       unassigned: "Nicht zugewiesen",
       label: "Zuständig",
-      description: "Firmenmitglied, das es erledigt. Leer heißt: Sie selbst.",
+      description:
+        "Wer übernimmt die Aufgabe? Lässt du das Feld leer, übernimmst du sie selbst.",
       placeholder: "Mitglied wählen",
     },
     due: {
@@ -371,10 +370,10 @@ export const translations: typeof enTranslations = {
     title: "Phasen der Pipeline",
     titleShort: "Phasen",
     description:
-      "Die Spalten Ihrer Pipeline mit Reihenfolge und Abschlusswahrscheinlichkeit.",
+      "Die Spalten deiner Pipeline mit Reihenfolge und Abschlusswahrscheinlichkeit.",
     success: {
       title: "Phasen geladen",
-      description: "Ihre Pipeline-Phasen sind aktuell.",
+      description: "Die Phasen deiner Pipeline sind aktuell.",
     },
     widget: {
       empty: "Noch keine Phasen.",
@@ -392,10 +391,10 @@ export const translations: typeof enTranslations = {
   stageCreate: {
     title: "Phase hinzufügen",
     titleShort: "Phase hinzufügen",
-    description: "Ergänzen Sie Ihre Pipeline um eine Spalte.",
+    description: "Füge deiner Pipeline eine Spalte hinzu.",
     success: {
       title: "Phase hinzugefügt",
-      description: "Die Phase erscheint jetzt in Ihrer Pipeline.",
+      description: "Die Phase erscheint jetzt in deiner Pipeline.",
     },
   },
   stageUpdate: {
@@ -404,13 +403,14 @@ export const translations: typeof enTranslations = {
     description: "Phase umbenennen oder ihre Wahrscheinlichkeit ändern.",
     success: {
       title: "Phase gespeichert",
-      description: "Ihre Änderungen sind gespeichert.",
+      description: "Deine Änderungen sind gespeichert.",
     },
   },
   stageReorder: {
     title: "Phasen sortieren",
     titleShort: "Sortieren",
-    description: "Legen Sie die Reihenfolge der Pipeline-Spalten fest.",
+    description:
+      "Lege fest, in welcher Reihenfolge die Spalten der Pipeline erscheinen.",
     success: {
       title: "Reihenfolge gespeichert",
       description: "Die Pipeline zeigt die Phasen in der neuen Reihenfolge.",
@@ -433,30 +433,29 @@ export const translations: typeof enTranslations = {
   opportunityCreate: {
     title: "Neue Verkaufschance",
     titleShort: "Neu",
-    description: "Nehmen Sie eine Verkaufschance in Ihre Pipeline auf.",
+    description: "Nimm eine Verkaufschance in deine Pipeline auf.",
     success: {
       title: "Verkaufschance angelegt",
-      description: "Sie erscheint jetzt in Ihrer Pipeline.",
+      description: "Sie erscheint jetzt in deiner Pipeline.",
     },
   },
   opportunityList: {
     title: "Pipeline",
     titleShort: "Pipeline",
     description:
-      "Ihre offenen Verkaufschancen nach Phase, mit erwartetem und gewichtetem Umsatz und der nächsten Aktivität.",
+      "Deine offenen Verkaufschancen nach Phase, jeweils mit erwartetem und gewichtetem Umsatz und der nächsten Aktivität.",
     success: {
       title: "Pipeline geladen",
-      description: "Ihre Pipeline ist aktuell.",
+      description: "Deine Pipeline ist aktuell.",
     },
     widget: {
       presetMine: "Meine Pipeline",
       presetWon: "Gewonnen",
       presetLost: "Verloren",
       empty: "Noch keine Verkaufschancen.",
-      emptyHint:
-        "Legen Sie Ihre erste Verkaufschance an, um die Pipeline zu füllen.",
+      emptyHint: "Lege deine erste Verkaufschance an.",
       noCompany:
-        "Legen Sie eine Firma an oder treten Sie einer bei, um das CRM zu nutzen.",
+        "Lege eine Firma an oder tritt einer bei, um das CRM zu nutzen.",
       expected: "Erwartet",
       weighted: "Gewichtet",
       noActivity: "Keine Aktivität geplant",
@@ -487,7 +486,7 @@ export const translations: typeof enTranslations = {
       customer: "Kunde",
       quote: "Angebot",
       activities: "Aktivitäten",
-      noActivities: "Nichts geplant. Planen Sie den nächsten Schritt.",
+      noActivities: "Noch nichts geplant. Plane den nächsten Schritt.",
       noValue: "Nicht angegeben",
       overdue: "Überfällig",
       moveFailed: "Die Phase ließ sich nicht ändern.",
@@ -499,14 +498,14 @@ export const translations: typeof enTranslations = {
     description: "Verkaufschance, Kunde oder Umsatz ändern.",
     success: {
       title: "Verkaufschance gespeichert",
-      description: "Ihre Änderungen sind gespeichert.",
+      description: "Deine Änderungen sind gespeichert.",
     },
   },
   opportunityMove: {
     title: "In Phase verschieben",
     titleShort: "Verschieben",
     description:
-      "Verschiebt eine Verkaufschance in eine andere Phase. Es gilt die Wahrscheinlichkeit der Phase, sofern Sie keine eigene setzen.",
+      "Verschiebe die Verkaufschance in eine andere Phase. Die Wahrscheinlichkeit der neuen Phase gilt, bis du einen eigenen Wert eingibst.",
     success: {
       title: "Phase geändert",
       description: "Die Verkaufschance liegt jetzt in der neuen Phase.",
@@ -536,7 +535,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Die Verkaufschance verlässt die offene Pipeline. Sie können sie später wieder öffnen.",
+        "Die Verkaufschance verschwindet aus der Liste der offenen Chancen. Du kannst sie später wieder öffnen.",
     },
   },
   opportunityReopen: {
@@ -564,27 +563,27 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Erstellt einen Angebotsentwurf für den Kunden. Positionen ergänzen und versenden Sie direkt im Angebot.",
+        "Erstellt einen Angebotsentwurf für den Kunden. Öffne das Angebot, um Positionen hinzuzufügen und es zu verschicken.",
     },
   },
   activityCreate: {
     title: "Aktivität planen",
     titleShort: "Planen",
-    description: "Planen Sie den nächsten Schritt zu einer Verkaufschance.",
+    description: "Plane den nächsten Schritt zu einer Verkaufschance.",
     success: {
       title: "Aktivität geplant",
       description:
-        "Sie erscheint bei der Verkaufschance und in Ihren Aktivitäten.",
+        "Die Aktivität erscheint bei der Verkaufschance und in deinen Aktivitäten.",
     },
   },
   activityList: {
     title: "Aktivitäten",
     titleShort: "Aktivitäten",
     description:
-      "Anrufe, E-Mails, Termine und Aufgaben aus Ihrer gesamten Pipeline.",
+      "Anrufe, E-Mails, Termine und Aufgaben aus deiner gesamten Pipeline.",
     success: {
       title: "Aktivitäten geladen",
-      description: "Ihre Aktivitäten sind aktuell.",
+      description: "Deine Aktivitäten sind aktuell.",
     },
     widget: {
       presetOverdue: "Meine überfälligen",
@@ -597,7 +596,7 @@ export const translations: typeof enTranslations = {
   activityDone: {
     title: "Aktivität erledigen",
     titleShort: "Erledigt",
-    description: "Halten Sie fest, dass die Aktivität stattgefunden hat.",
+    description: "Halte fest, dass die Aktivität stattgefunden hat.",
     success: {
       title: "Aktivität erledigt",
       description: "Sie steht jetzt im Verlauf der Verkaufschance.",
@@ -609,7 +608,7 @@ export const translations: typeof enTranslations = {
     description: "Art, Betreff, Fälligkeit oder Zuständigkeit ändern.",
     success: {
       title: "Aktivität gespeichert",
-      description: "Ihre Änderungen sind gespeichert.",
+      description: "Deine Änderungen sind gespeichert.",
     },
   },
   pipelineReport: {
@@ -622,7 +621,7 @@ export const translations: typeof enTranslations = {
       "Offene Pipeline nach Phase, gewonnene und verlorene Verkaufschancen im Zeitraum, Abschlussquote und Tage bis zum Abschluss, je Vertriebler.",
     success: {
       title: "Auswertung geladen",
-      description: "Die Zahlen stammen aus Ihren Verkaufschancen.",
+      description: "Die Zahlen stammen aus deinen Verkaufschancen.",
     },
     widget: {
       platformTitle: "Website-Kunden",

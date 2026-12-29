@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Sin conexión",
-      description: "Compruebe su conexión e inténtelo de nuevo.",
+      description: "Revisa tu conexión y vuelve a intentarlo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       "La etapa, el comercial o el contacto no pertenecen a esta empresa.",
     lostReasonRequired: "Indique por qué se perdió la oportunidad.",
     notOpen:
-      "Una oportunidad cerrada no puede cambiar de etapa. Primero vuelva a abrirla.",
+      "Para cambiar de etapa una oportunidad cerrada, vuelve a abrirla primero.",
     alreadyOpen: "La oportunidad ya está abierta.",
     alreadyWon: "La oportunidad ya está ganada.",
     alreadyLost: "La oportunidad ya está marcada como perdida.",
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Empresa",
       description: "La empresa cuyo embudo gestiona.",
-      placeholder: "Elija una empresa",
+      placeholder: "Elige una empresa",
     },
     search: {
       label: "Buscar",
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
       first: "Primera etapa",
       label: "Etapa",
       description: "Etapa del embudo.",
-      placeholder: "Elija una etapa",
+      placeholder: "Elige una etapa",
     },
     status: {
       label: "Estado",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       label: "Comercial",
       description:
         "Responsable de esta oportunidad. Debe ser miembro de la empresa.",
-      placeholder: "Elija un comercial",
+      placeholder: "Elige a un comercial",
     },
     page: {
       label: "Página",
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     opportunityId: {
       label: "Oportunidad",
       description: "La oportunidad en cuestión.",
-      placeholder: "Elija una oportunidad",
+      placeholder: "Elige una oportunidad",
     },
     title: {
       label: "Oportunidad",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
       label: "Cliente",
       description:
         "Contacto existente. Déjelo vacío para un cliente potencial nuevo.",
-      placeholder: "Elija un contacto",
+      placeholder: "Elige un contacto",
     },
     contactName: {
       label: "Persona de contacto",
@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Cierre previsto",
       description: "Cuándo espera la decisión.",
-      placeholder: "Elija una fecha",
+      placeholder: "Elige una fecha",
     },
     source: {
       label: "Origen",
@@ -245,12 +245,12 @@ export const translations: typeof enTranslations = {
     activityId: {
       label: "Actividad",
       description: "La actividad en cuestión.",
-      placeholder: "Elija una actividad",
+      placeholder: "Elige una actividad",
     },
     kind: {
       label: "Tipo",
       description: "Llamada, correo, reunión o tarea.",
-      placeholder: "Elija un tipo",
+      placeholder: "Elige un tipo",
     },
     summary: {
       label: "Resumen",
@@ -265,15 +265,15 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Vencimiento",
       description: "Fecha límite.",
-      placeholder: "Elija una fecha",
+      placeholder: "Elige una fecha",
     },
     assignedUserId: {
       self: "Asignarme la actividad",
       unassigned: "Sin asignar",
       label: "Asignada a",
       description:
-        "Miembro de la empresa que se encarga. Si lo deja vacío, usted.",
-      placeholder: "Elija un miembro",
+        "Quién se encarga de la actividad. Si dejas el campo vacío, te encargas tú.",
+      placeholder: "Elige a alguien de la empresa",
     },
     due: {
       label: "Vencimiento",
@@ -288,13 +288,13 @@ export const translations: typeof enTranslations = {
       label: "Desde",
       description:
         "Primer día del periodo para operaciones ganadas y perdidas.",
-      placeholder: "Elija una fecha",
+      placeholder: "Elige una fecha",
     },
     to: {
       label: "Hasta",
       description:
         "Último día del periodo para operaciones ganadas y perdidas.",
-      placeholder: "Elija una fecha",
+      placeholder: "Elige una fecha",
     },
   },
   response: {

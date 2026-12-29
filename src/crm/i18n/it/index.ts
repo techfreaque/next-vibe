@@ -56,19 +56,19 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Al momento non è possibile",
       description:
-        "Il record è stato modificato nel frattempo. Lo ricarichi e riprovi.",
+        "La scheda è stata modificata nel frattempo. Ricaricala e riprova.",
     },
     server: {
       title: "Errore del server",
-      description: "Non è stato possibile salvare la modifica. Riprovi.",
+      description: "Impossibile salvare la modifica. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa non ha funzionato. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Controlli la connessione e riprovi.",
+      description: "Controlla la connessione e riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     alreadyLost: "L'opportunità è già segnata come persa.",
     quoteExists: "Questa opportunità ha già un preventivo.",
     quoteNeedsCustomer:
-      "Il preventivo richiede un cliente. Prima inserisca un'azienda, un referente o un'email.",
+      "Per fare un preventivo ti serve un cliente. Inserisci prima un'azienda, un referente o un indirizzo email.",
     alreadyDone: "Questa attività è già completata.",
     invalidPeriod:
       "La data di inizio deve essere uguale o precedente alla data di fine.",
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Azienda",
       description: "L'azienda di cui gestisce la pipeline.",
-      placeholder: "Scelga un'azienda",
+      placeholder: "Scegli un'azienda",
     },
     search: {
       label: "Cerca",
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
       first: "Prima fase",
       label: "Fase",
       description: "Fase della pipeline.",
-      placeholder: "Scelga una fase",
+      placeholder: "Scegli una fase",
     },
     status: {
       label: "Stato",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       label: "Commerciale",
       description:
         "Chi segue questa opportunità. Deve essere un membro dell'azienda.",
-      placeholder: "Scelga un commerciale",
+      placeholder: "Scegli un commerciale",
     },
     page: {
       label: "Pagina",
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     opportunityId: {
       label: "Opportunità",
       description: "L'opportunità in questione.",
-      placeholder: "Scelga un'opportunità",
+      placeholder: "Scegli un'opportunità",
     },
     title: {
       label: "Opportunità",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
       label: "Cliente",
       description:
         "Contatto esistente. Lasci vuoto per un nuovo potenziale cliente.",
-      placeholder: "Scelga un contatto",
+      placeholder: "Scegli un contatto",
     },
     contactName: {
       label: "Referente",
@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
     expectedCloseDate: {
       label: "Chiusura prevista",
       description: "Quando prevede la decisione.",
-      placeholder: "Scelga una data",
+      placeholder: "Scegli una data",
     },
     source: {
       label: "Provenienza",
@@ -245,12 +245,12 @@ export const translations: typeof enTranslations = {
     activityId: {
       label: "Attività",
       description: "L'attività in questione.",
-      placeholder: "Scelga un'attività",
+      placeholder: "Scegli un'attività",
     },
     kind: {
       label: "Tipo",
       description: "Telefonata, email, incontro o cosa da fare.",
-      placeholder: "Scelga un tipo",
+      placeholder: "Scegli un tipo",
     },
     summary: {
       label: "Oggetto",
@@ -265,14 +265,14 @@ export const translations: typeof enTranslations = {
     dueDate: {
       label: "Scadenza",
       description: "Entro quando va fatto.",
-      placeholder: "Scelga una data",
+      placeholder: "Scegli una data",
     },
     assignedUserId: {
       self: "Assegna a me",
       unassigned: "Non assegnata",
       label: "Assegnata a",
       description: "Il membro dell'azienda che se ne occupa. Se vuoto, Lei.",
-      placeholder: "Scelga un membro",
+      placeholder: "Scegli una persona dell'azienda",
     },
     due: {
       label: "Scadenza",
@@ -286,12 +286,12 @@ export const translations: typeof enTranslations = {
     from: {
       label: "Dal",
       description: "Primo giorno del periodo per le trattative vinte e perse.",
-      placeholder: "Scelga una data",
+      placeholder: "Scegli una data",
     },
     to: {
       label: "Al",
       description: "Ultimo giorno del periodo per le trattative vinte e perse.",
-      placeholder: "Scelga una data",
+      placeholder: "Scegli una data",
     },
   },
   response: {
