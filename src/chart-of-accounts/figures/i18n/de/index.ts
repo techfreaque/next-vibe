@@ -130,6 +130,68 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Prüfen & abschließen",
         drafts: "Entwürfe",
       },
+      openBankLines: {
+        label: "Offene Bankumsätze",
+        description: "Umsätze, denen noch keine Buchung zugeordnet ist",
+      },
+      cashDesks: {
+        label: "Bargeld je Kasse",
+        description: "Was laut Kassenbuch gerade in jeder Kasse liegt",
+        desk: "Kasse",
+      },
+      resultForecast: {
+        label: "Erwarteter Gewinn je Monat",
+        description:
+          "Einnahmen, Kosten und Gewinn der nächsten sechs Monate, berechnet aus den gebuchten Monaten",
+      },
+      breakEven: {
+        label: "Umsatz bis zur Gewinnschwelle",
+        description:
+          "So viel Umsatz braucht der Zeitraum, bevor Gewinn übrig bleibt",
+      },
+      safetyMargin: {
+        label: "Sicherheitsabstand",
+        description: "So weit darf der Umsatz sinken, bevor Verlust entsteht",
+      },
+      resultByDimension: {
+        label: "Gewinn je Kostenstelle",
+        description:
+          "Einnahmen und Kosten je Kostenstelle, Abteilung oder Projekt",
+        name: "Kostenstelle",
+      },
+      equity: {
+        label: "Eigenkapital",
+        description:
+          "Was den Eigentümern am Ende des Zeitraums gehört, verglichen mit dem Anfang",
+      },
+      currentRatio: {
+        label: "Liquidität 3. Grades",
+        description:
+          "Kurzfristiges Vermögen samt Lager im Verhältnis zu kurzfristigen Schulden",
+      },
+      debtToEquity: {
+        label: "Verschuldungsgrad",
+        description: "Schulden je Euro Eigenkapital",
+      },
+      daysToCollect: {
+        label: "Tage bis zur Zahlung",
+        description: "Im Schnitt von der Rechnung bis zum Geldeingang",
+      },
+      returnOnEquity: {
+        label: "Eigenkapitalrendite",
+        description: "Gewinn im Verhältnis zum Eigenkapital",
+      },
+      marginsByMonth: {
+        label: "Margen je Monat",
+        description:
+          "Rohmarge, Nettomarge und Eigenkapitalquote der letzten zwölf Monate",
+        month: "Monat",
+      },
+      postingProblems: {
+        label: "Buchungen mit Fehlern",
+        description:
+          "Belege ohne Buchung und Buchungen, die nicht zu ihrem Beleg passen",
+      },
     },
     errors: {
       unauthorized: {

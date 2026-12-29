@@ -134,6 +134,68 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Vérifier et clôturer",
         drafts: "Écritures en brouillon",
       },
+      openBankLines: {
+        label: "Lignes bancaires ouvertes",
+        description: "Opérations pas encore rattachées à une écriture",
+      },
+      cashDesks: {
+        label: "Espèces par caisse",
+        description: "Ce que contient chaque caisse selon le livre de caisse",
+        desk: "Caisse",
+      },
+      resultForecast: {
+        label: "Bénéfice prévu par mois",
+        description:
+          "Produits, charges et bénéfice des six prochains mois, d'après les mois comptabilisés",
+      },
+      breakEven: {
+        label: "Ventes au point mort",
+        description:
+          "Ce qu'il faut vendre sur la période avant de gagner de l'argent",
+      },
+      safetyMargin: {
+        label: "Marge de sécurité",
+        description: "De combien les ventes peuvent baisser avant une perte",
+      },
+      resultByDimension: {
+        label: "Bénéfice par centre de coûts",
+        description: "Produits et charges par centre, service ou projet",
+        name: "Centre de coûts",
+      },
+      equity: {
+        label: "Capitaux propres",
+        description:
+          "Ce qui appartient aux propriétaires en fin de période, par rapport au début",
+      },
+      currentRatio: {
+        label: "Ratio de liquidité générale",
+        description:
+          "Actif à court terme, stocks compris, face aux dettes à court terme",
+      },
+      debtToEquity: {
+        label: "Dette sur capitaux propres",
+        description:
+          "Ce que l'entreprise doit pour chaque unité de capital propre",
+      },
+      daysToCollect: {
+        label: "Délai de paiement des clients (jours)",
+        description: "Temps moyen entre la facture et l'encaissement",
+      },
+      returnOnEquity: {
+        label: "Rentabilité des capitaux propres",
+        description: "Bénéfice rapporté aux capitaux propres",
+      },
+      marginsByMonth: {
+        label: "Marges par mois",
+        description:
+          "Marge brute, marge nette et part des capitaux propres sur douze mois",
+        month: "Mois",
+      },
+      postingProblems: {
+        label: "Écritures à corriger",
+        description:
+          "Pièces sans écriture et écritures qui ne correspondent pas à leur pièce",
+      },
     },
     errors: {
       unauthorized: {

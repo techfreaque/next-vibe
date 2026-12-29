@@ -126,6 +126,69 @@ export const translations = {
         reviewPeriods: "Review & close",
         drafts: "Draft entries",
       },
+      openBankLines: {
+        label: "Open bank lines",
+        description:
+          "Bank transactions not yet linked to an entry in the books",
+      },
+      cashDesks: {
+        label: "Cash per till",
+        description: "What the cash book says is in each till now",
+        desk: "Till",
+      },
+      resultForecast: {
+        label: "Expected profit by month",
+        description:
+          "Income, costs and profit of the next six months, from the booked months before",
+      },
+      breakEven: {
+        label: "Sales to break even",
+        description:
+          "What has to be sold in the period before a profit is left",
+      },
+      safetyMargin: {
+        label: "Safety margin",
+        description: "How far sales can fall before the period makes a loss",
+      },
+      resultByDimension: {
+        label: "Profit by cost centre",
+        description:
+          "Income and costs of each cost centre, department or project",
+        name: "Cost centre",
+      },
+      equity: {
+        label: "Equity",
+        description:
+          "What belongs to the owners at the end of the period, against its start",
+      },
+      currentRatio: {
+        label: "Current ratio",
+        description:
+          "Everything due in soon, stock included, against what is due out soon",
+      },
+      debtToEquity: {
+        label: "Debt to equity",
+        description: "What the company owes for each unit it owns itself",
+      },
+      daysToCollect: {
+        label: "Days until customers pay",
+        description: "Average time from the invoice to the money",
+      },
+      returnOnEquity: {
+        label: "Return on equity",
+        description: "Profit as a share of what the owners have in the company",
+      },
+      marginsByMonth: {
+        label: "Margins by month",
+        description:
+          "Gross margin, net margin and equity ratio of the last twelve months",
+        month: "Month",
+      },
+      postingProblems: {
+        label: "Posting problems",
+        description:
+          "Documents without a booking and bookings that do not fit their document",
+      },
     },
     errors: {
       unauthorized: {

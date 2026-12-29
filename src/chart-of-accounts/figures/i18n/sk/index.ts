@@ -129,6 +129,67 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Skontrolovať a uzavrieť",
         drafts: "Nezaúčtované návrhy",
       },
+      openBankLines: {
+        label: "Otvorené bankové pohyby",
+        description: "Pohyby, ku ktorým ešte nie je priradený zápis",
+      },
+      cashDesks: {
+        label: "Hotovosť podľa pokladne",
+        description:
+          "Koľko je podľa pokladničnej knihy teraz v každej pokladni",
+        desk: "Pokladňa",
+      },
+      resultForecast: {
+        label: "Očakávaný zisk podľa mesiacov",
+        description:
+          "Príjmy, náklady a zisk ďalších šiestich mesiacov podľa zaúčtovaných mesiacov",
+      },
+      breakEven: {
+        label: "Tržby do bodu zvratu",
+        description: "Koľko treba v období predať, kým zostane zisk",
+      },
+      safetyMargin: {
+        label: "Bezpečnostná rezerva",
+        description: "O koľko môžu tržby klesnúť, kým vznikne strata",
+      },
+      resultByDimension: {
+        label: "Zisk podľa stredísk",
+        description: "Príjmy a náklady strediska, oddelenia alebo projektu",
+        name: "Stredisko",
+      },
+      equity: {
+        label: "Vlastné imanie",
+        description:
+          "Čo patrí vlastníkom na konci obdobia v porovnaní so začiatkom",
+      },
+      currentRatio: {
+        label: "Bežná likvidita",
+        description:
+          "Krátkodobý majetok vrátane zásob voči krátkodobým záväzkom",
+      },
+      debtToEquity: {
+        label: "Dlh k vlastnému imaniu",
+        description: "Koľko firma dlhuje na jednotku vlastného imania",
+      },
+      daysToCollect: {
+        label: "Dni do úhrady od zákazníkov",
+        description: "Priemerný čas od faktúry po prijatie peňazí",
+      },
+      returnOnEquity: {
+        label: "Návratnosť vlastného imania",
+        description: "Zisk v pomere k vlastnému imaniu",
+      },
+      marginsByMonth: {
+        label: "Marže podľa mesiacov",
+        description:
+          "Hrubá marža, čistá marža a podiel vlastného imania za dvanásť mesiacov",
+        month: "Mesiac",
+      },
+      postingProblems: {
+        label: "Problémy so zaúčtovaním",
+        description:
+          "Doklady bez zaúčtovania a zápisy, ktoré nesedia s dokladom",
+      },
     },
     errors: {
       unauthorized: {

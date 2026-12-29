@@ -131,6 +131,66 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Tinjau dan tutup periode",
         drafts: "Draf jurnal",
       },
+      openBankLines: {
+        label: "Transaksi bank terbuka",
+        description: "Transaksi yang belum terhubung ke jurnal",
+      },
+      cashDesks: {
+        label: "Uang tunai per kas",
+        description: "Isi setiap kas saat ini menurut buku kas",
+        desk: "Kas",
+      },
+      resultForecast: {
+        label: "Perkiraan laba per bulan",
+        description:
+          "Pendapatan, biaya, dan laba enam bulan ke depan, dari bulan yang sudah dibukukan",
+      },
+      breakEven: {
+        label: "Penjualan untuk impas",
+        description: "Yang harus terjual dalam periode ini sebelum ada laba",
+      },
+      safetyMargin: {
+        label: "Batas aman",
+        description: "Seberapa jauh penjualan bisa turun sebelum rugi",
+      },
+      resultByDimension: {
+        label: "Laba per pusat biaya",
+        description:
+          "Pendapatan dan biaya tiap pusat biaya, departemen, atau proyek",
+        name: "Pusat biaya",
+      },
+      equity: {
+        label: "Ekuitas",
+        description: "Milik pemilik pada akhir periode, dibandingkan awalnya",
+      },
+      currentRatio: {
+        label: "Rasio lancar",
+        description:
+          "Aset lancar termasuk stok dibandingkan utang jangka pendek",
+      },
+      debtToEquity: {
+        label: "Utang terhadap ekuitas",
+        description: "Utang untuk setiap satuan modal sendiri",
+      },
+      daysToCollect: {
+        label: "Hari sampai pelanggan membayar",
+        description: "Rata-rata waktu dari faktur sampai uang masuk",
+      },
+      returnOnEquity: {
+        label: "Imbal hasil ekuitas",
+        description: "Laba dibandingkan modal pemilik",
+      },
+      marginsByMonth: {
+        label: "Margin per bulan",
+        description:
+          "Margin kotor, margin bersih, dan rasio ekuitas dua belas bulan terakhir",
+        month: "Bulan",
+      },
+      postingProblems: {
+        label: "Masalah pembukuan",
+        description:
+          "Dokumen tanpa jurnal dan jurnal yang tidak cocok dengan dokumennya",
+      },
     },
     errors: {
       unauthorized: {

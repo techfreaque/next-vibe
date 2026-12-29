@@ -130,6 +130,66 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Verifica e chiudi",
         drafts: "Scritture in bozza",
       },
+      openBankLines: {
+        label: "Movimenti bancari aperti",
+        description: "Movimenti non ancora collegati a una registrazione",
+      },
+      cashDesks: {
+        label: "Contanti per cassa",
+        description: "Quanto c'è ora in ogni cassa secondo il libro cassa",
+        desk: "Cassa",
+      },
+      resultForecast: {
+        label: "Utile previsto per mese",
+        description:
+          "Ricavi, costi e utile dei prossimi sei mesi, in base ai mesi registrati",
+      },
+      breakEven: {
+        label: "Ricavi per il pareggio",
+        description: "Quanto bisogna vendere nel periodo prima di guadagnare",
+      },
+      safetyMargin: {
+        label: "Margine di sicurezza",
+        description: "Di quanto possono calare i ricavi prima di una perdita",
+      },
+      resultByDimension: {
+        label: "Utile per centro di costo",
+        description: "Ricavi e costi di ogni centro, reparto o progetto",
+        name: "Centro di costo",
+      },
+      equity: {
+        label: "Patrimonio netto",
+        description:
+          "Quanto appartiene ai soci a fine periodo, rispetto all'inizio",
+      },
+      currentRatio: {
+        label: "Indice di liquidità corrente",
+        description:
+          "Attivo a breve, scorte comprese, rispetto ai debiti a breve",
+      },
+      debtToEquity: {
+        label: "Debiti su patrimonio",
+        description: "Quanto si deve per ogni unità di patrimonio",
+      },
+      daysToCollect: {
+        label: "Giorni per incassare",
+        description: "Tempo medio dalla fattura all'incasso",
+      },
+      returnOnEquity: {
+        label: "Redditività del patrimonio",
+        description: "Utile rispetto al patrimonio dei soci",
+      },
+      marginsByMonth: {
+        label: "Margini per mese",
+        description:
+          "Margine lordo, margine netto e quota di patrimonio degli ultimi dodici mesi",
+        month: "Mese",
+      },
+      postingProblems: {
+        label: "Registrazioni da correggere",
+        description:
+          "Documenti senza registrazione e registrazioni che non corrispondono",
+      },
     },
     errors: {
       unauthorized: {

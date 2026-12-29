@@ -124,6 +124,62 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "समीक्षा और क्लोज़",
         drafts: "ड्राफ़्ट प्रविष्टियाँ",
       },
+      openBankLines: {
+        label: "खुली बैंक लाइनें",
+        description: "बैंक लेनदेन जो अभी किसी एंट्री से नहीं जुड़े",
+      },
+      cashDesks: {
+        label: "हर गल्ले में नकद",
+        description: "कैश बुक के अनुसार अभी हर गल्ले में कितना है",
+        desk: "गल्ला",
+      },
+      resultForecast: {
+        label: "हर महीने का अनुमानित लाभ",
+        description: "अगले छह महीनों की आय, खर्च और लाभ, दर्ज महीनों के आधार पर",
+      },
+      breakEven: {
+        label: "लागत निकालने लायक बिक्री",
+        description: "लाभ शुरू होने से पहले इस अवधि में कितना बेचना है",
+      },
+      safetyMargin: {
+        label: "सुरक्षा मार्जिन",
+        description: "घाटा होने से पहले बिक्री कितनी गिर सकती है",
+      },
+      resultByDimension: {
+        label: "लागत केंद्र के अनुसार लाभ",
+        description: "हर लागत केंद्र, विभाग या प्रोजेक्ट की आय और खर्च",
+        name: "लागत केंद्र",
+      },
+      equity: {
+        label: "इक्विटी",
+        description: "अवधि के अंत में मालिकों का हिस्सा, शुरुआत की तुलना में",
+      },
+      currentRatio: {
+        label: "चालू अनुपात",
+        description: "स्टॉक सहित चालू संपत्ति, जल्द चुकाने वाली देनदारी के मुकाबले",
+      },
+      debtToEquity: {
+        label: "ऋण और इक्विटी",
+        description: "अपनी हर एक इकाई पूँजी पर कंपनी का कितना कर्ज़ है",
+      },
+      daysToCollect: {
+        label: "ग्राहकों के भुगतान में दिन",
+        description: "बिल से पैसे आने तक का औसत समय",
+      },
+      returnOnEquity: {
+        label: "इक्विटी पर रिटर्न",
+        description: "मालिकों की पूँजी के अनुपात में लाभ",
+      },
+      marginsByMonth: {
+        label: "हर महीने का मार्जिन",
+        description:
+          "पिछले बारह महीनों का सकल मार्जिन, शुद्ध मार्जिन और इक्विटी अनुपात",
+        month: "महीना",
+      },
+      postingProblems: {
+        label: "एंट्री की गड़बड़ियाँ",
+        description: "बिना एंट्री वाले दस्तावेज़ और दस्तावेज़ से मेल न खाती एंट्री",
+      },
     },
     errors: {
       unauthorized: {

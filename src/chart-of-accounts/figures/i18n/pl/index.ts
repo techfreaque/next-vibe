@@ -126,6 +126,68 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Sprawdź i zamknij",
         drafts: "Szkice zapisów",
       },
+      openBankLines: {
+        label: "Otwarte operacje bankowe",
+        description:
+          "Operacje, do których nie przypisano jeszcze zapisu w księgach",
+      },
+      cashDesks: {
+        label: "Gotówka w kasach",
+        description: "Ile według księgi kasowej jest teraz w każdej kasie",
+        desk: "Kasa",
+      },
+      resultForecast: {
+        label: "Przewidywany zysk według miesięcy",
+        description:
+          "Przychody, koszty i zysk w kolejnych sześciu miesiącach, liczone z zaksięgowanych miesięcy",
+      },
+      breakEven: {
+        label: "Sprzedaż do progu rentowności",
+        description: "Tyle trzeba sprzedać w okresie, zanim pojawi się zysk",
+      },
+      safetyMargin: {
+        label: "Margines bezpieczeństwa",
+        description: "O ile może spaść sprzedaż, zanim pojawi się strata",
+      },
+      resultByDimension: {
+        label: "Zysk według centrów kosztów",
+        description: "Przychody i koszty centrów kosztów, działów i projektów",
+        name: "Centrum kosztów",
+      },
+      equity: {
+        label: "Kapitał własny",
+        description:
+          "Co należy do właścicieli na koniec okresu, w porównaniu z początkiem",
+      },
+      currentRatio: {
+        label: "Płynność bieżąca",
+        description:
+          "Majątek obrotowy z zapasami w stosunku do krótkoterminowych zobowiązań",
+      },
+      debtToEquity: {
+        label: "Dług do kapitału",
+        description:
+          "Ile firma jest winna na każdą jednostkę własnego kapitału",
+      },
+      daysToCollect: {
+        label: "Dni do zapłaty przez klientów",
+        description: "Średni czas od faktury do wpływu pieniędzy",
+      },
+      returnOnEquity: {
+        label: "Zwrot z kapitału własnego",
+        description: "Zysk w stosunku do kapitału właścicieli",
+      },
+      marginsByMonth: {
+        label: "Marże według miesięcy",
+        description:
+          "Marża brutto, marża netto i udział kapitału własnego z ostatnich dwunastu miesięcy",
+        month: "Miesiąc",
+      },
+      postingProblems: {
+        label: "Problemy z księgowaniem",
+        description:
+          "Dokumenty bez księgowania i księgowania niezgodne z dokumentem",
+      },
     },
     errors: {
       unauthorized: {

@@ -131,6 +131,67 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Revisar y cerrar",
         drafts: "Asientos en borrador",
       },
+      openBankLines: {
+        label: "Movimientos bancarios abiertos",
+        description: "Movimientos que aún no están vinculados a un asiento",
+      },
+      cashDesks: {
+        label: "Efectivo por caja",
+        description: "Lo que hay ahora en cada caja según el libro de caja",
+        desk: "Caja",
+      },
+      resultForecast: {
+        label: "Beneficio previsto por mes",
+        description:
+          "Ingresos, costes y beneficio de los próximos seis meses, según los meses contabilizados",
+      },
+      breakEven: {
+        label: "Ventas para cubrir costes",
+        description: "Lo que hay que vender en el periodo antes de ganar",
+      },
+      safetyMargin: {
+        label: "Margen de seguridad",
+        description: "Cuánto pueden bajar las ventas antes de perder dinero",
+      },
+      resultByDimension: {
+        label: "Beneficio por centro de coste",
+        description:
+          "Ingresos y costes de cada centro, departamento o proyecto",
+        name: "Centro de coste",
+      },
+      equity: {
+        label: "Patrimonio neto",
+        description:
+          "Lo que pertenece a los socios al final del periodo, frente al inicio",
+      },
+      currentRatio: {
+        label: "Ratio de liquidez",
+        description:
+          "Activo a corto plazo, existencias incluidas, frente a la deuda a corto plazo",
+      },
+      debtToEquity: {
+        label: "Deuda sobre patrimonio",
+        description: "Lo que se debe por cada unidad de patrimonio propio",
+      },
+      daysToCollect: {
+        label: "Días hasta cobrar",
+        description: "Tiempo medio desde la factura hasta el cobro",
+      },
+      returnOnEquity: {
+        label: "Rentabilidad del patrimonio",
+        description: "Beneficio en relación con el patrimonio de los socios",
+      },
+      marginsByMonth: {
+        label: "Márgenes por mes",
+        description:
+          "Margen bruto, margen neto y ratio de patrimonio de los últimos doce meses",
+        month: "Mes",
+      },
+      postingProblems: {
+        label: "Problemas de contabilización",
+        description:
+          "Documentos sin asiento y asientos que no cuadran con su documento",
+      },
     },
     errors: {
       unauthorized: {

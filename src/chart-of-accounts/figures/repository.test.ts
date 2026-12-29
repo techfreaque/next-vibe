@@ -1,4 +1,4 @@
-/** The result of a year stays visible after the year is closed. */
+/** A closed year keeps its result, and tills and bank lines are this company's. */
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -8,6 +8,8 @@ import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table"
 
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
+import { bankStatementLines } from "@/finance/bank/db";
+import { cashBookDesks, cashBookVouchers } from "@/finance/cash-book/db";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../db";
 import {
@@ -70,6 +72,9 @@ beforeAll(async () => {
     accountNodes,
     journalEntries,
     journalEntryLines,
+    bankStatementLines,
+    cashBookDesks,
+    cashBookVouchers,
   ]) {
     await pg.exec(looseTable(table));
   }
@@ -148,5 +153,52 @@ it("keeps income, costs and profit of a closed year", async () => {
     [1000, 500],
     [300, 700],
     [700, -200],
+  ]);
+});
+
+it("counts open bank lines and shows what is in each till", async () => {
+  const other = crypto.randomUUID();
+  const till = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO bank_statement_lines (id, company_id, account_id, matched_at)
+     VALUES (gen_random_uuid(), $1, $3, NULL), (gen_random_uuid(), $1, $3, now()), (gen_random_uuid(), $2, $3, NULL)`,
+    [COMPANY, other, crypto.randomUUID()],
+  );
+  await pg.query(
+    `INSERT INTO cash_book_desks (id, company_id, code, currency, opening_amount)
+     VALUES ($1, $2, 'MAIN', 'EUR', 100), (gen_random_uuid(), $2, 'SIDE', 'USD', 40), (gen_random_uuid(), $3, 'MAIN', 'EUR', 999)`,
+    [till, COMPANY, other],
+  );
+  await pg.query(
+    `INSERT INTO cash_book_vouchers (id, company_id, desk_id, position, balance_after)
+     VALUES (gen_random_uuid(), $1, $2, 1, 130), (gen_random_uuid(), $1, $2, 2, 85.5)`,
+    [COMPANY, till],
+  );
+  const { AccountingFiguresRepository } = await import("./repository");
+  const answer = await AccountingFiguresRepository.read(
+    {
+      id: USER,
+      leadId: crypto.randomUUID(),
+      isPublic: false,
+      roles: [UserPermissionRole.CUSTOMER],
+    },
+    { companyId: COMPANY, figures: ["openBankLines", "cashDesks"] },
+    createEndpointLogger(false, "en-US"),
+    "en-US",
+  );
+  if (!answer.success) {
+    expect.unreachable(answer.message);
+  }
+  expect(answer.data.openBankLines?.current.value).toBe(1);
+  // The last voucher counts, and the opening amount while there is none.
+  expect(
+    answer.data.cashDesks?.rows.map(({ cells }) => [
+      cells["name"],
+      cells["cash"],
+      cells["currency"],
+    ]),
+  ).toEqual([
+    ["MAIN", 85.5, "EUR"],
+    ["SIDE", 40, "USD"],
   ]);
 });

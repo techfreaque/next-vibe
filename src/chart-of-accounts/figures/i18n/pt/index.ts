@@ -129,6 +129,67 @@ export const translations: typeof enTranslations = {
         reviewPeriods: "Revisão e fechamento",
         drafts: "Lançamentos em rascunho",
       },
+      openBankLines: {
+        label: "Movimentos bancários em aberto",
+        description: "Movimentos ainda não ligados a um lançamento",
+      },
+      cashDesks: {
+        label: "Dinheiro por caixa",
+        description: "O que há agora em cada caixa segundo o livro de caixa",
+        desk: "Caixa",
+      },
+      resultForecast: {
+        label: "Lucro previsto por mês",
+        description:
+          "Receitas, custos e lucro dos próximos seis meses, com base nos meses lançados",
+      },
+      breakEven: {
+        label: "Vendas para cobrir os custos",
+        description: "O que é preciso vender no período antes de haver lucro",
+      },
+      safetyMargin: {
+        label: "Margem de segurança",
+        description: "Quanto as vendas podem cair antes de haver prejuízo",
+      },
+      resultByDimension: {
+        label: "Lucro por centro de custo",
+        description:
+          "Receitas e custos de cada centro, departamento ou projeto",
+        name: "Centro de custo",
+      },
+      equity: {
+        label: "Patrimônio líquido",
+        description:
+          "O que pertence aos sócios no fim do período, em relação ao início",
+      },
+      currentRatio: {
+        label: "Liquidez corrente",
+        description:
+          "Ativo de curto prazo, estoque incluído, frente às dívidas de curto prazo",
+      },
+      debtToEquity: {
+        label: "Dívida sobre patrimônio",
+        description: "Quanto se deve por unidade de capital próprio",
+      },
+      daysToCollect: {
+        label: "Dias até o cliente pagar",
+        description: "Tempo médio da fatura até o recebimento",
+      },
+      returnOnEquity: {
+        label: "Retorno sobre o patrimônio",
+        description: "Lucro em relação ao capital dos sócios",
+      },
+      marginsByMonth: {
+        label: "Margens por mês",
+        description:
+          "Margem bruta, margem líquida e índice de patrimônio dos últimos doze meses",
+        month: "Mês",
+      },
+      postingProblems: {
+        label: "Problemas de lançamento",
+        description:
+          "Documentos sem lançamento e lançamentos que não batem com o documento",
+      },
     },
     errors: {
       unauthorized: {
