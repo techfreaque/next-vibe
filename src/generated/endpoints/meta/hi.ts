@@ -1190,6 +1190,7 @@ const chunk0: EndpointMeta[] = [
     path: ["analytics", "web-vitals"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     uiHints: { paged: true },
     title: "Web Vitals",
     titleShort: "Web Vitals",
@@ -1202,7 +1203,23 @@ const chunk0: EndpointMeta[] = [
     examples: {
       inputs: { default: { days: 28, device: "enums.device.mobile" } },
       responses: {
-        default: { since: "2026-10-30T00:00:00.000Z", total: 0, rows: [] },
+        default: {
+          since: "2026-10-30T00:00:00.000Z",
+          total: 0,
+          rows: [],
+          view: {
+            dashboard: "web-vitals",
+            title: "Web Vitals",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
+        },
       },
     },
   },
