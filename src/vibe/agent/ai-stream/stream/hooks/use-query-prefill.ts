@@ -50,6 +50,9 @@ export const PREFILL_REF_PARAM = "ref";
 /** Skill ids are slugs, UUIDs or `<skill>__<variant>`. */
 const SKILL_PARAM_PATTERN = /^[\w-]{1,128}$/;
 
+/** Only the address of a chat carries a prefill link. */
+const CHAT_PATH = /^\/[^/]+\/threads(?:\/|$)/;
+
 /** Hard cap so a crafted link cannot dump megabytes into storage. */
 export const PREFILL_MAX_LENGTH = 4000;
 
@@ -81,6 +84,9 @@ export function linkStillInUrl(currentUrl: string, pathname: string): boolean {
     return true;
   }
   return (
+    // Going back, the next page shows while the chat is still there. The `q`
+    // in its address is its own search.
+    CHAT_PATH.test(pathname) &&
     url.pathname === pathname &&
     [
       PREFILL_QUERY_PARAM,
