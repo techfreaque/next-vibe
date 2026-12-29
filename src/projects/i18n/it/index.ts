@@ -83,7 +83,8 @@ export const translations: typeof enTranslations = {
     },
     scope: {
       label: "Di chi",
-      description: "Le registrazioni di tutto il team, o solo le Sue.",
+      description:
+        "Puoi vedere le registrazioni di tutto il team o solo le tue.",
     },
     page: { label: "Pagina", description: "Numero di pagina." },
     pageSize: { label: "Per pagina", description: "Righe per pagina." },
@@ -232,7 +233,7 @@ export const translations: typeof enTranslations = {
     links: {
       label: "Link",
       description:
-        'Uno per riga: un URL, un commit o un numero di ticket. Aggiunga un\'etichetta con "Etichetta | link".',
+        'Inserisci un URL, un commit o un numero di ticket per riga. Per aggiungere un nome, usa "Etichetta | link".',
       placeholder: "https://",
     },
     agent: {
