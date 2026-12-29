@@ -292,6 +292,19 @@ export class DocumentDeliveryService {
         recipientName = recipientName ?? customer?.publicName ?? null;
       }
       const partnerId = invoice.partnerId ?? meta?.partnerId ?? null;
+      if (!recipientEmail && partnerId && invoice.companyId) {
+        const [partner] = await db
+          .select({ email: contactPartners.email })
+          .from(contactPartners)
+          .where(
+            and(
+              eq(contactPartners.id, partnerId),
+              eq(contactPartners.companyId, invoice.companyId),
+            ),
+          )
+          .limit(1);
+        recipientEmail = z.email().safeParse(partner?.email).data ?? null;
+      }
       const customerEmails = [
         meta?.customerEmail,
         legal?.customer?.email,

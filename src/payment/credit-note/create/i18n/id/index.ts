@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
       sentNote: "Nota kredit sudah dikirim",
       resendNote: "Kirim ulang",
       prepareSupplement: "Siapkan faktur untuk selisihnya",
+      openAfterSupplement:
+        "Setelah faktur tambahan diterbitkan, total yang harus dibayar pelanggan adalah {{amount}}.",
       supplementHint:
         "Tagih tambahan {{amount}} secara terpisah. Pembayaran yang sudah dicatat tetap terkait dengan faktur awal.",
       supplementLine: "{{item}} (selisih harga untuk {{reference}})",

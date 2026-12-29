@@ -98,7 +98,9 @@ export const translations: typeof enTranslations = {
       openAfter: "Nach der Korrektur noch offen {{amount}}",
       sentNote: "Gutschrift gesendet",
       resendNote: "Erneut senden",
-      prepareSupplement: "Differenz in Rechnung stellen",
+      prepareSupplement: "Zusatzrechnung vorbereiten",
+      openAfterSupplement:
+        "Wenn du die Zusatzrechnung ausstellst, schuldet dir der Kunde insgesamt {{amount}}.",
       supplementHint:
         "Stell die zusätzlichen {{amount}} separat in Rechnung. Was du schon als Zahlung erfasst hast, bleibt auf der ursprünglichen Rechnung.",
       supplementLine: "{{item}} (Preisdifferenz zu {{reference}})",
@@ -135,7 +137,7 @@ export const translations: typeof enTranslations = {
         "Höchstens {{amount}} sind möglich. Gib einen kleineren Betrag ein.",
       amountLine: "Preiskorrektur zu {{reference}}",
       partial: "Einzelne Positionen",
-      creditTotal: "Du schreibst gut",
+      creditTotal: "Diesen Betrag ziehst du vom Rechnungsbetrag ab",
       unavailable: "Für diese Rechnung ist keine Gutschrift möglich.",
       issue: "Gutschrift ausstellen",
       issued: "Gutschrift ausgestellt",

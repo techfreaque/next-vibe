@@ -38,7 +38,10 @@ import {
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
-import { readCustomerCreditCents } from "@/finance/document-balance";
+import {
+  getInvoiceOpenBalanceParts,
+  readCustomerCreditCents,
+} from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
@@ -638,10 +641,21 @@ export class CreditNoteCreateRepository {
         companyId: data.companyId,
         currency,
       })) / 100;
+    const balance = getInvoiceOpenBalanceParts(tx, data.companyId, currency);
+    const [remainingBalance] =
+      original.status === InvoiceStatus.OPEN
+        ? await tx
+            .select({ amount: balance.openAmount })
+            .from(paymentInvoices)
+            .leftJoin(balance.payments, balance.paymentJoin)
+            .leftJoin(balance.credits, balance.creditJoin)
+            .where(eq(paymentInvoices.id, original.id))
+        : [];
     return success({
       success: true,
       message: null,
       customerCredit,
+      originalAmountDue: Number(remainingBalance?.amount ?? 0),
       creditNote: {
         id: creditNoteId,
         invoiceNumber,

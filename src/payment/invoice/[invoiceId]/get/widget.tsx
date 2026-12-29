@@ -666,6 +666,15 @@ export function InvoiceGetWidget({
             label: amountLabel,
             value: money(hasBalance ? data.amountDue : totalAmount),
           },
+          ...(hasBalance && !isDraft && customerOpen > data.amountDue
+            ? [
+                {
+                  key: "customerOpen",
+                  label: t("widget.customerOpen"),
+                  value: money(customerOpen),
+                },
+              ]
+            : []),
           ...(data.dueDate
             ? [
                 {

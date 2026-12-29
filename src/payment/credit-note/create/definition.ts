@@ -136,6 +136,12 @@ const { POST } = createEndpoint({
         schema: z.string().nullable(),
       }),
 
+      originalAmountDue: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.widget.openAfter",
+        schema: z.number().nonnegative().optional(),
+      }),
+
       customerCredit: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.widget.settleCredit",

@@ -35,6 +35,8 @@ import {
 } from "@/chart-of-accounts/enum";
 import { automaticPostingAccountOrder } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
+import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
 import {
   getInvoiceOpenBalanceParts,
@@ -195,9 +197,12 @@ export class InvoiceGetRepository {
           ? await db
               .select({
                 name: accountNodes.name,
+                code: accountNodes.code,
+                country: companies.country,
                 subtype: accountNodes.subtype,
               })
               .from(accountNodes)
+              .innerJoin(companies, eq(companies.id, accountNodes.companyId))
               .where(
                 and(
                   eq(accountNodes.companyId, invoice.companyId),
@@ -211,6 +216,20 @@ export class InvoiceGetRepository {
               )
               .orderBy(...automaticPostingAccountOrder())
           : undefined;
+      const paymentAccountName = (subtype: string): string | undefined => {
+        const account = paymentAccounts?.find(
+          (item) => item.subtype === subtype,
+        );
+        return (
+          account &&
+          templateAccountLabel(
+            account.country,
+            account.code,
+            account.name,
+            locale,
+          )
+        );
+      };
       const receipts = invoice.companyId
         ? await InvoiceGetRepository.listJournalReceipts(
             invoice.id,
@@ -412,12 +431,8 @@ export class InvoiceGetRepository {
         invoiceSequenceNumber: invoice.invoiceSequenceNumber ?? null,
         currency: invoice.currency,
         paymentAccounts: paymentAccounts && {
-          bank: paymentAccounts.find(
-            ({ subtype }) => subtype === AccountSubtype.BANK,
-          )?.name,
-          cash: paymentAccounts.find(
-            ({ subtype }) => subtype === AccountSubtype.CASH,
-          )?.name,
+          bank: paymentAccountName(AccountSubtype.BANK),
+          cash: paymentAccountName(AccountSubtype.CASH),
         },
         lineSettlement: getLineSettlementPolicy(
           invoice.currency,

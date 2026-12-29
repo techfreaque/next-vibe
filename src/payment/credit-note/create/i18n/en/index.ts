@@ -93,6 +93,8 @@ export const translations = {
       sentNote: "Credit note sent",
       resendNote: "Send again",
       prepareSupplement: "Prepare an invoice for the difference",
+      openAfterSupplement:
+        "Once you issue the extra invoice, the customer will owe {{amount}} in total.",
       supplementHint:
         "Invoice the customer separately for the extra {{amount}}. Any payment you already recorded stays on the original invoice.",
       supplementLine: "{{item}} (price difference for {{reference}})",

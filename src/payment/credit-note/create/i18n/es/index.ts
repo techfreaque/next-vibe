@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
       sentNote: "Nota de abono enviada",
       resendNote: "Volver a enviar",
       prepareSupplement: "Preparar una factura por la diferencia",
+      openAfterSupplement:
+        "Cuando emitas la factura adicional, el cliente te deberá {{amount}} en total.",
       supplementHint:
         "Factura por separado los {{amount}} adicionales. Los pagos que ya registraste se quedan en la factura original.",
       supplementLine: "{{item}} (diferencia de precio de {{reference}})",

@@ -190,6 +190,17 @@ export function CreditNoteCreateWidget({
               <P className="font-semibold">{noteReference}</P>
             )}
             <P>{note.reason}</P>
+            {data?.originalAmountDue !== undefined && (
+              <P className="font-semibold tabular-nums">
+                {t("post.widget.openAfter", {
+                  amount: formatMoney(
+                    data.originalAmountDue,
+                    note.currency,
+                    locale,
+                  ),
+                })}
+              </P>
+            )}
             {interactive && (
               <Div className="flex flex-wrap gap-2">
                 {!sent && (
@@ -204,6 +215,7 @@ export function CreditNoteCreateWidget({
                 {Boolean(data?.customerCredit) && (
                   <Button
                     type="button"
+                    variant={sent ? "default" : "outline"}
                     className="h-auto min-h-10 whitespace-normal text-start"
                     onClick={() =>
                       openRelated(
@@ -230,7 +242,9 @@ export function CreditNoteCreateWidget({
                 <Button
                   type="button"
                   className="h-auto min-h-10 whitespace-normal text-start"
-                  variant={sent ? "default" : "outline"}
+                  variant={
+                    sent && !data?.customerCredit ? "default" : "outline"
+                  }
                   onClick={() => openDocument(note.invoiceId)}
                 >
                   {originalReference
@@ -616,11 +630,21 @@ export function CreditNoteCreateWidget({
                     }
                   />
                   {increase ? (
-                    <P className="text-sm text-muted-foreground">
-                      {t("post.widget.supplementHint", {
-                        amount: money(supplementalAmount),
-                      })}
-                    </P>
+                    <>
+                      <P className="text-sm text-muted-foreground">
+                        {t("post.widget.supplementHint", {
+                          amount: money(supplementalAmount),
+                        })}
+                      </P>
+                      <P className="text-sm font-semibold tabular-nums">
+                        {t("post.widget.openAfterSupplement", {
+                          amount: money(
+                            (invoice.customerOpen ?? invoice.amountDue) +
+                              supplementalAmount,
+                          ),
+                        })}
+                      </P>
+                    </>
                   ) : correction.unitPrice !== undefined && !difference ? (
                     <P className="text-sm text-destructive" role="alert">
                       {t(

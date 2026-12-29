@@ -142,7 +142,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Konto auswählen",
   },
   widget: {
-    defaultAccount: "Ohne Auswahl buchst du auf „{{name}}“.",
+    defaultAccount:
+      "Wenn du hier nichts auswählst, erscheint der Zahlungseingang auf „{{name}}“.",
     fxSection: "Fremdwährung",
     fxHint:
       "Nur ausfüllen, wenn das Geld in einer anderen Währung als die Rechnung eingegangen ist.",

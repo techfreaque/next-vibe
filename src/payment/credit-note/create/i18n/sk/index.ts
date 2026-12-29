@@ -96,6 +96,8 @@ export const translations: typeof enTranslations = {
       sentNote: "Dobropis bol odoslaný",
       resendNote: "Odoslať znova",
       prepareSupplement: "Pripraviť faktúru na rozdiel",
+      openAfterSupplement:
+        "Keď vystavíš doplnkovú faktúru, zákazník ti bude spolu dlžiť {{amount}}.",
       supplementHint:
         "Dodatočných {{amount}} vyfakturuj samostatne. Už zaznamenané platby zostanú na pôvodnej faktúre.",
       supplementLine: "{{item}} (cenový rozdiel k {{reference}})",

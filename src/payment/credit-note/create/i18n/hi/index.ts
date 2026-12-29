@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
       sentNote: "क्रेडिट नोट भेज दिया गया",
       resendNote: "फिर से भेजें",
       prepareSupplement: "अंतर की रकम का बिल तैयार करें",
+      openAfterSupplement:
+        "अतिरिक्त बिल जारी करने के बाद ग्राहक को कुल {{amount}} चुकाने होंगे।",
       supplementHint:
         "अतिरिक्त {{amount}} के लिए अलग बिल बनाएँ। पहले से दर्ज भुगतान मूल बिल में ही रहेगा।",
       supplementLine: "{{item}} ({{reference}} के दाम का अंतर)",
