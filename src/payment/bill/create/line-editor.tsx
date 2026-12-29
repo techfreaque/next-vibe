@@ -77,7 +77,12 @@ export function BillLineEditor({
   useEffect(() => {
     if (interactive && fields.length === 0 && !lineRemoved.current) {
       replace([
-        { description: "", quantity: 1, unitPrice: 0, taxRate: usualRate },
+        {
+          description: "",
+          quantity: 1,
+          unitPrice: Number.NaN,
+          taxRate: usualRate,
+        },
       ]);
     }
   }, [fields.length, interactive, replace, usualRate]);
@@ -165,13 +170,22 @@ export function BillLineEditor({
         })
       }
       onNumber={(index, key, value) =>
-        form.setValue(`lineItems.${index}.${key}`, value, { shouldDirty: true })
+        form.setValue(`lineItems.${index}.${key}`, value, {
+          shouldDirty: true,
+          shouldValidate: form.formState.isSubmitted,
+        })
+      }
+      onClearPrice={(index) =>
+        form.setValue(`lineItems.${index}.unitPrice`, Number.NaN, {
+          shouldDirty: true,
+          shouldValidate: form.formState.isSubmitted,
+        })
       }
       onAdd={() =>
         append({
           description: "",
           quantity: 1,
-          unitPrice: 0,
+          unitPrice: Number.NaN,
           taxRate: usualRate,
         })
       }

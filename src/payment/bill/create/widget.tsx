@@ -328,18 +328,21 @@ export function BillCreateWidget({
           />
         )}
 
+        <DocumentField label={t("billNumber.label")}>
+          <TextFieldWidget
+            fieldName="billNumber"
+            field={{
+              ...field.children.billNumber,
+              label: undefined,
+              description: undefined,
+            }}
+          />
+        </DocumentField>
+
+        <BillLineEditor money={money} lineSettlement={lineSettlement} />
+
         <Div className="flex min-w-0 flex-col gap-1">
           <Div className="grid min-w-0 grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
-            <DocumentField label={t("billNumber.label")}>
-              <TextFieldWidget
-                fieldName="billNumber"
-                field={{
-                  ...field.children.billNumber,
-                  label: undefined,
-                  description: undefined,
-                }}
-              />
-            </DocumentField>
             <DocumentField label={t("billDate.label")}>
               <DateFieldWidget
                 fieldName="billDate"
@@ -390,8 +393,6 @@ export function BillCreateWidget({
             )}
         </Div>
 
-        <BillLineEditor money={money} lineSettlement={lineSettlement} />
-
         {adminTool && isAdminAdvancedField(field.children.notes) ? (
           <AdminAdvancedFields fieldNames={["notes", "purchaseOrderId"]}>
             {advancedFields}
@@ -400,16 +401,19 @@ export function BillCreateWidget({
           advancedFields
         )}
 
-        {!summary.valid && (
-          <P className="text-sm text-destructive">{t("post.errors.amounts")}</P>
-        )}
+        {form.formState.isSubmitted &&
+          !summary.valid &&
+          !form.formState.errors.lineItems && (
+            <P className="text-sm text-destructive">
+              {t("post.errors.amounts")}
+            </P>
+          )}
         {summary.valid && summary.total > 0 && (
           <P className="text-xs text-muted-foreground">
             {t("post.widget.supplierTotalReview")}
           </P>
         )}
         <DocumentTotalBar
-          stickyOnPhone
           label={t("post.widget.total")}
           total={summary.valid ? money(summary.total) : ""}
           breakdown={

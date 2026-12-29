@@ -16,7 +16,6 @@ import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 export type DraftNumberKey = "quantity" | "unitPrice" | "taxRate";
 /** Reading order of the fields, for the messages below a line. */
-const LINE_KEYS = ["quantity", "unitPrice", "discount", "taxRate"] as const;
 type LineKey = DraftNumberKey | "description" | "discount";
 
 interface DraftLine {
@@ -162,6 +161,11 @@ export function DocumentDraftLines({
                         locale={locale}
                         disabled={disabled}
                         aria-invalid={Boolean(row.errors?.discount)}
+                        aria-describedby={
+                          row.errors?.discount
+                            ? `${errorId}-${row.id}-discount`
+                            : undefined
+                        }
                         onChange={(value) =>
                           onDiscount?.(index, Math.round(value * 100) / 100)
                         }
@@ -191,8 +195,21 @@ export function DocumentDraftLines({
                         locale={locale}
                         disabled={disabled}
                         aria-invalid={Boolean(row.errors?.[key])}
+                        aria-describedby={
+                          row.errors?.[key]
+                            ? `${errorId}-${row.id}-${key}`
+                            : undefined
+                        }
                         onChange={(value) => onNumber(index, key, value)}
                       />
+                    )}
+                    {row.errors?.[key] && (
+                      <P
+                        id={`${errorId}-${row.id}-${key}`}
+                        className="text-xs text-destructive"
+                      >
+                        {t(`documentLine.invalid.${key}`)}
+                      </P>
                     )}
                   </Div>
                 ))}
@@ -217,13 +234,6 @@ export function DocumentDraftLines({
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </Div>
-              {LINE_KEYS.some((key) => row.errors?.[key]) && (
-                <P className="text-xs text-destructive">
-                  {LINE_KEYS.filter((key) => row.errors?.[key])
-                    .map((key) => t(`documentLine.invalid.${key}`))
-                    .join(" ")}
-                </P>
-              )}
             </Div>
           ))}
         </Div>

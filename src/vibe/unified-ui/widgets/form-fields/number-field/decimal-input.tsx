@@ -119,7 +119,9 @@ export function DecimalInput({
         <Div className="relative min-w-0 flex-1">
           <Input
             {...inputProps}
-            aria-invalid={invalid || inputProps["aria-invalid"]}
+            aria-invalid={
+              (invalid && Boolean(draft?.trim())) || inputProps["aria-invalid"]
+            }
             aria-describedby={
               choices
                 ? [inputProps["aria-describedby"], choiceId]
