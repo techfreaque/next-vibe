@@ -455,8 +455,17 @@ describe("ResizeObserver delivery diagnostics", () => {
     expect(JSON.stringify(reports)).not.toContain("Private content");
   });
 
-  it("matches the dialog popper trigger by aria-controls even when another expanded control precedes it", () => {
+  it("records viewport changes for the dialog's matching trigger", () => {
     const { document } = dom.window;
+    const visualViewport = {
+      width: 344,
+      height: 591,
+      offsetTop: 0,
+      scale: 1,
+    };
+    Object.defineProperty(dom.window, "visualViewport", {
+      value: visualViewport,
+    });
     document.body.insertAdjacentHTML(
       "beforeend",
       '<button data-testid="sidebar-toggle" aria-expanded="true" aria-controls="sidebar-panel"></button><button data-testid="model-picker-trigger" aria-expanded="true" aria-controls="radix-:r1:"></button><div data-radix-popper-content-wrapper style="--radix-popper-available-height: 453.33px"><div data-side="bottom"><div id="radix-:r1:" role="dialog">Picker</div></div></div>',
@@ -481,6 +490,8 @@ describe("ResizeObserver delivery diagnostics", () => {
     observeResizeObserverDelivery(true, (sample) => {
       reports.push(sample);
     });
+    visualViewport.height = 438;
+    visualViewport.offsetTop = 90;
     renderFrame();
     renderFrame();
     expect(reports[0]?.dialogPopper).toMatchObject({
@@ -488,6 +499,11 @@ describe("ResizeObserver delivery diagnostics", () => {
       before: {
         triggerTop: 142,
         availableHeight: "453.33px",
+        visualViewport: { width: 344, height: 591, offsetTop: 0, scale: 1 },
+      },
+      after: {
+        triggerTop: 142,
+        visualViewport: { width: 344, height: 438, offsetTop: 90, scale: 1 },
       },
     });
   });

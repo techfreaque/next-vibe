@@ -1,6 +1,7 @@
 import {
   addWindowListener,
   getElementById,
+  getPageScope,
   getScrollY,
   getVisibilityState,
   querySelector,
@@ -41,6 +42,12 @@ type DialogPopperLayout = {
   triggerTop: number | null;
   scrollY: number;
   availableHeight: string | null;
+  visualViewport?: {
+    width: number;
+    height: number;
+    offsetTop: number;
+    scale: number;
+  };
 };
 type TooltipLayout = { width: number; height: number; side: string | null };
 const CHAT_TOOLTIP_CONTROLS = [
@@ -285,6 +292,8 @@ function dialogPopperLayout(): {
         safeStaticSlug(trigger.getAttribute("data-tour"));
     }
   }
+  // Keyboard, toolbar, and zoom changes can move the visual viewport with a stable document box.
+  const visualViewport = getPageScope()?.window.visualViewport;
   return {
     element: dialog,
     layout: {
@@ -295,6 +304,14 @@ function dialogPopperLayout(): {
       triggerTop,
       scrollY: Math.round(getScrollY()),
       availableHeight,
+      ...(visualViewport && {
+        visualViewport: {
+          width: Math.round(visualViewport.width),
+          height: Math.round(visualViewport.height),
+          offsetTop: Math.round(visualViewport.offsetTop),
+          scale: Math.round(visualViewport.scale * 100) / 100,
+        },
+      }),
     },
     owner,
   };
