@@ -65,11 +65,11 @@ import { tasks as taskModule49 } from "../../vibe/agent/ai-stream/stale-runs/tas
 import { tasks as taskModule50 } from "../../vibe/agent/chat/storage/guest-media-cleanup/task";
 import { tasks as taskModule51 } from "../../vibe/agent/chat/storage/storage-purge/task";
 import { tasks as taskModule52 } from "../../vibe/agent/chat/storage/thread-orphan-sweep/task";
-import { tasks as taskModule53 } from "../../vibe/agent/fetch-url-content/cleanup/task";
-import { tasks as taskModule54 } from "../../vibe/agent/media-studio/orphan-jobs/task";
-import { tasks as taskModule55 } from "../../vibe/agent/models/model-catalog-scan/task";
-import { tasks as taskModule56 } from "../../vibe/agent/models/model-prices/task";
-import { tasks as taskModule57 } from "../../vibe/agent/refusal-index/task";
+import { tasks as taskModule53 } from "../../vibe/agent/media/media-studio/orphan-jobs/task";
+import { tasks as taskModule54 } from "../../vibe/agent/models/model-catalog-scan/task";
+import { tasks as taskModule55 } from "../../vibe/agent/models/model-prices/task";
+import { tasks as taskModule56 } from "../../vibe/agent/refusal-index/task";
+import { tasks as taskModule57 } from "../../vibe/agent/tools/fetch-url-content/cleanup/task";
 import { tasks as taskModule58 } from "../../vibe/core/route/idempotency/cleanup/task";
 import { tasks as taskModule59 } from "../../vibe/database/health/task";
 import { tasks as taskModule60 } from "../../vibe/dataflow/task";

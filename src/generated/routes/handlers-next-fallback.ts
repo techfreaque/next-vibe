@@ -12,109 +12,109 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "agent-source-usage": async () =>
     (await import("@/vibe/agent/usage-meter/summary/route")).tools.GET as GenericHandlerBase,
   "browser-click": async () =>
-    (await import("@/vibe/agent/browser/click/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/click/route")).tools.POST as GenericHandlerBase,
   "browser-close-page": async () =>
-    (await import("@/vibe/agent/browser/close-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/close-page/route")).tools.POST as GenericHandlerBase,
   "browser-drag": async () =>
-    (await import("@/vibe/agent/browser/drag/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/drag/route")).tools.POST as GenericHandlerBase,
   "browser-emulate": async () =>
-    (await import("@/vibe/agent/browser/emulate/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/emulate/route")).tools.POST as GenericHandlerBase,
   "browser-eval": async () =>
-    (await import("@/vibe/agent/browser/evaluate-script/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/evaluate-script/route")).tools.POST as GenericHandlerBase,
   "browser-fill": async () =>
-    (await import("@/vibe/agent/browser/fill/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/fill/route")).tools.POST as GenericHandlerBase,
   "browser-fill-form": async () =>
-    (await import("@/vibe/agent/browser/fill-form/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/fill-form/route")).tools.POST as GenericHandlerBase,
   "browser-get-console-message": async () =>
-    (await import("@/vibe/agent/browser/get-console-message/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/get-console-message/route")).tools.POST as GenericHandlerBase,
   "browser-get-network-request": async () =>
-    (await import("@/vibe/agent/browser/get-network-request/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/get-network-request/route")).tools.POST as GenericHandlerBase,
   "browser-handle-dialog": async () =>
-    (await import("@/vibe/agent/browser/handle-dialog/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/handle-dialog/route")).tools.POST as GenericHandlerBase,
   "browser-hover": async () =>
-    (await import("@/vibe/agent/browser/hover/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/hover/route")).tools.POST as GenericHandlerBase,
   "browser-list-console-messages": async () =>
-    (await import("@/vibe/agent/browser/list-console-messages/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/list-console-messages/route")).tools.POST as GenericHandlerBase,
   "browser-list-network-requests": async () =>
-    (await import("@/vibe/agent/browser/list-network-requests/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/list-network-requests/route")).tools.POST as GenericHandlerBase,
   "browser-list-pages": async () =>
-    (await import("@/vibe/agent/browser/list-pages/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/list-pages/route")).tools.POST as GenericHandlerBase,
   "browser-navigate-page": async () =>
-    (await import("@/vibe/agent/browser/navigate-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/navigate-page/route")).tools.POST as GenericHandlerBase,
   "browser-new-page": async () =>
-    (await import("@/vibe/agent/browser/new-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/new-page/route")).tools.POST as GenericHandlerBase,
   "browser-performance-analyze-insight": async () =>
-    (await import("@/vibe/agent/browser/performance-analyze-insight/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/performance-analyze-insight/route")).tools.POST as GenericHandlerBase,
   "browser-performance-start-trace": async () =>
-    (await import("@/vibe/agent/browser/performance-start-trace/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/performance-start-trace/route")).tools.POST as GenericHandlerBase,
   "browser-performance-stop-trace": async () =>
-    (await import("@/vibe/agent/browser/performance-stop-trace/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/performance-stop-trace/route")).tools.POST as GenericHandlerBase,
   "browser-press-key": async () =>
-    (await import("@/vibe/agent/browser/press-key/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/press-key/route")).tools.POST as GenericHandlerBase,
   "browser-resize-page": async () =>
-    (await import("@/vibe/agent/browser/resize-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/resize-page/route")).tools.POST as GenericHandlerBase,
   "browser-screenshot": async () =>
-    (await import("@/vibe/agent/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
   "browser-select-page": async () =>
-    (await import("@/vibe/agent/browser/select-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/select-page/route")).tools.POST as GenericHandlerBase,
   "browser-take-snapshot": async () =>
-    (await import("@/vibe/agent/browser/take-snapshot/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/take-snapshot/route")).tools.POST as GenericHandlerBase,
   "browser-upload-file": async () =>
-    (await import("@/vibe/agent/browser/upload-file/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/upload-file/route")).tools.POST as GenericHandlerBase,
   "browser-wait-for": async () =>
-    (await import("@/vibe/agent/browser/wait-for/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/wait-for/route")).tools.POST as GenericHandlerBase,
   "browser_click_POST": async () =>
-    (await import("@/vibe/agent/browser/click/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/click/route")).tools.POST as GenericHandlerBase,
   "browser_close-page_POST": async () =>
-    (await import("@/vibe/agent/browser/close-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/close-page/route")).tools.POST as GenericHandlerBase,
   "browser_drag_POST": async () =>
-    (await import("@/vibe/agent/browser/drag/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/drag/route")).tools.POST as GenericHandlerBase,
   "browser_emulate_POST": async () =>
-    (await import("@/vibe/agent/browser/emulate/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/emulate/route")).tools.POST as GenericHandlerBase,
   "browser_evaluate-script_POST": async () =>
-    (await import("@/vibe/agent/browser/evaluate-script/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/evaluate-script/route")).tools.POST as GenericHandlerBase,
   "browser_fill-form_POST": async () =>
-    (await import("@/vibe/agent/browser/fill-form/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/fill-form/route")).tools.POST as GenericHandlerBase,
   "browser_fill_POST": async () =>
-    (await import("@/vibe/agent/browser/fill/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/fill/route")).tools.POST as GenericHandlerBase,
   "browser_get-console-message_POST": async () =>
-    (await import("@/vibe/agent/browser/get-console-message/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/get-console-message/route")).tools.POST as GenericHandlerBase,
   "browser_get-network-request_POST": async () =>
-    (await import("@/vibe/agent/browser/get-network-request/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/get-network-request/route")).tools.POST as GenericHandlerBase,
   "browser_handle-dialog_POST": async () =>
-    (await import("@/vibe/agent/browser/handle-dialog/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/handle-dialog/route")).tools.POST as GenericHandlerBase,
   "browser_hover_POST": async () =>
-    (await import("@/vibe/agent/browser/hover/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/hover/route")).tools.POST as GenericHandlerBase,
   "browser_list-console-messages_POST": async () =>
-    (await import("@/vibe/agent/browser/list-console-messages/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/list-console-messages/route")).tools.POST as GenericHandlerBase,
   "browser_list-network-requests_POST": async () =>
-    (await import("@/vibe/agent/browser/list-network-requests/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/list-network-requests/route")).tools.POST as GenericHandlerBase,
   "browser_list-pages_POST": async () =>
-    (await import("@/vibe/agent/browser/list-pages/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/list-pages/route")).tools.POST as GenericHandlerBase,
   "browser_navigate-page_POST": async () =>
-    (await import("@/vibe/agent/browser/navigate-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/navigate-page/route")).tools.POST as GenericHandlerBase,
   "browser_new-page_POST": async () =>
-    (await import("@/vibe/agent/browser/new-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/new-page/route")).tools.POST as GenericHandlerBase,
   "browser_performance-analyze-insight_POST": async () =>
-    (await import("@/vibe/agent/browser/performance-analyze-insight/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/performance-analyze-insight/route")).tools.POST as GenericHandlerBase,
   "browser_performance-start-trace_POST": async () =>
-    (await import("@/vibe/agent/browser/performance-start-trace/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/performance-start-trace/route")).tools.POST as GenericHandlerBase,
   "browser_performance-stop-trace_POST": async () =>
-    (await import("@/vibe/agent/browser/performance-stop-trace/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/performance-stop-trace/route")).tools.POST as GenericHandlerBase,
   "browser_press-key_POST": async () =>
-    (await import("@/vibe/agent/browser/press-key/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/press-key/route")).tools.POST as GenericHandlerBase,
   "browser_resize-page_POST": async () =>
-    (await import("@/vibe/agent/browser/resize-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/resize-page/route")).tools.POST as GenericHandlerBase,
   "browser_select-page_POST": async () =>
-    (await import("@/vibe/agent/browser/select-page/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/select-page/route")).tools.POST as GenericHandlerBase,
   "browser_take-screenshot_POST": async () =>
-    (await import("@/vibe/agent/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
   "browser_take-snapshot_POST": async () =>
-    (await import("@/vibe/agent/browser/take-snapshot/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/take-snapshot/route")).tools.POST as GenericHandlerBase,
   "browser_upload-file_POST": async () =>
-    (await import("@/vibe/agent/browser/upload-file/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/upload-file/route")).tools.POST as GenericHandlerBase,
   "browser_wait-for_POST": async () =>
-    (await import("@/vibe/agent/browser/wait-for/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/browser/wait-for/route")).tools.POST as GenericHandlerBase,
   "cluster-init": async () =>
     (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
   "d": async () =>
@@ -130,53 +130,53 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "deps": async () =>
     (await import("@/vibe/tooling/vibe-deps/route")).tools.POST as GenericHandlerBase,
   "desktop-accessibility": async () =>
-    (await import("@/vibe/agent/desktop/get-accessibility-tree/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/get-accessibility-tree/route")).tools.POST as GenericHandlerBase,
   "desktop-click": async () =>
-    (await import("@/vibe/agent/desktop/click/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/click/route")).tools.POST as GenericHandlerBase,
   "desktop-focus-window": async () =>
-    (await import("@/vibe/agent/desktop/focus-window/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/focus-window/route")).tools.POST as GenericHandlerBase,
   "desktop-get-focused-window": async () =>
-    (await import("@/vibe/agent/desktop/get-focused-window/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/get-focused-window/route")).tools.POST as GenericHandlerBase,
   "desktop-list-monitors": async () =>
-    (await import("@/vibe/agent/desktop/list-monitors/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/list-monitors/route")).tools.POST as GenericHandlerBase,
   "desktop-list-windows": async () =>
-    (await import("@/vibe/agent/desktop/list-windows/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/list-windows/route")).tools.POST as GenericHandlerBase,
   "desktop-move-mouse": async () =>
-    (await import("@/vibe/agent/desktop/move-mouse/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/move-mouse/route")).tools.POST as GenericHandlerBase,
   "desktop-move-window-to-monitor": async () =>
-    (await import("@/vibe/agent/desktop/move-window-to-monitor/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/move-window-to-monitor/route")).tools.POST as GenericHandlerBase,
   "desktop-press-key": async () =>
-    (await import("@/vibe/agent/desktop/press-key/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/press-key/route")).tools.POST as GenericHandlerBase,
   "desktop-screenshot": async () =>
-    (await import("@/vibe/agent/desktop/take-screenshot/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/take-screenshot/route")).tools.POST as GenericHandlerBase,
   "desktop-scroll": async () =>
-    (await import("@/vibe/agent/desktop/scroll/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/scroll/route")).tools.POST as GenericHandlerBase,
   "desktop-type-text": async () =>
-    (await import("@/vibe/agent/desktop/type-text/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/type-text/route")).tools.POST as GenericHandlerBase,
   "desktop_click_POST": async () =>
-    (await import("@/vibe/agent/desktop/click/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/click/route")).tools.POST as GenericHandlerBase,
   "desktop_focus-window_POST": async () =>
-    (await import("@/vibe/agent/desktop/focus-window/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/focus-window/route")).tools.POST as GenericHandlerBase,
   "desktop_get-accessibility-tree_POST": async () =>
-    (await import("@/vibe/agent/desktop/get-accessibility-tree/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/get-accessibility-tree/route")).tools.POST as GenericHandlerBase,
   "desktop_get-focused-window_POST": async () =>
-    (await import("@/vibe/agent/desktop/get-focused-window/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/get-focused-window/route")).tools.POST as GenericHandlerBase,
   "desktop_list-monitors_POST": async () =>
-    (await import("@/vibe/agent/desktop/list-monitors/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/list-monitors/route")).tools.POST as GenericHandlerBase,
   "desktop_list-windows_POST": async () =>
-    (await import("@/vibe/agent/desktop/list-windows/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/list-windows/route")).tools.POST as GenericHandlerBase,
   "desktop_move-mouse_POST": async () =>
-    (await import("@/vibe/agent/desktop/move-mouse/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/move-mouse/route")).tools.POST as GenericHandlerBase,
   "desktop_move-window-to-monitor_POST": async () =>
-    (await import("@/vibe/agent/desktop/move-window-to-monitor/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/move-window-to-monitor/route")).tools.POST as GenericHandlerBase,
   "desktop_press-key_POST": async () =>
-    (await import("@/vibe/agent/desktop/press-key/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/press-key/route")).tools.POST as GenericHandlerBase,
   "desktop_scroll_POST": async () =>
-    (await import("@/vibe/agent/desktop/scroll/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/scroll/route")).tools.POST as GenericHandlerBase,
   "desktop_take-screenshot_POST": async () =>
-    (await import("@/vibe/agent/desktop/take-screenshot/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/take-screenshot/route")).tools.POST as GenericHandlerBase,
   "desktop_type-text_POST": async () =>
-    (await import("@/vibe/agent/desktop/type-text/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/tools/desktop/type-text/route")).tools.POST as GenericHandlerBase,
   "dev": async () =>
     (await import("@/vibe/platforms/web/dev/route")).tools.POST as GenericHandlerBase,
   "docker": async () =>
@@ -230,7 +230,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "stripe-cli": async () =>
     (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
   "stt": async () =>
-    (await import("@/vibe/agent/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/media/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
   "studio": async () =>
     (await import("@/vibe/database/studio/route")).tools.POST as GenericHandlerBase,
   "t": async () =>
@@ -246,7 +246,7 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
   "vibe_agent_models_model-prices_GET": async () =>
     (await import("@/vibe/agent/models/model-prices/route")).tools.GET as GenericHandlerBase,
   "vibe_agent_speech-to-text_hotkey_POST": async () =>
-    (await import("@/vibe/agent/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
+    (await import("@/vibe/agent/media/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
   "vibe_agent_usage-meter_summary_GET": async () =>
     (await import("@/vibe/agent/usage-meter/summary/route")).tools.GET as GenericHandlerBase,
   "vibe_core_setup_install_POST": async () =>

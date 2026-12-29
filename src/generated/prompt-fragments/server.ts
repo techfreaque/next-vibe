@@ -40,12 +40,12 @@ import {
   cortexOpenCheckFragment,
   cortexPinnedRulesFragment,
 } from "@/vibe/agent/cortex/system-prompt";
-import { desktopFragment } from "@/vibe/agent/desktop/system-prompt";
-import { hostedWebToolsFragment } from "@/vibe/agent/fetch-url-content/system-prompt";
 import { codingAgentFragment } from "@/vibe/agent/skills/favorites/coding-agent/system-prompt";
 import { favoritesFragment } from "@/vibe/agent/skills/favorites/system-prompt";
 import { skillFragment } from "@/vibe/agent/skills/system-prompt";
-import { webFragment } from "@/vibe/agent/web-search/system-prompt";
+import { desktopFragment } from "@/vibe/agent/tools/desktop/system-prompt";
+import { hostedWebToolsFragment } from "@/vibe/agent/tools/fetch-url-content/system-prompt";
+import { webFragment } from "@/vibe/agent/tools/web-search/system-prompt";
 import { unfulfilledRequestFragment } from "@/vibe/execute-tool/system-prompt";
 import {
   remoteInstancesFragment,

@@ -96,11 +96,6 @@ import {
   signupEnvSchema,
 } from "../../user/public/signup/env";
 import {
-  browserEnv,
-  browserEnvExamples,
-  browserEnvSchema,
-} from "../../vibe/agent/browser/env";
-import {
   cortexEnv,
   cortexEnvExamples,
   cortexEnvSchema,
@@ -110,6 +105,11 @@ import {
   agentEnvExamples,
   agentEnvSchema,
 } from "../../vibe/agent/env";
+import {
+  browserEnv,
+  browserEnvExamples,
+  browserEnvSchema,
+} from "../../vibe/agent/tools/browser/env";
 import { coreEnv, coreEnvExamples, coreEnvSchema } from "../../vibe/core/env";
 import {
   databaseEnv,
@@ -290,17 +290,17 @@ export const envModules: Record<
     schema: signupEnvSchema,
     examples: signupEnvExamples,
   },
-  browser: {
-    env: browserEnv,
-    schema: browserEnvSchema,
-    examples: browserEnvExamples,
-  },
   cortex: {
     env: cortexEnv,
     schema: cortexEnvSchema,
     examples: cortexEnvExamples,
   },
   agent: { env: agentEnv, schema: agentEnvSchema, examples: agentEnvExamples },
+  browser: {
+    env: browserEnv,
+    schema: browserEnvSchema,
+    examples: browserEnvExamples,
+  },
   core: { env: coreEnv, schema: coreEnvSchema, examples: coreEnvExamples },
   database: {
     env: databaseEnv,
@@ -383,9 +383,9 @@ export const envSchema = apiKeysEnvSchema
   .merge(sshEnvSchema)
   .merge(providerSwitchEnvSchema)
   .merge(signupEnvSchema)
-  .merge(browserEnvSchema)
   .merge(cortexEnvSchema)
   .merge(agentEnvSchema)
+  .merge(browserEnvSchema)
   .merge(coreEnvSchema)
   .merge(databaseEnvSchema)
   .merge(identityEnvSchema)

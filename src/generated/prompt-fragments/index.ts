@@ -206,7 +206,7 @@ export async function getPromptFragment(
         }),
       );
     case "desktop":
-      return import("@/vibe/agent/desktop/system-prompt").then(
+      return import("@/vibe/agent/tools/desktop/system-prompt").then(
         ({ desktopFragment }) => ({
           desktopFragment,
         }),
@@ -404,7 +404,7 @@ export async function getPromptFragment(
         }),
       );
     case "hosted-web-tools":
-      return import("@/vibe/agent/fetch-url-content/system-prompt").then(
+      return import("@/vibe/agent/tools/fetch-url-content/system-prompt").then(
         ({ hostedWebToolsFragment }) => ({
           hostedWebToolsFragment,
         }),
@@ -758,7 +758,7 @@ export async function getPromptFragment(
         }),
       );
     case "web":
-      return import("@/vibe/agent/web-search/system-prompt").then(
+      return import("@/vibe/agent/tools/web-search/system-prompt").then(
         ({ webFragment }) => ({
           webFragment,
         }),

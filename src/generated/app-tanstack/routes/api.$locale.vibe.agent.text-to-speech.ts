@@ -1,4 +1,4 @@
-// AUTO-GENERATED from src/vibe/agent/text-to-speech/route.ts. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/vibe/agent/media/text-to-speech/route.ts. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 
 import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
@@ -6,7 +6,7 @@ import { wrapNextApiRoute } from "../nextjs-compat-wrapper";
 export const Route = createFileRoute("/api/$locale/vibe/agent/text-to-speech")({
   server: {
     handlers: wrapNextApiRoute(
-      () => import("@/vibe/agent/text-to-speech/route"),
+      () => import("@/vibe/agent/media/text-to-speech/route"),
     ),
   },
 });
