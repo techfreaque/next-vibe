@@ -430,7 +430,7 @@ const s3Fields = {
   },
   S3_ACCESS_KEY_ID: {
     schema: z.string().min(1),
-    example: "AKIAIOSFODNN7EXAMPLE",
+    example: "your-access-key-id",
     comment: "S3 access key ID",
     commented: true,
   },
@@ -487,7 +487,7 @@ const filesystemFields = {
   },
   S3_ACCESS_KEY_ID: {
     schema: z.string().optional(),
-    example: "AKIAIOSFODNN7EXAMPLE",
+    example: "your-access-key-id",
     comment: "Not used with filesystem storage",
     commented: true,
   },
