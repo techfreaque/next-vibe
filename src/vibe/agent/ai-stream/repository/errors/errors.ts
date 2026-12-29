@@ -20,7 +20,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
-import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import {
+  databaseFailureDiagnostics,
+  databaseFailureName,
+} from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -1588,12 +1591,9 @@ export class StreamErrorHandler {
                   user,
                   await getEnvAvailability(),
                 )
-              : databaseFailure
+              : databaseError
                 ? t("errors.answerNotSaved", {
-                    cause:
-                      databaseFailure.driverFailure ??
-                      databaseFailure.databaseCode ??
-                      databaseFailure.errorType,
+                    cause: databaseFailureName(databaseError),
                   })
                 : failureText(
                     t,

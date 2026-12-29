@@ -62,6 +62,8 @@ export class MessageDbWriter {
   lastGeneratedMediaUrl: string | null = null;
   /** The last error card's text - headless callers answer with the same one */
   lastErrorText: TranslatedKeyType | null = null;
+  /** The turn ended with an error the person can see. */
+  errorShown = false;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
   totalCreditsDeducted = 0;
   /** What the wallets lost of it: free credits keep the lower price. */
@@ -620,6 +622,7 @@ export class MessageDbWriter {
     refusal?: ProviderFailureDetail;
   }): Promise<void> {
     this.lastErrorText = params.content ?? null;
+    this.errorShown = true;
     return notificationWrites.emitErrorMessage(this, params);
   }
 

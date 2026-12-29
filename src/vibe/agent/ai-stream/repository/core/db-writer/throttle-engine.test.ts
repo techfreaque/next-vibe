@@ -14,7 +14,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
@@ -230,5 +230,35 @@ describe("ThrottleEngine.advanceQueuedMessages", () => {
     expect(checked).toBeGreaterThan(0);
     await engine.flush(ids.frontier);
     expect(await stored()).toBe(content.trim());
+  });
+
+  it("names a text the database refused until a later write lands", async () => {
+    const engine = new ThrottleEngine({
+      isIncognito: false,
+      logger,
+      creditsT: creditsScopedTranslation.scopedT(defaultLocale).t,
+      locale: defaultLocale,
+      wsEmit: createMessagesEmitter(logger, admin, {
+        threadId,
+        rootFolderId: DefaultFolderId.PRIVATE,
+      }),
+      emitTitle: () => undefined,
+    });
+    const update = vi.spyOn(db, "update").mockImplementationOnce(() => {
+      // eslint-disable-next-line restricted/restricted-syntax -- a failing driver
+      throw Object.assign(new Error("value too long"), { code: "22001" });
+    });
+    await engine.writeNow(ids.frontier, "first");
+    update.mockRestore();
+    expect([...engine.unsaved.keys()]).toEqual([ids.frontier]);
+
+    // A NUL character is stored as a replacement, never refused.
+    await engine.writeNow(ids.frontier, "second\u0000");
+    expect(engine.unsaved.size).toBe(0);
+    const [row] = await db
+      .select({ content: chatMessages.content })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, ids.frontier));
+    expect(row?.content).toBe("second\uFFFD");
   });
 });

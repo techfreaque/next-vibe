@@ -159,6 +159,7 @@ export async function emitMessageCreated(
           userId: params.userId,
         });
       } else {
+        w.engine.noteUnsaved(messageId, result.message);
         // Data loss, not a mere warning: the assistant's reply never lands in
         // the DB and the client never learns why - createTextMessage already
         // logged the underlying cause, this is the stream-context companion.
@@ -427,6 +428,7 @@ export async function emitPlaceholderAssistantMessage(
           userId: params.userId,
         });
       } else {
+        w.engine.noteUnsaved(messageId, result.message);
         // Data loss, not a mere warning - see emitMessageCreated above.
         // Tool children referencing this failed placeholder fall back to the
         // last committed message inside createToolMessage.

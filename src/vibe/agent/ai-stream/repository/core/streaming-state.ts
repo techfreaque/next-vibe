@@ -26,7 +26,7 @@ import "server-only";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
-import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
@@ -234,7 +234,7 @@ export async function releaseThreadRun(
   logger: EndpointLogger,
 ): Promise<ThreadStreamingState | null> {
   releaseOwnedRun(claim.runId);
-  const [released] = await repeatAfterConnectionLoss(
+  const [released] = await repeatDatabaseCall(
     "release of an early claim",
     () =>
       db

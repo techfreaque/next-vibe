@@ -17,8 +17,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
 import { accountLeadOrder, userLeadLinks } from "next-vibe/identity/lead/db";
@@ -262,7 +262,7 @@ export async function validateWsSession(
       )
       .limit(1)
       .as("live_session");
-    const rows = await repeatAfterConnectionLoss(
+    const rows = await repeatDatabaseCall(
       "websocket session",
       () =>
         db

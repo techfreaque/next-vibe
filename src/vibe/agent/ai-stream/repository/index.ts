@@ -188,6 +188,7 @@ import {
   emitStreamCreationError,
   StreamErrorCatchHandler,
 } from "./errors/errors";
+import { reportUnsavedAnswer } from "./errors/unsaved-answer";
 import { GapFillExecutor } from "./handlers/gap-fill-executor";
 import { InitialEventsHandler } from "./handlers/initial-events-handler";
 import { StreamStartHandler } from "./handlers/stream-start-handler";
@@ -3537,6 +3538,15 @@ export class AiStreamRepository {
             });
           }
         } finally {
+          await reportUnsavedAnswer({
+            dbWriter: ctx.dbWriter,
+            threadId: threadResultThreadId,
+            parentId: ctx.lastParentId,
+            sequenceId: ctx.lastSequenceId,
+            user,
+            t: aiStreamT,
+            logger,
+          });
           timing.log(
             logger,
             data.model,

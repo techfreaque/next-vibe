@@ -15,7 +15,7 @@ import type { Pool } from "pg";
  *    run on the long-running pool and never queue user requests behind them.
  *  - `outlast` marks work that goes on while the database is away (an AI run:
  *    its agent keeps working). Connecting waits until the database is back or
- *    the signal aborts, and `repeatAfterConnectionLoss` does not give up.
+ *    the signal aborts, and `repeatDatabaseCall` does not give up.
  */
 export interface PgPoolLane {
   readonly from: Pool;

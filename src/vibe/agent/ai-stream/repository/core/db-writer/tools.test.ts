@@ -486,6 +486,66 @@ it("logs a real database failure without query parameters", async () => {
   }
 });
 
+it("shows a tool result the database refused and remembers that it is not saved", async () => {
+  const { ToolExecutionContextImpl } = await import("../stream");
+  const messageId = crypto.randomUUID();
+  const locale = "en-US";
+  const sent: string[] = [];
+  const context = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: false,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (event): EmitResult => {
+      sent.push(event);
+      return { delivered: true, relayed: false, dropped: false };
+    },
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  await db.insert(chatMessages).values({
+    id: messageId,
+    threadId,
+    role: ChatMessageRole.TOOL,
+    metadata: { toolCall },
+  });
+  const save = async (): Promise<void> => {
+    const result = { done: true };
+    await context.dbWriter.emitToolResult({
+      toolMessageId: messageId,
+      threadId,
+      parentId: null,
+      userId: undefined,
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      skill: "fixture",
+      sequenceId: null,
+      toolCall: { ...toolCall, status: "completed", result },
+      toolName: toolCall.toolName,
+      result,
+      error: undefined,
+    });
+  };
+  await pg.exec(
+    `ALTER TABLE chat_messages ADD CONSTRAINT test_reject_result CHECK (id <> '${messageId}'::uuid OR metadata->'toolCall'->'result' IS NULL)`,
+  );
+  try {
+    await save();
+  } finally {
+    await pg.exec(
+      "ALTER TABLE chat_messages DROP CONSTRAINT IF EXISTS test_reject_result",
+    );
+  }
+  expect(sent).toContain("tool-result");
+  expect([...context.dbWriter.engine.unsaved]).toEqual([[messageId, "23514"]]);
+
+  await save();
+  expect(context.dbWriter.engine.unsaved.size).toBe(0);
+});
+
 it("identifies a missing abort target without triggering a foreign-key error", async () => {
   const { restorePendingToolMessage } = await import("./tools");
   const missingThreadId = crypto.randomUUID();

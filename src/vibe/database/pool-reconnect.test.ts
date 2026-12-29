@@ -26,7 +26,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { repeatAfterConnectionLoss } from "./connection-loss";
+import { repeatDatabaseCall } from "./repeat-call";
 import { databaseFailureDiagnostics } from "./error-diagnostics";
 import {
   type ConnectRetryOptions,
@@ -479,7 +479,7 @@ describe("pool reconnect after an outage (real Postgres)", () => {
       );
       let answersLost = 0;
       const save = (id: number): Promise<void> =>
-        repeatAfterConnectionLoss(
+        repeatDatabaseCall(
           "test row",
           async () => {
             await pool.query(
@@ -509,7 +509,7 @@ describe("pool reconnect after an outage (real Postgres)", () => {
       await proxy.down();
       setTimeout(() => run.abort(), 300);
       const stopped = await runThroughPgOutages(run.signal, () =>
-        repeatAfterConnectionLoss(
+        repeatDatabaseCall(
           "stopped run",
           () => pool.query("SELECT 1"),
           logger,

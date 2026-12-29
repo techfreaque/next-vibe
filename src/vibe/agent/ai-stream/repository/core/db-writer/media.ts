@@ -7,7 +7,10 @@
 import "server-only";
 
 import { eq, sql } from "drizzle-orm";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureName } from "next-vibe/database/error-diagnostics";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 
 import { chatMessages, type MessageMetadata } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
@@ -82,24 +85,34 @@ export async function emitGeneratedMediaMessage(
   // DB: insert with metadata
   if (!w.deps.isIncognito) {
     try {
-      await db.insert(chatMessages).values({
-        id: messageId,
-        threadId,
-        role: ChatMessageRole.ASSISTANT,
-        content: null,
-        parentId,
-        authorId: params.userId ?? null,
-        sequenceId,
-        isAI: true,
-        model,
-        skill,
-        metadata,
-      });
+      await repeatDatabaseCall(
+        "generated media message",
+        () =>
+          db
+            .insert(chatMessages)
+            .values({
+              id: messageId,
+              threadId,
+              role: ChatMessageRole.ASSISTANT,
+              content: null,
+              parentId,
+              authorId: params.userId ?? null,
+              sequenceId,
+              isAI: true,
+              model,
+              skill,
+              metadata,
+            })
+            .onConflictDoNothing({ target: chatMessages.id }),
+        w.deps.logger,
+        { messageId },
+      );
       if (isCompletedGeneratedMedia(generatedMedia)) {
         await publishMediaChangeByThread(threadId, w.deps.logger);
       }
     } catch (err) {
-      w.deps.logger.warn(
+      w.engine.noteUnsaved(messageId, databaseFailureName(parseError(err)));
+      w.deps.logger.error(
         "[MessageDbWriter] Failed to create generated media message",
         {
           messageId,
@@ -157,19 +170,26 @@ export async function emitGeneratedMediaOnExistingMessage(
   // DB: merge generatedMedia into existing message metadata
   if (!w.deps.isIncognito) {
     try {
-      const [updated] = await db
-        .update(chatMessages)
-        .set({
-          metadata: sql`metadata || ${JSON.stringify({ generatedMedia, creditCost: generatedMedia.creditCost })}::jsonb`,
-          updatedAt: new Date(),
-        })
-        .where(eq(chatMessages.id, messageId))
-        .returning({ threadId: chatMessages.threadId });
+      const [updated] = await repeatDatabaseCall(
+        "generated media",
+        () =>
+          db
+            .update(chatMessages)
+            .set({
+              metadata: sql`metadata || ${JSON.stringify({ generatedMedia, creditCost: generatedMedia.creditCost })}::jsonb`,
+              updatedAt: new Date(),
+            })
+            .where(eq(chatMessages.id, messageId))
+            .returning({ threadId: chatMessages.threadId }),
+        w.deps.logger,
+        { messageId },
+      );
       if (updated && isCompletedGeneratedMedia(generatedMedia)) {
         await publishMediaChangeByThread(updated.threadId, w.deps.logger);
       }
     } catch (err) {
-      w.deps.logger.warn(
+      w.engine.noteUnsaved(messageId, databaseFailureName(parseError(err)));
+      w.deps.logger.error(
         "[MessageDbWriter] Failed to attach generated media to existing message",
         {
           messageId,

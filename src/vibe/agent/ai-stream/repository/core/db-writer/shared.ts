@@ -36,6 +36,10 @@ export interface ThrottleEngineView {
   advanceQueuedMessages(threadId: string, newParentId: string): void;
   scheduleUpdate(messageId: string, content: string): void;
   flush(messageId: string): Promise<void>;
+  /** What the chat still misses, by message, with the reason. */
+  readonly unsaved: ReadonlyMap<string, string>;
+  noteUnsaved(messageId: string, reason: string): void;
+  noteSaved(messageId: string): void;
   writeContentAndTokens(
     messageId: string,
     content: string,

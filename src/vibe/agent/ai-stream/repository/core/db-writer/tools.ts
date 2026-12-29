@@ -12,9 +12,13 @@ import {
   ErrorResponseTypes,
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
-import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import {
+  databaseFailureDiagnostics,
+  databaseFailureName,
+} from "next-vibe/database/error-diagnostics";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import { withStoppedMark } from "next-vibe/execute-tool/tool-cancel";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -91,7 +95,7 @@ export async function restorePendingToolMessage(params: {
   }
   const safeToolCall = sanitizeToolCallForJsonb(interruptedCall ?? toolCall);
   try {
-    return await repeatAfterConnectionLoss(
+    return await repeatDatabaseCall(
       "interrupted tool call",
       () =>
         db.transaction(async (tx) => {
@@ -364,6 +368,7 @@ export async function emitToolCall(
           toolName: toolCall.toolName,
         });
       } else {
+        w.engine.noteUnsaved(toolMessageId, createResult.message);
         w.deps.logger.error("[MessageDbWriter] Failed to create tool message", {
           messageId: toolMessageId,
           error: createResult.message,
@@ -376,6 +381,148 @@ export async function emitToolCall(
     // Roll any queued messages forward to this new frontier
     w.engine.advanceQueuedMessages(threadId, toolMessageId);
   }
+}
+
+/** Store a finished tool call. False when its thread was deleted. */
+async function saveToolResult(
+  w: DbWriterState,
+  params: Parameters<typeof emitToolResult>[1],
+): Promise<boolean> {
+  const {
+    toolMessageId,
+    threadId,
+    parentId,
+    model,
+    skill,
+    sequenceId,
+    toolCall,
+    toolName,
+  } = params;
+  // DB: update tool message with result/error.
+  // wakeUp: the DISPATCH acknowledgement ({taskId, hint}, status pending) IS the
+  // phase-1 result the model must see — its two-phase judgement keys off "the
+  // dispatch returned a taskId and no responsePath yet". Write it. The final
+  // output never flows through THIS call for wakeUp (it lands on a separate
+  // deferred message via revival), so there is nothing to clobber. Only skip when
+  // non-dispatch successes here are stale/final results owned by resume-stream.
+  // A dispatch failure still needs to close the original row.
+  const dispatchedTaskId =
+    toolCall.result !== null &&
+    toolCall.result !== undefined &&
+    typeof toolCall.result === "object" &&
+    !Array.isArray(toolCall.result) &&
+    "taskId" in toolCall.result &&
+    typeof toolCall.result.taskId === "string"
+      ? toolCall.result.taskId
+      : undefined;
+  const skipWakeUpClobber =
+    toolCall.callbackMode === "wakeUp" &&
+    dispatchedTaskId === undefined &&
+    toolCall.status !== "failed";
+  if (skipWakeUpClobber) {
+    return true;
+  }
+  const [threadExists] = await repeatDatabaseCall(
+    "tool result thread",
+    () =>
+      db
+        .select({ id: chatThreads.id })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId))
+        .limit(1),
+    w.deps.logger,
+    { messageId: toolMessageId },
+  );
+  if (!threadExists) {
+    noteThreadGoneWrite(w, "tool result write", {
+      threadId,
+      messageId: toolMessageId,
+      userId: params.userId,
+      toolName,
+    });
+    return false;
+  }
+
+  const safeToolCall = sanitizeToolCallForJsonb(toolCall);
+  // Dispatch writes its revival anchor before this acknowledgement. Keep
+  // the anchor for this task so a late result can still find the message.
+  const storedCall = sql`${chatMessages.metadata}->'toolCall'`;
+  const metadata =
+    dispatchedTaskId === undefined
+      ? { toolCall: safeToolCall }
+      : sql`jsonb_build_object(
+          'toolCall',
+          ${JSON.stringify(safeToolCall)}::jsonb ||
+            CASE WHEN ${storedCall}->>'pendingCallId' = ${dispatchedTaskId}
+              AND ${storedCall}->'pendingCallInline' = 'false'::jsonb
+              THEN jsonb_strip_nulls(jsonb_build_object(
+                'pendingCallId', ${dispatchedTaskId}::text,
+                'pendingCallInline', false,
+                'pendingCallDeadlineAt', ${storedCall}->'pendingCallDeadlineAt'
+              ))
+              ELSE '{}'::jsonb
+            END
+        )`;
+  const updateResult = await repeatDatabaseCall(
+    "tool result",
+    () =>
+      db
+        .update(chatMessages)
+        .set({ metadata, updatedAt: new Date() })
+        .where(eq(chatMessages.id, toolMessageId))
+        .returning({ id: chatMessages.id }),
+    w.deps.logger,
+    { messageId: toolMessageId },
+  );
+
+  if (updateResult.length > 0 && isCompletedMediaToolResult(safeToolCall)) {
+    await publishMediaChangeByThread(threadId, w.deps.logger);
+  }
+  if (updateResult.length === 0) {
+    w.deps.logger.error(
+      "[MessageDbWriter] CRITICAL: Tool message update failed - message not found in DB",
+      {
+        messageId: toolMessageId,
+        toolName,
+      },
+    );
+    // Fallback: create if update failed (parent verified in createToolMessage).
+    const fallbackResult = await MessagesRepository.createToolMessage({
+      messageId: toolMessageId,
+      threadId,
+      toolCall: safeToolCall,
+      parentId,
+      userId: params.userId,
+      sequenceId,
+      model,
+      skill: skill,
+      logger: w.deps.logger,
+      locale: w.deps.locale,
+      // Same evidence as the first write: a parent this run wrote that was
+      // deleted since is a user delete (info), not an unexplained miss.
+      parentEvidence: parentWriteEvidence(w, parentId),
+    });
+    if (!fallbackResult.success) {
+      w.deps.logger.error(
+        "[MessageDbWriter] Fallback tool message creation also failed",
+        {
+          messageId: toolMessageId,
+          error: fallbackResult.message,
+        },
+      );
+      if (
+        fallbackResult.errorType?.errorCode !==
+        ErrorResponseTypes.NOT_FOUND.errorCode
+      ) {
+        w.engine.noteUnsaved(toolMessageId, fallbackResult.message);
+      }
+    } else {
+      w.engine.noteSaved(toolMessageId);
+    }
+  } else {
+    w.engine.noteSaved(toolMessageId);
+  }
+  return true;
 }
 
 /**
@@ -461,117 +608,22 @@ export async function emitToolResult(
     },
   });
 
-  // DB: update tool message with result/error.
-  // wakeUp: the DISPATCH acknowledgement ({taskId, hint}, status pending) IS the
-  // phase-1 result the model must see — its two-phase judgement keys off "the
-  // dispatch returned a taskId and no responsePath yet". Write it. The final
-  // output never flows through THIS call for wakeUp (it lands on a separate
-  // deferred message via revival), so there is nothing to clobber. Only skip when
-  // non-dispatch successes here are stale/final results owned by resume-stream.
-  // A dispatch failure still needs to close the original row.
-  const dispatchedTaskId =
-    toolCall.result !== null &&
-    toolCall.result !== undefined &&
-    typeof toolCall.result === "object" &&
-    !Array.isArray(toolCall.result) &&
-    "taskId" in toolCall.result &&
-    typeof toolCall.result.taskId === "string"
-      ? toolCall.result.taskId
-      : undefined;
-  const skipWakeUpClobber =
-    toolCall.callbackMode === "wakeUp" &&
-    dispatchedTaskId === undefined &&
-    toolCall.status !== "failed";
-  if (!w.deps.isIncognito && !skipWakeUpClobber) {
-    const [threadExists] = await repeatAfterConnectionLoss(
-      "tool result thread",
-      () =>
-        db
-          .select({ id: chatThreads.id })
-          .from(chatThreads)
-          .where(eq(chatThreads.id, threadId))
-          .limit(1),
-      w.deps.logger,
-      { messageId: toolMessageId },
-    );
-    if (!threadExists) {
-      noteThreadGoneWrite(w, "tool result write", {
-        threadId,
-        messageId: toolMessageId,
-        userId: params.userId,
-        toolName,
-      });
-      return;
-    }
-
-    const safeToolCall = sanitizeToolCallForJsonb(toolCall);
-    // Dispatch writes its revival anchor before this acknowledgement. Keep
-    // the anchor for this task so a late result can still find the message.
-    const storedCall = sql`${chatMessages.metadata}->'toolCall'`;
-    const metadata =
-      dispatchedTaskId === undefined
-        ? { toolCall: safeToolCall }
-        : sql`jsonb_build_object(
-            'toolCall',
-            ${JSON.stringify(safeToolCall)}::jsonb ||
-              CASE WHEN ${storedCall}->>'pendingCallId' = ${dispatchedTaskId}
-                AND ${storedCall}->'pendingCallInline' = 'false'::jsonb
-                THEN jsonb_strip_nulls(jsonb_build_object(
-                  'pendingCallId', ${dispatchedTaskId}::text,
-                  'pendingCallInline', false,
-                  'pendingCallDeadlineAt', ${storedCall}->'pendingCallDeadlineAt'
-                ))
-                ELSE '{}'::jsonb
-              END
-          )`;
-    const updateResult = await repeatAfterConnectionLoss(
-      "tool result",
-      () =>
-        db
-          .update(chatMessages)
-          .set({ metadata, updatedAt: new Date() })
-          .where(eq(chatMessages.id, toolMessageId))
-          .returning({ id: chatMessages.id }),
-      w.deps.logger,
-      { messageId: toolMessageId },
-    );
-
-    if (updateResult.length > 0 && isCompletedMediaToolResult(safeToolCall)) {
-      await publishMediaChangeByThread(threadId, w.deps.logger);
-    }
-    if (updateResult.length === 0) {
-      w.deps.logger.error(
-        "[MessageDbWriter] CRITICAL: Tool message update failed - message not found in DB",
-        {
-          messageId: toolMessageId,
-          toolName,
-        },
-      );
-      // Fallback: create if update failed (parent verified in createToolMessage).
-      const fallbackResult = await MessagesRepository.createToolMessage({
-        messageId: toolMessageId,
-        threadId,
-        toolCall: safeToolCall,
-        parentId,
-        userId: params.userId,
-        sequenceId,
-        model,
-        skill: skill,
-        logger: w.deps.logger,
-        locale: w.deps.locale,
-        // Same evidence as the first write: a parent this run wrote that was
-        // deleted since is a user delete (info), not an unexplained miss.
-        parentEvidence: parentWriteEvidence(w, parentId),
-      });
-      if (!fallbackResult.success) {
-        w.deps.logger.error(
-          "[MessageDbWriter] Fallback tool message creation also failed",
-          {
-            messageId: toolMessageId,
-            error: fallbackResult.message,
-          },
-        );
+  if (!w.deps.isIncognito) {
+    try {
+      if (!(await saveToolResult(w, params))) {
+        return;
       }
+    } catch (err) {
+      // The run goes on and the page still gets the result. The person learns
+      // at the end that the stored chat lacks it (reportUnsavedAnswer).
+      const error = parseError(err);
+      w.engine.noteUnsaved(toolMessageId, databaseFailureName(error));
+      w.deps.logger.error("[MessageDbWriter] Failed to save tool result", {
+        messageId: toolMessageId,
+        toolName,
+        error: error.message,
+        ...databaseFailureDiagnostics(error),
+      });
     }
   }
 
@@ -643,7 +695,7 @@ export async function emitToolResultUpdated(
   // DB: backfill the result into the tool message
   if (!w.deps.isIncognito) {
     try {
-      const [updated] = await repeatAfterConnectionLoss(
+      const [updated] = await repeatDatabaseCall(
         "late tool result",
         () =>
           db
@@ -695,7 +747,7 @@ export async function emitPartialToolResult(
   // DB: persist partial result so page refresh shows latest state
   if (!w.deps.isIncognito) {
     try {
-      await repeatAfterConnectionLoss(
+      await repeatDatabaseCall(
         "partial tool result",
         () =>
           db
@@ -753,7 +805,7 @@ export async function emitSyntheticToolMessage(
 
   try {
     const createdAt = new Date();
-    await repeatAfterConnectionLoss(
+    await repeatDatabaseCall(
       "generated file message",
       () =>
         db
@@ -813,7 +865,8 @@ export async function emitSyntheticToolMessage(
       },
     });
   } catch (err) {
-    w.deps.logger.warn(
+    w.engine.noteUnsaved(messageId, databaseFailureName(parseError(err)));
+    w.deps.logger.error(
       "[MessageDbWriter] Failed to insert synthetic tool message",
       {
         messageId,

@@ -33,13 +33,14 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import {
+  postgresSafeText,
   sanitizeWidgetDataForJsonb,
   type WidgetData,
 } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -229,7 +230,7 @@ async function insertUnderHeldParent<T>(
   /** Idempotent by message id: a lost connection runs it again. */
   insert: (tx: DbTransaction) => Promise<T>,
 ): Promise<{ value: T } | typeof PARENT_GONE> {
-  return repeatAfterConnectionLoss(
+  return repeatDatabaseCall(
     "message insert",
     () =>
       db.transaction(async (tx) => {
@@ -984,11 +985,9 @@ export class MessagesRepository {
       metadata.turnCreditLimit = params.turnCreditLimit;
     }
 
-    const safeContent = params.content.isWellFormed()
-      ? params.content
-      : params.content.toWellFormed();
+    const safeContent = postgresSafeText(params.content);
 
-    const created = await repeatAfterConnectionLoss(
+    const created = await repeatDatabaseCall(
       "error message",
       () =>
         db.transaction(async (tx) => {
@@ -1118,7 +1117,7 @@ export class MessagesRepository {
     // createUserMessage guards against: queued/streamed messages can arrive
     // after a thread is deleted, which would otherwise surface as an opaque
     // FK-violation error instead of a clear, expected "thread gone" outcome.
-    const [threadExists] = await repeatAfterConnectionLoss(
+    const [threadExists] = await repeatDatabaseCall(
       "message thread",
       () =>
         db
@@ -1154,7 +1153,7 @@ export class MessagesRepository {
       if (!requestedParentId) {
         return null;
       }
-      const [parent] = await repeatAfterConnectionLoss(
+      const [parent] = await repeatDatabaseCall(
         "message parent",
         () =>
           db
@@ -1238,7 +1237,7 @@ export class MessagesRepository {
                 id: params.messageId,
                 threadId: params.threadId,
                 role: ChatMessageRole.ASSISTANT,
-                content: params.content.trim() || null, // Save null if content is empty/whitespace
+                content: postgresSafeText(params.content.trim()) || null, // Save null if content is empty/whitespace
                 parentId,
                 authorId: params.userId ?? null,
                 sequenceId: params.sequenceId,
@@ -1366,7 +1365,7 @@ export class MessagesRepository {
     // createUserMessage guards against: a tool result can land after the
     // thread was deleted, which would otherwise surface as an opaque
     // FK-violation error instead of a clear, expected "thread gone" outcome.
-    const [threadExists] = await repeatAfterConnectionLoss(
+    const [threadExists] = await repeatDatabaseCall(
       "message thread",
       () =>
         db
@@ -1403,7 +1402,7 @@ export class MessagesRepository {
       if (!requestedParentId) {
         return null;
       }
-      const [parent] = await repeatAfterConnectionLoss(
+      const [parent] = await repeatDatabaseCall(
         "message parent",
         () =>
           db

@@ -24,7 +24,7 @@ import {
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
 import { db, getLongRunningDb, isDatabaseClosing } from "next-vibe/database";
-import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cortexNodes } from "../../db";
@@ -327,7 +327,7 @@ export async function writeVector(
   embedding: number[],
   logger: EndpointLogger,
 ): Promise<boolean> {
-  const updated = await repeatAfterConnectionLoss(
+  const updated = await repeatDatabaseCall(
     "node embedding",
     () =>
       db
@@ -496,7 +496,7 @@ export async function backfillMessageEmbeddings(
         continue;
       }
 
-      const updated = await repeatAfterConnectionLoss(
+      const updated = await repeatDatabaseCall(
         "message embedding",
         () =>
           db

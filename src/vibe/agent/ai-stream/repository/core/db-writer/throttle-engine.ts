@@ -12,8 +12,14 @@
 import "server-only";
 
 import { eq, sql } from "drizzle-orm";
+import { postgresSafeText } from "next-vibe/core/utils/json";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
+import {
+  databaseFailureDiagnostics,
+  databaseFailureName,
+} from "next-vibe/database/error-diagnostics";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 
@@ -24,6 +30,8 @@ import { buildSseMessageRow } from "./sse-row";
 
 export class ThrottleEngine {
   private readonly pending = new Map<string, PendingWrite>();
+  /** A later write of the same message takes its entry out again. */
+  readonly unsaved = new Map<string, string>();
 
   constructor(
     private readonly deps: WriterDeps,
@@ -125,6 +133,23 @@ export class ThrottleEngine {
     })();
   }
 
+  noteUnsaved(messageId: string, reason: string): void {
+    this.unsaved.set(messageId, reason);
+  }
+
+  noteSaved(messageId: string): void {
+    this.unsaved.delete(messageId);
+  }
+
+  private noteFailedWrite(what: string, messageId: string, err: Error): void {
+    this.noteUnsaved(messageId, databaseFailureName(err));
+    this.deps.logger.error(what, {
+      messageId,
+      error: err.message,
+      ...databaseFailureDiagnostics(err),
+    });
+  }
+
   /** Schedule a throttled DB write. */
   scheduleUpdate(messageId: string, content: string): void {
     if (this.deps.isIncognito) {
@@ -208,23 +233,28 @@ export class ThrottleEngine {
     content: string | null,
   ): Promise<void> {
     try {
-      await repeatAfterConnectionLoss(
+      const saved = await repeatDatabaseCall(
         "message content",
         () =>
           db
             .update(chatMessages)
-            .set({ content, updatedAt: new Date() })
-            .where(eq(chatMessages.id, messageId)),
+            .set({
+              content: content && postgresSafeText(content),
+              updatedAt: new Date(),
+            })
+            .where(eq(chatMessages.id, messageId))
+            .returning({ id: chatMessages.id }),
         this.deps.logger,
         { messageId },
       );
+      if (saved.length > 0) {
+        this.noteSaved(messageId);
+      }
     } catch (err) {
-      this.deps.logger.error(
+      this.noteFailedWrite(
         "[MessageDbWriter] Failed to update message content",
-        {
-          messageId,
-          error: err instanceof Error ? err.message : String(err),
-        },
+        messageId,
+        parseError(err),
       );
     }
   }
@@ -320,7 +350,7 @@ export class ThrottleEngine {
         return;
       }
 
-      await repeatAfterConnectionLoss(
+      await repeatDatabaseCall(
         "message tokens",
         () =>
           db
@@ -366,29 +396,31 @@ export class ThrottleEngine {
     try {
       const tokenMetadata = ThrottleEngine.buildTokenMetadata(tokens);
 
-      await repeatAfterConnectionLoss(
+      const saved = await repeatDatabaseCall(
         "final message content",
         () =>
           db
             .update(chatMessages)
             .set({
-              content: content.trim() || null,
+              content: postgresSafeText(content.trim()) || null,
               ...(Object.keys(tokenMetadata).length > 0 && {
                 metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
               }),
               updatedAt: new Date(),
             })
-            .where(eq(chatMessages.id, messageId)),
+            .where(eq(chatMessages.id, messageId))
+            .returning({ id: chatMessages.id }),
         this.deps.logger,
         { messageId },
       );
+      if (saved.length > 0) {
+        this.noteSaved(messageId);
+      }
     } catch (err) {
-      this.deps.logger.error(
+      this.noteFailedWrite(
         "[MessageDbWriter] Failed to write content and token metadata",
-        {
-          messageId,
-          error: err instanceof Error ? err.message : String(err),
-        },
+        messageId,
+        parseError(err),
       );
     }
   }

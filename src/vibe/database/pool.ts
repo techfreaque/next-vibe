@@ -180,6 +180,42 @@ export function isConnectionLoss(error: Error): boolean {
   );
 }
 
+/** Failures of one statement that the same statement can survive later. */
+const PASSING_CODES: ReadonlySet<string> = new Set([
+  "40001", // serialization_failure
+  "40P01", // deadlock_detected
+  "53300", // too_many_connections
+  "55P03", // lock_not_available
+]);
+
+const POOL_SLOT_TIMEOUT = "timeout exceeded when trying to connect";
+const QUERY_CANCELED = "57014"; // server statement timeout
+const QUERY_READ_TIMEOUT = "Query read timeout"; // client side of the same
+
+function driverFailureOf(error: Error): { code?: string; message: string } {
+  const driver = error.cause instanceof Error ? error.cause : error;
+  return {
+    message: driver.message,
+    ...("code" in driver &&
+      typeof driver.code === "string" && { code: driver.code }),
+  };
+}
+
+/** The database is busy, not broken. Repeat only with pauses. */
+export function isPassingFailure(error: Error): boolean {
+  const { code, message } = driverFailureOf(error);
+  return (
+    message === POOL_SLOT_TIMEOUT ||
+    (code !== undefined && PASSING_CODES.has(code))
+  );
+}
+
+/** The statement reached the database and took too long there. */
+export function isStatementTimeout(error: Error): boolean {
+  const { code, message } = driverFailureOf(error);
+  return code === QUERY_CANCELED || message === QUERY_READ_TIMEOUT;
+}
+
 /**
  * A failed new connection can be retried before a query reaches PostgreSQL.
  * The pool-slot wait error "timeout exceeded when trying to connect" stays
@@ -199,7 +235,10 @@ export function isTransientConnectError(error: Error): boolean {
   );
 }
 
-function connectRetryDelay(attempt: number, opts: ConnectRetryOptions): number {
+export function connectRetryDelay(
+  attempt: number,
+  opts: ConnectRetryOptions,
+): number {
   const exp = Math.min(opts.maxDelayMs, opts.baseDelayMs * 2 ** attempt);
   // Half fixed, half jitter: N pooled connects after an outage do not all
   // hit the recovering server in the same millisecond.

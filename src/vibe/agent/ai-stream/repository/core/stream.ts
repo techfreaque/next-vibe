@@ -10,7 +10,7 @@ import type { FinishReason } from "ai";
 import { and, eq, isNull, like, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
-import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
+import { repeatDatabaseCall } from "next-vibe/database/repeat-call";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
@@ -736,7 +736,7 @@ export function clearStreamingState(
   // Bound to its run it can be repeated. Unowned, it could end a newer run.
   return ownerRunId === undefined
     ? settle()
-    : repeatAfterConnectionLoss("end of run", settle, logger, { threadId });
+    : repeatDatabaseCall("end of run", settle, logger, { threadId });
 }
 
 async function settleStreamingState(
