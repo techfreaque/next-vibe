@@ -480,7 +480,8 @@ export const translations: typeof enTranslations = {
         description: "Sessione chiusa con successo",
       },
       response: {
-        cashDifferenceEntry: "Registrazione differenza di cassa",
+        cashDifferenceEntry:
+          "Registrazione contabile della differenza di cassa",
         id: "Sessione ID",
         status: "Stato",
         closedAt: "Chiuso a",
@@ -565,7 +566,8 @@ export const translations: typeof enTranslations = {
         description: "I dati del cassetto sono aggiornati.",
       },
       response: {
-        cashDifferenceEntry: "Registrazione differenza di cassa",
+        cashDifferenceEntry:
+          "Registrazione contabile della differenza di cassa",
         id: "Turno",
         terminalId: "Cassa",
         terminalName: "Cassa",
@@ -793,7 +795,7 @@ export const translations: typeof enTranslations = {
       },
       quantity: {
         label: "Quantità da rimuovere",
-        description: "Lasci vuoto per rimuovere l'intera riga",
+        description: "Lascia vuoto per rimuovere tutta la riga",
       },
       itemId: { label: "Riga", description: "Articolo da rimuovere" },
       errors: {

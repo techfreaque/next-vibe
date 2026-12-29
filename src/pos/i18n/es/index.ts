@@ -791,7 +791,7 @@ export const translations: typeof enTranslations = {
       },
       quantity: {
         label: "Cantidad a quitar",
-        description: "Déjelo vacío para quitar toda la línea",
+        description: "Déjalo vacío para quitar toda la línea",
       },
       itemId: { label: "Línea", description: "Artículo que quieres quitar" },
       errors: {
