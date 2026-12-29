@@ -32,6 +32,47 @@ const flush = (): Promise<void> =>
     setTimeout(resolve, 0);
   });
 
+it("gives each follow-up poll a separate edge trace ID", async () => {
+  const requests: URL[] = [];
+  const streamId = "fixture-stream-id";
+  const fetch = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      (input: RequestInfo | URL): Promise<Response> => {
+        requests.push(new URL(String(input)));
+        return Promise.resolve(
+          Response.json({
+            streamId,
+            frames: requests.length === 1 ? [{ seq: 1, data: "frame" }] : [],
+            close: requests.length === 3 ? { code: 1000, reason: "done" } : null,
+          }),
+        );
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  );
+  try {
+    const socket = new LongPollEventStreamSocket(URL_BASE);
+    await new Promise((resolve) => socket.addEventListener("close", resolve));
+    expect(requests.map((url) => url.searchParams.get("streamId"))).toEqual([
+      null,
+      streamId,
+      streamId,
+    ]);
+    expect(requests.slice(1).map((url) => url.searchParams.get("ack"))).toEqual([
+      "1",
+      "1",
+    ]);
+    const traceIds = requests.map((url) => url.searchParams.get("requestId"));
+    expect(traceIds[0]).toBe("mode-test-000001");
+    const edgeTraceId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+    expect(traceIds[1]).toMatch(edgeTraceId);
+    expect(traceIds[2]).toMatch(edgeTraceId);
+    expect(new Set(traceIds).size).toBe(3);
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
 describe("long poll admission failures", () => {
   it("ends admission at the request limit even if fetch never settles on abort", async () => {
     jest.useFakeTimers();

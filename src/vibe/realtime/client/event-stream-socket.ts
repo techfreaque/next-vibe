@@ -764,6 +764,8 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     target.searchParams.set(EVENT_STREAM_LONG_POLL_PARAM, "1");
     target.searchParams.set(EVENT_STREAM_ID_PARAM, this.streamId ?? "");
     target.searchParams.set(EVENT_STREAM_ACK_PARAM, String(this.ack));
+    // The edge records each poll's outcome under its own request ID.
+    target.searchParams.set("requestId", mintRequestId());
     return target.toString();
   }
 
@@ -781,7 +783,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
       limit.abort();
       recordStreamAbort(
         limit.signal,
-        streamRequestId(this.url),
+        streamRequestId(url),
         phase,
         responseStatus,
         responseStatus === null
