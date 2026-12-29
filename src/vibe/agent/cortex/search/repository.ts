@@ -465,10 +465,12 @@ async function resolveExcerpts(
         if (!resolved) {
           return r;
         }
-        if (mountPrefix !== "/threads") {
+        const said =
+          mountPrefix === "/threads" ? conversationText(resolved.content) : "";
+        // A chat where nothing was said yet: its title is all there is to show.
+        if (!said) {
           return { ...r, excerpt: excerptOf(resolved.content) };
         }
-        const said = conversationText(resolved.content);
         return {
           ...r,
           excerpt: passageOf(said, query) ?? truncateContent(said, 150),
