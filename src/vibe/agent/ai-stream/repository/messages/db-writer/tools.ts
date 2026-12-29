@@ -26,10 +26,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { chatMessages, chatThreads, type ToolCall } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { findDeletedThreadNamespaces } from "../../../../chat/storage/storage-purge/thread-deletion";
-import {
-  MessagesRepository,
-  sanitizeToolCallForJsonb,
-} from "../../../../chat/threads/[threadId]/messages/repository";
+import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
+import { sanitizeToolCallForJsonb } from "../../../../chat/threads/[threadId]/messages/repository/tool-call-jsonb";
 import { isCompletedMediaToolResult } from "../../../../chat/threads/media/items";
 import { publishMediaChangeByThread } from "../../../../chat/threads/media/list-invalidation";
 import { countScriptException } from "../../../../tools/run-code/script-outcome";

@@ -14,7 +14,7 @@ import type { CreditsT } from "@/credits/i18n";
 
 import type { ToolExecutionContext } from "../../../../../core/execution-context";
 import type { MessagesWsEmit } from "../../../../chat/threads/[threadId]/messages/emitter";
-import type { ParentWriteEvidence } from "../../../../chat/threads/[threadId]/messages/repository";
+import type { ParentWriteEvidence } from "../../../../chat/threads/[threadId]/messages/repository/missing-parent";
 import type { AbortReason } from "../../run-state/constants";
 import type { DeductAndEmitCreditsParams } from "./credits";
 
