@@ -15,12 +15,9 @@ import { recordWebSearchTurnTiming } from "../../../tools/web-search/turn-timing
 import { ChatModelId } from "../../models";
 import type { ProviderGateRelease } from "../../providers/wire/stream-transport";
 import { classifySdkOutputChunk } from "../loop/helpers";
+import { expectedOwnMediaToolMs, expectedVideoClipMs } from "./expected-times";
 import { watchOwnLoop } from "./own-loop-stall";
-import {
-  expectedOwnMediaToolMs,
-  expectedVideoClipMs,
-  TurnTiming,
-} from "./turn-timing";
+import { TurnTiming } from "./turn-timing";
 
 const logger = createEndpointLogger(false, defaultLocale);
 

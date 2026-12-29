@@ -40,7 +40,7 @@ import { rememberBridgedVariants } from "../messages/db-writer/media";
 import type { MessageDbWriter } from "../messages/message-db-writer";
 import type { BridgeContext } from "../model-choice/modality-resolver";
 import { ModalityResolver } from "../model-choice/modality-resolver";
-import type { AttachmentBridgeCall } from "../timing/turn-timing";
+import type { AttachmentBridgeCall } from "../timing/turn-evidence";
 import {
   BridgeCall,
   type BridgeCallResult,

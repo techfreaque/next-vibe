@@ -101,7 +101,7 @@ import {
   isStreamAbort,
 } from "../run-state/constants";
 import type { ToolExecutionContextImpl } from "../run-state/stream";
-import type { CompactionProviderTiming } from "../timing/turn-timing";
+import type { CompactionProviderTiming } from "../timing/turn-evidence";
 import {
   boundCompactingCode,
   compactedCodeBlocks,
