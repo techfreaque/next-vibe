@@ -76,6 +76,11 @@ const { POST } = createEndpoint({
               label: "agent.name.label",
               schema: z.string(),
             }),
+            title: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "agent.title",
+              schema: z.string(),
+            }),
             threadId: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "agent.threadId",

@@ -205,6 +205,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Terminou antes do fim",
         text: "Texto da resposta da IA, sem as tags de raciocínio. Retorna null quando o modelo não gera uma resposta.",
         promptTokens: "Tokens consumidos pelo prompt (custo de entrada)",
         memoryRun: "Revisão da memória",

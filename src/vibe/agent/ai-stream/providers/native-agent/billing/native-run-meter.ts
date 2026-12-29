@@ -176,6 +176,10 @@ export class NativeRunMeter implements NativeRunMeterPort {
   private listValueCapUsd: number | null = null;
   private stepLimit?: { steps: number; onStop: () => void };
   private readonly openTools = new Set<string>();
+  /** Codex reports a step after its tools, Claude before them. */
+  private usageFollowsTools?: boolean;
+  /** Nothing of the next request has arrived since the last tool result. */
+  private toolsJustEnded = false;
   claudeAccount?: string | undefined;
   private readonly listeners: Array<() => void> = [];
   private taken = false;
@@ -241,6 +245,9 @@ export class NativeRunMeter implements NativeRunMeterPort {
         if (event.scope === "request") {
           if (hasTokens(usage)) {
             this.requests.push(usage);
+            if (this.usageFollowsTools) {
+              this.checkStepLimit(this.requests.length);
+            }
           }
         } else {
           this.turnTotal = this.turnTotal
@@ -252,25 +259,21 @@ export class NativeRunMeter implements NativeRunMeterPort {
       }
       case "text-delta":
       case "reasoning-delta":
+        this.toolsJustEnded = false;
         this.streamedChars += event.text.length;
         return;
       case "tool-start":
         this.openTools.add(event.callId);
+        this.toolsJustEnded = false;
         this.streamedChars +=
           event.tool.length + JSON.stringify(event.input).length;
         return;
       case "tool-end":
         this.toolRounds += 1;
         this.openTools.delete(event.callId);
-        if (
-          this.stepLimit &&
-          !this.signal.aborted &&
-          this.openTools.size === 0 &&
-          (this.requests.length || this.toolRounds) >= this.stepLimit.steps
-        ) {
-          this.stop();
-          this.stepLimit.onStop();
-        }
+        this.toolsJustEnded = this.openTools.size === 0;
+        this.usageFollowsTools ??= this.requests.length === 0;
+        this.checkStepLimit(this.requests.length || this.toolRounds);
         // A CLI without usage reports is only visible through its output.
         if (!this.hasReportedUsage()) {
           this.notify();
@@ -352,6 +355,18 @@ export class NativeRunMeter implements NativeRunMeterPort {
    */
   enforceStepLimit(steps: number, onStop: () => void): void {
     this.stepLimit = { steps, onStop };
+  }
+
+  private checkStepLimit(steps: number): void {
+    if (
+      this.stepLimit &&
+      this.toolsJustEnded &&
+      !this.signal.aborted &&
+      steps >= this.stepLimit.steps
+    ) {
+      this.stop();
+      this.stepLimit.onStop();
+    }
   }
 
   /** Ask the provider to end the run: its budget is spent or nobody reads it any more. */

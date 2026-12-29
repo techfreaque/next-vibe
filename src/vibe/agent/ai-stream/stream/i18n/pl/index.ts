@@ -204,6 +204,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Zakończono przed czasem",
         text: "Tekst odpowiedzi AI (tagi think usunięte). Null jeśli model nie wygenerował wyjścia.",
         promptTokens: "Zużyte tokeny promptu (koszt wejścia)",
         memoryRun: "Przebieg pamięci",

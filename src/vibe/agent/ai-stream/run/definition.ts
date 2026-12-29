@@ -515,6 +515,14 @@ const { POST: runPost } = createEndpoint({
         schema: z.string().nullable(),
       }),
 
+      /** Why the run stopped before it was done, as the chat shows it. */
+      endedEarly: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "run.post.response.endedEarly",
+        columns: 12,
+        schema: z.string().optional(),
+      }),
+
       promptTokens: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "run.post.response.promptTokens",

@@ -199,6 +199,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "पहले ही रुक गया",
         text: "AI का जवाब (think-टैग हटाकर)। मॉडल ने कुछ न लिखा हो तो Null।",
         promptTokens: "खर्च हुए प्रॉम्प्ट टोकन (इनपुट लागत)",
         memoryRun: "मेमोरी रन",

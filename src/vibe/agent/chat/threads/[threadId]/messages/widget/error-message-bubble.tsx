@@ -37,7 +37,10 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { useUser } from "@/user/private/me/hooks";
 
 import { getChatModelForUser } from "../../../../../ai-stream/models";
-import { StreamErrorType } from "../../../../../ai-stream/repository/run-state/constants";
+import {
+  StreamErrorType,
+  TURN_PAUSES,
+} from "../../../../../ai-stream/repository/run-state/constants";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { scopedTranslation as streamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
 import { InferenceAccessCard } from "../../../../../ai-stream/stream/widget/inference-access-card";
@@ -189,15 +192,7 @@ function VisibleErrorMessageBubble({
   const { locale } = useTranslation();
   const { t: ts } = scopedTranslation.scopedT(locale);
   // A paused turn displays its reason and a Continue action.
-  const isStepLimit =
-    message.errorType === StreamErrorType.TURN_OUTPUT_LIMIT ||
-    message.errorType === StreamErrorType.TURN_STEP_LIMIT ||
-    message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS ||
-    message.errorType === StreamErrorType.TURN_CREDIT_LIMIT ||
-    message.errorType === StreamErrorType.TURN_REPEATED_TOOL_CALL ||
-    message.errorType === StreamErrorType.TURN_TRUNCATED_TOOL_CALL ||
-    message.errorType === StreamErrorType.TURN_NEXT_STEP_UNAVAILABLE ||
-    message.errorType === StreamErrorType.TURN_ANNOUNCED_ACTION;
+  const isStepLimit = TURN_PAUSES.has(message.errorType ?? "");
   // `errorType.errorKey` is keyed to the framework's own shared scope, not the
   // app's, so it has to be rendered by that scope's translator.
   const { t: vibeT } = vibeScopedTranslation.scopedT(locale);

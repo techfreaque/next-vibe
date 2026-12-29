@@ -205,6 +205,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Terminato in anticipo",
         text: "Il testo di risposta di AI (pensare a strisce). Null se il modello non ha prodotto uscita.",
         promptTokens: "Token prompt consumati (costo di ingresso)",
         memoryRun: "Riordino della memoria",

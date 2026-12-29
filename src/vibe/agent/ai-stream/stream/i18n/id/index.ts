@@ -204,6 +204,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Berhenti lebih awal",
         text: "Teks respons AI tanpa tag penalaran. Bernilai null jika model tidak menghasilkan keluaran.",
         promptTokens: "Token prompt yang terpakai (biaya input)",
         memoryRun: "Proses memori",

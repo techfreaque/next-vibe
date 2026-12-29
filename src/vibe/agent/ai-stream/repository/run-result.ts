@@ -232,6 +232,7 @@ export async function shapeRunResult(params: {
 
   return success({
     text,
+    ...(headlessResult.errorText && { endedEarly: headlessResult.errorText }),
     threadId: resultThreadId,
     lastAiMessageId: headlessThreadMode !== "none" ? lastAiMessageId : null,
     threadTitle,

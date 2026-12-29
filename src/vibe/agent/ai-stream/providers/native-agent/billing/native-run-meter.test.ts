@@ -235,4 +235,32 @@ describe("NativeRunMeter", () => {
     end("late");
     expect(stops).toBe(1);
   });
+
+  it("counts a step whose usage comes after its tools, and lets an answer finish", () => {
+    const meter = new NativeRunMeter(haiku);
+    let stops = 0;
+    meter.enforceStepLimit(2, () => {
+      stops += 1;
+    });
+    const tool = (callId: string): void => {
+      meter.observe({ type: "tool-start", callId, tool: "shell", input: {} });
+      meter.observe({ type: "tool-end", callId, output: "ok", isError: false });
+    };
+    tool("a");
+    meter.observe(request(100, 10));
+    expect(stops).toBe(0);
+    tool("b");
+    meter.observe(request(100, 10));
+    expect(stops).toBe(1);
+
+    const answered = new NativeRunMeter(haiku);
+    answered.enforceStepLimit(2, () => {
+      stops += 1;
+    });
+    answered.observe(request(100, 10));
+    answered.observe({ type: "tool-start", callId: "a", tool: "Read", input: {} });
+    answered.observe({ type: "tool-end", callId: "a", output: "ok", isError: false });
+    answered.observe(request(100, 10));
+    expect(answered.signal.aborted).toBe(false);
+  });
 });

@@ -40,6 +40,7 @@ interface EventRow extends Record<string, string | null> {
   at: string;
   threadId: string;
   name: string;
+  title: string;
   role: ChatMessageRole;
   content: string | null;
   error: string | null;
@@ -90,7 +91,7 @@ async function readEvents(
   const until = new Date(Date.now() - SETTLE_MS).toISOString();
   const { rows } = await db.execute<EventRow>(sql`
     SELECT m.id, to_char(m.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.US') AS at,
-      t.id AS "threadId", coalesce(n.name, t.id::text) AS name, m.role, m.content,
+      t.id AS "threadId", coalesce(n.name, t.id::text) AS name, t.title, m.role, m.content,
       m.error_message AS error, m.error_type AS "errorType",
       m.metadata->'toolCall'->>'toolName' AS tool,
       m.metadata->>'finishReason' AS finish
@@ -124,6 +125,7 @@ async function readEvents(
             {
               cursor: `${row.at}_${row.id}`,
               name: row.name,
+              title: row.title,
               threadId: row.threadId,
               at: row.at,
               ...event,

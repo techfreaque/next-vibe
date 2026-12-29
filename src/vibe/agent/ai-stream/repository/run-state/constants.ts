@@ -159,6 +159,18 @@ export enum StreamErrorType {
   PROVIDER_ACCOUNT_HELD = "PROVIDER_ACCOUNT_HELD",
 }
 
+/** A limit paused the turn: nothing failed, and the next message goes on. */
+export const TURN_PAUSES: ReadonlySet<string> = new Set<string>([
+  StreamErrorType.TURN_STEP_LIMIT,
+  StreamErrorType.TURN_ENDED_AFTER_TOOLS,
+  StreamErrorType.TURN_OUTPUT_LIMIT,
+  StreamErrorType.TURN_CREDIT_LIMIT,
+  StreamErrorType.TURN_REPEATED_TOOL_CALL,
+  StreamErrorType.TURN_TRUNCATED_TOOL_CALL,
+  StreamErrorType.TURN_NEXT_STEP_UNAVAILABLE,
+  StreamErrorType.TURN_ANNOUNCED_ACTION,
+]);
+
 /**
  * Stream abort reasons - typed enum for control flow.
  * Used as the `reason` property on StreamAbortError.

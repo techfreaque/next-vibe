@@ -201,6 +201,7 @@ export const translations = {
         },
       },
       response: {
+        endedEarly: "Ended early",
         text: "The AI's response text (think-tags stripped). Null if the model produced no output.",
         promptTokens: "Prompt tokens consumed (input cost)",
         memoryRun: "Memory run",

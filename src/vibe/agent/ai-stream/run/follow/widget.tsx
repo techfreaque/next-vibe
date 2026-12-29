@@ -42,7 +42,7 @@ export function FollowWidget({
       {value?.events.map((event) => (
         <Div key={event.cursor} className="flex flex-col gap-1">
           <Span className="font-semibold">
-            {`${event.name} · ${t(event.type)}`}
+            {`${event.name === event.threadId ? event.title : event.name} · ${t(event.type)}`}
           </Span>
           <Span className="text-muted-foreground">{event.at}</Span>
           {event.text && (

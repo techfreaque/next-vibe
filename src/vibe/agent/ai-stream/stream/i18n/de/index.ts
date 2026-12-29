@@ -203,6 +203,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Vorzeitig beendet",
         text: "Antworttext der KI (Think-Tags entfernt). Null wenn das Modell keine Ausgabe erzeugt hat.",
         promptTokens: "Verbrauchte Prompt-Token (Eingabekosten)",
         memoryRun: "Gedächtnislauf",

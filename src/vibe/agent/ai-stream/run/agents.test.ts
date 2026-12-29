@@ -27,8 +27,10 @@ import { chatSettings } from "../../chat/settings/db";
 import { ModelSelectionType } from "../../skills/enum";
 import { chatFavorites } from "../../skills/favorites/db";
 import { ChatModelId } from "../models";
+import { StreamErrorType } from "../repository/run-state/constants";
 import { scopedTranslation as streamTranslation } from "../stream/i18n";
 import endpoints from "./definition";
+import { AgentStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { aiRunNames } from "./names/db";
 
@@ -514,4 +516,23 @@ it("keeps the options of a run without a name", async () => {
       { user: customer },
     ),
   ).toMatchObject({ success: false });
+});
+
+it("shows a run that its step limit ended as interrupted, not failed", async () => {
+  const { AgentListRepository } = await import("./list/repository");
+  const threadId = await agent("paused");
+  await db.insert(chatMessages).values({
+    threadId,
+    role: ChatMessageRole.ERROR,
+    content: "Paused after 2 steps",
+    errorType: StreamErrorType.TURN_STEP_LIMIT,
+    createdAt: new Date(Date.now() + 1000),
+  });
+  const list = await AgentListRepository.list({
+    ...verb(),
+    data: { name: "paused", lines: 0 },
+  });
+  expect(list.success && list.data.agents[0]).toMatchObject({
+    status: AgentStatus.INTERRUPTED,
+  });
 });

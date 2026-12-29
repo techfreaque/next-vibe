@@ -19,6 +19,7 @@ import {
   STEP_REPLACED,
   STEP_STOPPED_BY_USER,
   StreamErrorType,
+  TURN_PAUSES,
 } from "../repository/run-state/constants";
 import { AgentStatus } from "./enum";
 import { aiRunNames } from "./names/db";
@@ -61,7 +62,8 @@ export function endedStatus(
   row: Pick<SessionRow, "endRole" | "finish" | "errorType">,
 ): AgentSession["status"] {
   if (row.endRole === ChatMessageRole.ERROR) {
-    return row.errorType === StreamErrorType.STREAM_INTERRUPTED
+    return row.errorType === StreamErrorType.STREAM_INTERRUPTED ||
+      TURN_PAUSES.has(row.errorType ?? "")
       ? AgentStatus.INTERRUPTED
       : AgentStatus.FAILED;
   }

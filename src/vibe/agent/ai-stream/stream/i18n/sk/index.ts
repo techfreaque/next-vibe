@@ -205,6 +205,7 @@ export const translations: typeof enTranslations = {
         },
       },
       response: {
+        endedEarly: "Skončilo predčasne",
         text: "Text odpovede AI bez značiek uvažovania. Ak model nič nevytvoril, hodnota je null.",
         promptTokens: "Spotrebované vstupné tokeny (vstupné náklady)",
         memoryRun: "Beh pamäte",

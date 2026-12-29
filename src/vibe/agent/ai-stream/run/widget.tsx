@@ -1040,7 +1040,9 @@ function AiRunCliView(): JSX.Element {
   if (!responseData?.text) {
     return (
       <Div>
-        <Span className="opacity-50">{t("widget.noResponse")}</Span>
+        <Span className="opacity-50">
+          {responseData?.endedEarly ?? t("widget.noResponse")}
+        </Span>
       </Div>
     );
   }
@@ -1048,6 +1050,9 @@ function AiRunCliView(): JSX.Element {
   if (isMcp) {
     // Compact AI-parseable output
     const lines: string[] = [responseData.text];
+    if (responseData.endedEarly) {
+      lines.push(responseData.endedEarly);
+    }
     if (
       responseData.promptTokens !== null ||
       responseData.completionTokens !== null
@@ -1089,6 +1094,7 @@ function AiRunCliView(): JSX.Element {
   return (
     <Div className="flex flex-col gap-1">
       <P>{responseData.text}</P>
+      {responseData.endedEarly && <P>{responseData.endedEarly}</P>}
       {meta.length > 0 && (
         <Span className="opacity-50">{meta.join("  ·  ")}</Span>
       )}
