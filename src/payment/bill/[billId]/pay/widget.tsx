@@ -382,7 +382,7 @@ export function BillPayWidget({
               }}
               companyId={companyId}
               subtypes={paymentAccountSubtypes}
-              nameFirst
+              presentation="payment"
             />
             <DateFieldWidget
               fieldName="paidAt"

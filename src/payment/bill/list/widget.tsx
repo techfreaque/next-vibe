@@ -96,6 +96,27 @@ function BillEntryActions({
   );
 }
 
+function BillListAmount({
+  original,
+  cost,
+  costLabel,
+}: {
+  original: string;
+  cost?: string;
+  costLabel: string;
+}): JSX.Element {
+  return cost === undefined ? (
+    <Span className="font-semibold tabular-nums">{original}</Span>
+  ) : (
+    <Div className="flex min-w-0 flex-col gap-0.5 tabular-nums">
+      <Span className="font-semibold">
+        {costLabel} {cost}
+      </Span>
+      <Span className="text-xs text-muted-foreground">{original}</Span>
+    </Div>
+  );
+}
+
 export function BillListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const collectionPage = useCollectionPage();
@@ -505,11 +526,20 @@ export function BillListWidget(): JSX.Element {
             })}
           />
         );
+        const amount = (
+          <BillListAmount
+            original={money(row.billTotal, row.currency)}
+            cost={
+              row.actualCost === undefined
+                ? undefined
+                : money(row.actualCost, row.currency)
+            }
+            costLabel={t("get.response.actualCost")}
+          />
+        );
         const meta = (
           <>
-            <Span className="font-semibold">
-              {money(row.billTotal, row.currency)}
-            </Span>
+            {amount}
             {row.companyName && <Span>{row.companyName}</Span>}
             {row.dueDate && (
               <Span>
@@ -550,7 +580,7 @@ export function BillListWidget(): JSX.Element {
             billDate: formatDocDate(row.billDate, locale),
             dueDate: dueDateCell,
             status: badges,
-            billTotal: money(row.billTotal, row.currency),
+            billTotal: amount,
           },
           action: isInteractive
             ? {
@@ -749,6 +779,14 @@ export function BillCollectionControls({
                 variant={documentStatusVariant(bill.status, {
                   overdue: bill.isOverdue,
                 })}
+              />
+            );
+          case "billTotal":
+            return bill.actualCost === undefined ? undefined : (
+              <BillListAmount
+                original={formatMoney(bill.billTotal, bill.currency, locale)}
+                cost={formatMoney(bill.actualCost, bill.currency, locale)}
+                costLabel={t("get.response.actualCost")}
               />
             );
           case "openAmount":

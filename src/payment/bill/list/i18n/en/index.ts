@@ -87,6 +87,7 @@ export const translations = {
       dueDate: "Due date",
       currency: "Currency",
       billTotal: "Amount",
+      actualCost: "Actual cost",
       openAmount: "Open",
       openShort: "{{amount}} open",
       status: "Status",

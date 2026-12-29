@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
       dueDate: "Termin płatności",
       currency: "Waluta",
       billTotal: "Kwota",
+      actualCost: "Rzeczywisty koszt",
       openAmount: "Do zapłaty",
       openShort: "{{amount}} do zapłaty",
       status: "Status",

@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       lines: "Itens",
       lineId: "ID do item",
       lineDescription: "Descrição",
+      expenseCategory: "Categoria da despesa",
       quantity: "Qtd.",
       unitPrice: "Preço unitário",
       expectedVendorTierUnitPrice:
@@ -97,13 +98,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    costSummary:
-      "Pago {{paid}} · Recebido de volta {{refunded}} · Custo real {{cost}}",
+    actualCost: "Custo real",
+    creditNext: "O fornecedor enviou uma nota de crédito? Registe-a aqui.",
+    costBreakdown:
+      "Fatura {{original}} · Pago {{paid}} · Reembolsado {{refunded}}",
     creditedAmount: "{{amount}} usados nesta fatura",
     refundedAmount: "{{amount}} reembolsados",
     supplierOpen: "Em aberto com este fornecedor",
-    supplierStillOwed:
-      "Você ainda deve {{amount}} a este fornecedor de outras contas.",
     supplierOwedTotal:
       "No total, você ainda deve {{amount}} a este fornecedor.",
     showSupplierOpen: "Ver contas em aberto",

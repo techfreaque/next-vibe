@@ -134,8 +134,9 @@ export const translations: typeof enTranslations = {
       placeholder: "Lieferant GmbH",
     },
     supplierVatNumber: {
-      label: "USt-IdNr. des Lieferanten",
-      description: "Die USt-IdNr. des Lieferanten, falls angegeben.",
+      label: "Umsatzsteuer-Identifikationsnummer des Lieferanten",
+      description:
+        "Die Umsatzsteuer-Identifikationsnummer des Lieferanten, falls angegeben.",
       placeholder: "DE123456789",
     },
     creditNoteNumber: {
@@ -193,7 +194,7 @@ export const translations: typeof enTranslations = {
         "Nettopreis pro Einheit. Leer bei einer Rechnungsposition: der Rechnungspreis.",
     },
     taxRate: {
-      label: "USt-Satz",
+      label: "Umsatzsteuersatz",
       description: "Als Dezimalzahl, 0,19 für 19 %.",
     },
     lineId: {
@@ -251,12 +252,12 @@ export const translations: typeof enTranslations = {
     id: "ID",
     creditNoteNumber: "Nummer",
     supplierName: "Lieferant",
-    supplierVatNumber: "USt-IdNr.",
+    supplierVatNumber: "Umsatzsteuer-Identifikationsnummer",
     issueDate: "Datum",
     currency: "Währung",
     status: "Status",
     subtotal: "Netto",
-    taxAmount: "USt",
+    taxAmount: "Umsatzsteuer",
     total: "Gesamt",
     remaining: "Verbleibendes Guthaben",
     allocated: "Verrechnet",
@@ -299,14 +300,15 @@ export const translations: typeof enTranslations = {
       emptyLinesHint:
         "Trage ein, wie viele Einheiten der Lieferant gutschreibt.",
       amountQuestion: "Wie viel schreibt der Lieferant gut?",
-      more: "Währung und USt-IdNr.",
+      more: "Währung und Umsatzsteuer-Identifikationsnummer",
       otherRate: "Anderer Satz",
     },
   },
   update: {
     title: "Gutschrift bearbeiten",
     titleShort: "Bearbeiten",
-    description: "Nummer, Datum, USt-IdNr. oder Grund eines Entwurfs ändern.",
+    description:
+      "Nummer, Datum, Umsatzsteuer-Identifikationsnummer oder Grund eines Entwurfs ändern.",
     success: {
       title: "Gutschrift aktualisiert",
       description: "Der Entwurf wurde gespeichert.",
@@ -346,15 +348,16 @@ export const translations: typeof enTranslations = {
     title: "Gutschrift buchen",
     titleShort: "Buchen",
     description:
-      "Gutschrift buchen: Die Verbindlichkeiten sinken, Aufwand und Vorsteuer werden korrigiert.",
+      "Buche die Gutschrift, damit deine Kosten und die abziehbare Umsatzsteuer stimmen.",
     success: {
       title: "Gutschrift gebucht",
-      description:
-        "Die Verbindlichkeiten sind gesunken. Offenes Guthaben wurde mit der Rechnung verrechnet.",
+      description: "Die Gutschrift steht jetzt in deiner Buchhaltung.",
     },
     widget: {
       consequence:
-        "Du schuldest dem Lieferanten weniger. Die Buchung korrigiert Aufwand und Vorsteuer. Ist die Rechnung noch offen, wird die Gutschrift sofort damit verrechnet.",
+        "Beim Buchen wird die Gutschrift vom offenen Betrag der zugehörigen Rechnung abgezogen. Bleibt Guthaben übrig, kannst du eine Rückzahlung erfassen oder es für eine andere offene Rechnung verwenden.",
+      paidConsequence:
+        "Diese Rechnung ist beglichen. Nach dem Buchen kannst du eine Rückzahlung erfassen oder die Gutschrift für eine andere offene Rechnung verwenden.",
       stockHint:
         "Eine Gutschrift ändert den Lagerbestand nicht. Erfasse zurückgeschickte Ware als Lagerbewegung.",
       submit: "Buchen",
@@ -381,12 +384,13 @@ export const translations: typeof enTranslations = {
     description: "Der Lieferant hat dir das restliche Guthaben ausgezahlt.",
     success: {
       title: "Erstattung gebucht",
-      description:
-        "Die Auszahlung steht in deiner Buchhaltung auf dem Bankkonto.",
+      description: "Die Rückzahlung ist auf dem gewählten Konto erfasst.",
     },
     widget: {
+      account: "Wo ist das Geld angekommen?",
+      chooseAccount: "Bankkonto oder Kasse wählen",
       consequence:
-        "Der Betrag kommt auf das Bankkonto, das Guthaben beim Lieferanten sinkt um dieselbe Summe.",
+        "Die Rückzahlung verringert dein Guthaben beim Lieferanten um denselben Betrag.",
       submit: "Erstattung buchen",
     },
   },
@@ -436,10 +440,13 @@ export const translations: typeof enTranslations = {
       edit: "Bearbeiten",
       addLine: "Position hinzufügen",
       removeLine: "Entfernen",
-      allocate: "Mit Rechnung verrechnen",
-      refund: "Erstattung",
       void: "Stornieren",
       reverse: "Aufheben",
+      supplierAction: "Was hat der Lieferant gemacht?",
+      billSettled:
+        "Auf dieser Rechnung ist nichts mehr offen. Du kannst die Gutschrift für eine andere offene Rechnung dieses Lieferanten verwenden.",
+      moneyReturned: "Geld zurückgezahlt",
+      creditApplied: "Von einer Rechnung abgezogen",
       openBill: "Rechnung öffnen",
       openJournal: "Buchung öffnen",
       supplier: "Lieferant",
@@ -451,7 +458,7 @@ export const translations: typeof enTranslations = {
       colDescription: "Beschreibung",
       colQuantity: "Menge",
       colPrice: "Einzelpreis",
-      colTax: "USt",
+      colTax: "Umsatzsteuer",
       colTotal: "Gesamt",
       accountFromBill: "Konto aus der Rechnung",
       noValue: "-",

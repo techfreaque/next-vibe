@@ -332,11 +332,13 @@ export const translations = {
       "Book the credit note: payables go down, expense and input VAT are reversed.",
     success: {
       title: "Credit note posted",
-      description: "Payables went down. Open credit was set against the bill.",
+      description: "The credit note is now in your books.",
     },
     widget: {
       consequence:
-        "You owe the supplier less. The entry adjusts the cost and input VAT. If the credited bill is still open, the credit is used on it right away.",
+        "Posting applies the credit to any amount still due on the linked bill. You can record a refund or apply any credit left to another unpaid bill.",
+      paidConsequence:
+        "This bill is settled. After posting, you can record money the supplier sent back or apply the credit to another unpaid bill.",
       stockHint:
         "Stock is not changed by a credit note. Book returned goods as a stock movement.",
       submit: "Post",
@@ -363,11 +365,13 @@ export const translations = {
     description: "The supplier paid the remaining credit back to you.",
     success: {
       title: "Refund booked",
-      description: "The money is on the bank account in your books.",
+      description: "The refund is recorded on the account you chose.",
     },
     widget: {
+      account: "Where did the money arrive?",
+      chooseAccount: "Choose the bank account or cash",
       consequence:
-        "The money is added to the bank account, and the credit with this supplier is used up by the same amount.",
+        "The refund uses up the same amount of credit with this supplier.",
       submit: "Book refund",
     },
   },
@@ -416,10 +420,13 @@ export const translations = {
       edit: "Edit",
       addLine: "Add line",
       removeLine: "Remove",
-      allocate: "Use on bill",
-      refund: "Refund",
       void: "Void",
       reverse: "Reverse",
+      supplierAction: "What did the supplier do?",
+      billSettled:
+        "This bill has nothing left to pay. You can apply the credit to another unpaid bill from this supplier.",
+      moneyReturned: "They sent money back",
+      creditApplied: "They took it off a bill",
       openBill: "Open bill",
       openJournal: "Open entry",
       supplier: "Supplier",

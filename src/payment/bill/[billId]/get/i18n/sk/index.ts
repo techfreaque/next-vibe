@@ -75,6 +75,7 @@ export const translations: typeof enTranslations = {
       lines: "Položky",
       lineId: "ID položky",
       lineDescription: "Opis",
+      expenseCategory: "Kategória výdavku",
       quantity: "Množstvo",
       unitPrice: "Jednotková cena",
       expectedVendorTierUnitPrice:
@@ -100,13 +101,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    costSummary:
-      "Zaplatené {{paid}} · Vrátené {{refunded}} · Skutočné náklady {{cost}}",
+    actualCost: "Skutočné náklady",
+    creditNext: "Poslal ti dodávateľ dobropis? Zaeviduj ho tu.",
+    costBreakdown:
+      "Faktúra {{original}} · Zaplatené {{paid}} · Vrátené {{refunded}}",
     creditedAmount: "{{amount}} započítaných na túto faktúru",
     refundedAmount: "Vrátených {{amount}}",
     supplierOpen: "Spolu dlžíte tomuto dodávateľovi",
-    supplierStillOwed:
-      "Tomuto dodávateľovi ešte dlžíte {{amount}} z iných faktúr.",
     supplierOwedTotal: "Tomuto dodávateľovi ešte dlhujete spolu {{amount}}.",
     showSupplierOpen: "Zobraziť otvorené faktúry",
     paymentOn: "Platba z {{date}}",

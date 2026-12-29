@@ -438,7 +438,7 @@ export function BillLineAddWidget({
             fieldName="expenseAccountId"
             field={withValue(field.children.expenseAccountId, undefined, null)}
             prefer={["EXPENSE"]}
-            nameFirst
+            presentation="cost"
             companyId={detail?.companyId}
           />
           <EntityPickerFieldWidget

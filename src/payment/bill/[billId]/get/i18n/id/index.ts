@@ -75,6 +75,7 @@ export const translations: typeof enTranslations = {
       lines: "Rincian item",
       lineId: "ID baris",
       lineDescription: "Deskripsi",
+      expenseCategory: "Kategori pengeluaran",
       quantity: "Jml.",
       unitPrice: "Harga satuan",
       expectedVendorTierUnitPrice:
@@ -100,13 +101,13 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    costSummary:
-      "Dibayar {{paid}} · Diterima kembali {{refunded}} · Biaya sebenarnya {{cost}}",
+    actualCost: "Biaya sebenarnya",
+    creditNext: "Pemasok mengirim nota kredit? Catat di sini.",
+    costBreakdown:
+      "Tagihan {{original}} · Dibayar {{paid}} · Dikembalikan {{refunded}}",
     creditedAmount: "{{amount}} dipakai untuk tagihan ini",
     refundedAmount: "{{amount}} dikembalikan",
     supplierOpen: "Total utang ke pemasok ini",
-    supplierStillOwed:
-      "Anda masih berutang {{amount}} ke pemasok ini dari tagihan lain.",
     supplierOwedTotal: "Total utang Anda ke pemasok ini masih {{amount}}.",
     showSupplierOpen: "Lihat tagihan terbuka",
     paymentOn: "Pembayaran {{date}}",

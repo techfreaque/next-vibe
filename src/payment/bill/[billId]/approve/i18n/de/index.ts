@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   vatReview: {
     action: "Lieferantensteuer prüfen",
     useSupplierVat: "Ausgewiesene Lieferantensteuer zugrunde legen",
-    help: "Wähle die Steuer laut Lieferantenrechnung oder die aus der Bankzahlung berechnete Steuerschuldnerschaft des Leistungsempfängers. Die Prüfung begründet keinen Vorsteuerabzug.",
+    help: "Wähle die Steuer laut Lieferantenrechnung oder die aus der Bankzahlung berechnete Steuerschuldnerschaft des Leistungsempfängers. Die Prüfung berechtigt dich nicht, die Umsatzsteuer abzuziehen.",
     reason: "Begründung zur steuerlichen Behandlung",
     reasonRequired: "Begründe die steuerliche Behandlung.",
     unavailable:
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     confirmSeparate:
       "Bestätigen, dass es sich um eine separate Belastung handelt",
     missingHelp:
-      "Prüfe den Bankbeleg. Bei der Freigabe wird der Bruttobetrag ohne Vorsteuerabzug gebucht.",
+      "Prüfe den Bankbeleg. Bei der Freigabe wird der Bruttobetrag gebucht. Du ziehst dabei keine Umsatzsteuer ab.",
     required:
       "Verknüpfe den Lieferantenbeleg oder bestätige, dass er fehlt. Wenn du auf Basis des Bankbelegs freigibst, muss der Bruttobetrag belegt sein und es darf keine Umsatzsteuer gebucht werden.",
     possibleDuplicate:

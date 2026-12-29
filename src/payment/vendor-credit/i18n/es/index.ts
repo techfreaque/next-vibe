@@ -346,12 +346,13 @@ export const translations: typeof enTranslations = {
       "Contabiliza el abono para reducir la deuda con el proveedor y ajustar el gasto y el IVA soportado.",
     success: {
       title: "Nota de crédito contabilizada",
-      description:
-        "La deuda con proveedores ha bajado. El saldo pendiente se ha aplicado a la factura.",
+      description: "La nota de abono ya está contabilizada.",
     },
     widget: {
       consequence:
-        "El asiento contable reduce la deuda con el proveedor y ajusta el gasto y el IVA soportado. Si la factura sigue pendiente de pago, el abono se aplica de inmediato.",
+        "Al contabilizarlo, el abono se descuenta del saldo pendiente de la factura vinculada. Si queda saldo a favor, puedes registrar una devolución o usarlo en otra factura pendiente.",
+      paidConsequence:
+        "Esta factura está saldada. Tras contabilizar el abono, puedes registrar la devolución o usarlo en otra factura pendiente.",
       stockHint:
         "Una nota de crédito no cambia las existencias. Registra la mercancía devuelta como movimiento de almacén.",
       submit: "Contabilizar",
@@ -378,12 +379,13 @@ export const translations: typeof enTranslations = {
     description: "El proveedor te ha devuelto el saldo pendiente.",
     success: {
       title: "Reembolso contabilizado",
-      description:
-        "El importe figura en la cuenta bancaria de tu contabilidad.",
+      description: "La devolución se ha registrado en la cuenta que elegiste.",
     },
     widget: {
+      account: "¿Dónde recibiste el dinero?",
+      chooseAccount: "Elige la cuenta bancaria o la caja",
       consequence:
-        "El asiento aumenta el saldo de la cuenta bancaria y reduce en el mismo importe el saldo a tu favor con el proveedor.",
+        "La devolución reduce en la misma cuantía el saldo a tu favor con este proveedor.",
       submit: "Contabilizar reembolso",
     },
   },
@@ -433,10 +435,13 @@ export const translations: typeof enTranslations = {
       edit: "Editar",
       addLine: "Añadir línea",
       removeLine: "Quitar",
-      allocate: "Aplicar a factura",
-      refund: "Reembolso",
       void: "Anular",
       reverse: "Deshacer",
+      supplierAction: "¿Qué hizo el proveedor?",
+      billSettled:
+        "Esta factura está saldada. Puedes usar el abono en otra factura pendiente de este proveedor.",
+      moneyReturned: "Devolvió el dinero",
+      creditApplied: "Descontó el abono de una factura",
       openBill: "Abrir factura de proveedor",
       openJournal: "Abrir asiento contable",
       supplier: "Proveedor",

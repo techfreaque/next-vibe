@@ -409,6 +409,7 @@ export function BillCreateWidget({
           </P>
         )}
         <DocumentTotalBar
+          stickyOnPhone
           label={t("post.widget.total")}
           total={summary.valid ? money(summary.total) : ""}
           breakdown={

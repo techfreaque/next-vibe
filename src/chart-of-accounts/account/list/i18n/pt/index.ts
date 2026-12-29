@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  picker: { chartDefault: "Conta do plano de contas" },
   get: {
     title: "Plano de contas",
     titleShort: "Contas",

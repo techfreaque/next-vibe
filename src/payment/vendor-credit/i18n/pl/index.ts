@@ -334,12 +334,13 @@ export const translations: typeof enTranslations = {
       "Zaksięguj korektę: zobowiązania spadają, koszt i VAT naliczony zostają odwrócone.",
     success: {
       title: "Korekta zaksięgowana",
-      description:
-        "Zobowiązania spadły. Pozostała kwota została rozliczona z fakturą.",
+      description: "Korekta jest już zaksięgowana.",
     },
     widget: {
       consequence:
-        "Masz mniej do zapłaty dostawcy. Księgowanie koryguje koszt i VAT naliczony. Jeśli faktura jest jeszcze otwarta, nota od razu ją pomniejsza.",
+        "Po zaksięgowaniu korekta obniży kwotę do zapłaty na powiązanej fakturze. Pozostałą kwotę możesz zarejestrować jako zwrot lub odliczyć od innej nieopłaconej faktury.",
+      paidConsequence:
+        "Ta faktura jest rozliczona. Po zaksięgowaniu korekty możesz zarejestrować zwrot lub wykorzystać ją przy innej nieopłaconej fakturze.",
       stockHint:
         "Korekta nie zmienia stanu magazynu. Zwrócony towar zaksięguj jako ruch magazynowy.",
       submit: "Zaksięguj",
@@ -366,11 +367,13 @@ export const translations: typeof enTranslations = {
     description: "Dostawca oddał Ci pozostałą kwotę korekty.",
     success: {
       title: "Zwrot zaksięgowany",
-      description: "Pieniądze są zaksięgowane na koncie bankowym.",
+      description: "Zwrot jest zapisany na wybranym koncie.",
     },
     widget: {
+      account: "Gdzie wpłynęły pieniądze?",
+      chooseAccount: "Wybierz rachunek bankowy lub kasę",
       consequence:
-        "Pieniądze trafiają na konto bankowe, a saldo do wykorzystania u dostawcy maleje o tę samą kwotę.",
+        "Zwrot zmniejsza kwotę do rozliczenia z dostawcą o tę samą wartość.",
       submit: "Zaksięguj zwrot",
     },
   },
@@ -419,10 +422,13 @@ export const translations: typeof enTranslations = {
       edit: "Edytuj",
       addLine: "Dodaj pozycję",
       removeLine: "Usuń",
-      allocate: "Rozlicz z fakturą",
-      refund: "Zwrot",
       void: "Anuluj",
       reverse: "Cofnij",
+      supplierAction: "Co zrobił dostawca?",
+      billSettled:
+        "Ta faktura jest rozliczona. Możesz wykorzystać korektę przy innej nieopłaconej fakturze tego dostawcy.",
+      moneyReturned: "Zwrócił pieniądze",
+      creditApplied: "Odliczył kwotę od faktury",
       openBill: "Otwórz fakturę",
       openJournal: "Otwórz zapis",
       supplier: "Dostawca",

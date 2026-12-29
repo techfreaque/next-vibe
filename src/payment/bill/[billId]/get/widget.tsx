@@ -407,7 +407,7 @@ export function BillGetWidget({
   const underReview =
     data.status === BillStatus.DRAFT || data.status === BillStatus.RECEIVED;
   const moreActions: AdminRecordAction[] = [
-    ...(costSummary && canShowSupplierOpen
+    ...(canShowSupplierOpen
       ? [
           {
             key: "supplier-open",
@@ -508,14 +508,14 @@ export function BillGetWidget({
                   ),
                   onClick: handleApproveBill,
                 }
-              : !costSummary && canShowSupplierOpen
+              : canManage &&
+                  data.status === BillStatus.PAID &&
+                  data.creditNotes.length === 0
                 ? {
-                    key: "supplier-open",
-                    label: t("widget.showSupplierOpen"),
-                    detail: t("widget.supplierStillOwed", {
-                      amount: money(supplierOpen),
-                    }),
-                    onClick: handleShowSupplierOpen,
+                    key: "credit",
+                    label: creditT("bill.createCreditNote"),
+                    detail: t("widget.creditNext"),
+                    onClick: handleCreateCreditNote,
                   }
                 : undefined
         }
@@ -539,9 +539,24 @@ export function BillGetWidget({
         summary={[
           {
             key: "amount",
-            label: t(unpaid ? "get.response.openAmount" : "widget.grossTotal"),
-            value: money(unpaid ? open : data.total),
+            label: t(
+              costSummary
+                ? "widget.actualCost"
+                : unpaid
+                  ? "get.response.openAmount"
+                  : "widget.grossTotal",
+            ),
+            value: money(costSummary?.realCost ?? (unpaid ? open : data.total)),
           },
+          ...(unpaid && costSummary
+            ? [
+                {
+                  key: "open",
+                  label: t("get.response.openAmount"),
+                  value: money(open),
+                },
+              ]
+            : []),
           ...(data.dueDate
             ? [
                 {
@@ -569,10 +584,10 @@ export function BillGetWidget({
         overview={
           costSummary && (
             <P className="text-sm font-medium tabular-nums">
-              {t("widget.costSummary", {
+              {t("widget.costBreakdown", {
                 paid: money(costSummary.paid),
                 refunded: money(costSummary.refunded),
-                cost: money(costSummary.realCost),
+                original: money(data.total),
               })}
             </P>
           )
@@ -589,7 +604,8 @@ export function BillGetWidget({
               ]
             : canManage &&
                 (data.status === BillStatus.APPROVED ||
-                  data.status === BillStatus.PAID)
+                  (data.status === BillStatus.PAID &&
+                    data.creditNotes.length > 0))
               ? [
                   {
                     key: "credit",
@@ -815,6 +831,7 @@ export function BillGetWidget({
             title={t("widget.lineItems")}
             lines={data.lines.map((line) => ({
               ...line,
+              detail: line.expenseCategory,
               note:
                 line.expectedVendorTierUnitPrice === undefined
                   ? undefined

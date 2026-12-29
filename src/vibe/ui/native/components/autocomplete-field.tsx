@@ -78,7 +78,9 @@ export function AutocompleteField({
 
   // Check if current value is a custom value
   const selectedOption = options.find((option) => option.value === value);
-  const displayValue = selectedOption ? selectedOption.label : value;
+  const displayValue = selectedOption
+    ? (selectedOption.selectedLabel ?? selectedOption.label)
+    : value;
 
   const isCustomValue = !selectedOption && value !== "";
 

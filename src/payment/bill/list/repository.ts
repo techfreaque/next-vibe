@@ -50,7 +50,14 @@ import {
 
 import { paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
+import { decimalToUnits } from "../../settlement";
 import { BillDuplicateReviewRepository } from "../duplicate-review/repository";
+import {
+  billActualCost,
+  billCreditAmounts,
+  readBillCreditNotes,
+  readBillWriteOffUnits,
+} from "../shared/credit-cost";
 import { readBillDuplicates } from "../shared/duplicates";
 import { UNPAID_BILL } from "../shared/unpaid";
 import {
@@ -292,6 +299,26 @@ export class BillListRepository {
         (row) =>
           row.status === BillStatus.APPROVED || row.status === BillStatus.PAID,
       );
+      const credits = await readBillCreditNotes(
+        settlingRows.map(({ id }) => id),
+      );
+      const creditedRows = settlingRows.flatMap((bill) => {
+        const { costCreditUnits } = billCreditAmounts(bill, credits);
+        return costCreditUnits > 0 ? [{ ...bill, costCreditUnits }] : [];
+      });
+      const writeOffs = await readBillWriteOffUnits(
+        creditedRows.map(({ id }) => id),
+      );
+      const costs = new Map(
+        creditedRows.map((row) => [
+          row.id,
+          billActualCost(
+            decimalToUnits(row.totalExact),
+            row.costCreditUnits,
+            writeOffs.get(row.id) ?? 0,
+          ),
+        ]),
+      );
       for (const companyId of new Set(settlingRows.map((r) => r.companyId))) {
         const payments = getBillPaymentsSubquery(db, companyId);
         const ids = settlingRows
@@ -364,6 +391,7 @@ export class BillListRepository {
               ? BillStatus.RECEIVED
               : null,
           billTotal: Number(totalExact),
+          actualCost: costs.get(row.id),
           openAmount:
             row.status === BillStatus.RECEIVED ||
             row.status === BillStatus.APPROVED ||

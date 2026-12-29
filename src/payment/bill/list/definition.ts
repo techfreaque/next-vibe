@@ -305,6 +305,11 @@ const fields = customWidgetObject({
             label: "get.response.billTotal" as const,
             schema: z.number(),
           }),
+          actualCost: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.actualCost",
+            schema: z.number().optional(),
+          }),
           openAmount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.openAmount" as const,

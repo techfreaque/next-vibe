@@ -42,6 +42,7 @@ import { everydayCosts } from "./everyday-costs/everyday-costs";
 import accountListDefinition, {
   type CoaAccountListResponseOutput,
 } from "./list/definition";
+import { scopedTranslation as accountListCopy } from "./list/i18n";
 
 type AccountKind = keyof typeof AccountType;
 
@@ -84,35 +85,60 @@ export function accountOptions(
     name: string;
     type: string;
     subtype: string;
+    isSystem?: boolean;
   }[],
   first: readonly string[],
   locale: CountryLanguage,
   nameFirst = false,
+  presentation?: "payment" | "cost",
 ): AutocompleteOption[] {
   const { t } = scopedTranslation.scopedT(locale);
   const costs = everydayCosts(accounts, locale);
-  return [
+  const preferred = [
     ...accounts.filter((account) => first.includes(account.type)),
     ...accounts.filter((account) => !first.includes(account.type)),
-  ].map((account) => {
+  ];
+  const ordered =
+    presentation === "payment"
+      ? preferred.toSorted(
+          (a, b) => Number(Boolean(a.isSystem)) - Number(Boolean(b.isSystem)),
+        )
+      : preferred;
+  return ordered.map((account) => {
     const type = z.enum(AccountType).safeParse(account.type);
     const examples = costs.examplesOf(account.id);
+    const name = toTranslatedKey(account.name);
+    const everydayLabel =
+      presentation === "cost" && examples && examples !== account.name
+        ? toTranslatedKey(examples)
+        : undefined;
+    const label =
+      nameFirst || presentation
+        ? name
+        : t("accountField.option", { code: account.code, name: account.name });
+    const details =
+      presentation === "payment" && account.isSystem
+        ? accountListCopy.scopedT(locale).t("picker.chartDefault")
+        : undefined;
     return {
       value: account.id,
-      label: nameFirst
-        ? toTranslatedKey(account.name)
-        : t("accountField.option", {
-            code: account.code,
-            name: account.name,
-          }),
-      category: type.success ? t(type.data) : undefined,
-      description:
-        nameFirst || examples
-          ? toTranslatedKey(
-              [nameFirst && account.code, examples].filter(Boolean).join(" · "),
-            )
-          : undefined,
-      matches: (search) => costs.suits(account.id, search),
+      label: everydayLabel ?? label,
+      selectedLabel: everydayLabel ? name : undefined,
+      category: !presentation && type.success ? t(type.data) : undefined,
+      description: everydayLabel
+        ? name
+        : presentation
+          ? details
+          : nameFirst || examples
+            ? toTranslatedKey(
+                [nameFirst && account.code, examples]
+                  .filter(Boolean)
+                  .join(" · "),
+              )
+            : undefined,
+      matches: (search) =>
+        (Boolean(presentation) && account.code.includes(search.trim())) ||
+        costs.suits(account.id, search),
     };
   });
 }
@@ -136,6 +162,7 @@ export function AccountFieldWidget<
   prefer,
   subtypes,
   nameFirst = false,
+  presentation,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -149,6 +176,7 @@ export function AccountFieldWidget<
   subtypes?: (typeof AccountSubtype)[keyof typeof AccountSubtype][];
   /** Show the name in the field and the code beneath it in the choices. */
   nameFirst?: boolean;
+  presentation?: "payment" | "cost";
 }): JSX.Element {
   const form = useWidgetForm<CreateApiEndpointAny>();
   const isMcp = useIsMcp();
@@ -176,7 +204,13 @@ export function AccountFieldWidget<
   const usable = (accounts ?? []).filter(
     (account) => !allowed || allowed.includes(account.type),
   );
-  const options = accountOptions(usable, first, locale, nameFirst);
+  const options = accountOptions(
+    usable,
+    first,
+    locale,
+    nameFirst,
+    presentation,
+  );
   const theme = getTheme(field.theme);
   const isRequired = !(field.schema.isOptional() || field.schema.isNullable());
   const cleared = field.schema.isNullable() ? null : undefined;

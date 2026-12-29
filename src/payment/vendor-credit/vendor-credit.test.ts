@@ -457,6 +457,58 @@ describe("supplier credit notes", () => {
     });
   });
 
+  it("counts a credit on a paid bill once, before and after the refund", async () => {
+    const { billId, lineId } = await insertApprovedBill();
+    const paymentEntry = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO journal_entries (id, company_id, status, source_type, source_id, date, entry_number)
+       VALUES ($1, $2, $3, $4, $5, '2026-11-02', 'COST-REFUND-TEST')`,
+      [paymentEntry, companyId, JournalEntryStatus.POSTED, JournalSourceType.AP_PAYMENT, billId],
+    );
+    await pg.query(
+      `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency)
+       VALUES ($1, $2, $3, 119, 'EUR'), ($1, $4, $5, 119, 'EUR')`,
+      [paymentEntry, payableId, LineType.DEBIT, bankId, LineType.CREDIT],
+    );
+    await pg.query("UPDATE payment_bills SET status = $1 WHERE id = $2", [
+      BillStatus.PAID,
+      billId,
+    ]);
+    const creditNoteId = await noteId(await create({
+      originalBillId: billId,
+      lines: [{ originalBillLineId: lineId, quantity: 1 }],
+    }));
+    expect(await post(creditNoteId)).toMatchObject({
+      success: true,
+      data: { allocatedToBill: 0, note: { remaining: 59.5 } },
+    });
+
+    const {
+      billActualCost,
+      billCreditAmounts,
+      readBillCreditNotes,
+      readBillWriteOffUnits,
+    } = await import("../bill/shared/credit-cost");
+    const reference = { id: billId, currency: "EUR" };
+    const amounts = async (): Promise<ReturnType<typeof billCreditAmounts>> =>
+      billCreditAmounts(reference, await readBillCreditNotes([billId, firstBill]));
+    const before = await amounts();
+    expect(before).toEqual({ costCreditUnits: 595_000, refundedUnits: 0 });
+
+    const { VendorCreditRefundRepository } = await import("./[creditNoteId]/refund/repository");
+    const refund = await VendorCreditRefundRepository.run(
+      creditNoteId,
+      accountantId,
+      { accountNodeId: bankId, refundDate: issueDate },
+      logger,
+    );
+    expect(refund).toMatchObject({ success: true, data: { note: { remaining: 0 } } });
+    const after = await amounts();
+    expect(after).toEqual({ costCreditUnits: 595_000, refundedUnits: 595_000 });
+    const writeOffs = await readBillWriteOffUnits([billId, firstBill]);
+    expect(billActualCost(1_190_000, after.costCreditUnits, writeOffs.get(billId) ?? 0)).toBe(59.5);
+  });
+
   it("uses a free rebate on another bill, which is paid once nothing is open", async () => {
     ({ billId: rebateBill } = await insertApprovedBill({
       quantity: 1,

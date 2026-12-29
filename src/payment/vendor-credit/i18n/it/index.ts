@@ -343,12 +343,13 @@ export const translations: typeof enTranslations = {
       "Registra la nota di credito per ridurre il debito verso il fornitore e stornare il costo e l’IVA a credito.",
     success: {
       title: "Nota di credito registrata",
-      description:
-        "I debiti verso fornitori sono calati. Il credito residuo è stato compensato con la fattura.",
+      description: "La nota di credito è ora contabilizzata.",
     },
     widget: {
       consequence:
-        "La registrazione contabile riduce il debito verso il fornitore e rettifica il costo e l’IVA a credito. Se resta un importo da pagare sulla fattura, la nota di credito viene applicata subito.",
+        "La contabilizzazione scala il credito dal saldo della fattura collegata. Puoi registrare un rimborso o usare il credito residuo per un’altra fattura aperta.",
+      paidConsequence:
+        "La fattura è saldata. Dopo la contabilizzazione, puoi registrare il rimborso o usare il credito per un’altra fattura aperta.",
       stockHint:
         "Una nota di credito non modifica il magazzino. Registra la merce resa come movimento di magazzino.",
       submit: "Registra",
@@ -375,12 +376,13 @@ export const translations: typeof enTranslations = {
     description: "Il fornitore ti ha restituito il credito residuo.",
     success: {
       title: "Rimborso registrato",
-      description:
-        "L'importo risulta sul conto bancario nella tua contabilità.",
+      description: "Il rimborso è registrato sul conto che hai scelto.",
     },
     widget: {
+      account: "Dove hai ricevuto il denaro?",
+      chooseAccount: "Scegli il conto bancario o la cassa",
       consequence:
-        "La registrazione contabile aumenta il saldo del conto bancario e riduce dello stesso importo il credito verso il fornitore.",
+        "Il rimborso riduce il credito presso il fornitore dello stesso importo.",
       submit: "Registra rimborso",
     },
   },
@@ -430,10 +432,13 @@ export const translations: typeof enTranslations = {
       edit: "Modifica",
       addLine: "Aggiungi riga",
       removeLine: "Rimuovi",
-      allocate: "Compensa con fattura",
-      refund: "Rimborso",
       void: "Annulla",
       reverse: "Annulla",
+      supplierAction: "Che cosa ha fatto il fornitore?",
+      billSettled:
+        "La fattura è saldata. Puoi usare il credito per un’altra fattura aperta dello stesso fornitore.",
+      moneyReturned: "Ha restituito il denaro",
+      creditApplied: "Ha scalato l’importo da una fattura",
       openBill: "Apri fattura fornitore",
       openJournal: "Apri registrazione contabile",
       supplier: "Fornitore",

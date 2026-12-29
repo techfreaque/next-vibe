@@ -335,12 +335,13 @@ export const translations: typeof enTranslations = {
       "Posting nota kredit: utang usaha berkurang, beban dan PPN masukan dibalik.",
     success: {
       title: "Nota kredit diposting",
-      description:
-        "Utang usaha berkurang. Sisa kredit sudah dipotongkan ke tagihan.",
+      description: "Nota kredit sudah masuk pembukuan.",
     },
     widget: {
       consequence:
-        "Utang Anda ke pemasok berkurang, begitu juga biaya dan PPN masukan. Jika tagihan masih terbuka, kredit langsung dipakai untuk tagihan itu.",
+        "Saat dibukukan, kredit mengurangi sisa tagihan terkait. Jika masih ada kredit, kamu bisa mencatat pengembalian uang atau memakainya untuk tagihan lain yang belum lunas.",
+      paidConsequence:
+        "Tagihan ini sudah lunas. Setelah mencatat kredit, kamu bisa mencatat pengembalian uang atau memakai kredit untuk tagihan lain yang belum lunas.",
       stockHint:
         "Nota kredit tidak mengubah persediaan. Catat barang retur sebagai mutasi persediaan.",
       submit: "Bukukan",
@@ -367,11 +368,13 @@ export const translations: typeof enTranslations = {
     description: "Pemasok sudah mentransfer sisa kredit kepada Anda.",
     success: {
       title: "Pengembalian dana dicatat",
-      description: "Uang sudah tercatat di rekening bank pada pembukuan Anda.",
+      description: "Pengembalian uang tercatat di akun yang kamu pilih.",
     },
     widget: {
+      account: "Uangnya diterima di mana?",
+      chooseAccount: "Pilih rekening bank atau kas",
       consequence:
-        "Uang masuk ke rekening bank dan sisa kredit di pemasok ini berkurang sebesar itu.",
+        "Pengembalian uang mengurangi kredit dari pemasok sebesar jumlah yang sama.",
       submit: "Catat pengembalian",
     },
   },
@@ -421,10 +424,13 @@ export const translations: typeof enTranslations = {
       edit: "Ubah",
       addLine: "Tambah baris",
       removeLine: "Hapus",
-      allocate: "Potong ke tagihan",
-      refund: "Pengembalian dana",
       void: "Batalkan",
       reverse: "Batalkan",
+      supplierAction: "Apa yang dilakukan pemasok?",
+      billSettled:
+        "Tagihan ini sudah lunas. Kredit bisa dipakai untuk tagihan lain dari pemasok ini yang belum lunas.",
+      moneyReturned: "Mengembalikan uang",
+      creditApplied: "Memotong jumlah tagihan",
       openBill: "Buka tagihan",
       openJournal: "Buka jurnal",
       supplier: "Pemasok",

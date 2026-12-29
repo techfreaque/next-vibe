@@ -143,7 +143,7 @@ export function BillLineEditor({
                 fieldName={`lineItems.${index}.expenseAccountId`}
                 companyId={companyId}
                 types={["EXPENSE"]}
-                nameFirst
+                presentation="cost"
               />
             ) : undefined,
           id: field.id,
@@ -159,6 +159,9 @@ export function BillLineEditor({
       onDescription={(index, description) =>
         form.setValue(`lineItems.${index}.description`, description, {
           shouldDirty: true,
+          shouldValidate: Boolean(
+            form.formState.errors.lineItems?.[index]?.description,
+          ),
         })
       }
       onNumber={(index, key, value) =>

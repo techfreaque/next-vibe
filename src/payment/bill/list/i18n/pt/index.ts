@@ -99,6 +99,7 @@ export const translations: typeof enTranslations = {
       dueDate: "Vencimento",
       currency: "Moeda",
       billTotal: "Valor",
+      actualCost: "Custo real",
       openAmount: "Em aberto",
       openShort: "{{amount}} em aberto",
       status: "Status",

@@ -98,6 +98,7 @@ export const translations: typeof enTranslations = {
       dueDate: "Dátum splatnosti",
       currency: "Mena",
       billTotal: "Suma",
+      actualCost: "Skutočné náklady",
       openAmount: "Neuhradené",
       openShort: "{{amount}} neuhradené",
       status: "Stav",

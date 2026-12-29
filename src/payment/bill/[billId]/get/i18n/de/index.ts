@@ -62,13 +62,13 @@ export const translations: typeof enTranslations = {
       id: "ID",
       companyId: "Unternehmens-ID",
       supplierName: "Lieferant",
-      supplierVatNumber: "USt-IdNr.",
+      supplierVatNumber: "Umsatzsteuer-Identifikationsnummer",
       billNumber: "Rechnungsnummer",
       billDate: "Rechnungsdatum",
       dueDate: "Fälligkeitsdatum",
       currency: "Währung",
       subtotal: "Nettobetrag",
-      taxAmount: "MwSt",
+      taxAmount: "Umsatzsteuer",
       total: "Gesamtbetrag",
       status: "Status",
       notes: "Notizen",
@@ -84,23 +84,25 @@ export const translations: typeof enTranslations = {
       lines: "Positionen",
       lineId: "Positions-ID",
       lineDescription: "Beschreibung",
+      expenseCategory: "Ausgabenkategorie",
       quantity: "Menge",
       unitPrice: "Einzelpreis",
       expectedVendorTierUnitPrice:
         "Aktueller Lieferantenstaffelpreis pro Einheit",
-      taxRate: "MwSt-Satz",
-      lineTaxAmount: "MwSt",
+      taxRate: "Umsatzsteuersatz",
+      lineTaxAmount: "Umsatzsteuer",
       lineTotal: "Gesamt",
     },
   },
   widget: {
-    costSummary:
-      "Bezahlt {{paid}} · Zurückbekommen {{refunded}} · Tatsächliche Kosten {{cost}}",
+    actualCost: "Tatsächliche Kosten",
+    creditNext:
+      "Hat dir der Lieferant eine Gutschrift geschickt? Erfasse sie hier.",
+    costBreakdown:
+      "Rechnung {{original}} · Bezahlt {{paid}} · Zurückbekommen {{refunded}}",
     creditedAmount: "{{amount}} auf diese Rechnung angerechnet",
     refundedAmount: "{{amount}} erstattet",
     supplierOpen: "Offen bei diesem Lieferanten",
-    supplierStillOwed:
-      "Du schuldest diesem Lieferanten noch {{amount}} aus anderen Rechnungen.",
     supplierOwedTotal:
       "Du schuldest diesem Lieferanten insgesamt noch {{amount}}.",
     showSupplierOpen: "Offene Rechnungen zeigen",
@@ -134,7 +136,7 @@ export const translations: typeof enTranslations = {
     bankDocumentTaxReview:
       "Der Lieferantenbeleg wurde erst nach der Buchung verknüpft. Prüfe separat, ob eine steuerliche oder buchhalterische Umbuchung nötig ist. Die ursprüngliche Buchung bleibt bestehen.",
     linkBankDocument: "Lieferantenbeleg verknüpfen",
-    inputVat: "Vorsteuerabzug",
+    inputVat: "Abziehbare Umsatzsteuer",
     taxIncludedCost: "Umsatzsteuer im Aufwand enthalten",
     reverseCharge: "Steuerschuld aus Reverse Charge",
 
@@ -151,7 +153,7 @@ export const translations: typeof enTranslations = {
     description: "Beschreibung",
     qty: "Menge",
     unitPrice: "Einzelpreis",
-    tax: "MwSt",
+    tax: "Umsatzsteuer",
     total: "Gesamt",
     subtotal: "Netto",
     approveBill: "Rechnung freigeben",

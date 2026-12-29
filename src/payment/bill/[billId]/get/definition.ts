@@ -404,6 +404,11 @@ const { GET } = createEndpoint({
               label: "get.response.lineDescription" as const,
               schema: z.string(),
             }),
+            expenseCategory: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.expenseCategory",
+              schema: z.string().optional(),
+            }),
             quantity: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.quantity" as const,

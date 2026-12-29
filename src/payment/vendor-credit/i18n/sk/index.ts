@@ -335,12 +335,13 @@ export const translations: typeof enTranslations = {
       "Zaúčtujte dobropis: záväzky klesnú, náklad a DPH na vstupe sa opravia.",
     success: {
       title: "Dobropis zaúčtovaný",
-      description:
-        "Záväzky klesli. Zostatok dobropisu sa započítal s faktúrou.",
+      description: "Dobropis je už zaúčtovaný.",
     },
     widget: {
       consequence:
-        "Dodávateľovi dlhujete menej. Zaúčtovanie upraví náklad a DPH na vstupe. Ak je faktúra ešte otvorená, dobropis sa na ňu hneď použije.",
+        "Zaúčtovaním sa dobropis odpočíta z dlžnej sumy na priradenej faktúre. Zvyšok môžeš zaevidovať ako vrátené peniaze alebo použiť na inú neuhradenú faktúru.",
+      paidConsequence:
+        "Táto faktúra je uhradená. Po zaúčtovaní môžeš zaevidovať vrátené peniaze alebo použiť dobropis na inú neuhradenú faktúru.",
       stockHint:
         "Dobropis nemení stav zásob. Vrátený tovar zaúčtujte ako skladový pohyb.",
       submit: "Zaúčtovať",
@@ -367,11 +368,12 @@ export const translations: typeof enTranslations = {
     description: "Dodávateľ vám vyplatil zostatok dobropisu.",
     success: {
       title: "Vrátenie zaúčtované",
-      description: "Peniaze sú v účtovníctve na bankovom účte.",
+      description: "Vrátené peniaze sú zaevidované na vybranom účte.",
     },
     widget: {
-      consequence:
-        "Peniaze pribudnú na bankovom účte a kredit u dodávateľa klesne o rovnakú sumu.",
+      account: "Kam prišli peniaze?",
+      chooseAccount: "Vyber bankový účet alebo pokladňu",
+      consequence: "Vrátená suma sa odpočíta z dobropisu u tohto dodávateľa.",
       submit: "Zaúčtovať vrátenie",
     },
   },
@@ -421,10 +423,13 @@ export const translations: typeof enTranslations = {
       edit: "Upraviť",
       addLine: "Pridať položku",
       removeLine: "Odstrániť",
-      allocate: "Započítať s faktúrou",
-      refund: "Vrátenie peňazí",
       void: "Stornovať",
       reverse: "Zrušiť",
+      supplierAction: "Čo urobil dodávateľ?",
+      billSettled:
+        "Táto faktúra je uhradená. Dobropis môžeš použiť na inú neuhradenú faktúru od tohto dodávateľa.",
+      moneyReturned: "Vrátil peniaze",
+      creditApplied: "Odpočítal sumu z faktúry",
       openBill: "Otvoriť faktúru",
       openJournal: "Otvoriť zápis",
       supplier: "Dodávateľ",

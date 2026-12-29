@@ -60,6 +60,7 @@ export const translations: typeof enTranslations = {
       lines: "लाइन आइटम",
       lineId: "लाइन ID",
       lineDescription: "विवरण",
+      expenseCategory: "खर्च की श्रेणी",
       quantity: "मात्रा",
       unitPrice: "यूनिट कीमत",
       expectedVendorTierUnitPrice:
@@ -85,11 +86,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    costSummary: "चुकाया {{paid}} · वापस मिला {{refunded}} · असली लागत {{cost}}",
+    actualCost: "वास्तविक लागत",
+    creditNext: "क्या सप्लायर ने आपको क्रेडिट नोट भेजा? उसे यहाँ दर्ज करें।",
+    costBreakdown: "बिल {{original}} · चुकाया {{paid}} · वापस मिला {{refunded}}",
     creditedAmount: "इस बिल में {{amount}} घटाए गए",
     refundedAmount: "{{amount}} वापस मिले",
     supplierOpen: "इस सप्लायर को कुल देना है",
-    supplierStillOwed: "इस सप्लायर को दूसरे बिलों के {{amount}} अब भी देने हैं।",
     supplierOwedTotal: "इस सप्लायर को कुल {{amount}} देना अभी बाकी है।",
     showSupplierOpen: "बाकी बिल देखें",
     paymentOn: "{{date}} का भुगतान",

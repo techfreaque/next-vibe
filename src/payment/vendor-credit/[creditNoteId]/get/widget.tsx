@@ -184,21 +184,6 @@ export function VendorCreditGetWidget({
             </Button>
           </>
         )}
-        {isPosted && note.remaining > 0 && (
-          <>
-            <Button type="button" size="sm" onClick={openAllocate}>
-              {t("get.widget.allocate")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={openRefund}
-            >
-              {t("get.widget.refund")}
-            </Button>
-          </>
-        )}
         {(isDraft || (isPosted && live.length === 0)) && (
           <Button
             type="button"
@@ -388,6 +373,36 @@ export function VendorCreditGetWidget({
           message={t("post.widget.stockHint")}
         />
       ) : null}
+      {interactive && note.canWrite && isPosted && note.remaining > 0 && (
+        <Div className="flex flex-col gap-3 rounded-sm border p-4">
+          <Span className="font-semibold">
+            {t("get.widget.supplierAction")}
+          </Span>
+          {note.originalBillOpen === 0 && (
+            <Span className="text-sm text-muted-foreground">
+              {t("get.widget.billSettled")}
+            </Span>
+          )}
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={note.originalBillOpen === 0 ? "default" : "outline"}
+              onClick={openRefund}
+            >
+              {t("get.widget.moneyReturned")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={openAllocate}
+            >
+              {t("get.widget.creditApplied")}
+            </Button>
+          </Div>
+        </Div>
+      )}
       <RecordFieldGroups>
         <RecordFieldGroup
           title={t("get.widget.supplier")}

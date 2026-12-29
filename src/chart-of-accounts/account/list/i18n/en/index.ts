@@ -1,4 +1,5 @@
 export const translations = {
+  picker: { chartDefault: "From your chart of accounts" },
   get: {
     title: "Chart of accounts",
     titleShort: "Accounts",

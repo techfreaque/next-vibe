@@ -61,7 +61,7 @@ export function AutocompleteField({
 
   const selectedOption = options.find((opt) => opt.value === value);
   const displayValue = selectedOption
-    ? selectedOption.label
+    ? (selectedOption.selectedLabel ?? selectedOption.label)
     : value || (placeholder ?? "");
 
   // Filter options by search text

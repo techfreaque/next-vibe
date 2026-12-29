@@ -59,7 +59,9 @@ const { POST } = createEndpoint({
     mutationOptions: {
       onSuccess: async (data) => {
         const { refreshVendorCredit } = await import("../../cache");
-        await refreshVendorCredit(data.logger, data.responseData.note.id);
+        await refreshVendorCredit(data.logger, data.responseData.note.id, {
+          affectsBills: true,
+        });
       },
     },
   },

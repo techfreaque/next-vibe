@@ -339,11 +339,13 @@ export const translations: typeof enTranslations = {
       "Lance a nota de crédito: contas a pagar diminuem, despesa e imposto a recuperar são revertidos.",
     success: {
       title: "Nota de crédito lançada",
-      description: "Contas a pagar diminuíram. O saldo foi abatido na fatura.",
+      description: "A nota de crédito já foi contabilizada.",
     },
     widget: {
       consequence:
-        "Fica a dever menos ao fornecedor. O lançamento ajusta o custo e o IVA dedutível. Se a fatura ainda estiver em aberto, o crédito é usado nela de imediato.",
+        "A contabilização desconta o crédito do valor em dívida na fatura associada. Se sobrar crédito, pode registar a devolução ou usá-lo noutra fatura em aberto.",
+      paidConsequence:
+        "Esta fatura está liquidada. Depois de contabilizar a nota, pode registar a devolução ou usar o crédito noutra fatura em aberto.",
       stockHint:
         "A nota de crédito não mexe no estoque. Lance a mercadoria devolvida como movimentação de estoque.",
       submit: "Lançar",
@@ -370,12 +372,13 @@ export const translations: typeof enTranslations = {
     description: "O fornecedor devolveu a você o saldo do crédito.",
     success: {
       title: "Reembolso lançado",
-      description:
-        "O dinheiro está registado na conta bancária dos seus livros.",
+      description: "O reembolso foi registado na conta que escolheu.",
     },
     widget: {
+      account: "Onde recebeu o dinheiro?",
+      chooseAccount: "Escolha a conta bancária ou a caixa",
       consequence:
-        "O dinheiro entra na conta bancária e o crédito neste fornecedor desce no mesmo valor.",
+        "O reembolso reduz o crédito junto do fornecedor pelo mesmo valor.",
       submit: "Lançar reembolso",
     },
   },
@@ -425,10 +428,13 @@ export const translations: typeof enTranslations = {
       edit: "Editar",
       addLine: "Adicionar item",
       removeLine: "Remover",
-      allocate: "Abater na fatura",
-      refund: "Reembolso",
       void: "Anular",
       reverse: "Estornar",
+      supplierAction: "O que fez o fornecedor?",
+      billSettled:
+        "Esta fatura está liquidada. Pode usar o crédito noutra fatura em aberto deste fornecedor.",
+      moneyReturned: "Devolveu o dinheiro",
+      creditApplied: "Descontou o valor numa fatura",
       openBill: "Abrir fatura",
       openJournal: "Abrir lançamento",
       supplier: "Fornecedor",

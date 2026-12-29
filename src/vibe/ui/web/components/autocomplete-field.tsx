@@ -44,6 +44,8 @@ export interface AutocompleteOption {
   value: string;
   label: TranslatedKeyType;
   category?: TranslatedKeyType;
+  /** Name shown in the field after choosing an option with a different menu label. */
+  selectedLabel?: TranslatedKeyType;
   /** Optional secondary text shown below the label */
   description?: TranslatedKeyType;
   /** Finds the option by words that stand neither in its label nor below it. */
@@ -123,7 +125,9 @@ export function AutocompleteField({
 
   // Check if current value is a custom value
   const selectedOption = options.find((option) => option.value === value);
-  const displayValue = selectedOption ? selectedOption.label : value;
+  const displayValue = selectedOption
+    ? (selectedOption.selectedLabel ?? selectedOption.label)
+    : value;
 
   const isCustomValue = !selectedOption && value !== "";
 

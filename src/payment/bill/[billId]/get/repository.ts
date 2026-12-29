@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -19,12 +19,12 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
+import { accountNodes, journalEntries } from "@/chart-of-accounts/db";
 import {
   JournalEntryStatus,
   JournalSourceType,
-  LineType,
 } from "@/chart-of-accounts/enum";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import {
@@ -49,17 +49,15 @@ import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { paymentBillLines, paymentBills } from "../../../db";
 import {
-  vendorCreditAllocations,
-  vendorCreditNotes,
-} from "../../../vendor-credit/db";
-import {
-  VendorCreditAllocationKind,
-  VendorCreditStatus,
-} from "../../../vendor-credit/enum";
-import {
   billLinesMatchHeader,
   hasBillSourceEvidence,
 } from "../../create/amounts";
+import {
+  billActualCost,
+  billCreditAmounts,
+  readBillCreditNotes,
+  readBillWriteOffUnits,
+} from "../../shared/credit-cost";
 import { readBillDuplicates } from "../../shared/duplicates";
 import { findExistingBankBookings } from "../../shared/existing-booking";
 import {
@@ -242,11 +240,32 @@ export class BillGetRepository {
         });
       }
 
-      const lines = await db
-        .select()
+      const lineRows = await db
+        .select({
+          line: paymentBillLines,
+          account: { name: accountNodes.name, code: accountNodes.code },
+        })
         .from(paymentBillLines)
+        .leftJoin(
+          accountNodes,
+          and(
+            eq(accountNodes.id, paymentBillLines.expenseAccountId),
+            eq(accountNodes.companyId, bill.companyId),
+          ),
+        )
         .where(eq(paymentBillLines.billId, bill.id))
         .orderBy(paymentBillLines.sortOrder);
+      const lines = lineRows.map(({ line, account }) => ({
+        ...line,
+        expenseCategory: account
+          ? templateAccountLabel(
+              company.country,
+              account.code,
+              account.name,
+              locale,
+            )
+          : undefined,
+      }));
 
       const journalReferences =
         bill.journalEntryId || bill.status === BillStatus.PAID
@@ -341,55 +360,7 @@ export class BillGetRepository {
       const paidUnits = decimalToUnits(paidRow?.paid ?? null);
       // Supplier credit notes for this bill: the note it corrects and every
       // note with credit set against it (live allocations count as settled).
-      const creditRows = await db
-        .select({
-          id: vendorCreditNotes.id,
-          creditNoteNumber: vendorCreditNotes.creditNoteNumber,
-          status: vendorCreditNotes.status,
-          total: vendorCreditNotes.total,
-          currency: vendorCreditNotes.currency,
-          originalBillId: vendorCreditNotes.originalBillId,
-          allocated:
-            sql<number>`coalesce(sum(${vendorCreditAllocations.amount}) filter (
-            where ${vendorCreditAllocations.billId} = ${bill.id}
-              and ${vendorCreditAllocations.kind} = ${VendorCreditAllocationKind.BILL}
-              and ${vendorCreditAllocations.reversedAt} is null
-              and ${vendorCreditNotes.status} = ${VendorCreditStatus.POSTED}
-          ), 0)`.mapWith(Number),
-          refunded:
-            sql<number>`coalesce(sum(${vendorCreditAllocations.amount}) filter (
-              where ${vendorCreditNotes.originalBillId} = ${bill.id}
-                and ${vendorCreditAllocations.kind} = ${VendorCreditAllocationKind.REFUND}
-                and ${vendorCreditAllocations.reversedAt} is null
-                and ${vendorCreditNotes.status} = ${VendorCreditStatus.POSTED}
-            ), 0)`.mapWith(Number),
-        })
-        .from(vendorCreditNotes)
-        .leftJoin(
-          vendorCreditAllocations,
-          and(
-            eq(vendorCreditAllocations.creditNoteId, vendorCreditNotes.id),
-            eq(vendorCreditAllocations.companyId, bill.companyId),
-          ),
-        )
-        .where(
-          and(
-            eq(vendorCreditNotes.companyId, bill.companyId),
-            or(
-              eq(vendorCreditNotes.originalBillId, bill.id),
-              eq(vendorCreditAllocations.billId, bill.id),
-            ),
-          ),
-        )
-        .groupBy(
-          vendorCreditNotes.id,
-          vendorCreditNotes.creditNoteNumber,
-          vendorCreditNotes.status,
-          vendorCreditNotes.total,
-          vendorCreditNotes.currency,
-          vendorCreditNotes.originalBillId,
-        )
-        .orderBy(vendorCreditNotes.issueDate);
+      const creditRows = await readBillCreditNotes([bill.id]);
       const creditedUnits = settles
         ? creditRows.reduce(
             (sum, row) => sum + decimalToUnits(row.allocated),
@@ -397,62 +368,15 @@ export class BillGetRepository {
           )
         : 0;
       const totalUnits = decimalToUnits(bill.total);
-      const costCredits = creditRows.filter(
-        (note) =>
-          note.status === VendorCreditStatus.POSTED &&
-          note.currency === bill.currency,
-      );
-      // The note changes the cost once. A later refund only changes how the
-      // supplier returned the value of that same credit.
-      const costCreditUnits = costCredits.reduce(
-        (sum, note) =>
-          sum +
-          decimalToUnits(
-            note.originalBillId === bill.id
-              ? note.total
-              : note.originalBillId === null
-                ? note.allocated
-                : 0,
-          ),
-        0,
-      );
-      const refundedUnits = costCredits.reduce(
-        (sum, note) => sum + decimalToUnits(note.refunded),
-        0,
+      const { costCreditUnits, refundedUnits } = billCreditAmounts(
+        bill,
+        creditRows,
       );
       const showCostSummary =
         settles && (costCreditUnits > 0 || creditedUnits > 0);
-      const [writeOff] = showCostSummary
-        ? await db
-            .select({
-              amount: sql<string>`sum(${journalEntryLines.amount})`,
-            })
-            .from(journalEntries)
-            .innerJoin(
-              journalEntryLines,
-              eq(journalEntryLines.journalEntryId, journalEntries.id),
-            )
-            .where(
-              and(
-                eq(journalEntries.companyId, bill.companyId),
-                eq(journalEntries.sourceId, bill.id),
-                eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-                eq(journalEntries.status, JournalEntryStatus.POSTED),
-                isNull(journalEntries.reversalOfId),
-                isNull(journalEntries.reversedById),
-                eq(journalEntryLines.currency, bill.currency),
-                eq(journalEntryLines.type, LineType.CREDIT),
-                or(
-                  like(journalEntryLines.description, "Write-off: %"),
-                  like(
-                    journalEntryLines.description,
-                    "VAT correction: Write-off: %",
-                  ),
-                ),
-              ),
-            )
-        : [];
-      const writtenOffUnits = decimalToUnits(writeOff?.amount ?? null);
+      const writtenOffUnits = showCostSummary
+        ? ((await readBillWriteOffUnits([bill.id])).get(bill.id) ?? 0)
+        : 0;
 
       const taxSnapshot = z
         .object({
@@ -649,8 +573,10 @@ export class BillGetRepository {
                   : Math.max(0, paidUnits - creditedUnits - writtenOffUnits),
               ),
               refunded: unitsToAmount(refundedUnits),
-              realCost: unitsToAmount(
-                totalUnits - costCreditUnits - writtenOffUnits,
+              realCost: billActualCost(
+                totalUnits,
+                costCreditUnits,
+                writtenOffUnits,
               ),
             }
           : undefined,
@@ -660,6 +586,7 @@ export class BillGetRepository {
         lines: lines.map((l) => ({
           id: l.id,
           description: l.description,
+          expenseCategory: l.expenseCategory,
           quantity: l.quantity,
           unitPrice: l.unitPrice,
           expectedVendorTierUnitPrice: tierDifferences?.get(l.id),

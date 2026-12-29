@@ -342,12 +342,13 @@ export const translations: typeof enTranslations = {
       "Comptabilisez l'avoir : les dettes fournisseurs baissent, la charge et la TVA déductible sont extournées.",
     success: {
       title: "Avoir comptabilisé",
-      description:
-        "Les dettes fournisseurs ont baissé. Le solde de l'avoir a été imputé sur la facture.",
+      description: "L’avoir est maintenant comptabilisé.",
     },
     widget: {
       consequence:
-        "Vous devez moins au fournisseur. L’écriture ajuste la charge et la TVA déductible. Si la facture est encore ouverte, l’avoir lui est imputé tout de suite.",
+        "L’avoir sera déduit du solde de la facture liée. Vous pourrez enregistrer un remboursement ou utiliser le solde de l’avoir sur une autre facture impayée.",
+      paidConsequence:
+        "Cette facture est soldée. Après la comptabilisation, vous pourrez enregistrer un remboursement ou utiliser l’avoir sur une autre facture impayée.",
       stockHint:
         "Un avoir ne modifie pas le stock. Enregistrez les marchandises retournées comme mouvement de stock.",
       submit: "Comptabiliser",
@@ -374,11 +375,13 @@ export const translations: typeof enTranslations = {
     description: "Le fournisseur vous a reversé le solde de l'avoir.",
     success: {
       title: "Remboursement comptabilisé",
-      description: "L’argent figure sur le compte bancaire dans vos livres.",
+      description: "Le remboursement est enregistré sur le compte choisi.",
     },
     widget: {
+      account: "Où avez-vous reçu l’argent ?",
+      chooseAccount: "Choisissez le compte bancaire ou la caisse",
       consequence:
-        "L’argent est ajouté au compte bancaire et votre crédit chez ce fournisseur diminue d’autant.",
+        "Le remboursement réduit votre avoir chez ce fournisseur du même montant.",
       submit: "Comptabiliser le remboursement",
     },
   },
@@ -428,10 +431,13 @@ export const translations: typeof enTranslations = {
       edit: "Modifier",
       addLine: "Ajouter une ligne",
       removeLine: "Supprimer",
-      allocate: "Imputer sur facture",
-      refund: "Remboursement",
       void: "Annuler",
       reverse: "Annuler",
+      supplierAction: "Qu’a fait le fournisseur ?",
+      billSettled:
+        "Cette facture est soldée. Vous pouvez utiliser l’avoir sur une autre facture impayée de ce fournisseur.",
+      moneyReturned: "Il a remboursé la somme",
+      creditApplied: "Il l’a déduite d’une facture",
       openBill: "Ouvrir la facture",
       openJournal: "Ouvrir l'écriture",
       supplier: "Fournisseur",

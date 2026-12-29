@@ -25,6 +25,7 @@ import { type JSX, type ReactNode, useMemo } from "react";
 import getDefinition, {
   type VendorCreditGetResponseOutput,
 } from "./[creditNoteId]/get/definition";
+import { VendorCreditStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { vendorCreditStatus } from "./status";
 
@@ -71,7 +72,7 @@ export function VendorCreditActionPage({
 }: {
   creditNoteId: string;
   title: string;
-  consequence?: string;
+  consequence?: string | ((note: VendorCreditGetResponseOutput) => string);
   tone?: ResultBannerVariant;
   allowed: (note: VendorCreditGetResponseOutput) => boolean;
   blockedMessage: string;
@@ -97,6 +98,8 @@ export function VendorCreditActionPage({
   };
   const status = note ? vendorCreditStatus(note.status, t) : null;
   const isAllowed = note ? allowed(note) : true;
+  const explanation =
+    typeof consequence === "function" ? note && consequence(note) : consequence;
 
   return (
     <AdminForm
@@ -150,14 +153,16 @@ export function VendorCreditActionPage({
               {formatMoney(note.total, note.currency, locale)}
             </Span>
           </Div>
-          <Div className="flex flex-col @md:items-end">
-            <Span className="text-xs text-muted-foreground">
-              {t("response.remaining")}
-            </Span>
-            <Span className="text-lg font-semibold tabular-nums">
-              {formatMoney(note.remaining, note.currency, locale)}
-            </Span>
-          </Div>
+          {note.status === VendorCreditStatus.POSTED && (
+            <Div className="flex flex-col @md:items-end">
+              <Span className="text-xs text-muted-foreground">
+                {t("response.remaining")}
+              </Span>
+              <Span className="text-lg font-semibold tabular-nums">
+                {formatMoney(note.remaining, note.currency, locale)}
+              </Span>
+            </Div>
+          )}
         </Div>
       ) : null}
       {note && isAllowed && !done && children ? children(note) : null}
@@ -173,11 +178,11 @@ export function VendorCreditActionPage({
           title={t("errors.conflict.title")}
           message={blockedMessage}
         />
-      ) : consequence ? (
+      ) : explanation ? (
         tone ? (
-          <ResultBanner variant={tone} title={title} message={consequence} />
+          <ResultBanner variant={tone} title={title} message={explanation} />
         ) : (
-          <P className="text-sm text-muted-foreground">{consequence}</P>
+          <P className="text-sm text-muted-foreground">{explanation}</P>
         )
       ) : null}
     </AdminForm>

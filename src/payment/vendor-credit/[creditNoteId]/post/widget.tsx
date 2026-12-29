@@ -26,7 +26,13 @@ export function VendorCreditPostWidget(_props: {
     <VendorCreditActionPage
       creditNoteId={creditNoteId}
       title={t("post.title")}
-      consequence={t("post.widget.consequence")}
+      consequence={(note) =>
+        t(
+          note.originalBillOpen === 0
+            ? "post.widget.paidConsequence"
+            : "post.widget.consequence",
+        )
+      }
       allowed={(note) =>
         note.canWrite &&
         note.status === VendorCreditStatus.DRAFT &&

@@ -44,10 +44,11 @@ export function VendorCreditRefundWidget({
     canRefund,
     paymentAccountSubtypes,
   );
+  const accountId = form?.watch("accountNodeId");
   useAutoBankAccount(
     {
       companyId,
-      accountId: form?.watch("accountNodeId"),
+      accountId,
       bankAccounts: canRefund ? accounts : undefined,
     },
     (id) => form?.setValue("accountNodeId", id),
@@ -80,6 +81,7 @@ export function VendorCreditRefundWidget({
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "refund.widget.submit" }}
+          disabled={!accounts?.some(({ id }) => id === accountId)}
         />
       }
       done={data?.note !== undefined}
@@ -96,10 +98,15 @@ export function VendorCreditRefundWidget({
           />
           <AccountFieldWidget
             fieldName="accountNodeId"
-            field={field.children.accountNodeId}
+            field={{
+              ...field.children.accountNodeId,
+              label: "refund.widget.account",
+              placeholder: "refund.widget.chooseAccount",
+              description: undefined,
+            }}
             companyId={note.companyId}
             subtypes={paymentAccountSubtypes}
-            nameFirst
+            presentation="payment"
           />
           <DateFieldWidget
             fieldName="refundDate"
