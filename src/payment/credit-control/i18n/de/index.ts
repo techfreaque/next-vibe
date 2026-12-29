@@ -196,8 +196,8 @@ export const translations: typeof enTranslations = {
   },
   lateChargeRegime: {
     STATUTORY_B2B_DRAFT: "Zinsen und Pauschale (Geschäftskunden)",
-    CONTRACTUAL_PERCENT: "Prozentsatz aus Ihrem Vertrag",
-    CONTRACTUAL_FIXED: "Fester Betrag aus Ihrem Vertrag",
+    CONTRACTUAL_PERCENT: "Prozentsatz aus deinem Vertrag",
+    CONTRACTUAL_FIXED: "Fester Betrag aus deinem Vertrag",
   },
   lateChargeStatus: {
     DRAFT: "Zu prüfen",

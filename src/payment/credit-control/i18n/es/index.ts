@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
   common: {
     back: "Volver",
     saveAction: "Guardar",
-    pickCompany: "Elija primero una empresa.",
+    pickCompany: "Elige primero una empresa.",
     openLimits: "Límites de crédito",
     openInstalments: "Planes de pago",
     openLateCharges: "Recargos por demora",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     title: "Límites de crédito de clientes",
     titleShort: "Límites de crédito",
     description:
-      "Cuánto puede deberle un cliente antes de dejar de entregar, y quién lo supera.",
+      "Mira cuánto puede deberte un cliente antes de que suspendas las entregas y quién supera ese límite.",
     loadSuccess: "Límites de crédito cargados",
     saveTitle: "Fijar límite de crédito",
     saveTitleShort: "Fijar límite de crédito",
@@ -46,10 +46,10 @@ export const translations: typeof enTranslations = {
     utilizationLabel: "{{percent}}% utilizado",
     invalidEmail: "Se requiere un correo electrónico de cliente válido.",
     invalidCurrency:
-      "Introduzca un código de moneda ISO de 3 letras (p. ej. EUR, USD).",
+      "Introduce un código de moneda ISO de 3 letras (p. ej. EUR, USD).",
     invalidAmount:
       "El límite de crédito debe ser un importe válido no negativo.",
-    holdReasonRequired: "Indique un motivo al colocar un bloqueo de crédito.",
+    holdReasonRequired: "Indica por qué bloqueas el crédito.",
     limitNotFound:
       "No se encontró el límite de crédito del cliente en esta empresa.",
   },
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     loadSuccess: "Planes de cuotas cargados",
     saveTitle: "Plan de pago",
     saveTitleShort: "Plan de pago",
-    saveDescription: "Divida una factura abierta en pagos con fecha.",
+    saveDescription: "Divide una factura pendiente en pagos con fecha.",
     saveSuccess: "Plan de pago guardado",
     createAction: "Nuevo plan de pago",
     recordPaymentAction: "Marcar un pago",
@@ -90,8 +90,8 @@ export const translations: typeof enTranslations = {
     summaryDefaulted: "Dejaron de pagar",
     progressLabel: "{{paid}} de {{total}} pagados",
     instalmentNumber: "Pago {{index}}",
-    invoiceRequired: "Seleccione una factura abierta de esta empresa.",
-    planRequired: "Seleccione un plan de cuotas existente de esta empresa.",
+    invoiceRequired: "Elige una factura pendiente de esta empresa.",
+    planRequired: "Elige un plan de pagos existente de esta empresa.",
     invoiceNotFound: "No se encontró la factura en la empresa seleccionada.",
     planNotFound:
       "No se encontró el plan de cuotas en la empresa seleccionada.",
@@ -103,19 +103,19 @@ export const translations: typeof enTranslations = {
       "El total acordado no puede superar el saldo abierto actual de la factura.",
     invalidSchedule:
       "No se pudo generar un calendario de cuotas exacto con estos parámetros.",
-    invalidPayment: "Introduzca un importe de pago positivo válido.",
+    invalidPayment: "Introduce un importe de pago válido y mayor que cero.",
     overpaymentBlocked:
       "El pago supera el saldo impago restante de la cuota o del plan.",
     planNotModifiable:
       "Este plan de cuotas no puede modificarse en su estado actual.",
     noRemainingToRenegotiate:
       "Este plan de cuotas no tiene saldo pendiente para renegociar.",
-    choosePlan: "Elija un plan",
+    choosePlan: "Elige un plan",
     whichInstalment: "Qué pago",
     oldestFirst: "Primero el más antiguo",
     bookTitle: "Esto solo actualiza el plan",
     bookHint:
-      "La factura {{invoice}} sigue abierta hasta que registre el dinero también allí.",
+      "La factura {{invoice}} sigue abierta hasta que registres el pago también en la factura.",
     bookAction: "Registrarlo en la factura",
   },
   instalmentActions: {
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
   lateCharges: {
     title: "Recargos por demora",
     titleShort: "Recargos por demora",
-    description: "Calcule lo que puede cobrar a un cliente que paga tarde.",
+    description: "Calcula cuánto puedes cobrarle a un cliente que paga tarde.",
     loadSuccess: "Borradores de cargos por mora cargados",
     saveTitle: "Calcular recargos",
     saveTitleShort: "Calcular recargos",
@@ -156,9 +156,9 @@ export const translations: typeof enTranslations = {
     calculateAction: "Calcular recargos",
     approveAction: "Revisado",
     waiveAction: "No cobrar",
-    disclaimerTitle: "Revíselo antes de cobrarlo",
+    disclaimerTitle: "Revisa el importe antes de cobrarlo",
     disclaimer:
-      "Los tipos los introduce usted. Qué interés y qué importe fijo se aplican depende de su país, de si el cliente es una empresa y de su contrato. En caso de duda, consulte a su asesor o abogado.",
+      "Tú introduces los tipos de interés. El interés y el importe fijo aplicables dependen de tu país, de si el cliente es una empresa y del contrato. Si tienes dudas, consulta a tu asesor o abogado.",
     draftsSection: "Calculados hasta ahora",
     overdueInvoicesSection: "Facturas vencidas",
     calculationSection: "Cómo se calcula",
@@ -176,13 +176,13 @@ export const translations: typeof enTranslations = {
     invoiceAlreadySettled:
       "La factura tiene saldo abierto cero y no puede devengar cargos por mora.",
     invalidParameters:
-      "Revise la tasa de interés, base de días, compensación fija y valores de penalización.",
+      "Revisa el tipo de interés, la base de días, la compensación fija y los importes de penalización.",
     draftNotFound:
       "No se encontró el borrador de mora en la empresa seleccionada.",
     draftAlreadyWaived: "Un borrador condonado no puede aprobarse.",
     daysOverdueLabel: "{{days}} días de retraso",
-    chooseInvoice: "Elija una factura vencida",
-    chooseDraft: "Elija un cálculo",
+    chooseInvoice: "Elige una factura vencida",
+    chooseDraft: "Elige un cálculo",
   },
   lateChargeActions: {
     calculate_draft: "Calcular recargos",
@@ -191,8 +191,8 @@ export const translations: typeof enTranslations = {
   },
   lateChargeRegime: {
     STATUTORY_B2B_DRAFT: "Intereses e importe fijo (empresas)",
-    CONTRACTUAL_PERCENT: "Porcentaje de su contrato",
-    CONTRACTUAL_FIXED: "Importe fijo de su contrato",
+    CONTRACTUAL_PERCENT: "Porcentaje de tu contrato",
+    CONTRACTUAL_FIXED: "Importe fijo de tu contrato",
   },
   lateChargeStatus: {
     DRAFT: "Por revisar",
@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
     warningThresholdPercent: "Avisar al (% del límite)",
     creditHold: "Bloquear ya las entregas a crédito",
     holdReason: "Motivo",
-    openExposure: "Le debe",
+    openExposure: "Te debe",
     overdueExposure: "De ello vencido",
     availableCredit: "Aún disponible",
     excessAmount: "Exceso de límite",
@@ -258,20 +258,21 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise sus datos",
-      description: "Verifique importes, fechas, tasas y campos obligatorios.",
+      title: "Revisa tus datos",
+      description:
+        "Comprueba los importes, las fechas, los tipos de interés y los campos obligatorios.",
     },
     network: {
       title: "Error de red",
-      description: "Verifique su conexión e inténtelo de nuevo.",
+      description: "Comprueba tu conexión e inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicie sesión para gestionar el control de crédito.",
+      description: "Inicia sesión para gestionar el crédito de tus clientes.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "Su rol en la empresa no permite esta acción.",
+      description: "Tu rol en la empresa no permite esta acción.",
     },
     notFound: {
       title: "Registro no encontrado",
@@ -279,15 +280,15 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Operación fallida",
-      description: "Ocurrió un error inesperado. Inténtelo de nuevo.",
+      description: "Ha ocurrido un error inesperado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Ocurrió un error inesperado. Inténtelo de nuevo.",
+      description: "Ha ocurrido un error inesperado. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Sus cambios siguen en este formulario.",
+      description: "Tus cambios siguen en el formulario.",
     },
     conflict: {
       title: "Acción bloqueada",
