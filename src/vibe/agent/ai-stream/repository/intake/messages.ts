@@ -653,6 +653,11 @@ export async function createUserMessageWithAttachments(params: {
         ? { success: true, data: [...result.data, ...preStored] }
         : result,
     );
+    // Nothing left to upload: the finished upload ends the sender's
+    // "uploading" note and swaps its previews for the stored files.
+    if (!uploadPromise && !isIncognito) {
+      uploadPromise = Promise.resolve({ success: true, data: preStored });
+    }
   }
 
   // A queued send's row exists already, with its files in storage.

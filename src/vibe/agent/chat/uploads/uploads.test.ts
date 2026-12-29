@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -14,8 +15,11 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
+import { createUserMessageWithAttachments } from "../../ai-stream/repository/intake/messages";
 import { resolveStoredAttachments } from "../../ai-stream/repository/intake/stored-attachments";
 import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
+import { chatThreads } from "../db";
+import { ChatMessageRole } from "../enum";
 import { getStorageAdapter } from "../storage/index";
 import { parseStorageFileRef } from "../storage/storage-url";
 import { CHAT_LARGE_UPLOAD_PART_BYTES } from "./constants";
@@ -150,6 +154,37 @@ describe("large chat uploads", () => {
           size,
         });
       }
+
+      // Every file was stored before the send. The sender's bubble still
+      // waits for the stored files to end its "uploading" note.
+      await db.insert(chatThreads).values({
+        id: threadId,
+        userId: owner.id,
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: "Stored before the send",
+      });
+      const userMessageId = crypto.randomUUID();
+      const sent = await createUserMessageWithAttachments({
+        userMessageId,
+        operation: "send",
+        hasToolConfirmations: false,
+        isIncognito: false,
+        threadId,
+        rootFolderId: DefaultFolderId.PRIVATE,
+        effectiveRole: ChatMessageRole.USER,
+        effectiveContent: "What is in the clip?",
+        effectiveParentMessageId: null,
+        userId: owner.id,
+        user: owner,
+        storedAttachments: [{ url: uploaded.fileUrl }],
+        logger,
+        t: streamT,
+      });
+      expect(sent.success && (await sent.data.fileUploadPromise)).toMatchObject({
+        success: true,
+        userMessageId,
+        attachments: [{ id: uploaded.fileId, filename: "clip.mp4" }],
+      });
 
       const foreign = await resolveStoredAttachments({
         storedAttachments: [{ url: uploaded.fileUrl }],
