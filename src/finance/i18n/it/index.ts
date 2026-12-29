@@ -785,7 +785,7 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Input non valido",
+      title: "Dati non validi",
       description: "Controlla i campi evidenziati",
     },
     unauthorized: {
