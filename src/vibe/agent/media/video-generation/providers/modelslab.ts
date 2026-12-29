@@ -25,7 +25,10 @@ import {
   isRetryablePollStatus,
   MediaJobPoll,
 } from "../../shared/media-job-poll";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import { markRetryableElsewhere } from "../../shared/media-route-failover";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
@@ -433,7 +436,7 @@ export async function generateVideoWithModelsLab(params: {
   onProviderJobId?: (
     providerJobId: string,
     jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>,
-  ) => void;
+  ) => void | Promise<void>;
   /**
    * Another usable route serves this model on this instance: a job ModelsLab
    * failed on its side is handed back (marked retryable elsewhere) and logged
@@ -643,6 +646,7 @@ export async function generateVideoWithModelsLab(params: {
     const result = modelsLabVideoResponseSchema.parse(
       await submitResponse.json(),
     );
+    recordMediaProviderAnswer(submitResponse, result.status);
     jobTiming.submitMs = Math.round(performance.now() - submitStartedAt);
     jobTiming.initialEtaSeconds = result.eta ?? null;
     jobTiming.providerGenerationTime = result.generationTime ?? null;
@@ -652,7 +656,7 @@ export async function generateVideoWithModelsLab(params: {
       submitResponse.headers,
     );
     if (providerJobId) {
-      onProviderJobId?.(providerJobId, jobTiming);
+      await onProviderJobId?.(providerJobId, jobTiming);
     }
     if (
       (result.status === "error" || result.status === "failed") &&
@@ -833,6 +837,7 @@ export async function generateVideoWithModelsLab(params: {
         const pollResult = modelsLabVideoResponseSchema.parse(
           await pollResponse.json(),
         );
+        recordMediaProviderAnswer(pollResponse, pollResult.status);
         jobTiming.providerGenerationTime =
           pollResult.generationTime ?? jobTiming.providerGenerationTime;
         const resolvedJobId = extractModelsLabJobId(
@@ -841,7 +846,7 @@ export async function generateVideoWithModelsLab(params: {
         );
         if (resolvedJobId && resolvedJobId !== finalJobId) {
           finalJobId = resolvedJobId;
-          onProviderJobId?.(finalJobId, jobTiming);
+          await onProviderJobId?.(finalJobId, jobTiming);
         }
         if (pollResult.status === "error" || pollResult.status === "failed") {
           const messageFailureKind = classifyImageProviderError(

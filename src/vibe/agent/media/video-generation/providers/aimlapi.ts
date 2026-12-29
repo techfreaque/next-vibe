@@ -29,7 +29,10 @@ import {
   parseAimlapiEndUserBlockUntil,
 } from "../../shared/aimlapi-guard";
 import { MediaJobPoll } from "../../shared/media-job-poll";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
   extractHeaderRequestId,
@@ -384,7 +387,7 @@ export async function generateVideoWithAimlapi(params: {
   onProviderJobId?: (
     providerJobId: string,
     jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>,
-  ) => void;
+  ) => void | Promise<void>;
   logger: EndpointLogger;
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
@@ -692,7 +695,8 @@ export async function generateVideoWithAimlapi(params: {
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    onProviderJobId?.(providerJobId, jobTiming);
+    recordMediaProviderAnswer(submitRes, submitData.status);
+    await onProviderJobId?.(providerJobId, jobTiming);
 
     logger.debug("[AIMLAPI Video] Job queued, polling", { providerJobId });
 
@@ -750,6 +754,7 @@ export async function generateVideoWithAimlapi(params: {
         continue;
       }
 
+      recordMediaProviderAnswer(pollRes, pollData.status);
       const status = pollData.status ?? "";
       lastJobStatus = pollData.status ?? null;
       if (status === "completed") {

@@ -95,6 +95,21 @@ interface ModelsLabImageModel {
 }
 
 const MODELSLAB_IMAGE_API = "https://modelslab.com/api";
+
+function modelsLabImageApiBase(spec: ModelsLabImageModel): string {
+  return `${MODELSLAB_IMAGE_API}/${spec.version ?? "v7"}/images`;
+}
+
+export function modelsLabImageFetchUrl(
+  providerModel: string,
+  jobId: string,
+): string | undefined {
+  const spec = MODELSLAB_IMAGE_MODELS.get(providerModel);
+  return spec
+    ? `${modelsLabImageApiBase(spec)}/fetch/${encodeURIComponent(jobId)}`
+    : undefined;
+}
+
 // The model catalog's per-model API examples specify each route and payload.
 // V6 remains the documented route for the Z Image and Flux 1.1 models.
 export const MODELSLAB_IMAGE_MODELS: ReadonlyMap<string, ModelsLabImageModel> =
@@ -285,7 +300,7 @@ export async function generateImageWithModelsLab(params: {
     });
   }
 
-  const apiBase = `${MODELSLAB_IMAGE_API}/${spec.version ?? "v7"}/images`;
+  const apiBase = modelsLabImageApiBase(spec);
   const endpoint = `${apiBase}/${spec.version === "v6" ? "text2img" : inputMediaUrl ? "image-to-image" : "text-to-image"}`;
   const ratio = inputMediaUrl
     ? snapAspectRatio(aspectRatio ?? "1:1", spec.editRatios)

@@ -21,6 +21,10 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import { syncListedSource } from "../../cortex/embeddings/sync-listed";
 import type { ApiProvider } from "../../models/models";
 import {
+  type MediaProviderAnswer,
+  observeMediaProviderAnswers,
+} from "../shared/media-request-trace";
+import {
   pendingVideoJobId,
   withPendingVideoJob,
 } from "../video-generation/providers/pending-job";
@@ -33,7 +37,7 @@ export type StudioProgress = (status: "running" | "saving") => Promise<void>;
 export type ProviderJobIdRecorder = (
   providerJobId: string,
   apiProvider?: ApiProvider,
-) => void;
+) => void | Promise<void>;
 
 export interface StudioRunCallbacks {
   progress?: StudioProgress;
@@ -82,26 +86,34 @@ export class MediaStudioRepository {
     const { kind, model, locale, logger, user, toolExecutionContext } = params;
     let providerJobId: string | null = null;
     let apiProvider: ApiProvider | null = null;
+    let lastProviderAnswer: MediaProviderAnswer | null = null;
     const generate = (
       callbacks: StudioRunCallbacks,
     ): Promise<ResponseType<T>> =>
-      params.generate({
-        ...callbacks,
-        recordProviderJobId: (jobId, provider) => {
-          providerJobId = jobId;
-          apiProvider = provider ?? null;
-          callbacks.recordProviderJobId?.(jobId);
+      observeMediaProviderAnswers(
+        (answer) => {
+          lastProviderAnswer = answer;
         },
-      });
+        () =>
+          params.generate({
+            ...callbacks,
+            recordProviderJobId: (jobId, provider) => {
+              providerJobId = jobId;
+              apiProvider = provider ?? null;
+              return callbacks.recordProviderJobId?.(jobId, provider);
+            },
+          }),
+      );
     const released = Promise.withResolvers<null>();
     const stop = onSlowMediaJob(kind, () => {
       // The ModelsLab image client writes its own slow-job row.
       if (kind !== "image") {
-        logger.warn("[MediaStudio] Provider job slow, still running", {
+        logger.warn("[MediaStudio] Provider job slow", {
           kind,
           model: model ?? null,
           apiProvider,
           providerJobId,
+          lastProviderAnswer: lastProviderAnswer ?? { state: "unknown" },
           requestId: toolExecutionContext.requestId ?? null,
           saveToStudio: params.save === true,
         });
@@ -239,7 +251,7 @@ export class MediaStudioRepository {
     const recordProviderJobId: ProviderJobIdRecorder = (providerJobId) => {
       const trimmed = providerJobId.trim();
       if (!trimmed) {
-        return;
+        return undefined;
       }
       recordedProviderJobId = trimmed;
       if (owner.created) {
@@ -251,7 +263,9 @@ export class MediaStudioRepository {
               error: error.message,
             });
           });
+        return pendingReceiptWrite;
       }
+      return undefined;
     };
     const late: { credits?: Promise<number | null> } = {};
     const result = await params

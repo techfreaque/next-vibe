@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { agentEnv, resolveWalletProviderApiKey } from "../../../env";
 import { ApiProvider } from "../../../models/models";
+import { modelsLabImageFetchUrl } from "../../image-generation/providers/modelslab";
 import { readDeliveredMedia } from "../../shared/delivered-media";
 import {
   aimlapiVideoUrl,
@@ -31,7 +32,7 @@ export interface MediaJobRoute {
   providerModel: string;
 }
 
-export type MediaJobKind = "video" | "music" | "sound";
+export type MediaJobKind = "image" | "video" | "music" | "sound";
 
 type FetchImpl = typeof globalThis.fetch;
 
@@ -178,25 +179,65 @@ async function retrieveVenice(
   };
 }
 
+const modelsLabLinks = z
+  .union([
+    z.array(z.string()),
+    z.string().transform((url) => (url ? [url] : [])),
+  ])
+  .nullish()
+  .catch(null);
+
 const modelsLabFetchSchema = z
   .object({
-    status: z.string().optional(),
-    output: z.array(z.string()).optional(),
-    proxy_links: z.array(z.string()).optional(),
-    future_links: z.array(z.string()).optional(),
-    message: z.string().optional(),
+    status: z.string().nullish(),
+    output: modelsLabLinks,
+    proxy_links: modelsLabLinks,
+    future_links: modelsLabLinks,
+    message: z.string().nullish(),
   })
   .loose();
 
-/** ModelsLab video: v7 and v6 jobs answer on their own fetch URL. */
+function modelsLabFetchTargets(
+  kind: MediaJobKind,
+  providerModel: string,
+  jobId: string,
+): { urls: string[]; mimeType: string } | null {
+  const id = encodeURIComponent(jobId);
+  switch (kind) {
+    case "image": {
+      const url = modelsLabImageFetchUrl(providerModel, jobId);
+      return url ? { urls: [url], mimeType: "image/png" } : null;
+    }
+    case "video":
+      return {
+        urls: MODELSLAB_FETCH_URLS.map((base) => `${base}${id}`),
+        mimeType: "video/mp4",
+      };
+    case "music":
+      return providerModel === "music_gen"
+        ? null
+        : {
+            urls: [`https://modelslab.com/api/v7/voice/fetch/${id}`],
+            mimeType: "audio/mpeg",
+          };
+  }
+  return null;
+}
+
 async function retrieveModelsLab(
+  kind: MediaJobKind,
+  providerModel: string,
   jobId: string,
   fetchImpl: FetchImpl,
-): Promise<RetrievedJob> {
+): Promise<RetrievedJob | null> {
+  const targets = modelsLabFetchTargets(kind, providerModel, jobId);
+  if (!targets) {
+    return null;
+  }
   let last: RetrievedJob = { state: "failed", detail: "no fetch answer" };
   let terminal: RetrievedJob | undefined;
-  for (const base of MODELSLAB_FETCH_URLS) {
-    const response = await fetchImpl(`${base}${encodeURIComponent(jobId)}`, {
+  for (const url of targets.urls) {
+    const response = await fetchImpl(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key: resolveWalletProviderApiKey("modelsLab") }),
@@ -207,12 +248,24 @@ async function retrieveModelsLab(
       last = { state: "failed", detail: errorText(body, response.status) };
       continue;
     }
-    const outputUrl =
-      parsed.data.output?.[0] ??
-      parsed.data.proxy_links?.[0] ??
-      parsed.data.future_links?.[0];
-    if (parsed.data.status === "success" && outputUrl) {
-      return await download(outputUrl, fetchImpl, "video/mp4");
+    const output = parsed.data.output ?? [];
+    const proxies = parsed.data.proxy_links ?? [];
+    const links =
+      kind === "image" ? [...proxies, ...output] : [...output, ...proxies];
+    if (parsed.data.status === "success") {
+      const candidates = new Set([
+        ...links,
+        ...(parsed.data.future_links ?? []),
+      ]);
+      for (const outputUrl of candidates) {
+        last = await download(outputUrl, fetchImpl, targets.mimeType);
+        if (last.state === "ready") {
+          return last;
+        }
+      }
+      return candidates.size
+        ? last
+        : { state: "running", detail: "success without an output URL" };
     }
     if (parsed.data.status === "processing") {
       return { state: "running", detail: "processing" };
@@ -221,11 +274,7 @@ async function retrieveModelsLab(
       state: "failed",
       detail: `${parsed.data.status ?? "unknown"}${parsed.data.message ? `: ${parsed.data.message.slice(0, 200)}` : ""}`,
     };
-    if (
-      parsed.data.status === "success" ||
-      parsed.data.status === "failed" ||
-      parsed.data.status === "error"
-    ) {
+    if (parsed.data.status === "failed" || parsed.data.status === "error") {
       terminal = { ...last, terminal: true };
     }
   }
@@ -321,11 +370,16 @@ export async function retrieveMediaJob(params: {
   const { kind, route, providerJobId, fetchImpl } = params;
   switch (route.apiProvider) {
     case ApiProvider.VENICE_AI:
-      return await retrieveVenice(kind, route, providerJobId, fetchImpl, false);
+      return kind === "image"
+        ? null
+        : await retrieveVenice(kind, route, providerJobId, fetchImpl, false);
     case ApiProvider.MODELSLAB:
-      return kind === "video"
-        ? await retrieveModelsLab(providerJobId, fetchImpl)
-        : null;
+      return await retrieveModelsLab(
+        kind,
+        route.providerModel,
+        providerJobId,
+        fetchImpl,
+      );
     case ApiProvider.AIMLAPI:
       return kind === "video"
         ? await retrieveAimlapi(providerJobId, fetchImpl)
@@ -350,7 +404,10 @@ export async function releaseMediaJob(params: {
   providerJobId: string;
   fetchImpl: FetchImpl;
 }): Promise<boolean> {
-  if (params.route.apiProvider !== ApiProvider.VENICE_AI) {
+  if (
+    params.route.apiProvider !== ApiProvider.VENICE_AI ||
+    params.kind === "image"
+  ) {
     return true;
   }
   const released = await retrieveVenice(

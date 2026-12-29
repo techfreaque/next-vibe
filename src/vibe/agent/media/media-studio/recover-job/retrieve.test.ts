@@ -247,6 +247,40 @@ describe("retrieveMediaJob", () => {
     });
   });
 
+  test("ModelsLab image recovery uses the catalog route and accepts a string proxy", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ status: "success", proxy_links: "https://cdn.example.com/image.png" }),
+      file("image/png"),
+    ]);
+    expect(await retrieveMediaJob({
+      kind: "image",
+      route: { apiProvider: ApiProvider.MODELSLAB, providerModel: "z-image-base" },
+      providerJobId: "image-job",
+      fetchImpl,
+    })).toMatchObject({ state: "ready", mimeType: "image/png" });
+    expect(calls.map(({ url }) => url)).toEqual([
+      "https://modelslab.com/api/v6/images/fetch/image-job",
+      "https://cdn.example.com/image.png",
+    ]);
+  });
+
+  test("ModelsLab music recovery keeps processing jobs and downloads completed tracks", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ status: "processing", output: null }),
+      json({ status: "success", output: ["https://cdn.example.com/track.mp3"] }),
+      file("audio/mpeg"),
+    ]);
+    const poll = () => retrieveMediaJob({
+      kind: "music",
+      route: { apiProvider: ApiProvider.MODELSLAB, providerModel: "music_v1" },
+      providerJobId: "track-job",
+      fetchImpl,
+    });
+    expect(await poll()).toEqual({ state: "running", detail: "processing" });
+    expect(await poll()).toMatchObject({ state: "ready", mimeType: "audio/mpeg" });
+    expect(calls[0]?.url).toBe("https://modelslab.com/api/v7/voice/fetch/track-job");
+  });
+
   test("AI/ML API: unknown generation is failed, a generating one runs", async () => {
     const route = { apiProvider: ApiProvider.AIMLAPI, providerModel: "x" };
     const { fetchImpl, calls } = scriptedFetch([
@@ -305,7 +339,7 @@ describe("retrieveMediaJob", () => {
     expect(
       await retrieveMediaJob({
         kind: "music",
-        route: { apiProvider: ApiProvider.MODELSLAB, providerModel: "x" },
+        route: { apiProvider: ApiProvider.MODELSLAB, providerModel: "music_gen" },
         providerJobId: "1",
         fetchImpl,
       }),

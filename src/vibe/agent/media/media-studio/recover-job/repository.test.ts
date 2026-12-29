@@ -140,6 +140,48 @@ describe("RecoverMediaJobRepository.recover", () => {
     expect(row?.status).toBe("failed");
   });
 
+  it("only the recovery that delivers the file releases the provider copy", async () => {
+    const id = await seed("failed");
+    const bothPolling = Promise.withResolvers<void>();
+    let polls = 0;
+    let releases = 0;
+    const recover = () => {
+      let firstRequest = true;
+      const request = async (): Promise<Response> => {
+        if (firstRequest) {
+          firstRequest = false;
+          if (++polls === 2) {
+            bothPolling.resolve();
+          }
+          await bothPolling.promise;
+        } else {
+          releases++;
+        }
+        return video();
+      };
+      return RecoverMediaJobRepository.recover({
+        data: { generationId: id },
+        user: admin.user,
+        logger,
+        t,
+        fetchImpl: Object.assign(request, { preconnect: fetch.preconnect }),
+      });
+    };
+    const results = await Promise.all([recover(), recover()]);
+    const deliveredUrls = results.flatMap((result) =>
+      result.success && result.data.url ? [result.data.url] : [],
+    );
+    for (const url of deliveredUrls) {
+      const fileId = url.split("/").pop()?.split(".")[0];
+      if (fileId) {
+        storedFiles.push(fileId);
+      }
+    }
+    expect(results.every((result) => result.success)).toBe(true);
+    expect(deliveredUrls).toHaveLength(1);
+    expect(releases).toBe(1);
+  });
+
   it("refuses a completed generation", async () => {
     const id = await seed("completed");
     const result = await RecoverMediaJobRepository.recover({

@@ -1050,7 +1050,7 @@ export class VideoGenerationRepository {
       const recordProviderJobId = (
         jobId: string,
         jobTiming?: MediaProviderAttempt["jobTiming"],
-      ): void => {
+      ): void | Promise<void> => {
         routeProviderJobId = jobId;
         routeJobTiming = jobTiming;
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
@@ -1065,7 +1065,7 @@ export class VideoGenerationRepository {
             }),
           ],
         }));
-        onProviderJobId?.(jobId, videoModel.apiProvider);
+        return onProviderJobId?.(jobId, videoModel.apiProvider);
       };
       // Same-model route failover: a route whose provider is down or failed
       // the polled job on its side hands the request to the next usable

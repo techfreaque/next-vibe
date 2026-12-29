@@ -551,7 +551,9 @@ describe("media provider adapters capture providerJobId", () => {
       prompt: "wave",
       logger,
       locale,
-      onProviderJobId: (id) => recorded.push(id),
+      onProviderJobId: (id) => {
+        recorded.push(id);
+      },
       fetchImpl: makeFetch([
         replayJson({
           id: "gen-vid-or-1",
@@ -577,28 +579,49 @@ describe("media provider adapters capture providerJobId", () => {
     expect(recorded).toEqual(["gen-vid-or-1"]);
   });
 
-  test("ModelsLab video captures job ID from fetch_result when id is omitted", async () => {
+  test("ModelsLab video records the job ID from fetch_result before polling", async () => {
     const recorded: string[] = [];
-    const result = await generateVideoWithModelsLab({
+    const accepted = Promise.withResolvers<void>();
+    const persisted = Promise.withResolvers<void>();
+    let requests = 0;
+    const providerFetch = makeFetch([
+      replayJson({
+        status: "processing",
+        fetch_result: "https://modelslab.com/api/v7/video-fusion/fetch/771234",
+      }),
+      replayJson({
+        status: "success",
+        output: ["https://example.test/clip.mp4"],
+      }),
+      new Response(new Uint8Array([0, 1, 2])),
+    ]);
+    const generation = generateVideoWithModelsLab({
       providerModel: "kling-v2-5-turbo-t2v",
       prompt: "wave",
       durationSeconds: 5,
       logger,
       locale,
-      onProviderJobId: (id) => recorded.push(id),
-      fetchImpl: makeFetch([
-        replayJson({
-          status: "processing",
-          fetch_result:
-            "https://modelslab.com/api/v7/video-fusion/fetch/771234",
-        }),
-        replayJson({
-          status: "success",
-          output: ["https://example.test/clip.mp4"],
-        }),
-        new Response(new Uint8Array([0, 1, 2])),
-      ]),
+      onProviderJobId: async (id) => {
+        accepted.resolve();
+        await persisted.promise;
+        recorded.push(id);
+      },
+      fetchImpl: Object.assign(
+        (input: string | URL | Request, init?: RequestInit) => {
+          requests++;
+          return providerFetch(input, init);
+        },
+        { preconnect: fetch.preconnect },
+      ),
     });
+    try {
+      await accepted.promise;
+      await Bun.sleep(25);
+      expect(requests).toBe(1);
+    } finally {
+      persisted.resolve();
+    }
+    const result = await generation;
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.providerJobId).toBe("771234");

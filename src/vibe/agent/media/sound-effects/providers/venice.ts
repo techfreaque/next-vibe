@@ -20,6 +20,7 @@ import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../../env";
 import { MediaJobPoll } from "../../shared/media-job-poll";
+import { recordMediaProviderAnswer } from "../../shared/media-request-trace";
 import type { SoundEffectsT } from "../i18n";
 
 const VENICE_AUDIO_QUEUE_URL = "https://api.venice.ai/api/v1/audio/queue";
@@ -153,6 +154,7 @@ export async function generateSoundWithVenice(params: {
       });
     }
     const queueId = job.data.queue_id;
+    recordMediaProviderAnswer(queued, job.data.status);
     params.onProviderJobId?.(queueId);
 
     let last: Response | undefined;
@@ -171,6 +173,7 @@ export async function generateSoundWithVenice(params: {
         }),
       });
       last = res;
+      recordMediaProviderAnswer(res);
       const contentType =
         res.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
       if (!res.ok) {
@@ -211,6 +214,7 @@ export async function generateSoundWithVenice(params: {
       }
       if (contentType === "application/json") {
         const state = processingSchema.safeParse(await res.json());
+        recordMediaProviderAnswer(res, state.data?.status);
         logger.debug("[SoundFX] Venice still processing", {
           queueId,
           status: state.data?.status ?? null,

@@ -8,7 +8,64 @@
 
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import { reportRunProgress } from "../../../core/run-liveness";
+import { reportInFlightProgress } from "../../../platforms/web/in-flight-requests";
+import { isRetryablePollStatus } from "./media-job-poll";
 import { extractHeaderRequestId } from "./provider-job-id";
+
+export type MediaProviderAnswer = {
+  state: "running" | "temporary-error" | "unknown" | "terminal";
+  httpStatus: number;
+  providerStatus: string | null;
+};
+
+declare global {
+  var __vibeMediaProviderAnswer:
+    | AsyncLocalStorage<(answer: MediaProviderAnswer) => void>
+    | undefined;
+}
+
+function answerScope(): AsyncLocalStorage<
+  (answer: MediaProviderAnswer) => void
+> {
+  return (globalThis.__vibeMediaProviderAnswer ??= new AsyncLocalStorage());
+}
+
+export function observeMediaProviderAnswers<T>(
+  receive: (answer: MediaProviderAnswer) => void,
+  work: () => T,
+): T {
+  return answerScope().run(receive, work);
+}
+
+export function recordMediaProviderAnswer(
+  response: Response,
+  status?: string | null,
+): void {
+  reportRunProgress();
+  reportInFlightProgress();
+  const providerStatus = status?.match(/^[a-z0-9_-]{1,48}$/i)?.[0] ?? null;
+  const normalized = providerStatus?.toLowerCase() ?? "";
+  const state =
+    /^(?:running|queued|pending|processing|generating|in[_-]?progress|starting|in[_-]?queue|submitted)$/.test(
+      normalized,
+    )
+      ? "running"
+      : /^(?:completed|success|succeeded|failed|error|expired|cancelled|canceled)$/.test(
+            normalized,
+          )
+        ? "terminal"
+        : isRetryablePollStatus(response.status)
+          ? "temporary-error"
+          : "unknown";
+  answerScope().getStore()?.({
+    state,
+    httpStatus: response.status,
+    providerStatus,
+  });
+}
 
 export interface MediaRequestReceipt {
   readonly openRequest?: {
@@ -67,6 +124,7 @@ export class MediaRequestTrace {
       };
       this.open = open;
       const response = await fetchImpl(input, init);
+      recordMediaProviderAnswer(response);
       open.httpStatus = response.status;
       open.providerJobId = extractHeaderRequestId(response.headers) ?? null;
       return response;

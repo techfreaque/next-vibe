@@ -13,7 +13,10 @@ import { z } from "zod";
 
 import { agentEnv } from "../../../env";
 import { MediaJobPoll } from "../../shared/media-job-poll";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -97,6 +100,7 @@ async function pollPrediction(
       attempt: attempt + 1,
       status: prediction.status,
     });
+    recordMediaProviderAnswer(response, prediction.status);
     lastJobStatus = prediction.status;
   }
   logger.error(

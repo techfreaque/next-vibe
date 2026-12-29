@@ -28,7 +28,10 @@ import {
   isRetryablePollStatus,
   MediaJobPoll,
 } from "../../shared/media-job-poll";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -313,7 +316,7 @@ export async function generateVideoWithOpenRouter(params: {
   /** Display name for messages to the caller (default: providerModel). */
   modelName?: string;
   allowedPassthroughParameters?: readonly string[];
-  onProviderJobId?: (providerJobId: string) => void;
+  onProviderJobId?: (providerJobId: string) => void | Promise<void>;
   logger: EndpointLogger;
   locale: CountryLanguage;
   fetchImpl: typeof globalThis.fetch;
@@ -660,7 +663,7 @@ export async function generateVideoWithOpenRouter(params: {
         "x-request-id",
       ]);
     if (submittedJobId) {
-      onProviderJobId?.(submittedJobId);
+      await onProviderJobId?.(submittedJobId);
     }
     const pollUrl = `https://openrouter.ai/api/v1/videos/${jobId}`;
 
@@ -711,6 +714,7 @@ export async function generateVideoWithOpenRouter(params: {
         });
         continue;
       }
+      recordMediaProviderAnswer(statusRes, statusData.status);
       lastJobStatus = statusData.status;
 
       logger.debug("[OpenRouter Video] Poll status", {
@@ -739,7 +743,7 @@ export async function generateVideoWithOpenRouter(params: {
           providerModel,
         });
         if (finalJobId && finalJobId !== submittedJobId) {
-          onProviderJobId?.(finalJobId);
+          await onProviderJobId?.(finalJobId);
         }
         logger.debug("[OpenRouter Video] Generation complete", {
           videoUrl,
@@ -866,7 +870,7 @@ export async function generateVideoWithOpenRouter(params: {
             }
           }
           if (providerJobId && providerJobId !== submittedJobId) {
-            onProviderJobId?.(providerJobId);
+            await onProviderJobId?.(providerJobId);
           }
           return success<OpenRouterVideoPolicyRefusal>({
             policyRefused: true,

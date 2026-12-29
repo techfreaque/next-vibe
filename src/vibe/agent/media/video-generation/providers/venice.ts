@@ -27,7 +27,10 @@ import {
   readDeliveredMedia,
 } from "../../shared/delivered-media";
 import { MediaJobPoll } from "../../shared/media-job-poll";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
   extractHeaderRequestId,
@@ -319,7 +322,7 @@ export async function generateVideoWithVenice(params: {
   onProviderJobId?: (
     providerJobId: string,
     jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>,
-  ) => void;
+  ) => void | Promise<void>;
   logger: EndpointLogger;
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
@@ -474,7 +477,7 @@ export async function generateVideoWithVenice(params: {
     }
     const providerJobId = normalizeProviderJobId(queueId);
     if (providerJobId) {
-      onProviderJobId?.(providerJobId, jobTiming);
+      await onProviderJobId?.(providerJobId, jobTiming);
     }
     const downloadUrl = queueData.download_url;
     // Start the pricing lookup as soon as the job is accepted. Older recorded
@@ -647,6 +650,7 @@ export async function generateVideoWithVenice(params: {
         continue;
       }
 
+      recordMediaProviderAnswer(retrieveRes, statusData.status);
       pollEvidence.lastJobStatus = statusData.status ?? null;
       pollEvidence.executionMs = statusData.execution_duration ?? null;
       jobTiming.providerGenerationTime =

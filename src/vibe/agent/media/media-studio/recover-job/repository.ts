@@ -31,6 +31,10 @@ import { z } from "zod";
 
 import { getStorageAdapter } from "../../../chat/storage";
 import {
+  getImageGenModelDefinition,
+  ImageGenModelId,
+} from "../../image-generation/models";
+import {
   musicGenModelDefinitions,
   MusicGenModelId,
 } from "../../music-generation/models";
@@ -63,6 +67,12 @@ export function mediaJobRoutes(
   kind: MediaJobKind,
   model: string,
 ): MediaJobRoute[] {
+  if (kind === "image") {
+    const id = z.enum(ImageGenModelId).safeParse(model);
+    return id.success
+      ? (getImageGenModelDefinition(id.data)?.providers ?? [])
+      : [];
+  }
   if (kind === "video") {
     const id = z.enum(VideoGenModelId).safeParse(model);
     return id.success ? videoGenModelDefinitions[id.data].providers : [];
@@ -76,7 +86,12 @@ export function mediaJobRoutes(
 }
 
 export function mediaJobKind(kind: string): MediaJobKind | null {
-  return kind === "video" || kind === "music" || kind === "sound" ? kind : null;
+  return kind === "image" ||
+    kind === "video" ||
+    kind === "music" ||
+    kind === "sound"
+    ? kind
+    : null;
 }
 
 function extensionFor(mimeType: string, kind: MediaJobKind): string {
@@ -84,7 +99,7 @@ function extensionFor(mimeType: string, kind: MediaJobKind): string {
   if (subtype && /^[a-z0-9]{2,5}$/.test(subtype)) {
     return subtype === "mpeg" ? "mp3" : subtype;
   }
-  return kind === "video" ? "mp4" : "mp3";
+  return kind === "image" ? "png" : kind === "video" ? "mp4" : "mp3";
 }
 
 async function ownerPayload(row: {
@@ -193,7 +208,8 @@ export async function recoverStudioGeneration(params: {
     }
 
     const ext = extensionFor(result.mimeType, kind);
-    const stored = await getStorageAdapter().uploadFile(result.bytes, {
+    const storage = getStorageAdapter();
+    const stored = await storage.uploadFile(result.bytes, {
       filename: `generated-${kind}-${Date.now()}.${ext}`,
       mimeType: result.mimeType,
       // A Studio run has no chat thread: same random namespace as a live run.
@@ -201,7 +217,7 @@ export async function recoverStudioGeneration(params: {
       userId: row.userId ?? undefined,
       leadId: row.userId ? undefined : (row.leadId ?? undefined),
     });
-    await db
+    const [completed] = await db
       .update(studioGenerations)
       .set({
         status: "completed",
@@ -214,9 +230,26 @@ export async function recoverStudioGeneration(params: {
       .where(
         and(
           eq(studioGenerations.id, row.id),
+          eq(studioGenerations.providerJobId, providerJobId),
           ne(studioGenerations.status, "completed"),
         ),
-      );
+      )
+      .returning({ id: studioGenerations.id });
+    if (!completed) {
+      await storage
+        .deleteFile(stored.fileId, stored.metadata.threadId)
+        .catch((error: Error) => {
+          logger.error(
+            "[MediaStudio] Could not discard an unclaimed recovery file",
+            {
+              generationId: row.id,
+              providerJobId,
+              error: parseError(error).message,
+            },
+          );
+        });
+      break;
+    }
     const released = await releaseMediaJob({
       kind,
       route,

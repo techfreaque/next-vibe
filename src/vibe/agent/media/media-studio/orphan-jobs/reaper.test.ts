@@ -30,6 +30,32 @@ const logger = createEndpointLogger(false, defaultLocale);
 const stamp = Date.now();
 const job = (name: string): string => `orphan-${name}-${stamp}`;
 
+const submitUntilAccepted = `
+  import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+  import { defaultLocale } from "next-vibe/core/i18n/core/config";
+  import { createEndpointLogger } from "next-vibe/logger/server";
+  import { MediaStudioRepository } from "next-vibe/agent/media/media-studio/repository";
+  import { ApiProvider } from "next-vibe/agent/models/models";
+
+  const [userId, leadId, model, providerJobId] = process.argv.slice(1);
+  await MediaStudioRepository.run({
+    save: true,
+    user: { isPublic: false, id: userId, leadId, roles: [] },
+    kind: "video",
+    model,
+    title: "restart fixture",
+    settings: {},
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    toolExecutionContext: { ...rootlessToolExecutionContext(), requestId: providerJobId },
+    generate: async ({ progress, recordProviderJobId }) => {
+      await progress?.("running");
+      await recordProviderJobId?.(providerJobId, ApiProvider.MODELSLAB);
+      process.exit(0);
+    },
+  });
+`;
+
 /** Venice answers by queue_id, AI/ML API by generation_id. */
 const providerFetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -273,5 +299,77 @@ describe("StudioOrphanReaperRepository.reap", () => {
       storedFiles.push(fileId);
     }
     expect(next.status).toBe("completed");
+  });
+
+  it("recovers a ModelsLab submission after its Studio process exits", async () => {
+    const providerJobId = job("process-restart");
+    const origin = Bun.spawn(
+      [
+        process.execPath,
+        "--no-env-file",
+        "--preload",
+        "./src/vibe/agent/ai-stream/testing/setup-tests.ts",
+        "-e",
+        submitUntilAccepted,
+        owner.user.id,
+        owner.user.leadId,
+        VideoGenModelId.HAILUO_2_3_FAST_I2V,
+        providerJobId,
+      ],
+      { stdout: "inherit", stderr: "inherit" },
+    );
+    try {
+      expect(await origin.exited).toBe(0);
+    } finally {
+      if (origin.exitCode === null) {
+        origin.kill();
+      }
+    }
+
+    const [accepted] = await db
+      .select()
+      .from(studioGenerations)
+      .where(eq(studioGenerations.clientRequestId, providerJobId));
+    expect(accepted?.providerJobId).toBe(providerJobId);
+    expect(accepted?.status).toBe("running");
+    if (!accepted) {
+      return;
+    }
+    ids["process-restart"] = accepted.id;
+    const fileUrl = "https://cdn.example.test/recovered.mp4";
+    const retrieve = async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      if (String(input).endsWith(`/video-fusion/fetch/${providerJobId}`)) {
+        return Response.json({ status: "success", output: [fileUrl] });
+      }
+      if (String(input) === fileUrl) {
+        return new Response(new Uint8Array(32).fill(2), {
+          headers: { "content-type": "video/mp4" },
+        });
+      }
+      return providerFetch(input, init);
+    };
+    const result = await StudioOrphanReaperRepository.reap({
+      data: {
+        thresholdMinutes: STUDIO_ORPHAN_THRESHOLD_MINUTES,
+        providerRunningCapMinutes: STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES,
+        batchSize: 200,
+        dryRun: false,
+      },
+      now: new Date(Date.now() + (STUDIO_ORPHAN_THRESHOLD_MINUTES + 1) * 60_000),
+      logger,
+      locale: defaultLocale,
+      fetchImpl: Object.assign(retrieve, { preconnect: fetch.preconnect }),
+    });
+    const recovered = await rowOf("process-restart");
+    const fileId = recovered.url?.split("/").pop()?.split(".")[0];
+    if (fileId) {
+      storedFiles.push(fileId);
+    }
+    expect(result.success && result.data.generationIds).toContain(accepted.id);
+    expect(recovered).toMatchObject({ status: "completed", credits: 0 });
+    expect(recovered.url).toBeTruthy();
   });
 });

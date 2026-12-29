@@ -12,7 +12,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { resolveWalletProviderApiKey } from "../../../env";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
@@ -190,6 +193,7 @@ export async function generateMusicWithModelsLab(params: {
             .catch(() => undefined),
         );
         const result = parsed.success ? parsed.data : undefined;
+        recordMediaProviderAnswer(response, result?.status);
         const jobId = extractModelsLabJobId(
           result?.id ?? undefined,
           result?.fetch_result ?? undefined,

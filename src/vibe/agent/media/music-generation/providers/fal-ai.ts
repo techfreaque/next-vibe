@@ -16,7 +16,10 @@ import {
   isRetryablePollStatus,
   MediaJobPoll,
 } from "../../shared/media-job-poll";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -184,6 +187,7 @@ export async function generateMusicWithFalAi(params: {
         continue;
       }
       const statusData = parsedStatus.data;
+      recordMediaProviderAnswer(statusResponse, statusData.status);
 
       if (statusData.status === "COMPLETED") {
         const resultResponse = await fetchImpl(

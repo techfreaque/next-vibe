@@ -14,6 +14,7 @@ import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
 
 import { MediaStudioRepository } from "./repository";
 import { ApiProvider } from "../../models/models";
+import { recordMediaProviderAnswer } from "../shared/media-request-trace";
 
 const user = {
   isPublic: false as const,
@@ -60,6 +61,9 @@ describe("slow media jobs", () => {
       generate: async ({ recordProviderJobId }) => {
         recordProviderJobId?.("first-job", ApiProvider.OPENROUTER);
         recordProviderJobId?.("replacement-job", ApiProvider.MODELSLAB);
+        const running = new Response(null);
+        recordMediaProviderAnswer(running, "processing");
+        recordMediaProviderAnswer(new Response(null, { status: 503 }));
         await job.promise;
         return success({ videoUrl: "/clip.mp4" });
       },
@@ -70,12 +74,17 @@ describe("slow media jobs", () => {
       jest.advanceTimersByTime(60_000);
       await delivered.promise;
       expect(warn).toHaveBeenCalledWith(
-        "[MediaStudio] Provider job slow, still running",
+        "[MediaStudio] Provider job slow",
         {
           kind: "video",
           model: base.model,
           apiProvider: ApiProvider.MODELSLAB,
           providerJobId: "replacement-job",
+          lastProviderAnswer: {
+            state: "temporary-error",
+            httpStatus: 503,
+            providerStatus: null,
+          },
           requestId: "media-request",
           saveToStudio: false,
         },

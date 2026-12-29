@@ -23,7 +23,10 @@ import { z } from "zod";
 import { resolveWalletProviderApiKey } from "../../../env";
 import { parseMp3 } from "../../audio-concat/mp3";
 import { MediaJobPoll } from "../../shared/media-job-poll";
-import { MediaRequestTrace } from "../../shared/media-request-trace";
+import {
+  MediaRequestTrace,
+  recordMediaProviderAnswer,
+} from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 
 const VENICE_AUDIO_QUEUE_URL = "https://api.venice.ai/api/v1/audio/queue";
@@ -212,6 +215,7 @@ export async function generateMusicWithVenice(params: {
         res.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
       if (contentType === "application/json") {
         const state = processingSchema.safeParse(await res.json());
+        recordMediaProviderAnswer(res, state.data?.status);
         logger.debug("[Venice Music] Still processing", {
           queueId,
           status: state.data?.status ?? null,
