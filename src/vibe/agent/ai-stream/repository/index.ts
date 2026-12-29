@@ -6,7 +6,6 @@
 import "server-only";
 
 import { and, DrizzleQueryError, eq } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -19,16 +18,8 @@ import { db, trackPendingDbWork } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { runThroughPgOutages } from "next-vibe/database/query-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import {
-  httpCallerForLogger,
-  httpFailureSource,
-  withRouteFailureSource,
-} from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import { withLogContext } from "next-vibe/logger/with-log-context";
-import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import { RemoteEventBridgeRepository } from "next-vibe/realtime/remote-event-bridge/repository";
 import { logIncognitoPageContact } from "next-vibe/realtime/server/incognito-page-contact";
@@ -42,10 +33,7 @@ import {
   runWithChatCreditUsage,
 } from "@/credits/usage-channel-context";
 
-import type {
-  EnclosingCall,
-  ToolExecutionContext,
-} from "../../../core/execution-context";
+import type { ToolExecutionContext } from "../../../core/execution-context";
 import { DefaultFolderId } from "../../../core/execution-context";
 import { remoteConnections } from "../../../remote-connection/db";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
@@ -71,24 +59,16 @@ import {
 import { ThreadsRepository } from "../../chat/threads/repository";
 import { syncThreadRows } from "../../cortex/embeddings/sync-listed";
 import { agentEnv } from "../../env";
-import type { ImageGenModelSelection } from "../../media/image-generation/models";
-import type { MusicGenModelSelection } from "../../media/music-generation/models";
-import type { VideoGenModelSelection } from "../../media/video-generation/models";
 import { ApiProvider } from "../../models/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
 import { subscriptionRunMeter } from "../providers/native-agent/billing/subscription-run-meter";
 import { resolveTurnRunOptions } from "../providers/native-agent/options/resolve";
-import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { NativeTurnSession } from "../providers/native-agent/session";
 import { resolveNativeRepository } from "../providers/native-agent/workspace";
 import { isProviderRequestFailureLogged } from "../providers/wire/provider-failure-receipt";
-import type {
-  AiStreamPostRequestOutput,
-  AiStreamPostResponseOutput,
-} from "../stream/definition";
-import type { AiStreamT } from "../stream/i18n";
+import type { AiStreamPostResponseOutput } from "../stream/definition";
 import { buildSystemPrompt } from "../system-prompt/builder";
 import { GapFillExecutor } from "./attachments/gap-fill-executor";
 import type { SetupCreditRefusal } from "./billing/credit-validator-handler";
@@ -128,13 +108,8 @@ import {
 import { reportUnsavedAnswer } from "./errors/unsaved-answer";
 import { runAutoQueueBranch } from "./intake/queue";
 import { queueAfterTurn } from "./intake/queue-action";
+import { endQueuedStart, refuseQueuedStart } from "./intake/queued-start";
 import {
-  endQueuedStart,
-  type QueuedStart,
-  refuseQueuedStart,
-} from "./intake/queued-start";
-import {
-  type AcceptedTurn,
   admitReplacing,
   passThread,
   type TurnLease,
@@ -158,7 +133,6 @@ import {
   emitStreamFinished,
   handleWakeUpRevivalBatch,
   subscribeWakeUpSignal,
-  type WakeUpPayload,
 } from "./revival/revival";
 import { logHeadlessMissingAssistant } from "./run-result";
 import {
@@ -190,9 +164,11 @@ import {
 import { restrictIncognitoHistoryStorage } from "./setup/incognito-storage-refs";
 import { InitialEventsHandler } from "./setup/initial-events-handler";
 import { type HeadlessAiStreamResult, setupAiStream } from "./setup/setup";
+import { settleSetupRefusal } from "./setup/setup-refusal";
 import { StreamStartHandler } from "./setup/stream-start-handler";
 import { TurnTiming } from "./timing/turn-timing";
 import { TurnOutcome } from "./turn/turn-outcome";
+import type { CreateAiStreamParams } from "./turn/turn-params";
 
 /**
  * The single source of truth for createAiStream's parameters. The overloads
@@ -204,172 +180,6 @@ import { TurnOutcome } from "./turn/turn-outcome";
 /** Progress sink until the drain registry tracks the run. */
 function noRunProgress(): void {
   return undefined;
-}
-
-export interface CreateAiStreamParams {
-  /** App-owned browser or native chat send. Attendance is checked separately. */
-  interactiveChat?: boolean;
-  /** Internal outbox handoff. The occurrence and the owned thread must match. */
-  backgroundOccurrence?: { attemptId: string; messageId: string };
-  /** The queue took this stored message together with the thread's claim. */
-  turnClaim?: ThreadRunClaim;
-  /** The run answers a message taken from the queue, under `turnClaim`. */
-  queuedStart?: QueuedStart;
-  /**
-   * Nothing can refuse this turn any more and its run has the thread. A caller
-   * that does not wait for the answer returns now; the run goes on, here or on
-   * another instance.
-   */
-  onAccepted?: (turn: AcceptedTurn) => void;
-  data: AiStreamPostRequestOutput;
-  locale: CountryLanguage;
-  logger: EndpointLogger;
-  user: JwtPayloadType;
-  request: NextRequest | undefined;
-  httpReceivedAt?: number;
-  /** Revival stream (resume-stream after a wakeUp task completed). */
-  isRevival?: boolean;
-  /**
-   * True for ws-provider RECEIVER loops (relay / inference-provider): the loop
-   * runs headless here but mirrors a live interactive session on the
-   * originator — confirmation gates apply (see ToolExecutionContext).
-   */
-  relayReceiver?: boolean;
-  /** Relay receiver: the instance that asked and gets the answer's events. */
-  answersInstanceId?: string;
-  /** Original chat root when a relay runs without persisting its local copy. */
-  creditUsageRootFolderId?: DefaultFolderId;
-  /** Authenticated inbound transport, including nested HTTP-dispatched runs. */
-  inboundRemoteLoad?: boolean;
-  /** FOREIGN copy: the owning instance (relay executor landing). */
-  originInstanceId?: string;
-  /** Transient plumbing thread (tool executions): excluded from thread sync. */
-  syncEligible?: boolean;
-  /** Model-pipe relay receiver: suppress this instance's own identity in the
-   *  system prompt — the caller's relayed context is authoritative. */
-  suppressSelfIdentity?: boolean;
-  /** Relay receiver: caller instance that owns this thread — rename-thread
-   *  round-trips to it (see SystemPromptServerParams.relayCallerInstanceId). */
-  relayCallerInstanceId?: string;
-  t: AiStreamT;
-  extraInstructions?: string;
-  systemPromptOverride?: string;
-  excludeMemories?: boolean;
-  favoriteIdOverride?: string;
-  sequenceIdOverride?: string;
-  subAgentDepth: number;
-  mediaModelOverrides?: {
-    musicGenModelSelection?: MusicGenModelSelection;
-    videoGenModelSelection?: VideoGenModelSelection;
-    imageGenModelSelection?: ImageGenModelSelection;
-  };
-  /** Override tools entirely (ws-provider relay / API provider client tools). */
-  toolsOverride?: Record<string, CoreTool>;
-  /** Per-request availableTools override (from ai-run). */
-  availableToolsOverride?: Array<{
-    toolId: string;
-    requiresConfirmation: boolean;
-  }> | null;
-  /** Per-request pinnedTools override (from ai-run). */
-  pinnedToolsOverride?: Array<{
-    toolId: string;
-    requiresConfirmation: boolean;
-  }> | null;
-  /**
-   * The ToolExecutionContext the toolsOverride closures were BOUND to (the
-   * relay receiver builds them against a headless context before the stream
-   * exists). The stream wires its live pendingToolMessages map onto it so
-   * per-call tool-message resolution — and with it the wakeUp/detach park
-   * anchor (storePendingCallId + revival registration) — works exactly like
-   * server-loaded tools.
-   */
-  toolsContext?: ToolExecutionContext;
-  /** Parent stream's abort signal - sub-stream aborts when parent does. */
-  parentAbortSignal?: AbortSignal;
-  /** Headless caller's guard, notified even when settlement is followed by a failure. */
-  onBudgetSettled?: (credits: number) => void | Promise<void>;
-  /** Folder, access and effort this run asks for on the owner's subscription. */
-  nativeOptions?: NativeRunOptions;
-  /**
-   * Set when a scheduled task runs this stream. Rides the stream's
-   * toolExecutionContext so every billed step lands in the task spend ledger
-   * and the per-run budget cap / turn ceilings can stop it.
-   */
-  cronTaskId?: string;
-  /** The ai-run call this stream answers (ToolExecutionContext.enclosingCall). */
-  enclosingCall?: EnclosingCall;
-  /** ToolExecutionContext.conciseThinking of the caller. */
-  conciseThinking?: boolean;
-  /**
-   * Per-tool confirmation requirements injected by the relay target
-   * (ws-provider) — the remote loop has no favorite of its own, so these
-   * carry the caller's favorite/skill confirmation gates to the remote
-   * execute-tool gate. Merged into the resolved availableTools confirmations.
-   */
-  confirmationOverridesOverride?: Array<{
-    toolId: string;
-    requiresConfirmation: boolean;
-  }> | null;
-  /** Explicit ai-run maxTurns override, including its final answer step. */
-  maxToolCalls?: number;
-  /** Caller preference forwarded by the relay receiver. */
-  turnStepLimitOverride?: number;
-  /** Relay receiver: the caller's per-turn credit limit (0 = no limit). */
-  turnCreditLimitOverride?: number;
-  /** Streaming ownership already acquired by a drain continuation. */
-  drainRevivalRunId?: string;
-  /** The turn finishes on this node, even if the node drains. */
-  staysThroughDrain?: boolean;
-  /**
-   * Headless-adapter intake: inject preCalls as thread messages and derive
-   * the effective operation/parent/userMessageId from thread state before
-   * any branch runs. Set ONLY by awaitResult callers that build a synthetic
-   * request (ai-run) — interactive clients and the ws-provider/relay receivers
-   * send fully-formed data instead.
-   */
-  headlessIntake?: HeadlessIntake;
-  /**
-   * Called as soon as the thread ID is known (before intake/preCalls and the
-   * AI turn). ai-run uses this to emit a partial tool result carrying the
-   * threadId so the parent UI renders sub-thread messages in real-time.
-   */
-  onThreadCreated?: (threadId: string) => Promise<void>;
-  /**
-   * REVIVAL: deferred wakeUp payload. When set (with isRevival), the intake
-   * phase inserts the deferred TOOL message at the chain leaf before the loop,
-   * so revival "just calls createAiStream" — no separate pre-insertion step.
-   */
-  deferredWakeUpPayload?: WakeUpPayload;
-  /**
-   * REVIVAL: explicit parent message id for history loading (skips the
-   * "last message by createdAt" fallback). Set by revival so the deferred
-   * TOOL result is the ancestry root. `isRevival` already selects the
-   * "wakeup-resume" operation (no CONTINUE_CONVERSATION_PROMPT).
-   */
-  explicitParentMessageId?: string;
-  /**
-   * Spawning thread when this stream is a SUB-STREAM/SUB-AGENT (ai-run child,
-   * image-gen LLM sub-stream). Persisted on the child thread row (provenance);
-   * the fixture engine walks it child → parent → root to find the run's counter.
-   * NULL/absent for top-level streams and relay mirrors.
-   */
-  parentThreadId?: string;
-  /**
-   * TEST-ONLY fixture scope (ToolExecutionContext.fixtureScopeId) of the
-   * request that started this stream — a browser E2E run. Carried onto every
-   * context the stream builds so all its external calls record/replay under
-   * that scope. Absent in prod.
-   */
-  fixtureScopeId?: string;
-  /**
-   * Skip the uncensored-model consent gate. ONLY for work a person already
-   * passed the gate for, or that no person reads as a chat:
-   * - draining a queued message (gated when it was enqueued)
-   * - the refusal-index benchmark (platform measurement run)
-   * Revival, tool confirmations and relay/inference-provider receivers are
-   * continuations and skip on their own.
-   */
-  skipUncensoredConsentGate?: boolean;
 }
 
 export class AiStreamRepository {
@@ -1303,167 +1113,30 @@ export class AiStreamRepository {
     });
 
     if (!setupResult.success) {
-      timing.log(logger, data.model, "setup", undefined);
-      // Auth/billing failures (4xx) are expected user-facing outcomes - the
-      // client gets the error event; warn keeps them visible. A scheduled
-      // task on an empty wallet is reported once by the pulse scheduler
-      // (recorded as SKIPPED), so it stays at debug here.
-      const errorCode = setupResult.errorType?.errorCode ?? 500;
-      const isCronCreditSkip =
-        Boolean(cronTaskId) &&
-        setupResult.errorType?.errorKey ===
-          ErrorResponseTypes.PAYMENT_REQUIRED.errorKey;
-      const isCreditRefusal =
-        errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
-      // Direct ai-run renders HTTP 402 in its alert UI, sub-agent runs return
-      // the 402 error as the parent tool result, and wakeup-resume (revival)
-      // broadcasts the 402 credit message into the thread via emitSetupError
-      // with zero provider calls and zero credits debited (prod -tkYBevjvUdm37jN).
-      // Keep relay-receiver, non-402 failures and 5xx errors at warn/error.
-      const isHeadlessCreditRefusal =
-        isCreditRefusal && awaitResult && !cronTaskId && !relayReceiver;
-      // Foreign scripts hitting ai-stream with rejected 4xx input (prod
-      // LapEGHC_TmY62AUD 2026-12-23: 23 scripted POSTs with messageHistory on
-      // a private thread) are counted under their script outcome, matching
-      // next-response.ts and request-access.ts. Real clients, API-key callers,
-      // cron, relay receivers, and 5xx failures keep warn/error.
-      const scriptedOutcome =
-        errorCode < 500 && !cronTaskId && !relayReceiver
-          ? foreignScriptRejectionOutcome(httpCallerForLogger(logger))
-          : null;
-      const logLevel =
-        errorCode >= 500
-          ? "error"
-          : isCronCreditSkip
-            ? "debug"
-            : (isCreditRefusal && isPersonTurn && !cronTaskId) ||
-                isHeadlessCreditRefusal ||
-                scriptedOutcome !== null
-              ? "info"
-              : "warn";
-      const failureSource = httpFailureSource(setupResult);
-      const hold =
-        failureSource?.denialCode === "chat-provider-model-held"
-          ? failureSource.evidence
-          : undefined;
-      const occurrence = {
-        message: setupResult.message,
-        actorContext: {
-          isPersonTurn,
-          headless: awaitResult,
-          relayReceiver: Boolean(relayReceiver),
-          revival: Boolean(isRevival),
-          subAgentDepth: subAgentDepth ?? 0,
-        },
-        threadId: data.threadId,
-        model: data.model,
-        rootFolderId: data.rootFolderId,
-        userId: user.isPublic ? null : user.id,
-        leadId: leadId ?? null,
-        creditRefusal: creditRefusal && { ...creditRefusal },
-        setupFailureDetail: {
-          causeErrorKey: setupResult.cause?.errorType.errorKey ?? null,
-          hasRequest: request !== undefined,
-          hasParentThread: parentThreadId !== undefined,
-          hasResolvedRelay: resolvedRelayContext !== undefined,
-        },
-      };
-      // A credit refusal is one class per error key + actor: the model,
-      // thread and translated amounts go under refusalDetail (outside the
-      // fingerprint). 2026-11-27: 47 rows for one refusal class. The gate's
-      // own row ("[PublicCap] <kind>", same requestId) carries the pool math.
-      const setupLogMessage = isHeadlessCreditRefusal
-        ? OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED
-        : scriptedOutcome !== null && !isCronCreditSkip
-          ? scriptedOutcome
-          : "[AiStream] Setup failed";
-      logger[logLevel](setupLogMessage, {
-        ...(scriptedOutcome !== null &&
-        !isHeadlessCreditRefusal &&
-        !isCronCreditSkip
-          ? { reason: "[AiStream] Setup failed" }
-          : {}),
-        errorType: errorCode,
-        errorKey: setupResult.errorType.errorKey,
-        operation: data.operation,
-        userKind: user.isPublic ? "public" : "user",
-        isCron: Boolean(cronTaskId),
-        refusalDetail: {
-          ...(isCreditRefusal ? occurrence : {}),
-          setupPhases: timing.snapshot().phases,
-          ...(failureSource?.denialCode && {
-            setupDenialCode: failureSource.denialCode,
-          }),
-          ...(hold && { providerHold: hold }),
-        },
-        ...(isCreditRefusal ? {} : occurrence),
-      });
-      // Conversion wall (admin funnel): a person was refused for credits.
-      // The client's own guard reports the refusals it catches before
-      // sending; this is the rest (stale balance). Fire-and-forget.
-      if (
-        isPersonTurn &&
-        !cronTaskId &&
-        setupResult.errorType.errorKey ===
-          ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
-      ) {
-        void (async (): Promise<void> => {
-          const { recordServerCreditWall } =
-            await import("@/leads/tracking/wall-events");
-          await recordServerCreditWall(
-            {
-              leadId,
-              isPublic: user.isPublic,
-              model: data.model,
-              refusal: creditRefusal && {
-                gate: creditRefusal.allowanceScope
-                  ? `${creditRefusal.gate}:${creditRefusal.allowanceScope}`
-                  : creditRefusal.gate,
-                required: creditRefusal.requiredCredits,
-                spendable: creditRefusal.spendableCredits,
-              },
-            },
-            logger,
-          );
-        })();
-      }
-      // The initiating composer renders the synchronous 402 with its
-      // recovery actions. Broadcasting it as a message creates a second
-      // credit card in this thread and in every other open tab.
-      // A refused continuation of a parked turn ends a reply the person is
-      // reading: revival stores its card (storeRefusedContinuation).
-      // A queued start stores its own card, whatever refused it (queued-start).
-      if (
-        !setupResult.expected &&
-        !queuedStart &&
-        !(drainRevivalRunId && isCreditRefusal) &&
-        (!isPersonTurn ||
-          !request ||
-          answeredBeforeSetup ||
-          cronTaskId ||
-          errorCode !== ErrorResponseTypes.PAYMENT_REQUIRED.errorCode)
-      ) {
-        await emitSetupError({
-          setupResult,
-          data,
-          user,
-          logger,
+      return await settleSetupRefusal({
+        refusal: setupResult,
+        creditRefusal,
+        timing,
+        data,
+        user,
+        leadId,
+        request,
+        resolvedRelayContext,
+        threadUncreated,
+        answeredBeforeSetup,
+        isPersonTurn,
+        params: {
+          awaitResult,
           cronTaskId,
-          threadUncreated,
-          requestHeaders: request?.headers,
-          acceptedTip: answeredBeforeSetup
-            ? data.toolConfirmations?.at(-1)?.messageId
-            : undefined,
-        });
-      }
-      return isCreditRefusal && creditRefusal
-        ? withRouteFailureSource(
-            setupResult,
-            "handler-result",
-            `ai-stream-credit-${creditRefusal.gate}`,
-            { ...creditRefusal },
-          )
-        : setupResult;
+          drainRevivalRunId,
+          isRevival,
+          parentThreadId,
+          queuedStart,
+          relayReceiver,
+          subAgentDepth,
+        },
+        logger,
+      });
     }
 
     if ("confirmationOnly" in setupResult.data) {

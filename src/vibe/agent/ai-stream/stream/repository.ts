@@ -20,9 +20,10 @@ import {
   Platform,
 } from "next-vibe/platforms/platforms";
 
-import { AiStreamRepository, type CreateAiStreamParams } from "../repository";
+import { AiStreamRepository } from "../repository";
 import { checkStreamRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
+import type { CreateAiStreamParams } from "../repository/turn/turn-params";
 import { hasAnswerAsAiSendKey, hasMessageSendKey } from "./constants";
 import definitions, { type AiStreamPostResponseOutput } from "./definition";
 import { rememberSendRefusal } from "./send-answer";
