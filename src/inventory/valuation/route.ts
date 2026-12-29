@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      InventoryValuationRepository.getValuation(data, user.id, logger, locale),
+      InventoryValuationRepository.openDashboard(data, user, logger, locale),
   },
 });

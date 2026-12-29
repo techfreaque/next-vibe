@@ -1,6 +1,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
@@ -9,9 +10,6 @@ import { BarChart3 } from "next-vibe/ui/components/icons/BarChart3";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
-import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -288,145 +286,7 @@ export function InventoryValuationWidget({
           </Div>
         ) : (
           <Div className="flex flex-col gap-5">
-            {scoped.currencySummaries.map((summary) => (
-              <Div key={summary.currency} className="flex flex-col gap-4">
-                <MetricGrid columns={4}>
-                  <MetricCard
-                    label={t("report.totalValueLabel", {
-                      currency: summary.currency,
-                    })}
-                    value={formatMoney(
-                      summary.totalValueCents / 100,
-                      summary.currency,
-                      locale,
-                    )}
-                    variant="info"
-                  />
-                  <MetricCard
-                    label={t("report.openQtyLabel", {
-                      currency: summary.currency,
-                    })}
-                    value={numberFormat.format(summary.totalQuantity)}
-                  />
-                  <MetricCard
-                    label={t("report.expiringSoonLabel", {
-                      days: String(scoped.expiringWithinDaysOut),
-                    })}
-                    value={`${summary.expiringSoonLotCount} · ${formatMoney(
-                      summary.expiringSoonValueCents / 100,
-                      summary.currency,
-                      locale,
-                    )}`}
-                    variant={
-                      summary.expiringSoonLotCount > 0 ? "warning" : "default"
-                    }
-                  />
-                  <MetricCard
-                    label={t("report.expiredLabel")}
-                    value={`${summary.expiredLotCount} · ${formatMoney(
-                      summary.expiredValueCents / 100,
-                      summary.currency,
-                      locale,
-                    )}`}
-                    variant={summary.expiredLotCount > 0 ? "danger" : "default"}
-                  />
-                </MetricGrid>
-
-                <SectionGroup
-                  title={t("report.ageingSection", {
-                    currency: summary.currency,
-                  })}
-                >
-                  <Div className="flex flex-col gap-3">
-                    <Div className="grid gap-2 @md:grid-cols-5">
-                      {summary.ageingBuckets.map((bucket) => {
-                        const pct =
-                          summary.totalValueCents > 0
-                            ? Math.round(
-                                (bucket.valueCents / summary.totalValueCents) *
-                                  100,
-                              )
-                            : 0;
-                        return (
-                          <ProgressBlock
-                            key={bucket.bucket}
-                            label={t(`buckets.${bucket.bucket}`)}
-                            value={pct}
-                          />
-                        );
-                      })}
-                    </Div>
-                    <RecordTable
-                      label={t("report.ageingSection", {
-                        currency: summary.currency,
-                      })}
-                      columns={[
-                        { id: "bucket", label: t("fields.bucket") },
-                        {
-                          id: "lotCount",
-                          label: t("fields.lotCount"),
-                          numeric: true,
-                        },
-                        {
-                          id: "quantity",
-                          label: t("fields.quantity"),
-                          numeric: true,
-                        },
-                        {
-                          id: "value",
-                          label: t("fields.value"),
-                          numeric: true,
-                        },
-                        {
-                          id: "share",
-                          label: t("fields.share"),
-                          numeric: true,
-                        },
-                      ]}
-                      rows={summary.ageingBuckets.map((bucket) => {
-                        const pct =
-                          summary.totalValueCents > 0
-                            ? Math.round(
-                                (bucket.valueCents / summary.totalValueCents) *
-                                  100,
-                              )
-                            : 0;
-                        return {
-                          id: `${summary.currency}:${bucket.bucket}`,
-                          cells: {
-                            bucket: t(`buckets.${bucket.bucket}`),
-                            lotCount: String(bucket.lotCount),
-                            quantity: numberFormat.format(bucket.quantity),
-                            value: formatMoney(
-                              bucket.valueCents / 100,
-                              summary.currency,
-                              locale,
-                            ),
-                            share: `${pct}%`,
-                          },
-                        };
-                      })}
-                      compact={
-                        <Div className="flex flex-col gap-2">
-                          {summary.ageingBuckets.map((bucket) => (
-                            <ListItem
-                              key={bucket.bucket}
-                              title={t(`buckets.${bucket.bucket}`)}
-                              subtitle={`${numberFormat.format(bucket.quantity)} (${bucket.lotCount})`}
-                              meta={formatMoney(
-                                bucket.valueCents / 100,
-                                summary.currency,
-                                locale,
-                              )}
-                            />
-                          ))}
-                        </Div>
-                      }
-                    />
-                  </Div>
-                </SectionGroup>
-              </Div>
-            ))}
+            {scoped.view && <SenseDashboardWidget inline />}
 
             <SectionGroup title={t("report.expiryAlertSection")}>
               {alertLots.length === 0 ? (
@@ -515,69 +375,6 @@ export function InventoryValuationWidget({
                   }
                 />
               )}
-            </SectionGroup>
-
-            <SectionGroup title={t("report.productSection")}>
-              <RecordTable
-                label={t("report.productSection")}
-                columns={[
-                  { id: "product", label: t("fields.productName") },
-                  { id: "warehouse", label: t("fields.warehouseName") },
-                  {
-                    id: "lotCount",
-                    label: t("fields.lotCount"),
-                    numeric: true,
-                  },
-                  {
-                    id: "quantity",
-                    label: t("fields.quantity"),
-                    numeric: true,
-                  },
-                  {
-                    id: "weightedUnitCost",
-                    label: t("fields.weightedUnitCost"),
-                    numeric: true,
-                  },
-                  { id: "value", label: t("fields.value"), numeric: true },
-                ]}
-                rows={scoped.productSummaries.map((prod) => ({
-                  id: `${prod.productId}:${prod.warehouseId}:${prod.currency}`,
-                  cells: {
-                    product: prod.productSku
-                      ? `${prod.productName} (${prod.productSku})`
-                      : prod.productName,
-                    warehouse: prod.warehouseName,
-                    lotCount: String(prod.lotCount),
-                    quantity: numberFormat.format(prod.totalQuantity),
-                    weightedUnitCost: formatMoney(
-                      prod.weightedUnitCostCents / 100,
-                      prod.currency,
-                      locale,
-                    ),
-                    value: formatMoney(
-                      prod.totalValueCents / 100,
-                      prod.currency,
-                      locale,
-                    ),
-                  },
-                }))}
-                compact={
-                  <Div className="flex flex-col gap-2">
-                    {scoped.productSummaries.map((prod) => (
-                      <ListItem
-                        key={`${prod.productId}:${prod.warehouseId}:${prod.currency}`}
-                        title={prod.productName}
-                        subtitle={`${prod.warehouseName} · ${numberFormat.format(prod.totalQuantity)}`}
-                        meta={formatMoney(
-                          prod.totalValueCents / 100,
-                          prod.currency,
-                          locale,
-                        )}
-                      />
-                    ))}
-                  </Div>
-                }
-              />
             </SectionGroup>
 
             <SectionGroup title={t("report.lotSection")}>

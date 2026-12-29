@@ -11,6 +11,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -28,10 +30,47 @@ import type {
   InventoryValuationResponse,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { valuationDashboard } from "./layout";
 
 const DEFAULT_EXPIRING_WITHIN_DAYS = 30;
 
 export class InventoryValuationRepository {
+  static async openDashboard(
+    data: InventoryValuationRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<InventoryValuationResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const report = await this.getValuation(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { SenseDashboardRepository } =
+      await import("next-vibe/dataflow/dashboard/repository");
+    const opened = await SenseDashboardRepository.open({
+      shipped: valuationDashboard,
+      title: t("report.title"),
+      actor: { user, locale },
+      companyId: data.companyId,
+      canShare: false,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: sensePeriodRange("today"),
+      defaultSourceParams: { asOfDate: report.data.asOfDateOut },
+      sourceParams: {
+        valuationView: true,
+        ...(data.warehouseId ? { warehouseId: data.warehouseId } : {}),
+        ...(data.productId ? { productId: data.productId } : {}),
+        expiringWithinDays: report.data.expiringWithinDaysOut,
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async getValuation(
     data: InventoryValuationRequest,
     userId: string,

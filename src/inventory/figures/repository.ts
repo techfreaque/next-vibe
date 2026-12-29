@@ -19,10 +19,12 @@ import {
   countFigure,
   moneyColumns,
   moneyFigure,
+  numberColumn,
   textColumn,
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
+import type { SenseColumn } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -50,6 +52,8 @@ import { PREPAID_FIGURES, readPrepaid } from "./prepaid";
 
 const WATCH_LIMIT = 8;
 const VALUE_FIGURES = [
+  "stockCurrencyTotals",
+  "stockProductValues",
   "stockValue",
   "expiringValue",
   "expiredValue",
@@ -115,7 +119,7 @@ export class InventoryFiguresRepository {
         wants("warehouses") ? readWarehouses(scope) : undefined,
         wants("stockToWatch") ? readStockToWatch(scope) : undefined,
         wants(...VALUE_FIGURES)
-          ? readValuation(scope, logger, locale)
+          ? readValuation(scope, data, logger, locale)
           : undefined,
         wants(...PREPAID_FIGURES)
           ? readPrepaid(scope, logger, locale)
@@ -134,6 +138,12 @@ export class InventoryFiguresRepository {
         transfersInTransit,
         warehouses: warehouseCount,
         stockToWatch,
+        stockCurrencyTotals: wants("stockCurrencyTotals")
+          ? values?.stockCurrencyTotals
+          : undefined,
+        stockProductValues: wants("stockProductValues")
+          ? values?.stockProductValues
+          : undefined,
         stockValue: wants("stockValue") ? values?.stockValue : undefined,
         expiringValue: wants("expiringValue")
           ? values?.expiringValue
@@ -356,15 +366,35 @@ async function readStockToWatch({
   };
 }
 
+function valuationAmountColumn(id: string, label: string): SenseColumn {
+  return {
+    ...numberColumn(id, label),
+    currencyColumn: "currency",
+  };
+}
+
 /** The valuation report as figures, so both always show the same amounts. */
 async function readValuation(
   { companyId, userId, t }: Scope,
+  data: InventoryFiguresRequestOutput,
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<ResponseType<Pick<Figures, (typeof VALUE_FIGURES)[number]>>> {
   const [report, [company]] = await Promise.all([
     InventoryValuationRepository.getValuation(
-      { companyId },
+      {
+        companyId,
+        warehouseId: data.warehouseId,
+        productId: data.productId,
+        expiringWithinDays: data.expiringWithinDays,
+        asOfDate:
+          data.asOfDate ??
+          (data.valuationView && data.range
+            ? new Date(Math.min(Date.now(), data.range.to.getTime() - 1))
+                .toISOString()
+                .slice(0, 10)
+            : undefined),
+      },
       userId,
       logger,
       locale,
@@ -378,13 +408,15 @@ async function readValuation(
   if (!report.success) {
     return report;
   }
-  const { currencySummaries } = report.data;
+  const { currencySummaries, productSummaries } = report.data;
   const { t: valuationT } = valuationTranslation.scopedT(locale);
-  const link = {
-    tool: INVENTORY_VALUATION_ALIAS,
-    label: t("get.links.valuation"),
-    data: { companyId },
-  };
+  const link = data.valuationView
+    ? undefined
+    : {
+        tool: INVENTORY_VALUATION_ALIAS,
+        label: t("get.links.valuation"),
+        data: { companyId },
+      };
   const total = (
     cents: "totalValueCents" | "expiringSoonValueCents" | "expiredValueCents",
   ): Figures["stockValue"] =>
@@ -396,20 +428,97 @@ async function readValuation(
       company?.currency ?? "EUR",
       { link },
     );
-  const ages = currencySummaries.flatMap(({ currency, ageingBuckets }) =>
-    ageingBuckets
-      .filter(({ lotCount }) => lotCount > 0)
-      .map((row) => ({
-        key: `${currency}-${row.bucket}`,
-        cells: {
-          age: valuationT(`buckets.${row.bucket}`),
-          value: row.valueCents / 100,
-          currency,
-          quantity: row.quantity,
-        },
-      })),
+  const ages = currencySummaries.flatMap(
+    ({ currency, totalValueCents, ageingBuckets }) =>
+      ageingBuckets
+        .filter(({ lotCount }) => data.valuationView || lotCount > 0)
+        .map((row) => ({
+          key: `${currency}-${row.bucket}`,
+          cells: {
+            age: valuationT(`buckets.${row.bucket}`),
+            value: row.valueCents / 100,
+            currency,
+            quantity: row.quantity,
+            lotCount: row.lotCount,
+            share:
+              totalValueCents > 0
+                ? Math.round((row.valueCents * 100) / totalValueCents) / 100
+                : 0,
+          },
+        })),
   );
+  const currencyColumn = textColumn("currency", valuationT("fields.currency"));
+  const totals = currencySummaries.map((row) => ({
+    key: row.currency,
+    cells: {
+      currency: row.currency,
+      value: row.totalValueCents / 100,
+      quantity: row.totalQuantity,
+      expiringLots: row.expiringSoonLotCount,
+      expiringValue: row.expiringSoonValueCents / 100,
+      expiredLots: row.expiredLotCount,
+      expiredValue: row.expiredValueCents / 100,
+    },
+  }));
+  const products = productSummaries.map((row) => ({
+    key: `${row.productId}:${row.warehouseId}:${row.currency}`,
+    cells: {
+      product: row.productSku
+        ? `${row.productName} (${row.productSku})`
+        : row.productName,
+      warehouse: row.warehouseName,
+      lotCount: row.lotCount,
+      quantity: row.totalQuantity,
+      unitCost: row.weightedUnitCostCents / 100,
+      value: row.totalValueCents / 100,
+      currency: row.currency,
+    },
+  }));
   return success({
+    stockCurrencyTotals: {
+      kind: "groups",
+      columns: [
+        currencyColumn,
+        valuationAmountColumn("value", valuationT("fields.value")),
+        numberColumn("quantity", valuationT("fields.quantity")),
+        numberColumn(
+          "expiringLots",
+          valuationT("report.expiringSoonLabel", {
+            days: String(report.data.expiringWithinDaysOut),
+          }),
+        ),
+        valuationAmountColumn(
+          "expiringValue",
+          t("get.figures.expiringValue.label"),
+        ),
+        numberColumn("expiredLots", valuationT("report.expiredLabel")),
+        valuationAmountColumn(
+          "expiredValue",
+          t("get.figures.expiredValue.label"),
+        ),
+      ],
+      rows: totals,
+      filteredTotal: totals.length,
+      nextCursor: null,
+    },
+    stockProductValues: {
+      kind: "groups",
+      columns: [
+        textColumn("product", valuationT("fields.productName")),
+        textColumn("warehouse", valuationT("fields.warehouseName")),
+        numberColumn("lotCount", valuationT("fields.lotCount")),
+        numberColumn("quantity", valuationT("fields.quantity")),
+        valuationAmountColumn(
+          "unitCost",
+          valuationT("fields.weightedUnitCost"),
+        ),
+        valuationAmountColumn("value", valuationT("fields.value")),
+        currencyColumn,
+      ],
+      rows: products,
+      filteredTotal: products.length,
+      nextCursor: null,
+    },
     stockValue: total("totalValueCents"),
     expiringValue: total("expiringSoonValueCents"),
     expiredValue: total("expiredValueCents"),
@@ -418,6 +527,14 @@ async function readValuation(
       columns: [
         textColumn("age", t("get.columns.age")),
         ...moneyColumns("value", t("get.columns.value")),
+        ...(data.valuationView
+          ? [
+              numberColumn("lotCount", valuationT("fields.lotCount")),
+              numberColumn("share", valuationT("fields.share"), {
+                kind: "ratio",
+              }),
+            ]
+          : []),
         {
           id: "quantity",
           type: "number",

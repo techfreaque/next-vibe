@@ -5,6 +5,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -113,6 +114,48 @@ const EXAMPLE_PRODUCT_ID = "00000000-0000-4000-8000-000000000020";
 const EXAMPLE_BIN_ID = "00000000-0000-4000-8000-000000000030";
 const EXAMPLE_LOT_ID = "00000000-0000-4000-8000-000000000040";
 
+export const valuationScopeFields = {
+  warehouseId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "fields.warehouseId" as const,
+    includeInCacheKey: true,
+    schema: z.uuid().optional(),
+    listEndpoint: async () =>
+      (await import("@/inventory/warehouse/list/definition")).default.GET,
+    labelField: "name",
+  }),
+  productId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "fields.productId" as const,
+    includeInCacheKey: true,
+    schema: z.uuid().optional(),
+    listEndpoint: async () =>
+      (await import("@/products/catalog/list/definition")).default.GET,
+    labelField: "name",
+  }),
+  asOfDate: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.asOfDate" as const,
+    includeInCacheKey: true,
+    schema: z.iso.date().optional(),
+  }),
+  expiringWithinDays: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.NUMBER,
+    label: "fields.expiringWithinDays" as const,
+    includeInCacheKey: true,
+    schema: z.coerce.number().int().min(1).max(365).optional(),
+  }),
+};
+
+const { view: valuationView, ...valuationDashboardRequest } = dashboardFields(
+  scopedTranslation,
+  { period: "fields.asOfDate" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -150,40 +193,9 @@ const { GET } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
-      warehouseId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.warehouseId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/inventory/warehouse/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      productId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.productId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/products/catalog/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      asOfDate: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.asOfDate" as const,
-        includeInCacheKey: true,
-        schema: z.iso.date().optional(),
-      }),
-      expiringWithinDays: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "fields.expiringWithinDays" as const,
-        includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).max(365).optional(),
-      }),
+      ...valuationScopeFields,
+      ...valuationDashboardRequest,
+      view: { ...valuationView, schema: valuationView.schema.optional() },
       scopeCompanyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.companyId" as const,

@@ -22,6 +22,7 @@ import {
 import { z } from "zod";
 
 import { inventoryAllowedRoles } from "../allowed-roles";
+import { valuationScopeFields } from "../valuation/definition";
 import { INVENTORY_FIGURES_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -76,6 +77,20 @@ const { GET } = createEndpoint({
       }),
       stockToWatch: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.stockToWatch.label",
+      }),
+      ...valuationScopeFields,
+      valuationView: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.links.valuation",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      stockCurrencyTotals: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.stockValue.label",
+      }),
+      stockProductValues: senseFigureField(scopedTranslation, "groups", {
+        label: "get.columns.product",
       }),
       stockValue: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.stockValue.label",
