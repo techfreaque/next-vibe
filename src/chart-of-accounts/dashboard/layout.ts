@@ -1,14 +1,16 @@
 import type { DashboardDefault } from "next-vibe/dataflow/dashboard/repository";
 
 import { PAYMENT_FIGURES_ALIAS } from "@/payment/figures/constants";
+import { TAX_FIGURES_ALIAS } from "@/tax/figures/constants";
 
 import { ACCOUNTING_FIGURES_ALIAS } from "../figures/constants";
 import { ACCOUNTING_DASHBOARD_ALIAS } from "./constants";
 
-/** The accounting overview until somebody changes it. Billing figures can be added. */
+/** The accounting overview until somebody changes it. Billing and tax
+ * figures can be added. */
 export const accountingDashboard: DashboardDefault = {
   dashboard: ACCOUNTING_DASHBOARD_ALIAS,
-  sources: [ACCOUNTING_FIGURES_ALIAS, PAYMENT_FIGURES_ALIAS],
+  sources: [ACCOUNTING_FIGURES_ALIAS, PAYMENT_FIGURES_ALIAS, TAX_FIGURES_ALIAS],
   blocks: [
     {
       id: "receivables",

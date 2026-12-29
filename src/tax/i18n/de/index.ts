@@ -371,6 +371,18 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Steuerzahlen",
+    description:
+      "Zahllast, Steuer auf Verkäufe und Einkäufe und Steuern nach Satz als Zahlen für Übersichten.",
+    only: "Nur diese Zahlen",
+    vatDue: {
+      label: "Umsatzsteuer-Zahllast",
+      description:
+        "Aus der Voranmeldung des Zeitraums, sonst des letzten Monats",
+    },
+    byRate: "Erfasste Steuer je Art und Satz",
+  },
   report: {
     title: "Steuern nach Satz",
     titleShort: "Steuern nach Satz",

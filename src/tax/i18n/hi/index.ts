@@ -347,6 +347,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "टैक्स के आँकड़े",
+    description:
+      "चुकाने लायक VAT, बिक्री और खरीद पर टैक्स और दर के हिसाब से टैक्स, डैशबोर्ड के लिए।",
+    only: "सिर्फ़ ये आँकड़े",
+    vatDue: {
+      label: "चुकाने लायक VAT",
+      description: "चुनी गई अवधि या पिछले महीने के VAT रिटर्न से",
+    },
+    byRate: "प्रकार और दर के हिसाब से दर्ज टैक्स",
+  },
   report: {
     title: "दर के हिसाब से टैक्स",
     titleShort: "दर के हिसाब से टैक्स",

@@ -377,6 +377,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Cifras de impuestos",
+    description:
+      "IVA a pagar, impuesto de ventas y compras e impuestos por tasa, como cifras para paneles.",
+    only: "Solo estas cifras",
+    vatDue: {
+      label: "IVA a pagar",
+      description: "De la declaración de IVA del período o del mes pasado",
+    },
+    byRate: "Impuesto registrado por tipo y tasa",
+  },
   report: {
     title: "Impuestos por tasa",
     titleShort: "Impuestos por tasa",

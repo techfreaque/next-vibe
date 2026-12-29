@@ -363,6 +363,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Angka pajak",
+    description:
+      "PPN kurang bayar, pajak penjualan dan pembelian, serta pajak menurut tarif sebagai angka untuk dasbor.",
+    only: "Hanya angka ini",
+    vatDue: {
+      label: "PPN kurang bayar",
+      description: "Dari SPT Masa PPN periode terpilih atau bulan lalu",
+    },
+    byRate: "Pajak tercatat per jenis dan tarif",
+  },
   report: {
     title: "Pajak menurut tarif",
     titleShort: "Pajak menurut tarif",

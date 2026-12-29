@@ -361,6 +361,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Números de impostos",
+    description:
+      "IVA a pagar, imposto sobre vendas e compras e tributos por alíquota, em números para painéis.",
+    only: "Só estes números",
+    vatDue: {
+      label: "IVA a pagar",
+      description: "Da declaração de IVA do período ou do mês passado",
+    },
+    byRate: "Imposto registrado por tipo e alíquota",
+  },
   report: {
     title: "Tributos por alíquota",
     titleShort: "Tributos por alíquota",

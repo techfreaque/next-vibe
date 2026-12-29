@@ -353,6 +353,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Daňové údaje",
+    description:
+      "DPH na úhradu, daň z predaja a nákupu a daň podľa sadzby ako čísla pre prehľady.",
+    only: "Iba tieto údaje",
+    vatDue: {
+      label: "DPH na úhradu",
+      description: "Z priznania k DPH za obdobie, inak za minulý mesiac",
+    },
+    byRate: "Zaznamenaná daň podľa druhu a sadzby",
+  },
   report: {
     title: "Daň podľa sadzby",
     titleShort: "Daň podľa sadzby",

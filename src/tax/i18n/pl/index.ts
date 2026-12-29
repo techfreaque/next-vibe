@@ -350,6 +350,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Dane podatkowe",
+    description:
+      "VAT do zapłaty, podatek od sprzedaży i zakupów oraz podatek według stawki jako liczby na pulpity.",
+    only: "Tylko te dane",
+    vatDue: {
+      label: "VAT do zapłaty",
+      description: "Z deklaracji VAT za wybrany okres albo za ostatni miesiąc",
+    },
+    byRate: "Zapisany podatek według rodzaju i stawki",
+  },
   report: {
     title: "Podatek według stawki",
     titleShort: "Podatek według stawki",

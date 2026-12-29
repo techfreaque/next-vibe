@@ -346,6 +346,17 @@ export const translations = {
     },
   },
 
+  figures: {
+    title: "Tax figures",
+    description:
+      "VAT to pay, tax on sales and purchases and tax by rate, as numbers for dashboards.",
+    only: "Only these figures",
+    vatDue: {
+      label: "VAT to pay",
+      description: "From the VAT return of the period, or of last month",
+    },
+    byRate: "Recorded tax per kind and rate",
+  },
   report: {
     title: "Tax by rate",
     titleShort: "Tax by rate",

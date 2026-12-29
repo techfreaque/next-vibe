@@ -370,6 +370,17 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Dati fiscali",
+    description:
+      "IVA da versare, imposta su vendite e acquisti e imposte per aliquota, come numeri per le dashboard.",
+    only: "Solo questi dati",
+    vatDue: {
+      label: "IVA da versare",
+      description: "Dalla dichiarazione IVA del periodo o del mese scorso",
+    },
+    byRate: "Imposta registrata per tipo e aliquota",
+  },
   report: {
     title: "Imposte per aliquota",
     titleShort: "Imposte per aliquota",

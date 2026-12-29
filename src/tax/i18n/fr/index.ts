@@ -363,6 +363,18 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  figures: {
+    title: "Chiffres fiscaux",
+    description:
+      "TVA à payer, taxe sur les ventes et les achats et taxes par taux, en chiffres pour les tableaux de bord.",
+    only: "Seulement ces chiffres",
+    vatDue: {
+      label: "TVA à payer",
+      description:
+        "Selon la déclaration de TVA de la période, sinon du mois dernier",
+    },
+    byRate: "Taxe enregistrée par type et par taux",
+  },
   report: {
     title: "Taxes par taux",
     titleShort: "Taxes par taux",
