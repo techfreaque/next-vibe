@@ -135,19 +135,24 @@ export async function readAgentSessions(
       reply.content AS reply
     FROM picked t
     LEFT JOIN LATERAL (
-      SELECT m.* FROM ${chatMessages} m
-      WHERE m.thread_id = t.id
-        AND m.role IN (${ChatMessageRole.ASSISTANT}, ${ChatMessageRole.TOOL}, ${ChatMessageRole.ERROR})
-        AND m.metadata->>'isCompacting' IS DISTINCT FROM 'true'
+      -- Sorted before the check below (OFFSET 0 keeps it that way): it then
+      -- looks at the newest rows only, not at every tool call of the chat.
+      SELECT m.* FROM (
+        SELECT * FROM ${chatMessages} m
+        WHERE m.thread_id = t.id
+          AND m.role IN (${ChatMessageRole.ASSISTANT}, ${ChatMessageRole.TOOL}, ${ChatMessageRole.ERROR})
+          AND m.metadata->>'isCompacting' IS DISTINCT FROM 'true'
+        ORDER BY m.created_at DESC, m.id DESC OFFSET 0
+      ) m
         -- An agent CLI writes its last answer into the message above the tool
         -- calls: a tool call below a finished answer is not the turn's end.
-        AND NOT (m.role = ${ChatMessageRole.TOOL} AND (
+      WHERE NOT (m.role = ${ChatMessageRole.TOOL} AND (
           SELECT a.metadata->>'finishReason' FROM ${chatMessages} a
           WHERE a.thread_id = t.id AND a.role = ${ChatMessageRole.ASSISTANT}
             AND a.created_at <= m.created_at
           ORDER BY a.created_at DESC, a.id DESC LIMIT 1
         ) IS NOT DISTINCT FROM 'stop')
-      ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+      LIMIT 1
     ) ending ON true
     LEFT JOIN LATERAL (
       SELECT m.created_at FROM ${chatMessages} m
