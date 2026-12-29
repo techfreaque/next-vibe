@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,14 +12,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
-
 import { exchangeRates } from "../../db";
 import { scopedTranslation } from "../i18n";
 import type {
   ExchangeRateListRequest,
   ExchangeRateListResponse,
 } from "./definition";
+import { exchangeRateFields, exchangeRateVisibility } from "./shared/query";
 
 export class ExchangeRateListRepository {
   static async listRates(
@@ -31,48 +30,49 @@ export class ExchangeRateListRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const code = data.currency?.trim().toUpperCase();
-      const rows = await db
-        .select({
-          id: exchangeRates.id,
-          baseCurrency: exchangeRates.baseCurrency,
-          quoteCurrency: exchangeRates.quoteCurrency,
-          rate: exchangeRates.rate,
-          rateDate: exchangeRates.rateDate,
-          source: exchangeRates.source,
-        })
-        .from(exchangeRates)
-        .where(
-          and(
-            code
-              ? or(
-                  eq(exchangeRates.baseCurrency, code),
-                  eq(exchangeRates.quoteCurrency, code),
-                )
-              : undefined,
-            // Shared ECB rates plus manual rates of the caller's companies.
-            or(
-              isNull(exchangeRates.companyId),
-              inArray(
-                exchangeRates.companyId,
-                db
-                  .select({ companyId: companyMembers.companyId })
-                  .from(companyMembers)
-                  .where(
-                    and(
-                      eq(companyMembers.userId, userId),
-                      eq(companyMembers.isActive, true),
-                    ),
-                  ),
-              ),
-            ),
-          ),
-        )
-        .orderBy(desc(exchangeRates.rateDate), exchangeRates.quoteCurrency)
-        .limit(data.limit ?? 50);
+      const search = data.search?.toUpperCase();
+      const scope = and(
+        exchangeRateVisibility(userId),
+        code
+          ? or(
+              eq(exchangeRates.baseCurrency, code),
+              eq(exchangeRates.quoteCurrency, code),
+            )
+          : undefined,
+        search
+          ? or(
+              sql`strpos(${exchangeRates.baseCurrency}, ${search}) > 0`,
+              sql`strpos(${exchangeRates.quoteCurrency}, ${search}) > 0`,
+              sql`strpos(${exchangeRates.source}, ${search}) > 0`,
+            )
+          : undefined,
+      );
+      const order = [
+        desc(exchangeRates.rateDate),
+        exchangeRates.quoteCurrency,
+        exchangeRates.id,
+      ];
+      const [[{ total }], rows, [latest]] = await Promise.all([
+        db.select({ total: count() }).from(exchangeRates).where(scope),
+        db
+          .select(exchangeRateFields)
+          .from(exchangeRates)
+          .where(scope)
+          .orderBy(...order)
+          .limit(data.limit ?? 50)
+          .offset(data.offset ?? 0),
+        db
+          .select({ rateDate: exchangeRates.rateDate })
+          .from(exchangeRates)
+          .where(scope)
+          .orderBy(desc(exchangeRates.rateDate))
+          .limit(1),
+      ]);
 
       return success({
         rates: rows,
-        latestDate: rows[0]?.rateDate ?? null,
+        latestDate: latest?.rateDate ?? null,
+        total,
       });
     } catch (error) {
       logger.error("Failed to list exchange rates", parseError(error));
