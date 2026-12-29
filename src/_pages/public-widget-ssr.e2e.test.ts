@@ -42,13 +42,17 @@ describe("Public widgets without JavaScript", () => {
       expect(await prompt.isVisible()).toBe(true);
 
       const contact = contactTranslation.scopedT(E2E_LOCALE);
-      for (const path of ["/help", "/story/framework", "/story/self-host"]) {
+      for (const path of ["/help", "/story/framework"]) {
         await goto(path);
         const submit = page.getByTestId("endpoint-submit").filter({
           hasText: contact.t("form.submitButton.label"),
         });
         expect(await submit.isVisible(), path).toBe(true);
       }
+
+      await goto("/story/self-host");
+      const supportLink = page.locator(`a[href="/${E2E_LOCALE}/help#contact"]`);
+      expect(await supportLink.isVisible()).toBe(true);
     },
   );
 });
