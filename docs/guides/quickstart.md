@@ -86,6 +86,29 @@ Sensitive values are encrypted at rest. After the wizard, `.env` is written and 
 
 You can also edit `.env` directly - `.env.example` documents every variable. Use `vibe system-settings` to view the current config with health indicators.
 
+### Claude agents on Linux: install bwrap and socat
+
+Skip this if you do not run Claude on your own subscription, or if the app runs on macOS (it uses the built-in Seatbelt).
+
+Claude Code locks its shell commands in with two programs: `bwrap` limits which files a command can touch, `socat` limits the network. Install both on the machine that runs the app:
+
+```bash
+sudo apt-get install bubblewrap socat     # Debian, Ubuntu
+sudo pacman -S bubblewrap socat           # Arch, Manjaro
+```
+
+`command -v bwrap socat` must print two paths. The Docker images of this repository contain neither program.
+
+What happens when one of them is missing depends on the access level you picked for the agent:
+
+| Access level      | What you see                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Read only         | The agent reads and searches your files and answers, but it has no shell. No error appears.                                                                                                                        |
+| Edit this project | Setup saves the agent. Its first message is refused: `Claude Code repo "workspace-write" requires an OS sandbox (bubblewrap bwrap and socat on Linux or Seatbelt on macOS) and will not silently run unsandboxed.` |
+| Full access       | The agent runs. This level has no lock at all, with or without the two programs.                                                                                                                                   |
+
+The app looks for both programs on every run: after the install, send the message again.
+
 ### 4. Start Development Server
 
 ```bash
