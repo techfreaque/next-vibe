@@ -7,7 +7,6 @@ import "server-only";
 
 import type { ModelMessage } from "ai";
 import { and, eq } from "drizzle-orm";
-import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
@@ -18,15 +17,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import {
-  httpCallerForLogger,
-  httpValidationEvidence,
-  withRouteFailureSource,
-} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { takesChatMedia } from "next-vibe/platforms/ai/chat-arguments";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -36,11 +28,9 @@ import { PublicCapRepository } from "@/credits/public-cap/repository";
 import {
   DefaultFolderId,
   type EnclosingCall,
-  hasSomeoneToAsk,
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
-import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { personalMediaModel } from "../../../../execute-tool/repository/picked-media-model";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -49,10 +39,8 @@ import {
 import { getEnvAvailability } from "../../../availability/env-availability";
 import { chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
-import { ThreadStreamingState } from "../../../chat/enum";
-import { startChatMediaNames } from "../../../chat/storage/chat-media-names";
+import type { ThreadStreamingState } from "../../../chat/enum";
 import { type MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import { ThreadsRepository } from "../../../chat/threads/repository";
 import { type ImageGenModelSelection } from "../../../media/image-generation/models";
 import { StudioDefaultsRepository } from "../../../media/media-studio/defaults/repository";
 import { type MusicGenModelSelection } from "../../../media/music-generation/models";
@@ -65,7 +53,7 @@ import {
 } from "../../../skills/constants";
 import { resolveAgentContext } from "../../../skills/resolve-context";
 import { resolveSkillFavoriteContext } from "../../../skills/resolver";
-import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
+import { resolveTurnSlot } from "../../../skills/turn-slot";
 import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
 import { type ChatModelOption } from "../../models";
 import {
@@ -74,19 +62,10 @@ import {
 } from "../../providers/native-agent/billing/native-run-meter";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
-import {
-  buildSystemPrompt,
-  type SystemPromptParams,
-  usesPlainHeadlessPrompt,
-} from "../../system-prompt/builder";
+import { type SystemPromptParams } from "../../system-prompt/builder";
 import type { SetupCreditRefusal } from "../billing/credit-validator-handler";
 import { canFundCompaction } from "../billing/output-cost-cap";
 import { buildMessageContext } from "../context/history";
-import { mediaModelsNote } from "../context/media-models-note";
-import {
-  createUserMessageWithAttachments,
-  processOperation,
-} from "../intake/messages";
 import { type AcceptedTurn } from "../intake/turn-admission";
 import { ProviderFactory as ProviderFactoryClass } from "../model-choice/infra";
 import {
@@ -95,7 +74,6 @@ import {
 } from "../model-choice/modality-resolver";
 import { emitStreamFinished } from "../revival/revival";
 import { AbortReason, isStreamAbort } from "../run-state/constants";
-import { registerOwnedRun } from "../run-state/run-heartbeat";
 import { AbortControllerSetup, clearStreamingState } from "../run-state/stream";
 import {
   clearSettledBackgroundHeartbeat,
@@ -106,16 +84,14 @@ import { ThreadClaim } from "./claim-thread";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
 import { wireEscalateToTask } from "./escalation-handler";
-import {
-  describeMediaModels,
-  resolveBridgeModelSelections,
-  withoutUnavailableMediaTools,
-} from "./media-models";
+import { resolveBridgeModelSelections } from "./media-models";
 import { runModelCreditPhase } from "./model-credit-phase";
+import { openThread } from "./open-thread";
 import { refuseUnpaidPrompt } from "./prompt-credits";
-import { resolveRemoteFolderPrompt } from "./remote-folder-prompt";
+import { refuseBadRequest } from "./refuse-bad-request";
 import { buildToolContext } from "./tool-context";
-import { ToolsSetupHandler } from "./tools-setup-handler";
+import { buildTurnPrompt } from "./turn-prompt";
+import { chooseTools, nameChatMedia } from "./turn-tools";
 
 export interface HeadlessAiStreamResult {
   /** ID of the last assistant message - read content from DB using this */
@@ -550,67 +526,11 @@ async function prepareAiStream(
   const isInteractive =
     !params.headless && !params.isRevival && params.subAgentDepth === 0;
 
-  // Server threads read their history from the database; only incognito
-  // chats carry it in the request. The real client never sends it for a
-  // server thread, so this is a crafted request (prod 2026-12-03: one
-  // signed-in prober; prod 2026-12-23 RhuI3j_kBPgynDwY: 23 scripted POSTs).
-  // Answer it as a typed 400 instead of a thrown 500; foreign scripts are
-  // counted via foreignScriptRejectionOutcome while real clients keep warn.
-  if (!isIncognito && (data.messageHistory?.length ?? 0) > 0) {
-    const scriptedOutcome = foreignScriptRejectionOutcome(
-      httpCallerForLogger(logger),
-    );
-    const metadata = {
-      operation: data.operation,
-      rootFolderId: data.rootFolderId,
-      refusalDetail: {
-        messageHistoryLength: data.messageHistory?.length ?? 0,
-      },
-      ...httpValidationEvidence(logger),
-    };
-    if (scriptedOutcome === null) {
-      logger.warn(
-        "[Setup] Message history refused for a server thread",
-        metadata,
-      );
-    } else {
-      logger.info(scriptedOutcome, {
-        reason: "[Setup] Message history refused for a server thread",
-        ...metadata,
-      });
-    }
-    return withRouteFailureSource(
-      fail({
-        message: aiStreamT("route.errors.invalidRequestData", {
-          issue: "messageHistory",
-        }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      }),
-      "handler-result",
-      "stream-history-for-server-thread",
-    );
+  const badRequest = refuseBadRequest(params, data, isIncognito);
+  if (badRequest) {
+    return badRequest;
   }
-
   const hasToolConfirmations = !!data.toolConfirmations?.length;
-  // Intake has already normalized the operation. Refuse missing message ids
-  // before reserving credits, transcribing audio, or creating a thread.
-  if (
-    !data.userMessageId &&
-    data.operation !== "answer-as-ai" &&
-    data.operation !== "wakeup-resume" &&
-    !hasToolConfirmations
-  ) {
-    // A caller input error: the typed validation refusal is the answer, and
-    // the HTTP layer records the refused request for every caller (prod
-    // ixGkZN_xLnLwHnBR 2026-12-19 23:52: an error-level server row for a
-    // script's ai-stream POST with userMessageId null).
-    return fail({
-      message: aiStreamT("route.errors.invalidRequestData", {
-        issue: "userMessageId is required",
-      }),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
-  }
   const availability = await getEnvAvailability();
 
   // The fixture chain is keyed by threadId (dedicated `fixtures` table, written
@@ -626,21 +546,6 @@ async function prepareAiStream(
     availableToolsOverride: params.availableToolsOverride ?? null,
     pinnedToolsOverride: params.pinnedToolsOverride ?? null,
   };
-
-  // File upload promise for server threads (captured for SSE event emission)
-  let fileUploadPromise:
-    | Promise<{
-        success: boolean;
-        userMessageId: string;
-        attachments?: Array<{
-          id: string;
-          url: string;
-          filename: string;
-          mimeType: string;
-          size: number;
-        }>;
-      }>
-    | undefined;
 
   logger.debug("[Setup] Setting up AI stream", {
     operation: data.operation,
@@ -754,9 +659,6 @@ async function prepareAiStream(
   });
   const {
     resolvedTtsSelection,
-    effectiveImageGenModel,
-    effectiveMusicGenModel,
-    effectiveVideoGenModel,
     effectiveImageGenSelection,
     effectiveMusicGenSelection,
     effectiveVideoGenSelection,
@@ -884,193 +786,31 @@ async function prepareAiStream(
   } = modelCreditResult.data;
   onFreeTierReservation(modelCreditResult.data.freeTierReservationId);
 
-  // Process operation and handle audio transcription
-  const endThreadAndUserMessage = timing.phase("threadAndUserMessage");
-  const operationStartedAt = performance.now();
-  const operationResult = await processOperation({
-    operation: data.operation,
+  const opened = await openThread({
+    params,
     data,
-    user,
-    locale,
-    logger,
+    isIncognito,
+    isInteractive,
+    streamRunId,
+    favorite: resolvedFavoriteConfig,
     sttModelSelection: resolvedSttSelection,
     toolExecutionContext: threadFixtureContext,
   });
-  const operationMs = Math.round(performance.now() - operationStartedAt);
-
-  if (!operationResult.success) {
-    return operationResult;
+  if (!opened.success) {
+    return opened;
   }
-
   const {
-    threadId: effectiveThreadId,
-    parentMessageId: requestedParentMessageId,
-    content: effectiveContent,
-    role: effectiveRole,
-    voiceTranscription,
-  } = operationResult.data;
-  const threadStartedAt = performance.now();
-  const threadResult = await ThreadsRepository.ensureThread({
-    threadId: effectiveThreadId,
-    rootFolderId: data.rootFolderId,
-    subFolderId: data.subFolderId,
-    userId,
-    leadId,
-    isIncognito,
-    allowGuestBackgroundCreation: params.allowGuestBackgroundCreation,
-    threadTitle: params.threadTitle,
-    openingText: effectiveContent,
-    logger,
-    user,
-    locale,
-    originInstanceId: params.originInstanceId ?? null,
-    // A foreign copy (relay executor landing) NEVER re-routes its loop — the
-    // loop is exactly here, so the column must stay NULL or a later revival
-    // (wakeUp/auto-queue re-entry) would read the folder-derived instance and
-    // relay itself away. Locally-pinned loops get NULL from the creation
-    // stamp itself (the connection's loopLocation setting).
-    ...(params.originInstanceId ? { loopInstanceId: null } : {}),
-    syncEligible: params.syncEligible ?? true,
-    parentThreadId: params.parentThreadId ?? null,
-    streamingRunId: streamRunId,
-  });
-  const ensureThreadMs = Math.round(performance.now() - threadStartedAt);
-
-  if (!threadResult.success) {
-    // FORBIDDEN / NOT_FOUND are caller-state outcomes (bad thread id, no
-    // access) - only unexpected failures belong in the error log.
-    const expected =
-      threadResult.errorType === ErrorResponseTypes.FORBIDDEN ||
-      threadResult.errorType === ErrorResponseTypes.NOT_FOUND;
-    logger[expected ? "warn" : "error"]("Failed to ensure thread", {
-      message: threadResult.message,
-      errorType: threadResult.errorType,
-      threadId: effectiveThreadId,
-      userId: userId ?? null,
-      isPublic: user.isPublic,
-      rootFolderId: data.rootFolderId,
-      subFolderId: data.subFolderId ?? null,
-      operation: data.operation,
-      model: data.model,
-    });
-    if (threadResult.errorType === ErrorResponseTypes.FORBIDDEN) {
-      // A bare "Forbidden" toast told the user nothing - say what to do.
-      return fail({
-        message: aiStreamT("route.errors.threadPostForbidden"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
-    }
-    return fail({
-      message: aiStreamT("post.errors.notFound.title"),
-      errorType: ErrorResponseTypes.NOT_FOUND,
-    });
-  }
-
-  if (threadResult.data.isNew && !isIncognito) {
-    registerOwnedRun(streamRunId, threadResult.data.threadId, logger);
-    params.onThreadEnsured?.({
-      threadId: threadResult.data.threadId,
-      runId: streamRunId,
-      rootFolderId: data.rootFolderId,
-      folderId: data.subFolderId ?? null,
-      backgroundMain: false,
-      restoreState: ThreadStreamingState.IDLE,
-    });
-  } else {
-    params.onThreadEnsured?.();
-  }
-  // A run's named slot is remembered only by the chat that run created.
-  if (
-    userId &&
-    resolvedFavoriteConfig &&
-    !isIncognito &&
-    (isInteractive || threadResult.data.isNew)
-  ) {
-    await rememberThreadSlot({
-      threadId: threadResult.data.threadId,
-      userId,
-      slot: resolvedFavoriteConfig,
-    });
-  }
-
-  // For "answer-as-ai" and "wakeup-resume", we don't create a user message
-  // The AI message uses parentMessageId as its parent
-  const userMessageId =
-    data.operation === "answer-as-ai" || data.operation === "wakeup-resume"
-      ? null
-      : data.userMessageId;
-
-  // A persistent thread created by this request has no message to reply to.
-  // Existing threads still pass their chosen parent through the write guard,
-  // and downstream consumers use the parent the message row actually received.
-  let effectiveParentMessageId =
-    userMessageId && !isIncognito && threadResult.data.isNew
-      ? null
-      : requestedParentMessageId;
-
-  // Capture timestamp before user message insert so compacting message can be
-  // assigned a timestamp strictly earlier (compacting re-parents user message,
-  // so its createdAt must be < user message's createdAt to preserve chain order)
-  const userMessageCreatedAt = new Date();
-
-  // Embedding starts before system prompt timing. Save its stages for the
-  // prompt warning even when one completed during message intake.
-  const userEmbedStages = new Map<string, number>();
-  // Create user message with attachments (if applicable)
-  const userMessageStartedAt = performance.now();
-  const userMessageResult = await createUserMessageWithAttachments({
-    userMessageId,
-    operation: data.operation,
-    hasToolConfirmations,
-    isIncognito,
-    threadId: threadResult.data.threadId,
-    rootFolderId: data.rootFolderId,
-    effectiveRole,
+    thread,
+    effectiveThreadId,
     effectiveContent,
+    effectiveRole,
+    voiceTranscription,
+    userMessageId,
     effectiveParentMessageId,
-    userId,
-    user,
-    attachments: data.attachments ?? undefined,
-    attachmentAudioModes: data.attachmentAudioModes,
-    storedAttachments: data.storedAttachments,
-    logger,
-    t: aiStreamT,
-    // Embed the user message at write time (row lands with its search vector).
-    toolExecutionContext: threadFixtureContext,
-    reportPromptStage: (stage, elapsedMs): void => {
-      userEmbedStages.set(stage, elapsedMs);
-    },
-  });
-  timing.recordThreadPreparation({
-    operationMs,
-    ensureThreadMs,
-    userMessageMs: Math.round(performance.now() - userMessageStartedAt),
-    voiceTranscribed: voiceTranscription?.wasTranscribed === true,
-  });
-
-  endThreadAndUserMessage();
-  if (!userMessageResult.success) {
-    return userMessageResult;
-  }
-
-  if (userMessageResult.data.resolvedParentMessageId !== undefined) {
-    effectiveParentMessageId = userMessageResult.data.resolvedParentMessageId;
-  }
-
-  // Capture file upload promise and attachment metadata from handler
-  if (userMessageResult.data.fileUploadPromise) {
-    fileUploadPromise = userMessageResult.data.fileUploadPromise;
-  }
-
-  // The user message's embed was FIRED at write time; the cortex search awaits
-  // this so it sees the fresh vector — overlapped with the resolution work below.
-  const messageEmbedReady =
-    userMessageResult.data.userEmbedPromise ?? Promise.resolve();
-
-  // Use attachment metadata from user message handler
-  const userMessageMetadata = userMessageResult.data.attachmentMetadata
-    ? { attachments: userMessageResult.data.attachmentMetadata }
-    : undefined;
+    userMessageCreatedAt,
+    userMessage,
+    userMessageMetadata,
+  } = opened.data;
 
   // Resolve effective compact trigger: favorite → skill → global default
   // Always capped at min(configured, floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE))
@@ -1113,97 +853,27 @@ async function prepareAiStream(
     performance.now() - agentContextStartedAt,
   );
 
-  // Build complete system prompt from skill and formatting instructions.
-  // Cortex vector search reads this thread's STORED message embeddings (written
-  // at message-write time) — no query string is built or embedded here.
-  const systemPromptParams: SystemPromptParams = {
-    // The thread id flows separately as the fixture anchor now.
-    toolExecutionContext: threadFixtureContext,
-    // Cortex search awaits this so it sees the just-written user message's vector.
-    messageEmbedReady,
-    reportPromptStage: (stage, elapsedMs): void =>
-      timing.recordSystemPromptStage(stage, elapsedMs),
-    skillId: data.skill,
-    user,
-    logger,
-    locale,
-    rootFolderId: data.rootFolderId,
-    subFolderId: data.subFolderId ?? null,
-    callMode: data.voiceMode?.enabled,
-    extraInstructions:
-      [params.extraInstructions, resolvedToolConfig.promptAppend]
-        .filter(Boolean)
-        .join("\n\n") || undefined,
-    headless: params.headless,
-    plainHeadless:
-      params.headless &&
-      !params.relayReceiver &&
-      usesPlainHeadlessPrompt(modelConfig, data.skill),
-    systemPromptOverride: params.systemPromptOverride,
-    suppressSelfIdentity: params.suppressSelfIdentity,
-    relayCallerInstanceId: params.relayCallerInstanceId ?? null,
-    subAgentDepth: params.subAgentDepth,
-    excludeMemories: params.excludeMemories,
-    answerEndsTurn: modelConfig.features.answerEndsTurn,
-    toolsDisabled:
-      !modelConfig.supportsTools ||
-      (params.toolsOverride !== undefined &&
-        Object.keys(params.toolsOverride).length === 0),
-    memoryLimit: resolvedToolConfig.memoryLimit,
-    mediaCapabilities: describeMediaModels(modelConfig, mediaModels),
-    threadId: threadResult.data.threadId,
-    // Incognito threads have no DB row - the client sends the current
-    // title/description so the rename prompt fragment can read them.
-    incognitoThreadTitle: isIncognito
-      ? (data.incognitoThreadTitle ?? null)
-      : null,
-    incognitoThreadDescription: isIncognito
-      ? (data.incognitoThreadDescription ?? null)
-      : null,
-    streamRunId,
-    voiceTranscription: voiceTranscription
-      ? {
-          wasTranscribed: voiceTranscription.wasTranscribed,
-          confidence: voiceTranscription.confidence,
-        }
-      : null,
-  };
-  const initialPrompt = await buildSystemPrompt(
-    systemPromptParams,
-    undefined,
-    !params.relayReceiver && data.executionContext.mode !== "relay",
-  );
-  let builtSystemPrompt = initialPrompt.systemPrompt;
-  const { trailingSystemMessage } = initialPrompt;
-
-  // ── REMOTE-FOLDER thread running its loop LOCALLY ──────────────────────────
-  // A REMOTE-rooted stream that reaches setup IS a local loop: it must behave
-  // AS IF used on the remote, so the system prompt comes from the REMOTE.
-  const remotePromptResult = await resolveRemoteFolderPrompt({
+  const prompt = await buildTurnPrompt({
+    params,
     data,
     isIncognito,
-    userId,
-    relayReceiver: params.relayReceiver,
-    effectiveContent,
-    localPrompt: builtSystemPrompt,
-    user,
-    locale,
-    logger,
-    aiStreamT,
+    streamRunId,
+    opened: opened.data,
+    modelConfig,
+    mediaModels,
+    resolvedToolConfig,
+    toolExecutionContext: threadFixtureContext,
   });
-  for (const [stage, elapsedMs] of userEmbedStages) {
-    timing.recordSystemPromptStage(stage, elapsedMs);
-  }
   endSystemPrompt();
-  if (!remotePromptResult.success) {
-    return remotePromptResult;
+  if (!prompt.success) {
+    return prompt;
   }
-  // A prompt taken over from the remote instance is not rebuilt from this one.
-  const bindProjectRefresh =
-    remotePromptResult.data === initialPrompt.systemPrompt
-      ? initialPrompt.bindProjectRefresh
-      : undefined;
-  builtSystemPrompt = remotePromptResult.data;
+  const {
+    systemPromptParams,
+    systemPrompt: builtSystemPrompt,
+    trailingSystemMessage,
+    bindProjectRefresh,
+  } = prompt.data;
 
   logger.debug("System prompt built", {
     systemPromptLength: builtSystemPrompt.length,
@@ -1212,12 +882,12 @@ async function prepareAiStream(
 
   // A cancel of the call's task must find this chat, from any process.
   if (params.enclosingCall) {
-    params.enclosingCall.threadId = threadResult.data.threadId;
+    params.enclosingCall.threadId = thread.threadId;
     if (params.enclosingCall.taskId) {
       const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
       await TaskGuard.nameThread(
         params.enclosingCall.taskId,
-        threadResult.data.threadId,
+        thread.threadId,
         logger,
       );
     }
@@ -1232,7 +902,7 @@ async function prepareAiStream(
     data,
     isIncognito,
     streamRunId,
-    threadId: threadResult.data.threadId,
+    threadId: thread.threadId,
     aiMessageId,
     abortSignal: streamAbortController.signal,
     confirmationSetWaitingForRemote,
@@ -1269,41 +939,14 @@ async function prepareAiStream(
           ?.messageId ?? data.parentMessageId)
       : data.parentMessageId;
 
-  // API clients bring their own tools; a relayed turn brings the caller's.
-  const callable = resolvedToolConfig.availableTools;
-  const ownTools = modelConfig.supportsTools && !params.toolsOverride;
-  const mayCallTool = (name: string): boolean =>
-    !resolvedToolConfig.deniedToolIds.has(name) &&
-    (!callable ||
-      callable.some(({ toolId }) => getPreferredName(toolId) === name));
-  const offersMediaTools = params.toolsOverride
-    ? modelConfig.supportsTools &&
-      params.relayReceiver === true &&
-      Object.hasOwn(params.toolsOverride, EXECUTE_TOOL_ALIAS)
-    : ownTools &&
-      (!callable ||
-        callable.some(({ toolId }) => {
-          const name = getPreferredName(toolId);
-          return takesChatMedia(name) && mayCallTool(name);
-        }));
-  startChatMediaNames(
+  nameChatMedia({
+    params,
+    modelConfig,
+    mediaModels,
+    pickedMediaModels,
+    resolvedToolConfig,
     toolExecutionContext,
-    user,
-    locale,
-    logger,
-    offersMediaTools,
-    // A relayed turn runs its tools, and so their models, at the caller.
-    ownTools
-      ? mediaModelsNote({
-          image: effectiveImageGenModel ?? undefined,
-          video: effectiveVideoGenModel ?? undefined,
-          music: effectiveMusicGenModel ?? undefined,
-          picked: pickedMediaModels,
-          someoneToAsk: hasSomeoneToAsk(toolExecutionContext),
-          mayCall: mayCallTool,
-        })
-      : "",
-  );
+  });
   const endHistory = timing.phase("history");
   const messages = await buildMessageContext({
     operation: data.operation,
@@ -1333,78 +976,23 @@ async function prepareAiStream(
   });
 
   endHistory();
-  // Apply deniedTools filter: strip blocked tools from both visible and active sets.
-  // This is a hard block - denied tools cannot be seen or executed regardless of cascade.
-  const applyDeniedFilter = <T extends { toolId: string }>(
-    tools: T[] | null | undefined,
-  ): T[] | null | undefined => {
-    if (resolvedToolConfig.deniedToolIds.size === 0 || !tools) {
-      return tools;
-    }
-    return tools.filter(
-      (t) => !resolvedToolConfig.deniedToolIds.has(getPreferredName(t.toolId)),
-    );
-  };
-
-  // When toolsOverride is provided (API provider mode), skip server-side tool loading
-  // entirely and use only the client-provided tools. This ensures zero server tools
-  // leak to API consumers.
   const endToolCatalog = timing.phase("toolCatalog");
   const {
     tools,
     toolsConfig,
     activeToolNames,
     systemPrompt: updatedSystemPrompt,
-  } = params.toolsOverride
-    ? !modelConfig.supportsTools
-      ? {
-          // Toolless models (native image gen) can NEVER receive tool schemas —
-          // even relayed overrides. Same gate as setupStreamingTools: sending
-          // tools makes the model mimic/attempt tool calls instead of doing
-          // its native job. Tool history is flattened to text by the
-          // converter; the loop runs a single tool-free turn.
-          tools: undefined,
-          toolsConfig: new Map<
-            string,
-            { requiresConfirmation?: boolean; credits: number; label: string }
-          >(),
-          activeToolNames: null,
-          systemPrompt: builtSystemPrompt,
-        }
-      : {
-          tools: params.toolsOverride,
-          toolsConfig: new Map<
-            string,
-            { requiresConfirmation?: boolean; credits: number; label: string }
-          >(),
-          activeToolNames: new Set<string>(Object.keys(params.toolsOverride)),
-          systemPrompt: builtSystemPrompt,
-        }
-    : await ToolsSetupHandler.setupStreamingTools({
-        modelConfig,
-        // Tool config cascade: resolvedToolConfig (from favorite/skill) is authoritative.
-        // deniedTools are stripped from both sets before reaching the AI SDK.
-        pinnedTools: withoutUnavailableMediaTools(
-          applyDeniedFilter(resolvedToolConfig.pinnedTools),
-          data.model,
-          mediaModels,
-        ),
-        availableTools: withoutUnavailableMediaTools(
-          applyDeniedFilter(resolvedToolConfig.availableTools),
-          data.model,
-          mediaModels,
-        ),
-        deniedToolIds: resolvedToolConfig.deniedToolIds,
-        confirmationOverrides: resolvedToolConfig.availableTools,
-        rootFolderId: data.rootFolderId,
-        user,
-        locale,
-        logger,
-        systemPrompt: builtSystemPrompt,
-        trailingPrompt: trailingSystemMessage,
-        toolConfirmationResults,
-        toolExecutionContext,
-      });
+  } = await chooseTools({
+    params,
+    data,
+    modelConfig,
+    mediaModels,
+    resolvedToolConfig,
+    systemPrompt: builtSystemPrompt,
+    trailingSystemMessage,
+    toolConfirmationResults,
+    toolExecutionContext,
+  });
 
   systemPromptParams.projectPromptRefresh = bindProjectRefresh?.(
     updatedSystemPrompt.slice(builtSystemPrompt.length),
@@ -1426,8 +1014,8 @@ async function prepareAiStream(
     systemPrompt: updatedSystemPrompt,
     tools,
     effectiveCompactTrigger,
-    thread: threadResult.data,
-    userMessageId: userMessageResult.data.userMessageId,
+    thread: thread,
+    userMessageId: userMessage.userMessageId,
   });
   if (unpaid) {
     return unpaid;
@@ -1489,7 +1077,7 @@ async function prepareAiStream(
     { once: true },
   );
 
-  await claim.activate(threadResult.data.threadId, threadResult.data.isNew);
+  await claim.activate(thread.threadId, thread.isNew);
 
   return {
     success: true,
@@ -1506,12 +1094,12 @@ async function prepareAiStream(
       effectiveParentMessageId,
       effectiveContent,
       effectiveRole,
-      threadId: threadResult.data.threadId,
-      isNewThread: threadResult.data.isNew,
-      threadTitle: threadResult.data.title,
+      threadId: thread.threadId,
+      isNewThread: thread.isNew,
+      threadTitle: thread.title,
       userMessageId,
-      userMessageAuthor: userMessageResult.data.userMessageAuthor,
-      userMessageLanded: userMessageResult.data.userMessageLanded ?? false,
+      userMessageAuthor: userMessage.userMessageAuthor,
+      userMessageLanded: userMessage.userMessageLanded ?? false,
       aiMessageId,
       aiMessageCreatedAt,
       userMessageCreatedAt,
@@ -1537,7 +1125,7 @@ async function prepareAiStream(
         : null,
       voiceTranscription,
       userMessageMetadata,
-      fileUploadPromise,
+      fileUploadPromise: userMessage.fileUploadPromise,
       modelConfig,
       shownPrice,
       tools,
@@ -1554,13 +1142,3 @@ async function prepareAiStream(
     },
   };
 }
-/**
- * AI Stream setup — tool-confirmations phase.
- *
- * When the request carries toolConfirmations, execute the confirmed/denied tools
- * and update their messages BEFORE the main stream. Extracted verbatim from
- * setupAiStream. Returns the confirmation results plus whether any confirmed tool
- * set waitingForRemoteResult (queue WAIT mode) — in which case the main stream
- * must abort without creating an AI response. Returns a fail ResponseType the
- * orchestrator returns as-is on confirmation failure.
- */
