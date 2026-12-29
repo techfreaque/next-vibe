@@ -6637,9 +6637,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "minimax/minimax-m3",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 1.2, // updated: 2026-11-07 from openrouter-api
-        cacheReadTokenCost: 0.06, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.28, // updated: 2026-12-29 from openrouter-api
+        outputTokenCost: 1.1, // updated: 2026-12-29 from openrouter-api
+        cacheReadTokenCost: 0.056, // updated: 2026-12-29 from openrouter-api
         maxOutputTokens: 512000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -9714,9 +9714,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.4",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.4, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 4.4, // updated: 2026-12-06 from openrouter-api
-        cacheReadTokenCost: 0.26, // updated: 2026-12-06 from openrouter-api
+        inputTokenCost: 1.12, // updated: 2026-12-29 from openrouter-api
+        outputTokenCost: 3.52, // updated: 2026-12-29 from openrouter-api
+        cacheReadTokenCost: 0.208, // updated: 2026-12-29 from openrouter-api
         maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -9878,7 +9878,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         providerModel: "amazon/ergo-1.0",
         creditCost: calculateCreditCost,
         inputTokenCost: 1, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 3, // updated: 2026-12-06 from openrouter-api
+        outputTokenCost: 2.673, // updated: 2026-12-29 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
@@ -11524,9 +11524,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "meta/muse-glimmer-1.5",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-12-21 from openrouter-api
-        outputTokenCost: 1.2, // updated: 2026-12-21 from openrouter-api
-        cacheReadTokenCost: 0.04, // updated: 2026-12-21 from openrouter-api
+        inputTokenCost: 0.27, // updated: 2026-12-29 from openrouter-api
+        outputTokenCost: 1.08, // updated: 2026-12-29 from openrouter-api
+        cacheReadTokenCost: 0.036, // updated: 2026-12-29 from openrouter-api
         maxOutputTokens: 943718, // updated: 2026-12-21 from openrouter-api
       },
       {
