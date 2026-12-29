@@ -9,7 +9,6 @@ import React from "react";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { getEnvAvailability } from "../../../agent/availability/env-availability";
 import { getFullPath } from "../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -21,6 +20,7 @@ import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { renderToString as fastRenderToString } from "../cli/response/fast-ink-renderer/renderer";
 import { prewarmLazyWidgets } from "../cli/response/result-formatter";
+import { renderWithAvailability } from "../render-with-availability";
 import { McpRenderTree } from "./render-tree";
 
 /**
@@ -110,30 +110,28 @@ export class McpResultFormatter {
 
       // Pre-warm lazy widgets
       await prewarmLazyWidgets(endpoint);
-      const availability = await getEnvAvailability();
-
-      // Create component
-      const createStart = performance.now();
-      const component = React.createElement(McpRenderTree, {
-        endpoint,
-        locale,
-        data,
-        logger,
-        user,
-        availability,
-      });
-      const componentTime = performance.now() - createStart;
 
       // Use fast renderer for performance
       const renderStart = performance.now();
-      const output = fastRenderToString(component, logger);
+      const output = await renderWithAvailability((availability) =>
+        fastRenderToString(
+          React.createElement(McpRenderTree, {
+            endpoint,
+            locale,
+            data,
+            logger,
+            user,
+            availability,
+          }),
+          logger,
+        ),
+      );
       const renderTime = performance.now() - renderStart;
 
       const totalTime = performance.now() - perfStart;
 
       logger.debug(
-        `[MCP Fast Renderer] createElement: ${componentTime.toFixed(2)}ms, ` +
-          `render: ${renderTime.toFixed(2)}ms, ` +
+        `[MCP Fast Renderer] render: ${renderTime.toFixed(2)}ms, ` +
           `total: ${totalTime.toFixed(2)}ms, ` +
           `output: ${output.length} chars`,
       );

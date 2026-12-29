@@ -56,7 +56,6 @@ const { POST } = createEndpoint({
 
   cli: {
     firstCliArgKey: "paths",
-    staticProviderAvailability: true,
   },
   timeoutMs: 0,
   fields: customWidgetObject({

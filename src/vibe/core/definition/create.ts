@@ -374,8 +374,6 @@ export interface ApiEndpoint<
   readonly debug?: boolean;
   readonly aliases?: readonly string[];
   readonly cli?: {
-    /** Render results with configured provider flags and no live provider state. */
-    staticProviderAvailability?: boolean;
     // TODO: use keyof TRequestInput, TResponseInput, TUrlVariablesInput
     firstCliArgKey?: string;
     /** Forces interactive Ink UI for this endpoint regardless of whether -i was passed */

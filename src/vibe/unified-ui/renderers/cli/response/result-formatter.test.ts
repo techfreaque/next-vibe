@@ -6,6 +6,7 @@ import { defaultLocale } from "../../../../core/i18n/core/config";
 import { createEndpointLogger } from "../../../../logger/server";
 import { Platform } from "../../../../platforms/platforms";
 import check from "../../../../tooling/check/definition";
+import { renderWithAvailability } from "../../render-with-availability";
 import { CliResultFormatter } from "./result-formatter";
 
 test("generation and check render without loading live provider state", async () => {
@@ -40,6 +41,24 @@ test("generation and check render without loading live provider state", async ()
     );
     expect(checked).toContain("No issues found");
     expect(loadAvailability).not.toHaveBeenCalled();
+  } finally {
+    loadAvailability.mockRestore();
+  }
+});
+
+test("a screen that reads availability is rendered with the live state", async () => {
+  const live = { ...availability.envAvailability, unbottledSystem: true };
+  const loadAvailability = spyOn(
+    availability,
+    "getEnvAvailability",
+  ).mockResolvedValue(live);
+  try {
+    expect(
+      await renderWithAvailability(({ unbottledSystem }) =>
+        String(unbottledSystem),
+      ),
+    ).toBe("true");
+    expect(loadAvailability).toHaveBeenCalledTimes(1);
   } finally {
     loadAvailability.mockRestore();
   }
