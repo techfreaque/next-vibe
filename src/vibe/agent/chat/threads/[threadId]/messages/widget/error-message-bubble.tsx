@@ -1,6 +1,6 @@
 "use client";
 
-import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { scopedTranslation as vibeScopedTranslation } from "next-vibe/core/i18n/shared";
 import {
@@ -41,7 +41,10 @@ import {
   StreamErrorType,
   TURN_PAUSES,
 } from "../../../../../ai-stream/repository/run-state/constants";
-import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
+import {
+  isClientOnly,
+  resolveSendParentId,
+} from "../../../../../ai-stream/stream/hooks/send-parent";
 import { scopedTranslation as streamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
 import { InferenceAccessCard } from "../../../../../ai-stream/stream/widget/inference-access-card";
 import {
@@ -429,8 +432,18 @@ function VisibleErrorMessageBubble({
   // call, restart): Continue picks it up, Retry would start over.
   const handleContinue = (): void => {
     if (continueAfterError) {
+      // The incognito send reads storage, where an in-memory error may be absent.
+      const parentId =
+        rootFolderId === DefaultFolderId.INCOGNITO &&
+        message.metadata?.isLocalOnly === true
+          ? (resolveSendParentId({
+              threadMessages: [...readThread(), message],
+              explicitParentId: message.id,
+              leafMessageId: null,
+            }) ?? message.id)
+          : message.id;
       void continueAfterError(
-        message.id,
+        parentId,
         message.errorType === StreamErrorType.TURN_ENDED_AFTER_TOOLS,
       );
     }
