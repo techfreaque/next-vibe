@@ -7,10 +7,7 @@ import {
   SEO_LOCALES,
   seoLanguageAlternates,
 } from "next-vibe/core/i18n/core/seo-locales";
-import {
-  createSeoContractRedirectTransport,
-  fetchSeoContractPage,
-} from "next-vibe/tooling/testing/test-fetch-guard";
+import { createSeoContractRedirectTransport } from "next-vibe/tooling/testing/test-fetch-guard";
 import { z } from "zod";
 
 import {
@@ -21,6 +18,10 @@ import { blogPostSeoLocales } from "@/seo/blog-posts";
 import { crawlLinkRel } from "../vibe/ui/crawl-link-rel";
 
 const origin = Bun.env.SEO_CONTRACT_ORIGIN;
+// The one public page with an `api` segment. The guard refuses others.
+const getPage = createSeoContractRedirectTransport(
+  SEO_LOCALES.map((locale) => `/${locale}/docs/api`),
+);
 const full = Bun.env.SEO_CONTRACT_FULL === "1";
 const selectedPaths = Bun.env.SEO_CONTRACT_PATHS?.split(",").filter(Boolean);
 const schemaType = z.union([z.string().min(1), z.array(z.string().min(1))]);
@@ -248,16 +249,12 @@ describe.skipIf(!origin)("public page SEO contract", () => {
       // No cookie, Accept-Language or country: nothing to negotiate.
       ["/v1/audio", 308, "/en-GLOBAL/docs/api"],
     ];
-    // Known public targets whose path has an `api` segment (the API docs page).
-    const getRedirect = createSeoContractRedirectTransport([
-      "/en-GLOBAL/docs/api",
-    ]);
     for (const [path, status, location] of cases) {
-      const response = await getRedirect(path);
+      const response = await getPage(path);
       expect(response.status, path).toBe(status);
       const target = new URL(response.headers.get("location") ?? "", origin);
       expect(target.pathname, path).toBe(location);
-      const final = await getRedirect(`${target.pathname}${target.search}`);
+      const final = await getPage(`${target.pathname}${target.search}`);
       expect([200, 307].includes(final.status), `${path} -> ${location}`).toBe(
         true,
       );
@@ -315,9 +312,6 @@ async function fetchSitemapUrls(): Promise<Set<string>> {
   return urls;
 }
 
-function getPage(path: string): Promise<Response> {
-  return fetchSeoContractPage(path);
-}
 
 async function checkIndexablePage(
   canonicalOrigin: string,
