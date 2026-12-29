@@ -149,12 +149,15 @@ class JournalEvidence(unittest.TestCase):
         self.assertEqual(
             [(r["level"], r["message"]) for r in reports],
             [
-                ("warn", "HA steal shed: edge withdrawn from DNS during measured CPU steal"),
+                ("warn", "HA steal shed: edge requested DNS withdrawal during measured CPU steal"),
                 ("warn", "HA steal shed: DNS withdrawal marker cleared outside automatic recovery"),
             ],
         )
         on = reports[0]["metadata"][0]["hostRuntimeReceipt"]
-        self.assertEqual(on, {"haService": "steal-shed", "shedNode": "s1", "lastStealPct": "66", "causeAttribution": "unverified"})
+        self.assertEqual(on, {
+            "haService": "steal-shed", "shedNode": "s1", "lastStealPct": "66",
+            "causeAttribution": "unverified", "shedAction": "withdrawal-requested",
+        })
         self.assertEqual(reports[1]["metadata"][0]["hostRuntimeReceipt"]["shedEnd"], "operator")
         self.assertEqual(
             [(r["level"], r["hostRuntimeReceipt"]["shedEnd"]) for r in archived[1:]],

@@ -305,7 +305,10 @@ render(){ # render the healthy A set into the zone; bump serial + rewrite only o
   sed -e "s/@@SERIAL@@/${serial}/" "$ZONE_TMPL" \
     | awk -v apex="$apex" -v www="$www" '/^;;APEX_A_RECORDS;;$/ { printf apex; next } /^;;WWW_A_RECORDS;;$/ { printf www; next } { print }' > "$tmp"
   chmod 644 "$tmp"              # mktemp is 0600; pdns (setuid=pdns) must read it
-  mv "$tmp" "$ZONE_FILE" || return 1
+  if ! mv "$tmp" "$ZONE_FILE"; then
+    rm -f "$tmp"
+    return 1
+  fi
   published_set="$newset"
   log "apex A changed: [${oldset}] -> [${newset}] — zone rewritten (serial ${serial}); ha-dns-publish reloads the zone and purges cached address answers"
 }
@@ -371,15 +374,24 @@ sweep(){ # one probe round over all nodes + render
   done
   for node_pair in $NODES; do
     n="${node_pair%%=*}"; ip="${node_pair#*=}"
+    member "$n" || continue
+    [ ! -f "$STATE_DIR/$n.shed" ] || [ "$serving" != 1 ] || continue
+    healthy="$healthy $ip"
+  done
+  render $healthy || return 1
+  # A shed transition describes the rendered address set after a successful write.
+  for node_pair in $NODES; do
+    n="${node_pair%%=*}"; ip="${node_pair#*=}"
     member "$n" || { rm -f "$STATE_DIR/$n.shedding"; continue; }
     if [ -f "$STATE_DIR/$n.shed" ] && [ "$serving" = 1 ]; then
-      if [ ! -f "$STATE_DIR/$n.shedding" ]; then
-        : > "$STATE_DIR/$n.shedding"
-        log "node $n ($ip) SHED from rotation at its edge's request ($(cat "$STATE_DIR/$n.shed")); other nodes serve"
-      fi
+      case " $oldset" in *" $ip "*) ;; *) continue ;; esac
+      case " $published_set" in *" $ip "*) continue ;; esac
+      : > "$STATE_DIR/$n.shedding"
+      log "node $n ($ip) SHED from rotation at its edge's request ($(cat "$STATE_DIR/$n.shed")); rendered zone excludes it"
       continue
     fi
     if [ -f "$STATE_DIR/$n.shedding" ]; then
+      case " $published_set" in *" $ip "*) ;; *) continue ;; esac
       rm -f "$STATE_DIR/$n.shedding"
       if [ -f "$STATE_DIR/$n.shed" ]; then
         log "node $n ($ip) kept in rotation despite its shed request: no other node is serving"
@@ -387,9 +399,7 @@ sweep(){ # one probe round over all nodes + render
         log "node $n ($ip) shed ended; back in rotation"
       fi
     fi
-    healthy="$healthy $ip"
   done
-  render $healthy || return 1
   # Leaving the probe's passing set does not always remove a published
   # address. With both probes failing the fallback can keep both addresses.
   # Report a removal when the zone first drops a failed, undrained origin.

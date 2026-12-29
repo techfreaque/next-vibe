@@ -180,8 +180,8 @@ def journal_diagnostic_receipt(entry, app_container):
         if state == "ON":
             return (
                 "warn",
-                "HA steal shed: edge withdrawn from DNS during measured CPU steal",
-                details,
+                "HA steal shed: edge requested DNS withdrawal during measured CPU steal",
+                {**details, "shedAction": "withdrawal-requested"},
                 "ha-steal-shed.service",
             )
         if "host CPU steal below" in msg:
