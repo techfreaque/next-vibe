@@ -82,6 +82,7 @@ export const translations: typeof enTranslations = {
     submit: "Rechazar presupuesto",
     cancel: "Volver",
     doneTitle: "Presupuesto rechazado",
-    doneDescription: "Gracias por avisarnos. El proveedor ve tu motivo.",
+    doneDescription:
+      "Gracias por responder. El proveedor recibirá el motivo del rechazo.",
   },
 };

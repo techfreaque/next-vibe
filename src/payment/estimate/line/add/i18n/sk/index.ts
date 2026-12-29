@@ -63,8 +63,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Konflikt",
-        description:
-          "Položky možno pridávať iba do cenovej ponuky v stave DRAFT.",
+        description: "Položky možno pridávať iba do konceptu cenovej ponuky.",
       },
       unsavedChanges: {
         title: "Neuložené zmeny",

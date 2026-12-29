@@ -1,21 +1,21 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Estimación",
-  tags: { payment: "pago", estimate: "Estimaciones" },
+  category: "Presupuesto",
+  tags: { payment: "pago", estimate: "presupuesto" },
   post: {
     title: "Duplicar presupuesto",
     titleShort: "Duplicar presupuesto",
     description: "Duplica el presupuesto para crear un borrador",
     form: {
-      title: "Estimación duplicada",
+      title: "Duplicar presupuesto",
       description: "Duplica el presupuesto para crear un borrador",
     },
     response: {
       success: "Operación completada",
-      message: "Mensaje de Estado",
-      newEstimateId: "Nueva estimación ID",
-      estimateNumber: "Nuevo número de estimaciones",
+      message: "Mensaje de estado",
+      newEstimateId: "ID del nuevo presupuesto",
+      estimateNumber: "Número del nuevo presupuesto",
     },
     errors: {
       unauthorized: {
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
       notFound: {
         title: "No encontrado",
-        description: "Estimación no encontrada",
+        description: "Presupuesto no encontrado",
       },
       conflict: {
         title: "Conflicto",
@@ -49,17 +49,17 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
-      title: "Estimación duplicada",
-      description: "Se ha creado un nuevo proyecto de estimación",
+      title: "Presupuesto duplicado",
+      description: "Se ha creado un nuevo presupuesto en borrador.",
     },
   },
   estimateId: {
-    label: "Estimación ID",
-    description: "La estimación se duplicará",
+    label: "ID del presupuesto",
+    description: "Presupuesto que quieres duplicar.",
   },
   widget: {
     cancel: "Cancelar",
@@ -68,8 +68,8 @@ export const translations: typeof enTranslations = {
     created: "Borrador {{number}} creado con las mismas líneas.",
     back: "Atrás",
     submit: "Duplicar presupuesto",
-    viewDuplicate: "Ver Duplicar",
+    viewDuplicate: "Abrir la copia",
     duplicateNote:
-      "Se creará un nuevo proyecto de estimación con las mismas líneas y detalles.",
+      "El nuevo borrador tendrá las mismas líneas y datos que el presupuesto original.",
   },
 };

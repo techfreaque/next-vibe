@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
-  tags: { payment: "pagamento", estimate: "Grafico" },
+  category: "Preventivi",
+  tags: { payment: "pagamento", estimate: "preventivo" },
   post: {
     title: "Invia il preventivo",
     titleShort: "Invia il preventivo",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
@@ -51,7 +51,10 @@ export const translations: typeof enTranslations = {
       description: "Preventivo inviato",
     },
   },
-  estimateId: { label: "Stima ID", description: "La stima di agire su" },
+  estimateId: {
+    label: "ID del preventivo",
+    description: "Preventivo da inviare.",
+  },
   widget: {
     markOnly: "Segna come inviato, senza email",
     back: "Indietro",
@@ -74,7 +77,7 @@ export const translations: typeof enTranslations = {
     linkCopied: "Link copiato",
   },
   email: {
-    subject: "Preventivo {{number}} da {{company}}",
+    subject: "Preventivo {{number}} di {{company}}",
     text: "{{company}} ti ha inviato il preventivo {{number}}.\n\nLeggilo e accettalo o rifiutalo online:\n{{url}}",
   },
 };

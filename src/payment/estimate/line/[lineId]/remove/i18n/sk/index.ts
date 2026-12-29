@@ -41,8 +41,7 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Nenašlo sa", description: "Položka sa nenašla." },
       conflict: {
         title: "Konflikt",
-        description:
-          "Položky možno odstraňovať iba z cenovej ponuky v stave DRAFT.",
+        description: "Položky možno odstraňovať iba z konceptu cenovej ponuky.",
       },
       unsavedChanges: {
         title: "Neuložené zmeny",

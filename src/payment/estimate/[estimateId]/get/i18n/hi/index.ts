@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   lineRounding: "लाइन राउंडिंग",
   category: "एस्टिमेट",
-  tags: { payment: "payment", estimate: "quote" },
+  tags: { payment: "payment", estimate: "मूल्य प्रस्ताव" },
   post: {
     title: "एस्टिमेट देखें",
     titleShort: "एस्टिमेट देखें",

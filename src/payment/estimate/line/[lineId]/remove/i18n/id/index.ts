@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Konflik",
-        description: "Penawaran harus berstatus DRAFT agar item bisa dihapus",
+        description: "Baris hanya dapat dihapus dari draf penawaran.",
       },
       unsavedChanges: {
         title: "Perubahan belum disimpan",

@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Accetta preventivo",
     titleShort: "Accetta preventivo",
-    description: "Accetta il preventivo con nome e cognome. Vale come ordine.",
+    description:
+      "Accetta il preventivo con nome e cognome per confermare l’ordine.",
     response: {
       status: "Stato",
       acceptedName: "Accettato da",
@@ -75,16 +76,16 @@ export const translations: typeof enTranslations = {
   },
   name: {
     label: "Nome e cognome",
-    description: "Vale come tua firma sul preventivo",
+    description: "Il tuo nome e cognome valgono come firma sul preventivo.",
     placeholder: "Mario Rossi",
   },
   confirmTerms: {
     label: "Accetto il preventivo e le sue condizioni",
-    description: "L'accettazione è un ordine vincolante ai prezzi indicati",
+    description: "Accettando, confermi l’ordine ai prezzi indicati.",
   },
   widget: {
     intro:
-      "Scrivi nome e cognome come firma. L'accettazione è un ordine vincolante ai prezzi indicati.",
+      "Inserisci nome e cognome come firma. Accettando, confermi l’ordine ai prezzi indicati.",
     submit: "Accetta e ordina",
     cancel: "Indietro",
     doneTitle: "Preventivo accettato",

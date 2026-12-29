@@ -1,20 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
-  tags: { payment: "pagamento", estimate: "Grafico", invoice: "fattura" },
+  category: "Preventivi",
+  tags: { payment: "pagamento", estimate: "preventivo", invoice: "fattura" },
   post: {
-    title: "Convertire Stime in Fattura",
-    titleShort: "Converti in Fattura",
-    description: "Convertire una stima accettata in un progetto di fattura",
+    title: "Crea fattura da preventivo",
+    titleShort: "Crea fattura",
+    description: "Crea una bozza di fattura da un preventivo accettato.",
     form: {
-      title: "Converti in Fattura",
-      description: "Convertire questa stima in una fattura",
+      title: "Crea fattura",
+      description: "Crea una bozza di fattura con le righe del preventivo.",
     },
     response: {
-      success: "Convertito in fattura",
+      success: "Bozza di fattura creata",
       message: "Messaggio di stato",
-      invoiceId: "Creato Fattura ID",
+      invoiceId: "ID della fattura creata",
     },
     errors: {
       orderExists:
@@ -45,29 +45,31 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Non trovato", description: "Stima non trovata" },
       conflict: {
         title: "Conflitto",
-        description:
-          "La stima deve essere nello stato SENT o ACCEPTED per convertire",
+        description: "Puoi fatturare solo i preventivi inviati o accettati.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
-      title: "Operazione riuscita",
-      description: "Stime convertite in fattura",
+      title: "Bozza di fattura creata",
+      description: "Dal preventivo è stata creata una bozza di fattura.",
     },
   },
-  estimateId: { label: "Stima ID", description: "La stima per convertire" },
+  estimateId: {
+    label: "ID del preventivo",
+    description: "Preventivo da cui vuoi creare la fattura.",
+  },
   widget: {
     back: "Indietro",
-    submit: "Converti in Fattura",
-    converted: "Fattura creata da questa stima.",
+    submit: "Crea fattura",
+    converted: "Fattura creata da questo preventivo.",
     savedDraftNumber: "Bozza di fattura n. {{number}} creata",
     savedDraft: "Bozza di fattura creata",
     convertedNumber: "Creata dal preventivo {{number}}.",
-    viewInvoice: "Apri la bozza",
+    viewInvoice: "Apri la bozza di fattura",
     convertNote:
-      "Verrà creata una bozza di fattura con gli stessi articoli di linea. La stima sarà contrassegnata come convertita.",
+      "La bozza di fattura conterrà le stesse righe. Il preventivo risulterà fatturato.",
   },
 };

@@ -1,18 +1,18 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
-  tags: { payment: "pagamento", estimate: "Grafico" },
+  category: "Preventivi",
+  tags: { payment: "pagamento", estimate: "preventivo" },
   post: {
-    title: "Accettare la stima",
-    titleShort: "Accettare la stima",
-    description: "Mark preventivo come accettato dal cliente",
+    title: "Registra l’accettazione del preventivo",
+    titleShort: "Registra accettazione",
+    description: "Indica che il cliente ha accettato il preventivo.",
     form: {
-      title: "Accettare la stima",
-      description: "Mark preventivo come accettato dal cliente",
+      title: "Registra l’accettazione del preventivo",
+      description: "Indica che il cliente ha accettato il preventivo.",
     },
     response: {
-      success: "Operazione riuscita",
+      success: "Preventivo accettato",
       message: "Messaggio di stato",
       orderId: "ID ordine",
       orderNumber: "Ordine di vendita",
@@ -41,32 +41,35 @@ export const translations: typeof enTranslations = {
       forbidden: { title: "Accesso negato", description: "Accesso negato" },
       notFound: { title: "Non trovato", description: "Stima non trovata" },
       partner:
-        "Il contatto cliente è archiviato o appartiene a un'altra azienda, oppure un prodotto non è nel catalogo di questa azienda. Corregga prima il preventivo.",
+        "Il contatto del cliente è archiviato o appartiene a un’altra azienda, oppure un prodotto non è nel catalogo dell’azienda. Correggi il preventivo prima di continuare.",
       conflict: {
         title: "Conflitto",
         description: "L'azione non è disponibile nello stato attuale",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
-      title: "Operazione riuscita",
-      description: "Mark preventivo come accettato dal cliente",
+      title: "Preventivo accettato",
+      description: "L’accettazione del cliente è stata registrata.",
     },
   },
-  estimateId: { label: "Stima ID", description: "La stima di agire su" },
+  estimateId: {
+    label: "ID del preventivo",
+    description: "Preventivo di cui vuoi registrare l’accettazione.",
+  },
   widget: {
     cancel: "Annulla",
     loading: "Caricamento del preventivo",
     unavailable: "Solo i preventivi inviati possono essere accettati.",
     total: "Totale",
     back: "Indietro",
-    submit: "Accettare la stima",
-    accepted: "Stime contrassegnate come accettate.",
+    submit: "Registra accettazione",
+    accepted: "Preventivo contrassegnato come accettato.",
     orderCreated: "Ordine {{orderNumber}} creato e confermato.",
     openOrder: "Apri ordine",
-    confirmMessage: "Ciò segnerà la stima accettata dal cliente.",
+    confirmMessage: "Il preventivo risulterà accettato dal cliente.",
   },
 };

@@ -1,17 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
-  tags: { payment: "pagamento", estimate: "Grafico" },
+  category: "Preventivi",
+  tags: { payment: "pagamento", estimate: "preventivo" },
   post: {
-    title: "Decidere la stima",
-    titleShort: "Decidere la stima",
-    description: "Valuta di marca come declinato dal cliente",
+    title: "Registra il rifiuto del preventivo",
+    titleShort: "Registra rifiuto",
+    description: "Indica che il cliente ha rifiutato il preventivo.",
     form: {
-      title: "Decidere la stima",
-      description: "Valuta di marca come declinato dal cliente",
+      title: "Registra il rifiuto del preventivo",
+      description: "Indica che il cliente ha rifiutato il preventivo.",
     },
-    response: { success: "Operazione riuscita", message: "Messaggio di stato" },
+    response: {
+      success: "Preventivo rifiutato",
+      message: "Messaggio di stato",
+    },
     errors: {
       unauthorized: {
         title: "Autenticazione richiesta",
@@ -41,26 +44,29 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
-      title: "Operazione riuscita",
-      description: "Valuta di marca come declinato dal cliente",
+      title: "Preventivo rifiutato",
+      description: "Il rifiuto del cliente è stato registrato.",
     },
   },
-  estimateId: { label: "Stima ID", description: "La stima di agire su" },
+  estimateId: {
+    label: "ID del preventivo",
+    description: "Preventivo di cui vuoi registrare il rifiuto.",
+  },
   widget: {
     loading: "Caricamento del preventivo",
     unavailable: "Solo i preventivi inviati possono essere rifiutati.",
     total: "Totale",
     back: "Indietro",
-    submit: "Decidere la stima",
-    declined: "Stima segnata come declinata.",
-    confirmTitle: "Decidere questa stima?",
+    submit: "Registra rifiuto",
+    declined: "Preventivo contrassegnato come rifiutato.",
+    confirmTitle: "Vuoi registrare il rifiuto del preventivo?",
     confirmDescription:
       "Il preventivo risulterà rifiutato. L'operazione è definitiva.",
-    confirmButton: "Declinazione",
+    confirmButton: "Registra rifiuto",
     cancelButton: "Annulla",
   },
 };

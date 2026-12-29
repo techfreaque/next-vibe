@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       notFound: { title: "नहीं मिला", description: "एस्टिमेट नहीं मिला" },
       conflict: {
         title: "टकराव",
-        description: "बदलने के लिए एस्टिमेट SENT या ACCEPTED स्टेटस में होना चाहिए",
+        description: "चालान केवल भेजे गए या स्वीकृत मूल्य प्रस्ताव से बनाया जा सकता है।",
       },
       unsavedChanges: {
         title: "बिना सेव बदलाव",

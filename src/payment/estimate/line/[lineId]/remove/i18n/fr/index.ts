@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflit",
         description:
-          "Le devis doit être au statut DRAFT pour supprimer des lignes",
+          "Vous pouvez supprimer des lignes uniquement d’un brouillon de devis.",
       },
       unsavedChanges: {
         title: "Modifications non enregistrées",

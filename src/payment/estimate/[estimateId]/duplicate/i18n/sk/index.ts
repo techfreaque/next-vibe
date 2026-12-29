@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     created: "Koncept {{number}} vytvorený s rovnakými položkami.",
     back: "Späť",
     submit: "Duplikát",
-    viewDuplicate: "Duplikovať zobrazenie",
+    viewDuplicate: "Otvoriť kópiu",
     duplicateNote:
       "Vytvorí sa nový koncept cenovej ponuky s rovnakými položkami a údajmi.",
   },

@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       notFound: { title: "नहीं मिला", description: "एस्टिमेट नहीं मिला" },
       conflict: {
         title: "टकराव",
-        description: "लाइन जोड़ने के लिए एस्टिमेट DRAFT स्थिति में होना चाहिए",
+        description: "लाइनें केवल मूल्य प्रस्ताव के मसौदे में जोड़ सकते हैं।",
       },
       unsavedChanges: {
         title: "बिना सेव किए बदलाव",

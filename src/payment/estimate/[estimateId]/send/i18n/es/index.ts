@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Estimación",
-  tags: { payment: "pago", estimate: "Estimaciones" },
+  category: "Presupuesto",
+  tags: { payment: "pago", estimate: "presupuesto" },
   post: {
     title: "Enviar presupuesto",
     titleShort: "Enviar presupuesto",
@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
       description:
         "Envía el presupuesto al cliente por correo o indica que ya lo has enviado por tu cuenta.",
     },
-    response: { success: "Operación completada", message: "Mensaje de Estado" },
+    response: { success: "Operación completada", message: "Mensaje de estado" },
     errors: {
       unauthorized: {
         title: "Se requiere autenticación",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       forbidden: { title: "Acceso denegado", description: "Acceso denegado" },
       notFound: {
         title: "No encontrado",
-        description: "Estimación no encontrada",
+        description: "Presupuesto no encontrado",
       },
       conflict: {
         title: "Conflicto",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
@@ -55,8 +55,8 @@ export const translations: typeof enTranslations = {
     },
   },
   estimateId: {
-    label: "Estimación ID",
-    description: "La estimación para actuar en",
+    label: "ID del presupuesto",
+    description: "Presupuesto que quieres enviar.",
   },
   widget: {
     markOnly: "Marcar como enviado, sin correo",

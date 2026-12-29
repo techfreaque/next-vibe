@@ -1,11 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  category: "Stime",
+  category: "Preventivi",
   tags: {
     payment: "pagamento",
-    estimate: "Grafico",
-    ar: "contabilizzazione",
+    estimate: "preventivo",
+    ar: "crediti verso clienti",
   },
   post: {
     title: "Nuovo preventivo",
@@ -13,33 +13,33 @@ export const translations: typeof enTranslations = {
     description:
       "Cosa offri e a che prezzo. Resta una bozza finché non lo invii.",
     form: {
-      title: "Nuova stima",
-      description: "Compilare i dettagli di stima",
+      title: "Nuovo preventivo",
+      description: "Compila i dati del preventivo.",
     },
     response: {
-      success: "Stime create",
+      success: "Preventivo creato",
       message: "Messaggio di stato",
       estimate: {
-        title: "Stima",
-        subtitle: "Stime create",
-        id: "Stima ID",
-        companyId: "Società ID",
-        estimateNumber: "Numero di stima",
+        title: "Preventivo",
+        subtitle: "Dati del preventivo",
+        id: "ID del preventivo",
+        companyId: "ID dell’azienda",
+        estimateNumber: "Numero di preventivo",
         status: "Stato",
-        customerId: "Cliente ID",
+        customerId: "ID del cliente",
         customerEmail: "Email del cliente",
         customerName: "Nome del cliente",
         currency: "Valuta",
-        validUntil: "Valido fino a quando",
+        validUntil: "Valido fino al",
         title_field: "Titolo",
         notes: "Osservazioni",
-        terms: "Termini",
+        terms: "Condizioni",
         subtotal: "Totale parziale",
-        taxAmount: "Importo fiscale",
+        taxAmount: "Importo IVA",
         total: "Totale",
-        invoiceId: "Fatturazione ID",
-        createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        invoiceId: "ID della fattura",
+        createdAt: "Data di creazione",
+        updatedAt: "Ultima modifica",
       },
     },
     errors: {
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "Parametri di stima non validi",
+        description: "Controlla i dati del preventivo.",
       },
       server: {
         title: "Errore del server",
@@ -77,12 +77,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
       title: "Operazione riuscita",
-      description: "Stime create in progetto di stato",
+      description: "Preventivo salvato come bozza.",
     },
     widget: {
       send: "Invia al cliente",
@@ -104,9 +104,9 @@ export const translations: typeof enTranslations = {
     },
   },
   companyId: {
-    label: "Società ID",
-    description: "L'azienda emette questa stima",
-    placeholder: "Entra in azienda ID",
+    label: "ID dell’azienda",
+    description: "Azienda che emette il preventivo.",
+    placeholder: "Inserisci l’ID dell’azienda",
   },
   partnerId: {
     label: "Cliente",
@@ -114,9 +114,9 @@ export const translations: typeof enTranslations = {
       "Scegli il cliente dai tuoi contatti. Il nome e l'indirizzo email vengono copiati.",
   },
   customerId: {
-    label: "Cliente ID",
+    label: "ID del cliente",
     description: "Opzionale: UUID del cliente",
-    placeholder: "Inserisci il cliente ID",
+    placeholder: "Inserisci l’ID del cliente",
   },
   customerEmail: {
     label: "Email del cliente",
@@ -131,31 +131,31 @@ export const translations: typeof enTranslations = {
   currency: {
     code: "{{code}}",
     label: "Valuta",
-    description: "Moneta stimata",
+    description: "Valuta del preventivo.",
     placeholder: "Valuta aziendale",
   },
   validUntil: {
-    label: "Valido fino a quando",
-    description: "Data fino a che tale stima è valida",
-    placeholder: "Selezionare la data di scadenza",
+    label: "Valido fino al",
+    description: "Ultimo giorno di validità del preventivo.",
+    placeholder: "Scegli la scadenza",
   },
   title: {
     label: "Titolo",
-    description: "Titolo breve di questa stima",
-    placeholder: "ad esempio. Analisi del sito web",
+    description: "Titolo breve del preventivo.",
+    placeholder: "Per esempio, rifacimento del sito web",
   },
   notes: {
     label: "Osservazioni",
-    description: "Note opzionali visibili sulla stima",
-    placeholder: "ad esempio. Prezzi validi per 30 giorni",
+    description: "Note facoltative visibili nel preventivo.",
+    placeholder: "Per esempio, prezzi validi per 30 giorni",
   },
   terms: {
-    label: "Termini",
+    label: "Condizioni",
     description: "Termini di pagamento o di consegna",
-    placeholder: "ad esempio il 50% in anticipo, il 50% alla consegna",
+    placeholder: "Per esempio, 50% di anticipo e 50% alla consegna",
   },
   lines: {
-    label: "Elementi di linea",
-    description: "Articoli inclusi in questa stima",
+    label: "Righe",
+    description: "Prodotti o servizi inclusi nel preventivo.",
   },
 };

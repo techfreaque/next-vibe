@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflit",
         description:
-          "Le devis doit être au statut DRAFT pour recevoir de nouvelles lignes",
+          "Vous pouvez ajouter des lignes uniquement à un brouillon de devis.",
       },
       unsavedChanges: {
         title: "Modifications non enregistrées",
