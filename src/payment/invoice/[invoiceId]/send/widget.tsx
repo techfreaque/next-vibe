@@ -51,14 +51,14 @@ export function InvoiceSendWidget({
   const sent = data?.success === true;
 
   // The customer's saved address stands ready; a typed one stays.
-  const saved = useApiQuery({
+  const delivery = useApiQuery({
     endpoint: deliverDefinition.GET,
     urlPathParams: { invoiceId: invoiceId ?? "" },
     options: { enabled: interactive && !sent && Boolean(invoiceId) },
     logger,
     user,
-  }).data;
-  const savedEmail = saved?.defaultRecipientEmail ?? undefined;
+  });
+  const savedEmail = delivery.data?.defaultRecipientEmail ?? undefined;
   const filled = useRef(false);
   useEffect(() => {
     if (savedEmail && !filled.current && !form.getValues("emailTo")) {
@@ -94,20 +94,24 @@ export function InvoiceSendWidget({
       backButton={backButton}
       primaryAction={
         sent ? null : (
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{
-              text: emailTo ? "widget.issueAndSend" : "widget.issueOnly",
-            }}
-          />
+          <Button
+            type="submit"
+            disabled={submitting || delivery.isLoading || !emailTo?.trim()}
+          >
+            {t("widget.issueAndSend")}
+          </Button>
         )
       }
       secondaryActions={
-        !sent && interactive && emailTo ? (
+        !sent && interactive ? (
+          // Always its own button: a label that changed with the address sent
+          // mail to people who had clicked "issue only".
           <Button
             type="button"
             variant="outline"
             disabled={submitting}
             onClick={() => {
+              filled.current = true;
               form.setValue("emailTo", undefined, { shouldValidate: true });
               onSubmit?.();
             }}

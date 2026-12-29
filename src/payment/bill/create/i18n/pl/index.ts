@@ -91,7 +91,6 @@ export const translations: typeof enTranslations = {
       lineTotal: "Suma pozycji",
       addItem: "Dodaj pozycję",
       removeItem: "Usuń pozycję",
-      itemError: "Sprawdź opis, ilość, cenę i stawkę VAT.",
       supplierTotalReview:
         "Porównaj tę kwotę z fakturą dostawcy. Jeśli kwoty się różnią, sprawdź oryginał przed zapisaniem.",
       summary: "Podsumowanie faktury",

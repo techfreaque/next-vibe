@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
     draftReference: "Rechnungsentwurf Nr. {{number}}",
     recentReminderDrafts: "Aktuelle Erinnerungsentwürfe",
     creditOwed: "Der Kunde hat {{amount}} zu viel bezahlt.",
+    customerOpen: "Kunde schuldet insgesamt",
+    customerStillOwes:
+      "Dieser Kunde schuldet dir noch {{amount}} aus anderen Rechnungen.",
+    showOpen: "Offene Rechnungen zeigen",
     settleCredit: "Guthaben ausgleichen",
     advanceReady: "Der Kunde hat noch {{amount}} Guthaben für diese Rechnung.",
     useAdvance: "Guthaben verrechnen",

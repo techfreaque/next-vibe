@@ -51,6 +51,7 @@ import {
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { documentRowTone } from "@/finance/document-status";
 
+import { UNPAID_BILL } from "../bill/shared/unpaid";
 import { paymentBills, paymentEstimates, paymentInvoices } from "../db";
 import { BillStatus, EstimateStatus, InvoiceStatus } from "../enum";
 import { scopedTranslation as paymentTranslation } from "../i18n";
@@ -68,11 +69,6 @@ import { type PaymentFiguresT, scopedTranslation } from "./i18n";
 
 const RECENT_LIMIT = 5;
 const RECENT_BILLS_LIMIT = 8;
-const UNPAID_BILL = [
-  BillStatus.RECEIVED,
-  BillStatus.APPROVED,
-  BillStatus.DISPUTED,
-];
 
 interface Scope {
   companyId: string;
@@ -185,9 +181,9 @@ function listLink(
   tool: string,
   label: string,
   companyId: string,
-  status?: string,
+  filter?: { status: string } | { unpaid: true },
 ): SenseLink {
-  return { tool, label, data: { companyId, ...(status ? { status } : {}) } };
+  return { tool, label, data: { companyId, ...filter } };
 }
 
 function documentNote(documents: number, t: PaymentFiguresT): string {
@@ -254,7 +250,9 @@ async function readReceivables({
           sumOf(rows, (row) => row.openCount),
           t,
         ),
-        link: listLink("payment-invoice-list", label, companyId),
+        link: listLink("payment-invoice-list", label, companyId, {
+          status: InvoiceStatus.OPEN,
+        }),
       },
     ),
     overdueInvoices: moneyFigure(
@@ -265,7 +263,9 @@ async function readReceivables({
           sumOf(rows, (row) => row.overdueCount),
           t,
         ),
-        link: listLink("payment-invoice-list", label, companyId, "overdue"),
+        link: listLink("payment-invoice-list", label, companyId, {
+          status: "overdue",
+        }),
       },
     ),
   };
@@ -295,7 +295,9 @@ async function readUnpaidBills({
       sumOf(rows, (row) => row.count),
       t,
     ),
-    link: listLink("payment-bill-list", t("get.links.bills"), companyId),
+    link: listLink("payment-bill-list", t("get.links.bills"), companyId, {
+      unpaid: true,
+    }),
   });
 }
 
@@ -401,12 +403,9 @@ async function readDraftInvoices({
     );
   return countFigure(row?.count ?? 0, {
     note: t("get.figures.draftInvoices.note"),
-    link: listLink(
-      "payment-invoice-list",
-      t("get.links.invoices"),
-      companyId,
-      InvoiceStatus.DRAFT,
-    ),
+    link: listLink("payment-invoice-list", t("get.links.invoices"), companyId, {
+      status: InvoiceStatus.DRAFT,
+    }),
   });
 }
 
@@ -451,7 +450,7 @@ async function readSentQuotes({
         "payment-estimate-list",
         t("get.links.quotes"),
         companyId,
-        EstimateStatus.SENT,
+        { status: EstimateStatus.SENT },
       ),
     },
   );

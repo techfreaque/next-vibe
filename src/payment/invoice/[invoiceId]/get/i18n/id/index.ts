@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
     draftReference: "Draf faktur #{{number}}",
     recentReminderDrafts: "Draf pengingat terbaru",
     creditOwed: "Pelanggan membayar {{amount}} terlalu banyak.",
+    customerOpen: "Total utang pelanggan",
+    customerStillOwes:
+      "Pelanggan ini masih berutang {{amount}} dari faktur lain.",
+    showOpen: "Lihat faktur terbuka",
     settleCredit: "Selesaikan kelebihan bayar",
     advanceReady:
       "Pelanggan punya kelebihan bayar {{amount}} yang bisa dipakai untuk faktur ini.",

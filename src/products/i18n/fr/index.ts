@@ -20,7 +20,13 @@ export const translations: typeof enTranslations = {
     remove: "Supprimer la ligne",
     empty:
       "Aucune ligne pour l'instant. Vous pourrez aussi en ajouter plus tard.",
-    invalid: "Il manque le nom, une quantité supérieure à 0 ou le prix.",
+    invalid: {
+      description: "Indiquez de quoi il s’agit.",
+      quantity: "La quantité doit être supérieure à 0.",
+      unitPrice: "Indiquez le prix.",
+      discount: "Vérifiez la remise.",
+      taxRate: "Vérifiez le taux de TVA.",
+    },
     pick: "Choisir un produit",
     linked: "Issu de la liste des produits",
     unlink: "Dissocier",

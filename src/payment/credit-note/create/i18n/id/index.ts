@@ -107,7 +107,14 @@ export const translations: typeof enTranslations = {
       openNamedSource: "Buka faktur {{reference}}",
       openSource: "Buka faktur asal",
       chooseInvoice: "Pilih faktur yang sudah terbit",
-      full: "Seluruh faktur",
+      modes: {
+        amount: "Jumlah uang",
+        items: "Item yang dipilih",
+        full: "Seluruh faktur",
+      },
+      amountQuestion: "Berapa kelebihannya?",
+      amountHint: "Termasuk PPN. Pajaknya ikut dikoreksi.",
+      amountLine: "Koreksi harga untuk {{reference}}",
       partial: "Item yang dipilih",
       creditTotal: "Jumlah yang akan dikreditkan",
       unavailable:

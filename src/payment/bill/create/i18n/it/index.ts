@@ -83,7 +83,6 @@ export const translations: typeof enTranslations = {
       lineTotal: "Totale riga",
       addItem: "Aggiungi riga",
       removeItem: "Rimuovi riga",
-      itemError: "Controlla descrizione, quantità, prezzo e IVA.",
       supplierTotalReview:
         "Confronta questo totale con la fattura del fornitore. Se non coincide, verifica il documento originale prima di salvare.",
       summary: "Riepilogo fattura",

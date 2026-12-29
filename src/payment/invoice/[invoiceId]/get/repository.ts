@@ -233,6 +233,27 @@ export class InvoiceGetRepository {
               ).amount,
             )
           : undefined;
+      const sameCustomer = invoice.partnerId
+        ? eq(paymentInvoices.partnerId, invoice.partnerId)
+        : customerId
+          ? sql`${paymentInvoices.metadata}->>'customerId' = ${customerId}`
+          : undefined;
+      const [customerBalance] =
+        ledgerInvoice && sameCustomer
+          ? await db
+              .select({ open: sql<string>`coalesce(sum(${openAmount}), 0)` })
+              .from(paymentInvoices)
+              .leftJoin(payments, paymentJoin)
+              .leftJoin(credits, creditJoin)
+              .where(
+                and(
+                  eq(paymentInvoices.companyId, ledgerInvoice.companyId),
+                  eq(paymentInvoices.currency, invoice.currency),
+                  eq(paymentInvoices.status, InvoiceStatus.OPEN),
+                  sameCustomer,
+                ),
+              )
+          : [];
       const recentReminders = access.canManage
         ? await listInvoiceReminders(invoice.id, invoice.companyId)
         : undefined;
@@ -289,6 +310,7 @@ export class InvoiceGetRepository {
             : recordedPayments,
         amountCredited: Number(balance?.issuedCredit ?? 0),
         customerCredit,
+        customerOpen: customerBalance && Number(customerBalance.open),
         availableAdvance,
         refunds,
         amountDue:

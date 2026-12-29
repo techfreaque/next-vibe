@@ -3,7 +3,6 @@ import { db } from "next-vibe/database";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
-import { scopedTranslation as recordTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -183,21 +182,13 @@ describe("Operator invoice credit", () => {
           .waitFor();
         await page
           .getByRole("button", {
-            name: recordTranslation
-              .scopedT(locale)
-              .t("widgets.recordState.moreActions"),
-            exact: true,
-          })
-          .click();
-        await page
-          .getByRole("menuitem", {
             name: ti("widget.createCreditNote"),
             exact: true,
           })
           .click();
         const dialog = page.getByRole("dialog").last();
         await dialog
-          .getByRole("button", { name: t("post.widget.partial"), exact: true })
+          .getByRole("button", { name: t("post.widget.modes.items"), exact: true })
           .click();
         expect(
           await dialog
@@ -478,7 +469,7 @@ describe("Operator invoice credit", () => {
           .filter({ visible: true })
           .click();
         const full = page.getByRole("button", {
-          name: t("post.widget.full"),
+          name: t("post.widget.modes.full"),
           exact: true,
         });
         const retry = page.getByRole("button", {

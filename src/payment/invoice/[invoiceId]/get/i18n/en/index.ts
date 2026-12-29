@@ -122,6 +122,9 @@ export const translations = {
     draftReference: "Draft invoice #{{number}}",
     recentReminderDrafts: "Recent reminder drafts",
     creditOwed: "The customer paid {{amount}} too much.",
+    customerOpen: "Customer owes in total",
+    customerStillOwes: "This customer still owes {{amount}} on other invoices.",
+    showOpen: "Show open invoices",
     settleCredit: "Settle credit",
     advanceReady:
       "The customer has {{amount}} credit you can use for this invoice.",

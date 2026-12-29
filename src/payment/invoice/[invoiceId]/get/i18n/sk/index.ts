@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
     draftReference: "Koncept faktúry č. {{number}}",
     recentReminderDrafts: "Nedávne koncepty upomienok",
     creditOwed: "Zákazník zaplatil o {{amount}} viac.",
+    customerOpen: "Zákazník dlhuje spolu",
+    customerStillOwes:
+      "Tento zákazník vám ešte dlhuje {{amount}} z iných faktúr.",
+    showOpen: "Zobraziť otvorené faktúry",
     settleCredit: "Vyrovnať preplatok",
     advanceReady:
       "Zákazník má preplatok {{amount}}, ktorý môžete započítať s touto faktúrou.",

@@ -86,8 +86,6 @@ export const translations: typeof enTranslations = {
       lineTotal: "Total do item",
       addItem: "Adicionar item",
       removeItem: "Remover item",
-      itemError:
-        "Confira a descrição, a quantidade, o preço e a alíquota de IVA.",
       supplierTotalReview:
         "Compare este total com o da fatura do fornecedor. Se os valores forem diferentes, confira o documento original antes de salvar.",
       summary: "Resumo da fatura",

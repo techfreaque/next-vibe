@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
     description:
       "Inländische Umsatzsteuer, Reverse-Charge oder eine Befreiung. Reverse-Charge und EU-Umsätze brauchen die USt-IdNr. des Kunden.",
     options: {
-      DOMESTIC: "Inlandsumsatz mit Umsatzsteuer",
+      DOMESTIC: "Verkauf im Inland mit Umsatzsteuer",
       REVERSE_CHARGE_DOMESTIC: "Reverse-Charge im Inland",
       EU_SERVICES_REVERSE_CHARGE:
         "Leistung an ein EU-Unternehmen (Reverse-Charge)",

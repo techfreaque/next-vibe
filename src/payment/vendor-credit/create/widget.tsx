@@ -372,7 +372,6 @@ export function VendorCreditCreateWidget({
             add: t("create.widget.addLine"),
             remove: t("create.widget.removeLine"),
             empty: "",
-            invalid: t("errors.invalidLine"),
           }}
           rows={freeLines.map((line, index) => {
             const gross = lineGross(

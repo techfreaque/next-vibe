@@ -188,6 +188,12 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.number().nonnegative().optional(),
       }),
+      customerOpen: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.customerOpen",
+        hidden: true,
+        schema: z.number().nonnegative().optional(),
+      }),
       availableAdvance: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "widget.useAdvance",

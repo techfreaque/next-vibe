@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
     draftReference: "Szkic faktury nr {{number}}",
     recentReminderDrafts: "Ostatnie szkice przypomnień",
     creditOwed: "Klient zapłacił o {{amount}} za dużo.",
+    customerOpen: "Klient ma do zapłaty łącznie",
+    customerStillOwes:
+      "Ten klient ma jeszcze {{amount}} do zapłaty z innych faktur.",
+    showOpen: "Pokaż otwarte faktury",
     settleCredit: "Rozlicz nadpłatę",
     advanceReady:
       "Klient ma {{amount}} nadpłaty, którą możesz rozliczyć z tą fakturą.",

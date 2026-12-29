@@ -142,7 +142,6 @@ export function ProductDocumentLines({
         add: t("documentLine.add"),
         remove: t("documentLine.remove"),
         empty: t("documentLine.empty"),
-        invalid: t("documentLine.invalid"),
       }}
       rows={lines.map((line, index) => {
         const lineErrors = errors?.[index];

@@ -272,12 +272,39 @@ describe("Fresh-company first invoice browser journey", () => {
         success: true,
         data: { status: InvoiceStatus.DRAFT },
       });
+      // The saved address arrives late: no button may change its meaning then.
+      let releaseAddress = (): void => undefined;
+      const addressHeld = new Promise<void>((resolve) => {
+        releaseAddress = resolve;
+      });
+      await page.route(`**/invoice/${invoiceId}/deliver*`, async (route) => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace(
+          /"defaultRecipientEmail":(?:null|"[^"]*")/,
+          '"defaultRecipientEmail":"late@example.com"',
+        );
+        await addressHeld;
+        await route.fulfill({ response, body });
+      });
       await page
         .getByRole("button", {
           name: invoiceT("widget.issueInvoice"),
           exact: true,
         })
         .click();
+      const issueAndSend = page.getByRole("button", {
+        name: issueT("widget.issueAndSend"),
+        exact: true,
+      });
+      await issueAndSend.waitFor();
+      expect(await issueAndSend.isDisabled()).toBe(true);
+      releaseAddress();
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll("input")].some(
+          (input) => input.value === "late@example.com",
+        ),
+      );
+      expect(await issueAndSend.isEnabled()).toBe(true);
       await page
         .getByRole("button", { name: issueT("widget.issueOnly"), exact: true })
         .waitFor();
@@ -294,6 +321,7 @@ describe("Fresh-company first invoice browser journey", () => {
       if (!issued.response.success) {
         return;
       }
+      expect(issued.response.data.emailedTo ?? null).toBeNull();
       const viewUrl = issued.response.data.viewUrl;
       expect(Boolean(viewUrl)).toBe(true);
       if (!viewUrl) {

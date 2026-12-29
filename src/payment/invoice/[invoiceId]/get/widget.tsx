@@ -189,6 +189,23 @@ export function InvoiceGetWidget({
     });
   };
 
+  const showCustomerOpen = (): void => {
+    void import("@/payment/invoice/list/definition").then(
+      ({ default: list }) => {
+        navigate(list.GET, {
+          data: {
+            companyId: data.companyId ?? undefined,
+            status: InvoiceStatus.OPEN,
+            ...(data.partnerId
+              ? { partnerId: data.partnerId }
+              : { customerId: data.customerId ?? undefined }),
+          },
+        });
+        return undefined;
+      },
+    );
+  };
+
   const handleUseAdvance = (): void => {
     navigate(invoiceAdvanceDefinitions.POST, {
       urlPathParams: { invoiceId: data.id },
@@ -389,6 +406,12 @@ export function InvoiceGetWidget({
       );
     }
   };
+  const canCredit =
+    isInteractive &&
+    data.canCreateCreditNote &&
+    data.companyId !== null &&
+    totalAmount > 0 &&
+    (isOpen || data.status === InvoiceStatus.PAID);
   const moreActions: AdminRecordAction[] = [];
   if (isInteractive) {
     if (isDraft && data.canManage) {
@@ -452,18 +475,6 @@ export function InvoiceGetWidget({
         });
       }
     }
-    if (
-      data.canCreateCreditNote &&
-      data.companyId &&
-      totalAmount > 0 &&
-      (isOpen || data.status === InvoiceStatus.PAID)
-    ) {
-      moreActions.push({
-        key: "credit",
-        label: t("widget.createCreditNote"),
-        onClick: createCredit,
-      });
-    }
   }
   const statusLabel = isOverdue
     ? t("widget.overdue")
@@ -491,6 +502,7 @@ export function InvoiceGetWidget({
   const refunds = data.refunds ?? [];
   const refundedTotal = refunds.reduce((sum, { amount }) => sum + amount, 0);
   const customerCredit = data.customerCredit ?? 0;
+  const customerOpen = data.customerOpen ?? 0;
   const advance = canRecord ? (data.availableAdvance ?? 0) : 0;
   const dueDetail =
     advance > 0
@@ -574,7 +586,16 @@ export function InvoiceGetWidget({
                 }),
                 onClick: handleSettleCredit,
               }
-            : undefined;
+            : isInteractive && !isOpen && customerOpen > 0
+              ? {
+                  key: "customer-open",
+                  label: t("widget.showOpen"),
+                  detail: t("widget.customerStillOwes", {
+                    amount: money(customerOpen),
+                  }),
+                  onClick: showCustomerOpen,
+                }
+              : undefined;
 
   return (
     <>
@@ -630,6 +651,15 @@ export function InvoiceGetWidget({
                         key: "advance",
                         label: t("widget.useAdvance"),
                         onClick: handleUseAdvance,
+                      },
+                    ]
+                  : []),
+                ...(canCredit
+                  ? [
+                      {
+                        key: "credit",
+                        label: t("widget.createCreditNote"),
+                        onClick: createCredit,
                       },
                     ]
                   : []),
@@ -841,6 +871,12 @@ export function InvoiceGetWidget({
                   label={t("get.response.invoiceDate")}
                   value={formatDocDate(data.invoiceDate, locale)}
                 />
+                {data.customerOpen !== undefined && !isDraft && (
+                  <DetailField
+                    label={t("widget.customerOpen")}
+                    value={money(data.customerOpen)}
+                  />
+                )}
                 {sourceEstimate && (
                   <DetailField
                     label={t("widget.sourceQuote")}

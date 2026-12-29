@@ -96,6 +96,13 @@ const fields = customWidgetObject({
       schema: z.iso.date().optional(),
       includeInCacheKey: true,
     }),
+    unpaid: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "collection.unpaid",
+      schema: z.boolean().optional(),
+      includeInCacheKey: true,
+    }),
     needsReview: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.BOOLEAN,
@@ -329,7 +336,7 @@ const presets: BillListPreset[] = [
   {
     id: "unpaid",
     title: "collection.unpaid",
-    request: { status: BillStatus.APPROVED },
+    request: { unpaid: true },
   },
   {
     id: "due-week",

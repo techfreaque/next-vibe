@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
@@ -25,6 +26,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useState } from "react";
@@ -36,7 +38,11 @@ import refundDefinition from "@/payment/invoice/[invoiceId]/refund/definition";
 import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
+import { creditLinesForAmount } from "./amount-lines";
 import type definition from "./definition";
+
+/** Credit an amount, single lines, or the whole invoice. */
+type CreditMode = "amount" | "items" | "full";
 
 const selection = z.object({ id: z.uuid(), companyId: z.uuid().nullable() });
 
@@ -50,6 +56,10 @@ export function CreditNoteCreateWidget({
   const navigation = useWidgetNavigation();
   const inModal = navigation.current?.renderInModal === true;
   const [reviewing, setReviewing] = useState(false);
+  const [mode, setMode] = useState<CreditMode>(() =>
+    form.getValues("lineItems")?.length ? "items" : "amount",
+  );
+  const [asked, setAsked] = useState<number>();
   const openRelated = useRelatedEntityNavigation();
   const submitting = useWidgetIsSubmitting();
   const t = useWidgetTranslation<typeof definition.POST>();
@@ -94,11 +104,12 @@ export function CreditNoteCreateWidget({
   const partlyCredited =
     invoice?.remainingCredit !== undefined &&
     invoice.remainingCredit < Number(invoice.amount);
+  // No lines means the whole invoice: only the chosen "full" may send that.
   useEffect(() => {
-    if (interactive && partlyCredited && !note?.id && items === undefined) {
+    if (interactive && mode !== "full" && !note?.id && items === undefined) {
       form.setValue("lineItems", []);
     }
-  }, [form, interactive, items, note?.id, partlyCredited]);
+  }, [form, interactive, items, mode, note?.id]);
   const money = (amount: number | string): string =>
     invoice ? formatMoney(amount, invoice.currency, locale) : "";
   const readPending = verify && (read?.isLoading || read?.isFetching);
@@ -185,6 +196,14 @@ export function CreditNoteCreateWidget({
     );
   }
 
+  const switchMode = (next: CreditMode): void => {
+    form.setValue("lineItems", next === "full" ? undefined : [], {
+      shouldDirty: true,
+    });
+    setAsked(undefined);
+    setReviewing(false);
+    setMode(next);
+  };
   const choose = (): void => {
     void import("@/payment/invoice/list/definition").then(
       ({ default: list }) => {
@@ -198,8 +217,7 @@ export function CreditNoteCreateWidget({
               form.setValue("companyId", row.data.companyId ?? "", {
                 shouldDirty: true,
               });
-              form.setValue("lineItems", undefined, { shouldDirty: true });
-              setReviewing(false);
+              switchMode("amount");
             }
           },
         });
@@ -215,8 +233,8 @@ export function CreditNoteCreateWidget({
     remaining !== undefined;
   const full = items === undefined;
   // Single lines are entered first and checked as a whole before they post.
-  const editingItems = interactive && !full && !reviewing;
-  const reviewingItems = interactive && !full && reviewing;
+  const editingItems = interactive && mode === "items" && !reviewing;
+  const reviewingItems = interactive && mode === "items" && reviewing;
   const lineAmounts = (items ?? []).map(
     (line) =>
       calculateInvoiceLine(
@@ -241,6 +259,22 @@ export function CreditNoteCreateWidget({
     credit > 0 &&
     remaining !== undefined &&
     credit <= remaining;
+  const creditAmount = (value: number | undefined): void => {
+    setAsked(value);
+    form.setValue(
+      "lineItems",
+      invoice && value !== undefined && value > 0
+        ? creditLinesForAmount(
+            value,
+            invoice,
+            originalReference
+              ? t("post.widget.amountLine", { reference: originalReference })
+              : t("post.widget.creditTotal"),
+          )
+        : [],
+      { shouldDirty: true },
+    );
+  };
   const appendOriginal = (
     original: (typeof invoiceDefinition.GET.types.ResponseOutput)["lines"][number],
   ): void => {
@@ -340,33 +374,48 @@ export function CreditNoteCreateWidget({
           </P>
           {!reviewingItems && (
             <Div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={full ? "default" : "outline"}
-                disabled={partlyCredited}
-                onClick={() =>
-                  form.setValue("lineItems", undefined, { shouldDirty: true })
-                }
-              >
-                {t("post.widget.full")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={full ? "outline" : "default"}
-                onClick={() => {
-                  if (full) {
-                    form.setValue("lineItems", [], { shouldDirty: true });
-                    setReviewing(false);
-                  }
-                }}
-              >
-                {t("post.widget.partial")}
-              </Button>
+              {(["amount", "items", "full"] as const).map((option) => (
+                <Button
+                  key={option}
+                  type="button"
+                  size="sm"
+                  variant={mode === option ? "default" : "outline"}
+                  aria-pressed={mode === option}
+                  disabled={option === "full" && partlyCredited}
+                  onClick={() => {
+                    if (mode !== option) {
+                      switchMode(option);
+                    }
+                  }}
+                >
+                  {t(`post.widget.modes.${option}`)}
+                </Button>
+              ))}
             </Div>
           )}
-          {!full && !reviewingItems && (
+          {interactive && mode === "amount" && (
+            <Div className="flex max-w-xs flex-col gap-2">
+              <Label htmlFor="credit-amount">
+                {t("post.widget.amountQuestion")}
+              </Label>
+              <DecimalInput
+                id="credit-amount"
+                value={asked}
+                locale={locale}
+                presentation="money"
+                currency={invoice.currency}
+                suffix={invoice.currency}
+                disabled={submitting}
+                aria-invalid={credit > remaining}
+                onChange={(value) => creditAmount(value)}
+                onClear={() => creditAmount(undefined)}
+              />
+              <P className="text-sm text-muted-foreground">
+                {t("post.widget.amountHint")}
+              </P>
+            </Div>
+          )}
+          {editingItems && items && (
             <>
               {items.length > 0 && (
                 <P className="text-sm text-muted-foreground">
@@ -412,7 +461,6 @@ export function CreditNoteCreateWidget({
                   add: lineT("documentLine.add"),
                   remove: lineT("documentLine.remove"),
                   empty: t("post.widget.itemsHint"),
-                  invalid: lineT("documentLine.invalid"),
                 }}
                 rows={items.map((line, index) => ({
                   ...line,

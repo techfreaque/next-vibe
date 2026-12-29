@@ -481,6 +481,7 @@ export class CreditNoteCreateRepository {
         const metadata = z
           .object({
             customerId: z.string().optional(),
+            customerName: z.string().optional(),
             taxExemptionNotice: z.string().optional(),
           })
           .safeParse(original.metadata);
@@ -488,6 +489,7 @@ export class CreditNoteCreateRepository {
           id: creditNoteId,
           userId,
           companyId: data.companyId,
+          partnerId: original.partnerId,
           providerInvoiceId: `CN-${data.companyId.slice(0, 8)}-${String(invoiceSequenceNumber).padStart(6, "0")}`,
           invoiceNumber,
           invoiceSequenceNumber,
@@ -499,6 +501,9 @@ export class CreditNoteCreateRepository {
             originalInvoiceId: original.id,
             reason: data.reason,
             customerId: metadata.success ? metadata.data.customerId : undefined,
+            customerName: metadata.success
+              ? metadata.data.customerName
+              : undefined,
             taxExemptionNotice: metadata.success
               ? metadata.data.taxExemptionNotice
               : undefined,

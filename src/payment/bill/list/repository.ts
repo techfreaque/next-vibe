@@ -52,6 +52,7 @@ import { paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
 import { BillDuplicateReviewRepository } from "../duplicate-review/repository";
 import { readBillDuplicates } from "../shared/duplicates";
+import { UNPAID_BILL } from "../shared/unpaid";
 import {
   billCollectionColumns,
   billCollectionRow,
@@ -100,7 +101,8 @@ export class BillListRepository {
         data.dueInSevenDays ||
         data.dateFrom ||
         data.dateTo ||
-        data.needsReview,
+        data.needsReview ||
+        data.unpaid,
       );
       const collectionScope = billCollectionScope(data);
       const collectionCompanyIds = [...companyNames.keys()].toSorted();
@@ -201,6 +203,7 @@ export class BillListRepository {
         inArray(paymentBills.companyId, [...companyNames.keys()]),
         data.status ? eq(paymentBills.status, data.status) : undefined,
         data.billIds ? inArray(paymentBills.id, data.billIds) : undefined,
+        data.unpaid ? inArray(paymentBills.status, UNPAID_BILL) : undefined,
         data.needsReview
           ? inArray(paymentBills.status, [
               BillStatus.DRAFT,

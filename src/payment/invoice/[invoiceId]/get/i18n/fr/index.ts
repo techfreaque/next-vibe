@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
     draftReference: "Brouillon de facture n° {{number}}",
     recentReminderDrafts: "Brouillons de relance récents",
     creditOwed: "Le client a payé {{amount}} en trop.",
+    customerOpen: "Total dû par le client",
+    customerStillOwes:
+      "Ce client vous doit encore {{amount}} sur d’autres factures.",
+    showOpen: "Voir les factures ouvertes",
     settleCredit: "Régler le trop-perçu",
     advanceReady: "Le client dispose de {{amount}} à déduire de cette facture.",
     useAdvance: "Utiliser le trop-perçu",

@@ -83,7 +83,6 @@ export function BillLineEditor({
         add: t("post.widget.addItem"),
         remove: t("post.widget.removeItem"),
         empty: t("post.widget.itemsHint"),
-        invalid: t("post.widget.itemError"),
       }}
       rows={fields.map((field, index) => {
         const line = lines[index] ?? field;

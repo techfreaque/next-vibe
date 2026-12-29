@@ -98,7 +98,6 @@ export const translations: typeof enTranslations = {
       lineTotal: "Positionssumme",
       addItem: "Position hinzufügen",
       removeItem: "Position entfernen",
-      itemError: "Prüfe Beschreibung, Menge, Preis und USt.-Satz.",
       supplierTotalReview:
         "Vergleiche die Summe mit der Lieferantenrechnung. Weicht sie ab, prüfe den Originalbeleg, bevor du speicherst.",
       summary: "Rechnungsübersicht",

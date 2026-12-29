@@ -12,7 +12,17 @@ import { P } from "next-vibe/ui/components/typography";
 import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
 import type { JSX, ReactNode } from "react";
 
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
+
 export type DraftNumberKey = "quantity" | "unitPrice" | "taxRate";
+/** Reading order of the fields, for the messages below a line. */
+const LINE_KEYS = [
+  "description",
+  "quantity",
+  "unitPrice",
+  "discount",
+  "taxRate",
+] as const;
 type LineKey = DraftNumberKey | "description" | "discount";
 
 interface DraftLine {
@@ -47,7 +57,6 @@ interface DraftLineLabels {
   add: string;
   remove: string;
   empty: string;
-  invalid: string;
 }
 
 export function DocumentDraftLines({
@@ -80,6 +89,7 @@ export function DocumentDraftLines({
   onAdd: () => void;
   onRemove: (index: number) => void;
 }): JSX.Element {
+  const { t } = productsTranslation.scopedT(locale);
   const keys: readonly (DraftNumberKey | "discount")[] = onDiscount
     ? ["quantity", "unitPrice", "discount", "taxRate"]
     : ["quantity", "unitPrice", "taxRate"];
@@ -200,7 +210,11 @@ export function DocumentDraftLines({
                 </Button>
               </Div>
               {row.errors && Object.values(row.errors).some(Boolean) && (
-                <P className="text-xs text-destructive">{labels.invalid}</P>
+                <P className="text-xs text-destructive">
+                  {LINE_KEYS.filter((key) => row.errors?.[key])
+                    .map((key) => t(`documentLine.invalid.${key}`))
+                    .join(" ")}
+                </P>
               )}
             </Div>
           ))}
