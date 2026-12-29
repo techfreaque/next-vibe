@@ -49,10 +49,10 @@ beforeAll(async () => {
       ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, 'Rechercher sur le web', '2026-11-18 12:02:00', 0),
       ('${id(1)}', '${usage}', -1, '{}', '${free}', NULL, '${WEB_SEARCH_ALIAS}', '2026-11-19 12:00:00', 0);
   `);
-});
+}, 60_000);
 
 afterAll(async () => {
-  await pg.close();
+  await pg?.close();
 });
 
 test("previous period without cost data has no cost comparison", async () => {
