@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Perusahaan",
     amount: "Berapa?",
-    amountHelp: "Total yang kamu bayar, termasuk PPN.",
+    amountHelp: "Total yang kamu bayar, termasuk pajak.",
     purpose: "Untuk apa?",
     purposePlaceholder: "Misalnya parkir, perangko, kopi",
     account: "Jenis biaya",
@@ -16,8 +16,9 @@ export const translations: typeof enTranslations = {
     paidFromHelp: "Kas atau rekening bank. Kalau kosong, kas.",
     date: "Kapan?",
     dateHelp: "Kalau kosong, hari ini.",
-    taxRate: "PPN di struk",
+    taxRate: "Pajak di struk",
     taxRateHelp: "Tarif di struk, 0,11 untuk 11 %. Kalau tidak ada, biarkan 0.",
+    taxUnclaimed: "Tanpa pengembalian pajak",
     taxOther: "Tarif lain",
     receipt: "Struk (opsional)",
     receiptHelp: "Foto atau PDF struk.",
@@ -40,7 +41,7 @@ export const translations: typeof enTranslations = {
   },
   booking: {
     title: "Begini pembukuannya",
-    tax: "PPN yang kembali",
+    tax: "Pajak yang bisa kamu klaim kembali",
     full: "Beberapa biaya atau akun sekaligus? Buka entri lengkap",
   },
   submit: "Catat pengeluaran",
@@ -49,11 +50,12 @@ export const translations: typeof enTranslations = {
   view: "Lihat entri",
   another: "Catat lagi",
   correct: {
-    title: "Perbaiki {{number}}",
+    title: "Koreksi pengeluaran",
+    entryReference: "Entri {{number}}",
     description:
       "Ubah yang salah lalu simpan. Entri lama dibatalkan dan tetap terlihat.",
     submit: "Simpan perbaikan",
-    saved: "Sudah diperbaiki",
+    saved: "Dikoreksi menjadi {{amount}}",
     savedMessage:
       "{{entry}} kini menggantikan {{corrected}}. Keduanya tetap terhubung.",
     oldReceipt:
@@ -78,7 +80,7 @@ export const translations: typeof enTranslations = {
     cashBook:
       "Kas {{desk}} punya buku kas sendiri. Catat pembayarannya di sana.",
     noTaxAccount:
-      "Pembukuanmu belum punya akun PPN masukan. Atur PPN ke 0 % atau tambahkan akunnya.",
+      "Pembukuanmu belum punya akun untuk pajak yang bisa diklaim kembali. Atur tarif ke 0 % atau tambahkan akunnya.",
     noCash: "Pembukuanmu belum punya kas atau rekening bank.",
     unauthorized: "Masuk untuk mencatat pengeluaran.",
     validation: "Periksa kolom yang ditandai.",

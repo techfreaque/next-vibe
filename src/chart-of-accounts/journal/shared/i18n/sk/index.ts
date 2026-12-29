@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   vatToReclaim: "DPH, ktorú si môžeš odpočítať",
+  bookingDetails: "Podrobnosti účtovania",
   leftSide: "Kam",
   rightSide: "Odkiaľ",
   customerInvoice: "Faktúra",

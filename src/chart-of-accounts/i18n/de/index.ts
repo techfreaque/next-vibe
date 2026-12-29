@@ -211,7 +211,7 @@ export const translations: typeof enTranslations = {
       reversingEntry: "Stornierende Buchung",
       reversedBy: "Stornobuchung",
       originalLineNotes:
-        "Die Zeilentexte stammen aus der ursprünglichen Buchung. Soll und Haben zeigen die Stornobuchung.",
+        "Die Zeilentexte stammen aus der ursprünglichen Buchung. Die Beträge zeigen, wie sie rückgängig gemacht wurde.",
       reverseReversal: "Stornobuchung stornieren",
       reverseButton: "Stornieren",
       balancedLabel: "Ausgeglichen",
@@ -324,10 +324,10 @@ export const translations: typeof enTranslations = {
     response: {
       amount: "Betrag",
       currency: "Währung",
-      debitTotal: "Soll gesamt",
+      debitTotal: "Betrag",
       entries: "Buchungen",
       id: "ID",
-      entryNumber: "Buchungsnr.",
+      entryNumber: "Buchungsnummer",
       date: "Datum",
       description: "Beschreibung",
       status: "Status",
@@ -521,7 +521,7 @@ export const translations: typeof enTranslations = {
       lines: "Zeilen",
       id: "ID",
       entryId: "Buchungs-ID",
-      entryNumber: "Buchungsnr.",
+      entryNumber: "Buchungsnummer",
       date: "Datum",
       description: "Beschreibung",
       type: "Typ",
@@ -719,7 +719,7 @@ export const translations: typeof enTranslations = {
       amount: "Betrag",
     },
     success: {
-      title: "GuV bereit",
+      title: "Gewinn und Verlust berechnet",
       description: "Gewinn- und Verlustrechnung berechnet",
     },
     errors: {
@@ -737,7 +737,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Serverfehler",
-        description: "GuV konnte nicht berechnet werden",
+        description: "Gewinn und Verlust konnten nicht berechnet werden",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -936,7 +936,7 @@ export const translations: typeof enTranslations = {
       journalEntries: "Buchungsjournal",
       periods: "Perioden",
       balanceSheet: "Bilanz",
-      profitLoss: "GuV",
+      profitLoss: "Gewinn und Verlust",
       trialBalance: "Probebilanz",
       taxReport: "Umsatzsteuerübersicht",
     },

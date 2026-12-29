@@ -8,25 +8,24 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Buchhaltungs-Übersicht",
     titleShort: "Übersicht",
-    description:
-      "Offene Beträge, Liquidität, Gewinn und die aktuelle Buchungsperiode im Überblick.",
+    description: "Offene Rechnungen, Geldbestand und Gewinn auf einen Blick.",
     companyId: {
       label: "Unternehmen",
       description: "Unternehmen, für das die Übersicht geladen wird",
     },
     period: "Zeitraum",
     selectCompany: {
-      title: "Wählen Sie ein Unternehmen aus, um seine Buchhaltung zu öffnen.",
+      title: "Wähle ein Unternehmen, um seine Buchhaltung zu öffnen.",
       message:
-        "Wählen Sie oben ein Unternehmen aus, um Salden, laufende Periode und Berichte zu sehen.",
+        "Wähle oben ein Unternehmen, um seine Zahlen und Berichte zu sehen.",
       action: "Unternehmen verwalten",
     },
     setup: {
-      title: "Richten Sie Ihre Buchhaltung ein",
+      title: "Richte deine Buchhaltung ein",
       message:
-        "Richten Sie die Konten und Steuereinstellungen für Ihr Unternehmen ein, bevor Sie Geschäftsvorfälle erfassen.",
+        "Richte die Konten und Steuern für dein Unternehmen ein, bevor du Buchungen erfasst.",
       askAdmin:
-        "Bitten Sie eine Person mit Administratorrechten im Unternehmen, die Buchhaltung einzurichten.",
+        "Bitte jemanden mit Administratorrechten, die Buchhaltung einzurichten.",
       action: "Einrichtung starten",
     },
     actions: {
@@ -47,12 +46,12 @@ export const translations: typeof enTranslations = {
       postingReview: "Buchungsprüfung",
       periods: "Perioden",
       supplierEvidence: "Lieferantenbelege",
-      profitLoss: "GuV",
+      profitLoss: "Gewinn und Verlust",
       trialBalance: "Probebilanz",
       balanceSheet: "Bilanz",
       receivablesAging: "Offene Forderungen",
       payablesAging: "Offene Verbindlichkeiten",
-      vatReturn: "USt-Entwurf & Export",
+      vatReturn: "Umsatzsteuer vorbereiten und exportieren",
       taxReport: "Steuerauswertung",
       statutoryStatements: "Jahresabschluss (Entwurf)",
       journalExport: "Journal-Export",
@@ -95,7 +94,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
     success: {

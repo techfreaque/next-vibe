@@ -14,7 +14,7 @@ import {
   SheetTrigger,
 } from "next-vibe/ui/components/sheet";
 import { Span } from "next-vibe/ui/components/span";
-import { type JSX, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import {
   JournalEntryStatusDB,
@@ -50,6 +50,48 @@ export function LedgerSheet({
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <LedgerEvidenceSheet
+      scope={scope}
+      account={account}
+      open={open}
+      setOpen={setOpen}
+      trigger={
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-auto min-h-11 w-full items-start justify-between gap-2 whitespace-normal px-0 py-1 text-left hover:bg-transparent hover:text-primary"
+        >
+          <Div className="min-w-0 flex-1 space-y-0.5">
+            <Span className="block break-words text-sm font-medium text-foreground">
+              {account.name}
+            </Span>
+            <Span className="block font-mono text-xs text-muted-foreground">
+              {t("accountCode", { code: account.code })}
+            </Span>
+          </Div>
+          <ChevronRight className="mt-0.5 size-4 shrink-0 text-primary" />
+        </Button>
+      }
+    />
+  );
+}
+
+export function LedgerEvidenceSheet({
+  scope,
+  account,
+  open,
+  setOpen,
+  trigger,
+}: {
+  scope: ReportScope;
+  account: ReportAccount;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  trigger?: ReactNode;
+}): JSX.Element {
+  const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const navigation = useWidgetNavigation();
@@ -79,23 +121,7 @@ export function LedgerSheet({
     : t("asOf", { day: formatDocDate(scope.through, locale) });
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-auto min-h-11 w-full items-start justify-between gap-2 whitespace-normal px-0 py-1 text-left hover:bg-transparent hover:text-primary"
-        >
-          <Div className="min-w-0 flex-1 space-y-0.5">
-            <Span className="block break-words text-sm font-medium text-foreground">
-              {account.name}
-            </Span>
-            <Span className="block font-mono text-xs text-muted-foreground">
-              {t("accountCode", { code: account.code })}
-            </Span>
-          </Div>
-          <ChevronRight className="mt-0.5 size-4 shrink-0 text-primary" />
-        </Button>
-      </SheetTrigger>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         side="right"
         className="w-full max-w-full overflow-y-auto sm:w-[min(100vw,48rem)] sm:max-w-none"

@@ -5,7 +5,7 @@ export const translations = {
   fields: {
     company: "Company",
     amount: "How much?",
-    amountHelp: "What you paid in total, VAT included.",
+    amountHelp: "The full amount you paid, including tax.",
     purpose: "What was it for?",
     purposePlaceholder: "For example parking, postage, coffee",
     account: "Kind of cost",
@@ -14,9 +14,10 @@ export const translations = {
     paidFromHelp: "Cash or bank account. Left out, it is cash.",
     date: "When?",
     dateHelp: "Left out, it is today.",
-    taxRate: "VAT on the receipt",
+    taxRate: "Tax on the receipt",
     taxRateHelp:
       "The rate printed on the receipt, 0.19 for 19 %. Leave it at 0 when none is shown.",
+    taxUnclaimed: "Do not reclaim tax",
     taxOther: "Other rate",
     receipt: "Receipt (optional)",
     receiptHelp: "A photo or PDF of the receipt.",
@@ -38,7 +39,7 @@ export const translations = {
   },
   booking: {
     title: "This is how it is booked",
-    tax: "VAT you get back",
+    tax: "Tax you can reclaim",
     full: "Several costs or accounts at once? Open the full entry",
   },
   submit: "Record expense",
@@ -47,11 +48,12 @@ export const translations = {
   view: "View entry",
   another: "Record another",
   correct: {
-    title: "Correct {{number}}",
+    title: "Correct an expense",
+    entryReference: "Entry {{number}}",
     description:
       "Change what is wrong and save. The old entry is reversed and stays visible.",
     submit: "Save correction",
-    saved: "Corrected",
+    saved: "Corrected to {{amount}}",
     savedMessage: "{{entry}} now replaces {{corrected}}. Both stay linked.",
     oldReceipt:
       "The receipt stays with the old entry. Add it here only if it is a different one.",
@@ -74,7 +76,7 @@ export const translations = {
     cashBook:
       "The till {{desk}} has its own cash book. Record the payment there.",
     noTaxAccount:
-      "Your books have no account for VAT you get back. Set the VAT to 0 % or add the account.",
+      "Your books have no account for tax you can reclaim. Set the tax to 0 % or add the account.",
     noCash: "Your books have no cash or bank account yet.",
     unauthorized: "Sign in to record an expense.",
     validation: "Check the marked fields.",

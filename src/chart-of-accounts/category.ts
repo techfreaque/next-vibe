@@ -269,11 +269,11 @@ export const category: CategoryDefinition = {
       },
       "coa-statutory-statements": {
         "en-US":
-          "Balance sheet and P&L draft in your country's reporting layout.",
+          "Draft balance sheet and profit and loss statement in your country's reporting layout.",
         "en-GLOBAL":
-          "Balance sheet and P&L draft in your country's reporting layout.",
+          "Draft balance sheet and profit and loss statement in your country's reporting layout.",
         "de-DE":
-          "Entwurf für Bilanz und GuV nach dem Gliederungsschema deines Landes.",
+          "Entwurf für Bilanz und Gewinn- und Verlustrechnung nach dem Gliederungsschema deines Landes.",
         "pl-PL":
           "Roboczy bilans i rachunek zysków i strat w układzie dla Twojego kraju.",
         "fr-FR":
@@ -284,7 +284,8 @@ export const category: CategoryDefinition = {
           "Borrador de balance y cuenta de resultados según el formato del país.",
         "sk-SK":
           "Návrh súvahy a výkazu ziskov a strát v predpísanom členení vašej krajiny.",
-        "hi-IN": "आपके देश के रिपोर्टिंग फ़ॉर्मेट में बैलेंस शीट और P&L का ड्राफ़्ट।",
+        "hi-IN":
+          "आपके देश के रिपोर्टिंग फ़ॉर्मेट में बैलेंस शीट और लाभ-हानि विवरण का मसौदा।",
         "pt-BR":
           "Rascunho de balanço patrimonial e DRE no formato contábil do seu país.",
         "id-ID":

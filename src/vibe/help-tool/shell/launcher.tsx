@@ -15,8 +15,7 @@ import { launcherGroupOrder, type ToolsApp } from "./apps";
 import { scopedTranslation } from "./i18n";
 
 /**
- * Home of /tools: what needs attention first (when the page passes it), then
- * one tile per app the viewer's permissions open, in sections by what the
+ * Home of /tools: what needs attention and one tile per permitted app, in sections by what the
  * work is about. Same grid for every role; permissions decide which tiles
  * exist. With a single section the heading is left out.
  */
@@ -32,7 +31,7 @@ export function ToolsAppLauncher({
   /** Where a tile leads: a link, so a click before the script runs counts. */
   hrefOf: (app: ToolsApp) => string;
   onOpen: (app: ToolsApp) => void;
-  /** The "needs attention" panel shown above the tiles. */
+  /** The "needs attention" panel for the active workspace. */
   attention?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -47,12 +46,25 @@ export function ToolsAppLauncher({
     >
       <H1 className="sr-only">{t("apps")}</H1>
       <Div className="flex w-full max-w-5xl flex-col gap-6 sm:gap-8">
-        {attention}
+        {attention && (
+          <Div
+            className={
+              sections.some(({ group }) => group === "money")
+                ? "order-1 sm:order-0"
+                : undefined
+            }
+          >
+            {attention}
+          </Div>
+        )}
         {sections.map(({ group, apps: groupApps }) => (
           <Div
             key={group}
             data-tools-launcher-group={group}
-            className="flex flex-col gap-3"
+            className={cn(
+              "flex flex-col gap-3",
+              group === "money" ? "order-0 sm:order-0" : "order-2 sm:order-0",
+            )}
           >
             {sections.length > 1 ? (
               <Div className="flex items-center gap-3 px-1.5">

@@ -195,10 +195,11 @@ async function readTopCosts(scope: Scope): Promise<ResponseType<Figures>> {
       .having(gt(spent, 0))
       .orderBy(desc(spent)),
     db
-      .select({ country: companies.country })
+      .select({ country: companies.country, name: companies.name })
       .from(companies)
       .where(eq(companies.id, companyId)),
   ]);
+  const { from, to } = linkDays(reportDays(range, now));
   return success({
     topCosts: groupsFigure(
       t("get.figures.topCosts.name"),
@@ -206,6 +207,22 @@ async function readTopCosts(scope: Scope): Promise<ResponseType<Figures>> {
       labelTemplateAccounts(company, rows, locale).map((row) => ({
         key: `${row.id}-${row.currency}`,
         cells: { name: row.name, costs: row.spent, currency: row.currency },
+        link: {
+          tool: "coa-ledger",
+          urlPathParams: { accountId: row.id },
+          data: {
+            dateFrom: from,
+            dateTo: to,
+            costEvidence: {
+              companyId,
+              companyName: company?.name ?? "",
+              accountCode: row.code,
+              accountName: row.name,
+              currency: row.currency,
+              amount: row.spent,
+            },
+          },
+        },
       })),
       {
         tool: "coa-profit-loss",

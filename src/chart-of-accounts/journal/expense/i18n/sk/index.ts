@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Firma",
     amount: "Koľko?",
-    amountHelp: "Celá zaplatená suma s DPH.",
+    amountHelp: "Celá zaplatená suma vrátane dane.",
     purpose: "Za čo to bolo?",
     purposePlaceholder: "Napríklad parkovanie, známky, káva",
     account: "Druh nákladu",
@@ -15,8 +15,9 @@ export const translations: typeof enTranslations = {
     paidFromHelp: "Pokladnica alebo bankový účet. Bez výberu pokladnica.",
     date: "Kedy?",
     dateHelp: "Bez výberu dnes.",
-    taxRate: "DPH na bločku",
+    taxRate: "Daň na bločku",
     taxRateHelp: "Sadzba z bločku, 0,23 pre 23 %. Ak tam nie je, nechajte 0.",
+    taxUnclaimed: "Bez odpočtu dane",
     taxOther: "Iná sadzba",
     receipt: "Doklad (nepovinné)",
     receiptHelp: "Fotka alebo PDF dokladu.",
@@ -38,7 +39,7 @@ export const translations: typeof enTranslations = {
   },
   booking: {
     title: "Takto sa to zaúčtuje",
-    tax: "DPH, ktorú dostanete späť",
+    tax: "Daň, ktorú môžete získať späť",
     full: "Viac nákladov alebo účtov naraz? Otvoriť úplný zápis",
   },
   submit: "Zaúčtovať výdavok",
@@ -47,11 +48,12 @@ export const translations: typeof enTranslations = {
   view: "Zobraziť zápis",
   another: "Zapísať ďalší",
   correct: {
-    title: "Opraviť {{number}}",
+    title: "Opraviť výdavok",
+    entryReference: "Zápis {{number}}",
     description:
       "Zmeňte, čo je zle, a uložte. Starý zápis sa stornuje a ostane viditeľný.",
     submit: "Uložiť opravu",
-    saved: "Opravené",
+    saved: "Opravené na {{amount}}",
     savedMessage:
       "{{entry}} teraz nahrádza {{corrected}}. Oba zápisy ostávajú prepojené.",
     oldReceipt: "Doklad ostáva pri starom zápise. Sem pridajte len nový.",
@@ -75,7 +77,7 @@ export const translations: typeof enTranslations = {
     cashBook:
       "Pokladnica {{desk}} má vlastnú pokladničnú knihu. Zapíšte platbu tam.",
     noTaxAccount:
-      "Vo vašich knihách chýba účet pre DPH na vstupe. Nastavte DPH na 0 % alebo účet pridajte.",
+      "V účtovníctve chýba účet pre odpočítateľnú daň. Nastavte sadzbu na 0 % alebo účet pridajte.",
     noCash: "Vo vašich knihách ešte nie je pokladnica ani bankový účet.",
     unauthorized: "Ak chcete zapísať výdavok, prihláste sa.",
     validation: "Skontrolujte označené polia.",

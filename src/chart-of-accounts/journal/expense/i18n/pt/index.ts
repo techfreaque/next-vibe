@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     taxRate: "Imposto no recibo",
     taxRateHelp:
       "A taxa que está no recibo, 0,18 para 18 %. Se não houver, deixe 0.",
+    taxUnclaimed: "Sem deduzir o imposto",
     taxOther: "Outra taxa",
     receipt: "Recibo (opcional)",
     receiptHelp: "Uma foto ou um PDF do recibo.",
@@ -48,11 +49,12 @@ export const translations: typeof enTranslations = {
   view: "Ver lançamento",
   another: "Anotar outra",
   correct: {
-    title: "Corrigir {{number}}",
+    title: "Corrigir despesa",
+    entryReference: "Lançamento {{number}}",
     description:
       "Mude o que está errado e salve. O lançamento antigo é estornado e continua visível.",
     submit: "Salvar correção",
-    saved: "Corrigido",
+    saved: "Valor corrigido para {{amount}}",
     savedMessage:
       "{{entry}} agora substitui {{corrected}}. Os dois continuam ligados.",
     oldReceipt: "O recibo fica no lançamento antigo. Adicione aqui só um novo.",

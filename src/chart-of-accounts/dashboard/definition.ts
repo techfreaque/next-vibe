@@ -10,11 +10,9 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import {
-  dashboardFields,
-  SenseDashboardWidgetLazy,
-} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
@@ -22,6 +20,10 @@ import { z } from "zod";
 import { accountingAllowedRoles } from "../shared/allowed-roles";
 import { ACCOUNTING_DASHBOARD_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+
+const AccountingDashboardWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.AccountingDashboardWidget })),
+);
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -39,7 +41,7 @@ const { GET } = createEndpoint({
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
   fields: customWidgetObject({
-    render: SenseDashboardWidgetLazy,
+    render: AccountingDashboardWidget,
     usage: { request: "data", response: true },
     children: {
       companyId: requestField(scopedTranslation, {

@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Unternehmen",
     amount: "Wie viel?",
-    amountHelp: "Was du insgesamt bezahlt hast, mit MwSt.",
+    amountHelp: "Was du insgesamt bezahlt hast, mit Umsatzsteuer.",
     purpose: "Wofür war das?",
     purposePlaceholder: "Zum Beispiel Parken, Porto, Kaffee",
     account: "Art der Kosten",
@@ -16,9 +16,10 @@ export const translations: typeof enTranslations = {
     paidFromHelp: "Kasse oder Bankkonto. Ohne Angabe die Kasse.",
     date: "Wann?",
     dateHelp: "Ohne Angabe heute.",
-    taxRate: "MwSt. auf dem Beleg",
+    taxRate: "Umsatzsteuer auf dem Beleg",
     taxRateHelp:
       "Der Satz auf dem Beleg, 0,19 für 19 %. Steht keiner drauf, lass 0 stehen.",
+    taxUnclaimed: "Keine Umsatzsteuer zurückfordern",
     taxOther: "Anderer Satz",
     receipt: "Beleg (optional)",
     receiptHelp: "Foto oder PDF des Belegs.",
@@ -41,7 +42,7 @@ export const translations: typeof enTranslations = {
   },
   booking: {
     title: "So wird gebucht",
-    tax: "MwSt., die du zurückbekommst",
+    tax: "Umsatzsteuer, die du zurückbekommst",
     full: "Mehrere Kosten oder Konten auf einmal? Zur vollständigen Buchung",
   },
   submit: "Ausgabe buchen",
@@ -50,11 +51,12 @@ export const translations: typeof enTranslations = {
   view: "Buchung ansehen",
   another: "Noch eine eintragen",
   correct: {
-    title: "{{number}} korrigieren",
+    title: "Ausgabe korrigieren",
+    entryReference: "Buchung {{number}}",
     description:
       "Ändere, was falsch ist, und speichere. Die alte Buchung wird storniert und bleibt sichtbar.",
     submit: "Korrektur speichern",
-    saved: "Korrigiert",
+    saved: "Korrigiert auf {{amount}}",
     savedMessage:
       "{{entry}} ersetzt jetzt {{corrected}}. Beide bleiben verknüpft.",
     oldReceipt:
@@ -79,7 +81,7 @@ export const translations: typeof enTranslations = {
     cashBook:
       "Die Kasse {{desk}} hat ein eigenes Kassenbuch. Trag die Zahlung dort ein.",
     noTaxAccount:
-      "In deinen Büchern fehlt ein Konto für Vorsteuer. Stell die MwSt. auf 0 % oder leg das Konto an.",
+      "In deinen Büchern fehlt ein Konto für Vorsteuer. Stell die Umsatzsteuer auf 0 % oder leg das Konto an.",
     noCash: "In deinen Büchern gibt es noch keine Kasse und kein Bankkonto.",
     unauthorized: "Melde dich an, um eine Ausgabe einzutragen.",
     validation: "Prüf die markierten Felder.",

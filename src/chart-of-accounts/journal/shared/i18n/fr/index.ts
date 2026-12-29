@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   vatToReclaim: "TVA que tu peux récupérer",
+  bookingDetails: "Détail de l’écriture",
   leftSide: "Va vers",
   rightSide: "Vient de",
   customerInvoice: "Facture",

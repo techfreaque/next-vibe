@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Azienda",
     amount: "Quanto?",
-    amountHelp: "Il totale pagato, IVA inclusa.",
+    amountHelp: "Il totale pagato, imposta inclusa.",
     purpose: "Per cosa?",
     purposePlaceholder: "Per esempio parcheggio, francobolli, caffè",
     account: "Tipo di spesa",
@@ -16,9 +16,10 @@ export const translations: typeof enTranslations = {
     paidFromHelp: "Cassa o conto bancario. Se non lo indichi, cassa.",
     date: "Quando?",
     dateHelp: "Se non lo indichi, oggi.",
-    taxRate: "IVA sullo scontrino",
+    taxRate: "Imposta sullo scontrino",
     taxRateHelp:
       "L'aliquota sullo scontrino, 0,22 per il 22 %. Se non c'è, lascia 0.",
+    taxUnclaimed: "Senza detrarre l’imposta",
     taxOther: "Altra aliquota",
     receipt: "Ricevuta (facoltativa)",
     receiptHelp: "Una foto o un PDF della ricevuta.",
@@ -41,7 +42,7 @@ export const translations: typeof enTranslations = {
   },
   booking: {
     title: "Ecco come viene registrata",
-    tax: "IVA che recuperi",
+    tax: "Imposta che puoi recuperare",
     full: "Più spese o conti insieme? Apri la registrazione completa",
   },
   submit: "Registra la spesa",
@@ -50,11 +51,12 @@ export const translations: typeof enTranslations = {
   view: "Vedi registrazione",
   another: "Annotane un'altra",
   correct: {
-    title: "Correggi {{number}}",
+    title: "Correggi una spesa",
+    entryReference: "Registrazione {{number}}",
     description:
       "Cambia ciò che è sbagliato e salva. La vecchia registrazione viene stornata e resta visibile.",
     submit: "Salva la correzione",
-    saved: "Corretta",
+    saved: "Importo corretto a {{amount}}",
     savedMessage: "{{entry}} sostituisce ora {{corrected}}. Restano collegate.",
     oldReceipt:
       "La ricevuta resta alla vecchia registrazione. Aggiungine qui solo una nuova.",
@@ -78,7 +80,7 @@ export const translations: typeof enTranslations = {
     cashBook:
       "La cassa {{desk}} ha un proprio libro cassa. Annota lì il pagamento.",
     noTaxAccount:
-      "Nei tuoi libri manca un conto per l'IVA a credito. Metti l'IVA a 0 % o aggiungi il conto.",
+      "Nei tuoi libri manca un conto per l’imposta detraibile. Imposta il tasso a 0 % o aggiungi il conto.",
     noCash: "Nei tuoi libri non c'è ancora una cassa né un conto bancario.",
     unauthorized: "Accedi per annotare una spesa.",
     validation: "Controlla i campi segnalati.",

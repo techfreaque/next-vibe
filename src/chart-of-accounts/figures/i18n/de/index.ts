@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       cashBalance: {
         label: "Kasse und Bank",
         description: "Gebuchter Bestand aller Kassen- und Bankkonten von heute",
-        lastPosted: "Letzte gebuchte Kassen-/Bankbuchung {{timestamp}}",
+        lastPosted: "Zuletzt gebucht: {{timestamp}}",
       },
       profit: {
         label: "Gewinn",

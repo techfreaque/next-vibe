@@ -111,6 +111,10 @@ export function ExpenseRecordWidget({
         Number(a.subtype === AccountSubtype.CASH),
     );
   const vatRates = useDocumentVatRates(companyId, editing);
+  const expenseVatRates = [
+    { rate: 0, name: t("fields.taxUnclaimed") },
+    ...vatRates.filter(({ rate }) => rate !== 0),
+  ];
   const currency =
     useApiQuery({
       endpoint: draftContext.GET,
@@ -200,14 +204,20 @@ export function ExpenseRecordWidget({
     );
   };
 
+  const saved = result?.entryId ? result : undefined;
+  const savedAmount = saved
+    ? formatMoney(saved.bookedAmount, saved.currency, locale)
+    : "";
   const correcting = Boolean(correctsEntryId);
   const submitText = correcting ? "correct.submit" : "submit";
-  const saved = result?.entryId ? result : undefined;
 
   return (
     <AdminForm
-      title={t("title")}
-      about={wrong && t("correct.title", { number: wrong.entryNumber })}
+      title={t(correcting ? "correct.title" : "title")}
+      overrideTitle={correcting}
+      about={
+        wrong && t("correct.entryReference", { number: wrong.entryNumber })
+      }
       description={t(correcting ? "correct.description" : "description")}
       backButton={
         navigation.canGoBack ? (
@@ -227,7 +237,11 @@ export function ExpenseRecordWidget({
         saved ? (
           <ResultBanner
             variant="success"
-            title={t(saved.correctedNumber ? "correct.saved" : "saved")}
+            title={
+              saved.correctedNumber
+                ? t("correct.saved", { amount: savedAmount })
+                : t("saved")
+            }
             message={
               saved.correctedNumber
                 ? t("correct.savedMessage", {
@@ -235,11 +249,7 @@ export function ExpenseRecordWidget({
                     corrected: saved.correctedNumber,
                   })
                 : t("savedMessage", {
-                    amount: formatMoney(
-                      saved.bookedAmount,
-                      saved.currency,
-                      locale,
-                    ),
+                    amount: savedAmount,
                     purpose: words,
                     account: saved.paidFrom,
                   })
@@ -386,7 +396,7 @@ export function ExpenseRecordWidget({
         />
         <DocumentField label={t("fields.taxRate")}>
           <DocumentVatPicker
-            rates={vatRates}
+            rates={expenseVatRates}
             value={taxRate}
             label={t("fields.taxRate")}
             manualLabel={t("fields.taxOther")}

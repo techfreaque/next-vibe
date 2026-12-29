@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Firma",
     amount: "Ile?",
-    amountHelp: "Cała zapłacona kwota, z VAT.",
+    amountHelp: "Cała zapłacona kwota z podatkiem.",
     purpose: "Za co?",
     purposePlaceholder: "Na przykład parking, znaczki, kawa",
     account: "Rodzaj kosztu",
@@ -15,9 +15,10 @@ export const translations: typeof enTranslations = {
     paidFromHelp: "Kasa lub konto bankowe. Bez wyboru kasa.",
     date: "Kiedy?",
     dateHelp: "Bez wyboru dzisiaj.",
-    taxRate: "VAT na paragonie",
+    taxRate: "Podatek na paragonie",
     taxRateHelp:
       "Stawka z paragonu, 0,23 dla 23 %. Jeśli jej nie ma, zostaw 0.",
+    taxUnclaimed: "Bez odliczania podatku",
     taxOther: "Inna stawka",
     receipt: "Paragon (opcjonalnie)",
     receiptHelp: "Zdjęcie lub PDF paragonu.",
@@ -39,7 +40,7 @@ export const translations: typeof enTranslations = {
   },
   booking: {
     title: "Tak to zaksięgujemy",
-    tax: "VAT do odzyskania",
+    tax: "Podatek do odzyskania",
     full: "Kilka kosztów lub kont naraz? Otwórz pełny zapis",
   },
   submit: "Zapisz wydatek",
@@ -48,11 +49,12 @@ export const translations: typeof enTranslations = {
   view: "Zobacz zapis",
   another: "Dodaj kolejny",
   correct: {
-    title: "Popraw {{number}}",
+    title: "Popraw wydatek",
+    entryReference: "Zapis {{number}}",
     description:
       "Zmień to, co się nie zgadza, i zapisz. Stary zapis zostanie wystornowany, ale nadal będzie widoczny.",
     submit: "Zapisz poprawkę",
-    saved: "Poprawiono",
+    saved: "Kwota po korekcie: {{amount}}",
     savedMessage:
       "{{entry}} zastępuje teraz {{corrected}}. Oba zapisy są połączone.",
     oldReceipt: "Paragon zostaje przy starym zapisie. Dodaj tu tylko nowy.",
@@ -75,7 +77,7 @@ export const translations: typeof enTranslations = {
       "Księgi za ten dzień są zamknięte. Wybierz dzień w otwartym miesiącu.",
     cashBook: "Kasa {{desk}} ma własną książkę kasową. Zapisz płatność tam.",
     noTaxAccount:
-      "W Twoich księgach nie ma konta VAT do odzyskania. Ustaw VAT na 0 % albo dodaj konto.",
+      "W księgach brakuje konta dla podatku do odzyskania. Ustaw stawkę na 0 % albo dodaj konto.",
     noCash: "W Twoich księgach nie ma jeszcze kasy ani konta bankowego.",
     unauthorized: "Zaloguj się, aby dodać wydatek.",
     validation: "Sprawdź zaznaczone pola.",

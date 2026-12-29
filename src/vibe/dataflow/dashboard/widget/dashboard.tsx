@@ -31,7 +31,10 @@ import {
 } from "../../../unified-ui/_shared/use-widget-context";
 import { resolveEndpoint } from "../../../unified-ui/hooks/resolve-endpoint";
 import { apiClient } from "../../../unified-ui/hooks/store";
-import { ControlPanel } from "../../../unified-ui/templates/control-panel";
+import {
+  ControlPanel,
+  ControlPanelActionsMenu,
+} from "../../../unified-ui/templates/control-panel";
 import type { SenseLink } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import saveDefinition from "../save/definition";
@@ -110,8 +113,12 @@ function readView(answer: WidgetData | undefined): DashboardView | undefined {
 /** The screen of every dashboard endpoint: shows its blocks and changes them. */
 export function SenseDashboardWidget({
   filters,
+  compactActions = false,
+  onOpenLink,
 }: {
   filters?: JSX.Element;
+  compactActions?: boolean;
+  onOpenLink?: (link: SenseLink) => boolean;
 } = {}): JSX.Element {
   const { endpoint, t: translate } = useWidgetContext();
   const view = useWidgetSelector<CreateApiEndpointAny>()(readView);
@@ -122,7 +129,12 @@ export function SenseDashboardWidget({
   const embedded = useWidgetResponseOnly() === true && interactive;
   const below = useContext(LandingSlotContext);
   const mutations = useWidgetEndpointMutations();
-  const open = useOpenLink();
+  const navigate = useOpenLink();
+  const open = (link: SenseLink): void => {
+    if (!onOpenLink?.(link)) {
+      navigate(link);
+    }
+  };
   const [editing, setEditing] = useState(false);
 
   const shown = view?.blocks.filter((block) => !isSilent(block)) ?? [];
@@ -167,7 +179,46 @@ export function SenseDashboardWidget({
           }
           actions={
             interactive &&
-            !view.notice && (
+            !view.notice &&
+            (compactActions ? (
+              <Div className="flex flex-wrap items-center gap-2">
+                <ControlPanelActionsMenu
+                  locale={locale}
+                  actions={[
+                    {
+                      id: "customize",
+                      label: editing ? t("edit.done") : t("edit.start"),
+                      run: () => setEditing(!editing),
+                    },
+                    ...view.actions.slice(1, -1).map((link) => ({
+                      id: link.tool,
+                      label: link.label ?? link.tool,
+                      run: () => open(link),
+                    })),
+                  ]}
+                />
+                {[...new Set([view.actions[0], view.actions.at(-1)])].flatMap(
+                  (link) =>
+                    link
+                      ? [
+                          <Button
+                            key={link.tool}
+                            type="button"
+                            size="sm"
+                            variant={
+                              link === view.actions.at(-1)
+                                ? "default"
+                                : "outline"
+                            }
+                            onClick={() => open(link)}
+                          >
+                            {link.label}
+                          </Button>,
+                        ]
+                      : [],
+                )}
+              </Div>
+            ) : (
               <Div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
@@ -191,7 +242,7 @@ export function SenseDashboardWidget({
                   </Button>
                 ))}
               </Div>
-            )
+            ))
           }
         />
       )}

@@ -3,7 +3,13 @@
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "next-vibe/ui/components/collapsible";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
@@ -292,13 +298,82 @@ export function CoaJournalEntryGetWidget({
     SOURCE_BADGE_CLASS[source?.split(".").at(-1) ?? ""] ??
     "bg-muted text-muted-foreground";
 
+  const journalLines = (
+    <Div className="rounded-md border overflow-hidden">
+      {/* Column headers */}
+      <Div className="grid grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.6fr)_minmax(5.5rem,0.6fr)] @md:grid-cols-[minmax(0,1fr)_10rem_10rem] gap-0 bg-muted/50 border-b text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <Span className="px-2 py-2 @md:px-4 border-r">
+          {t("journalCreate.widget.account")}
+        </Span>
+        <Div className="flex flex-col px-2 py-2 text-right border-r @md:px-4">
+          <Span>{journalT("leftSide")}</Span>
+          <Span className="font-normal normal-case">
+            {t("enums.lineType.DEBIT")}
+          </Span>
+        </Div>
+        <Div className="flex flex-col px-2 py-2 text-right @md:px-4">
+          <Span>{journalT("rightSide")}</Span>
+          <Span className="font-normal normal-case">
+            {t("enums.lineType.CREDIT")}
+          </Span>
+        </Div>
+      </Div>
+
+      {/* Entry lines */}
+      {entry.lines.map((line) => (
+        <JournalLineRow
+          key={line.lineId}
+          line={line}
+          onAccountClick={handleAccountClick}
+          locale={locale}
+        />
+      ))}
+
+      {[...totals].map(([currency, total]) => {
+        const balanced = total.valid && total.debits === total.credits;
+        return (
+          <Div
+            key={currency}
+            className="grid grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.6fr)_minmax(5.5rem,0.6fr)] border-t-2 bg-muted/30 @md:grid-cols-[minmax(0,1fr)_10rem_10rem]"
+          >
+            <Div className="flex flex-wrap items-center gap-2 border-r px-2 py-2 @md:px-4">
+              <Span className="text-xs font-semibold">{currency}</Span>
+              <Badge
+                variant={balanced ? "outline" : "destructive"}
+                className="text-xs"
+              >
+                {balanced
+                  ? t("journalEntryGet.widget.balancedLabel")
+                  : t("journalEntryGet.widget.notBalancedLabel")}
+              </Badge>
+            </Div>
+            <Div className="flex items-center justify-end border-r px-2 py-2 @md:px-4">
+              <Span className="min-w-0 text-right text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
+                {formatJournalCurrency(total.debits, currency, locale)}
+              </Span>
+            </Div>
+            <Div className="flex items-center justify-end px-2 py-2 @md:px-4">
+              <Span className="min-w-0 text-right text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
+                {formatJournalCurrency(total.credits, currency, locale)}
+              </Span>
+            </Div>
+          </Div>
+        );
+      })}
+    </Div>
+  );
+
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={entry.entryNumber}
+        title={entry.expense ? entry.description : entry.entryNumber}
         subtitle={
-          bill?.systemDescription ? billPostingTitle : entry.description
+          entry.expense
+            ? `${t("journalList.response.entryNumber")} ${entry.entryNumber}`
+            : bill?.systemDescription
+              ? billPostingTitle
+              : entry.description
         }
         titleAccessory={
           <Div className="flex flex-wrap items-center gap-2">
@@ -328,6 +403,15 @@ export function CoaJournalEntryGetWidget({
         }
       />
       <Div className="flex flex-col gap-2">
+        {entry.expense && (
+          <Span className="text-xl font-semibold tabular-nums">
+            {formatMoney(
+              entry.expense.amount,
+              entry.lines[0]?.currency,
+              locale,
+            )}
+          </Span>
+        )}
         <Div className="flex flex-wrap items-center gap-2">
           <Span className="text-sm text-muted-foreground">
             {formatDocDate(entry.date, locale)}
@@ -409,71 +493,24 @@ export function CoaJournalEntryGetWidget({
         )}
       </Div>
 
-      {/* Double-entry table */}
-      {entry.lines.length > 0 && (
-        <Div className="rounded-md border overflow-hidden">
-          {/* Column headers */}
-          <Div className="grid grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.6fr)_minmax(5.5rem,0.6fr)] @md:grid-cols-[minmax(0,1fr)_10rem_10rem] gap-0 bg-muted/50 border-b text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <Span className="px-2 py-2 @md:px-4 border-r">
-              {t("journalCreate.widget.account")}
-            </Span>
-            <Div className="flex flex-col px-2 py-2 text-right border-r @md:px-4">
-              <Span>{journalT("leftSide")}</Span>
-              <Span className="font-normal normal-case">
-                {t("enums.lineType.DEBIT")}
-              </Span>
-            </Div>
-            <Div className="flex flex-col px-2 py-2 text-right @md:px-4">
-              <Span>{journalT("rightSide")}</Span>
-              <Span className="font-normal normal-case">
-                {t("enums.lineType.CREDIT")}
-              </Span>
-            </Div>
-          </Div>
-
-          {/* Entry lines */}
-          {entry.lines.map((line) => (
-            <JournalLineRow
-              key={line.lineId}
-              line={line}
-              onAccountClick={handleAccountClick}
-              locale={locale}
-            />
-          ))}
-
-          {[...totals].map(([currency, total]) => {
-            const balanced = total.valid && total.debits === total.credits;
-            return (
-              <Div
-                key={currency}
-                className="grid grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.6fr)_minmax(5.5rem,0.6fr)] border-t-2 bg-muted/30 @md:grid-cols-[minmax(0,1fr)_10rem_10rem]"
+      {entry.lines.length > 0 &&
+        (entry.expense && isInteractive && !responseOnly ? (
+          <Collapsible className="rounded-md border">
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                type="button"
+                className="w-full justify-between px-3"
               >
-                <Div className="flex flex-wrap items-center gap-2 border-r px-2 py-2 @md:px-4">
-                  <Span className="text-xs font-semibold">{currency}</Span>
-                  <Badge
-                    variant={balanced ? "outline" : "destructive"}
-                    className="text-xs"
-                  >
-                    {balanced
-                      ? t("journalEntryGet.widget.balancedLabel")
-                      : t("journalEntryGet.widget.notBalancedLabel")}
-                  </Badge>
-                </Div>
-                <Div className="flex items-center justify-end border-r px-2 py-2 @md:px-4">
-                  <Span className="min-w-0 text-right text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
-                    {formatJournalCurrency(total.debits, currency, locale)}
-                  </Span>
-                </Div>
-                <Div className="flex items-center justify-end px-2 py-2 @md:px-4">
-                  <Span className="min-w-0 text-right text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
-                    {formatJournalCurrency(total.credits, currency, locale)}
-                  </Span>
-                </Div>
-              </Div>
-            );
-          })}
-        </Div>
-      )}
+                {journalT("bookingDetails")}
+                <ChevronDown className="size-4" aria-hidden="true" />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>{journalLines}</CollapsibleContent>
+          </Collapsible>
+        ) : (
+          journalLines
+        ))}
 
       {posting.error && (
         <ResultBanner variant="danger" title={posting.error.message} />

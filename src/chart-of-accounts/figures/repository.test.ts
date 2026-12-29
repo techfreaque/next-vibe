@@ -134,7 +134,7 @@ it("keeps income, costs and profit of a closed year", async () => {
     },
     {
       companyId: COMPANY,
-      figures: ["income", "costs", "profit", "resultByMonth"],
+      figures: ["income", "costs", "profit", "resultByMonth", "topCosts"],
       range: { from: new Date("2025-01-01"), to: new Date("2026-01-01") },
     },
     createEndpointLogger(false, "en-US"),
@@ -143,7 +143,19 @@ it("keeps income, costs and profit of a closed year", async () => {
   if (!answer.success) {
     expect.unreachable(answer.message);
   }
-  const { income, costs, profit, resultByMonth } = answer.data;
+  const { income, costs, profit, resultByMonth, topCosts } = answer.data;
+  expect(topCosts?.rows[0]).toMatchObject({
+    cells: { costs: 1000, currency: "EUR" },
+    link: {
+      tool: "coa-ledger",
+      urlPathParams: { accountId: COSTS },
+      data: {
+        dateFrom: "2025-01-01",
+        dateTo: "2025-12-31",
+        costEvidence: { companyId: COMPANY, currency: "EUR", amount: 1000 },
+      },
+    },
+  });
   expect(
     [income, costs, profit].map((figure) => figure?.current.value),
   ).toEqual([1500, 1000, 500]);

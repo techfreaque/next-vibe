@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     a5300: "Miete",
     a5400: "Strom, Wasser, Heizung",
     a5500: "Allgemeine Verwaltung",
-    a5600: "Finanzaufwand",
+    a5600: "Zinsen und andere Finanzierungskosten",
     a5700: "Steueraufwand",
   },
 };

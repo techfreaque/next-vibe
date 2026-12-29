@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Entreprise",
     amount: "Combien ?",
-    amountHelp: "Le total payé, TVA comprise.",
+    amountHelp: "Le total payé, taxe comprise.",
     purpose: "C'était pour quoi ?",
     purposePlaceholder: "Par exemple parking, timbres, café",
     account: "Type de dépense",
@@ -16,9 +16,10 @@ export const translations: typeof enTranslations = {
     paidFromHelp: "Caisse ou compte bancaire. Sans choix, la caisse.",
     date: "Quand ?",
     dateHelp: "Sans choix, aujourd'hui.",
-    taxRate: "TVA sur le ticket",
+    taxRate: "Taxe sur le ticket",
     taxRateHelp:
       "Le taux indiqué sur le ticket, 0,2 pour 20 %. S'il n'y en a pas, laissez 0.",
+    taxUnclaimed: "Sans déduire la taxe",
     taxOther: "Autre taux",
     receipt: "Justificatif (facultatif)",
     receiptHelp: "Une photo ou un PDF du ticket.",
@@ -42,7 +43,7 @@ export const translations: typeof enTranslations = {
   },
   booking: {
     title: "Voici l'écriture",
-    tax: "TVA récupérée",
+    tax: "Taxe récupérable",
     full: "Plusieurs dépenses ou comptes à la fois ? Ouvrir l'écriture complète",
   },
   submit: "Enregistrer la dépense",
@@ -51,11 +52,12 @@ export const translations: typeof enTranslations = {
   view: "Voir l'écriture",
   another: "En noter une autre",
   correct: {
-    title: "Corriger {{number}}",
+    title: "Corriger une dépense",
+    entryReference: "Écriture {{number}}",
     description:
       "Changez ce qui est faux et enregistrez. L'ancienne écriture est annulée et reste visible.",
     submit: "Enregistrer la correction",
-    saved: "Corrigé",
+    saved: "Montant corrigé à {{amount}}",
     savedMessage:
       "{{entry}} remplace désormais {{corrected}}. Les deux restent liées.",
     oldReceipt:
@@ -80,7 +82,7 @@ export const translations: typeof enTranslations = {
     cashBook:
       "La caisse {{desk}} a son propre livre de caisse. Notez-y le paiement.",
     noTaxAccount:
-      "Il manque un compte de TVA déductible dans vos livres. Mettez la TVA à 0 % ou ajoutez le compte.",
+      "Il manque un compte pour la taxe déductible. Indiquez 0 % ou ajoutez le compte.",
     noCash: "Vos livres n'ont pas encore de caisse ni de compte bancaire.",
     unauthorized: "Connectez-vous pour noter une dépense.",
     validation: "Vérifiez les champs signalés.",

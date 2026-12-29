@@ -22,6 +22,7 @@ import { FormAlertWidget } from "../../interactive/form-alert/widget";
  */
 export function AdminForm({
   title,
+  overrideTitle,
   about,
   description,
   backButton,
@@ -36,6 +37,8 @@ export function AdminForm({
   children,
 }: {
   title: string;
+  /** The form's action name changes with its request. */
+  overrideTitle?: boolean;
   /** The record the form acts on, by name. */
   about?: string;
   description?: string;
@@ -85,7 +88,8 @@ export function AdminForm({
   return (
     <WidgetShell
       layout="page"
-      scroll={!inDialog}
+      // Tools already scroll the page; a nested overflow container would trap the sticky footer.
+      scroll={!inDialog && !inTools}
       className={cn(
         // In /tools the page frame sets the one sheet width for every form.
         !inTools && width === "form" && "mx-auto max-w-3xl",
@@ -95,7 +99,7 @@ export function AdminForm({
       <WidgetHeader
         size="page"
         title={title}
-        overrideTitle={inDialog}
+        overrideTitle={inDialog || overrideTitle}
         about={about}
         subtitle={description}
         backButton={backButton}

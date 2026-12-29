@@ -3,6 +3,7 @@
 import { BreakdownTable } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
@@ -73,6 +74,13 @@ export function Ranking({
       rows={result.rows.map((row) => ({
         id: row.key,
         label: name ? formatCell(name, row, locale) : row.key,
+        marker:
+          row.link && onOpen ? (
+            <ChevronRight
+              className="size-3 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+          ) : undefined,
         values: Object.fromEntries(
           numbers.map((column) => {
             const value = row.cells[column.id];

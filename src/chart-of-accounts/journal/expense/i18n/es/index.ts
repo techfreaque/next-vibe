@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   fields: {
     company: "Empresa",
     amount: "¿Cuánto?",
-    amountHelp: "Lo que pagaste en total, con IVA.",
+    amountHelp: "Lo que pagaste en total, con el impuesto incluido.",
     purpose: "¿Para qué fue?",
     purposePlaceholder: "Por ejemplo aparcamiento, sellos, café",
     account: "Tipo de gasto",
@@ -15,9 +15,10 @@ export const translations: typeof enTranslations = {
     paidFromHelp: "Caja o cuenta bancaria. Si no lo indicas, caja.",
     date: "¿Cuándo?",
     dateHelp: "Si no lo indicas, hoy.",
-    taxRate: "IVA del recibo",
+    taxRate: "Impuesto en el recibo",
     taxRateHelp:
       "El tipo que aparece en el recibo, 0,21 para el 21 %. Si no hay ninguno, deja 0.",
+    taxUnclaimed: "Sin deducir el impuesto",
     taxOther: "Otro tipo",
     receipt: "Recibo (opcional)",
     receiptHelp: "Una foto o un PDF del recibo.",
@@ -40,7 +41,7 @@ export const translations: typeof enTranslations = {
   },
   booking: {
     title: "Así queda registrado",
-    tax: "IVA que recuperas",
+    tax: "Impuesto que recuperas",
     full: "¿Varios gastos o cuentas a la vez? Abre el asiento completo",
   },
   submit: "Registrar gasto",
@@ -49,11 +50,12 @@ export const translations: typeof enTranslations = {
   view: "Ver asiento",
   another: "Anotar otro",
   correct: {
-    title: "Corregir {{number}}",
+    title: "Corregir un gasto",
+    entryReference: "Asiento {{number}}",
     description:
       "Cambia lo que está mal y guarda. El asiento antiguo se anula y sigue visible.",
     submit: "Guardar corrección",
-    saved: "Corregido",
+    saved: "Corregido a {{amount}}",
     savedMessage:
       "{{entry}} sustituye ahora a {{corrected}}. Los dos quedan enlazados.",
     oldReceipt:
@@ -77,7 +79,7 @@ export const translations: typeof enTranslations = {
       "Los libros de ese día están cerrados. Elige un día de un mes abierto.",
     cashBook: "La caja {{desk}} tiene su propio libro. Anota el pago allí.",
     noTaxAccount:
-      "En tus libros falta una cuenta de IVA soportado. Pon el IVA al 0 % o añade la cuenta.",
+      "En tus libros falta una cuenta para el impuesto deducible. Pon el impuesto al 0 % o añade la cuenta.",
     noCash: "En tus libros aún no hay caja ni cuenta bancaria.",
     unauthorized: "Inicia sesión para anotar un gasto.",
     validation: "Revisa los campos marcados.",
