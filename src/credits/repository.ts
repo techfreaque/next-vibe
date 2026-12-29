@@ -4510,16 +4510,20 @@ export class CreditRepository {
       let modelShadowCredits = 0;
       let clusterLimited = false;
       let availableForFullCharge = 0;
-      const onInsufficientCredits = (): ResponseType<DeductCreditsResult> => {
+      const logInsufficientCredits = (
+        available: number,
+        holds?: { settling: number; other: number; free: number; paid: number },
+      ): void => {
         logger.warn("Insufficient credits for tool/endpoint", {
           requested: amount,
-          available: availableForFullCharge,
+          available,
           poolId: pool.poolId,
           feature,
-          rolledBack: true,
-          shortfall: Math.max(0, amount - availableForFullCharge),
+          rolledBack: holds === undefined,
+          shortfall: Math.max(0, amount - available),
           refusalDetail: {
             engine: "transactional-settlement",
+            ...(holds ? { phase: "hold-check", holds } : {}),
             walletCount: walletsForDeduction.length,
             hasAccountWallet: Boolean(pool.userWallet),
             hasLinkedFreePool: Boolean(pool.relatedFreePool),
@@ -4537,6 +4541,9 @@ export class CreditRepository {
               ? "shared-allowance"
               : "wallet-balance",
         });
+      };
+      const onInsufficientCredits = (): ResponseType<DeductCreditsResult> => {
+        logInsufficientCredits(availableForFullCharge);
         return fail({
           message: paidOnly
             ? t("errors.purchasedModel", {
@@ -4745,6 +4752,14 @@ export class CreditRepository {
               );
           chargeable = Math.min(amount, Math.max(0, roundHoldCredits(limit)));
           if (requiresFullAmountWithHolds && chargeable < amount) {
+            if (settlingPreReserved && (ownHeld === 0 || ownHeld >= amount)) {
+              logInsufficientCredits(chargeable, {
+                settling: ownHeld,
+                other: reserved,
+                free: wallet.free,
+                paid: wallet.paid,
+              });
+            }
             return fail({
               message: t("errors.insufficientCredits", { cost: amount }),
               errorType: ErrorResponseTypes.PAYMENT_REQUIRED,

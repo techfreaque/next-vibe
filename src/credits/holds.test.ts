@@ -627,6 +627,71 @@ describe("per-request credit holds", () => {
     expect(await liveHolds(memoryHolds)).toBe(0);
   });
 
+  it("records why a covered feature debit could not settle after a pack expired", async () => {
+    const topUp = await CreditRepository.addUserCredits(
+      spender.user.id,
+      1,
+      "subscription",
+      logger,
+      creditsT,
+      new Date(Date.now() + 60_000),
+      `credit-holds-expired-before-settlement-${stamp}`,
+    );
+    if (!topUp.success || !topUp.data.packId) {
+      return expect.unreachable("Expected a subscription pack");
+    }
+
+    const total = await unheld();
+    const cost = 0.008582;
+    const memory = await reserve(0.01, 0.01);
+    const other = await reserve(round6(total - 0.01), round6(total - 0.01));
+    if (!memory.holdId || !other.holdId) {
+      return expect.unreachable("Expected both holds");
+    }
+
+    await db
+      .update(creditPacks)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(creditPacks.id, topUp.data.packId));
+    const warn = vi.spyOn(logger, "warn");
+    try {
+      const charge = await CreditRepository.deductCreditsForFeature(
+        spender.user,
+        cost,
+        CreditFeature.MEMORY_WRITE,
+        logger,
+        creditsT,
+        defaultLocale,
+        undefined,
+        undefined,
+        [memory.holdId],
+      );
+      expect(charge).toMatchObject({
+        success: false,
+        cause: { errorType: { errorCode: 402 } },
+      });
+      expect(warn).toHaveBeenCalledWith(
+        "Insufficient credits for tool/endpoint",
+        expect.objectContaining({
+          available: 0,
+          requested: cost,
+          refusalDetail: expect.objectContaining({
+            phase: "hold-check",
+            holds: expect.objectContaining({
+              settling: 0.01,
+              other: other.granted,
+            }),
+          }),
+        }),
+      );
+      expect(await liveHolds([memory.holdId])).toBe(0);
+      expect(await liveHolds([other.holdId])).toBe(1);
+    } finally {
+      warn.mockRestore();
+      await CreditRepository.releaseCreditHolds([other.holdId], logger);
+    }
+  });
+
   it("settles a pre-reserved free-tier feature debit without re-gating the daily cap", async () => {
     const created = await createTestUser(
       `credit-holds-free-settle-${stamp}@example.com`,
