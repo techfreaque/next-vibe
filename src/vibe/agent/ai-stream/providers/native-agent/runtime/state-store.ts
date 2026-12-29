@@ -4,7 +4,6 @@
  * place for them, because all instances here share the same subscriptions.
  */
 import { closeSync, mkdirSync, openSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 
@@ -14,7 +13,9 @@ import { z } from "zod";
 type StateDatabase = BunSqlite.Database | NodeSqlite.DatabaseSync;
 type Parameter = string | number | null;
 
-const loadBuiltin = createRequire(join(process.cwd(), "package.json"));
+const loadBuiltin = process
+  .getBuiltinModule("node:module")
+  .createRequire(join(process.cwd(), "package.json"));
 
 const bunSqliteModuleSchema = z.object({
   Database: z.custom<typeof BunSqlite.Database>(

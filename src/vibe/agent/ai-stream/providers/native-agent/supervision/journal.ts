@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { closeSync, openSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 
@@ -28,7 +27,9 @@ import {
   runRecordSchema,
 } from "./protocol";
 
-const loadBuiltin = createRequire(join(process.cwd(), "package.json"));
+const loadBuiltin = process
+  .getBuiltinModule("node:module")
+  .createRequire(join(process.cwd(), "package.json"));
 const bunSqlite = z.object({
   Database: z.custom<typeof BunSqlite.Database>(
     (value) => typeof value === "function",

@@ -17,6 +17,51 @@ const ENTRY = join(ROOT, "next-server-entry.ts");
 const BUILD_CODE =
   /^src\/(?:.*\/)?(?:generator|seeds)\.ts$|^src\/vibe\/core\/generators\/repository\.ts$|^src\/vibe\/tooling\/builder\/repository\//;
 
+/**
+ * Webpack removes a createRequire imported from "node:module" when it cannot
+ * read the argument, and every call of the result then fails at run time.
+ * `process.getBuiltinModule("node:module").createRequire` stays as it is.
+ */
+function droppedRequire(source: string): boolean {
+  const code = source.replaceAll(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+  return [
+    ...code.matchAll(
+      /(?:^|;)\s*import\s*(?!type\b)([^;"']*?)\s*from\s*["'](?:node:)?module["']/gm,
+    ),
+  ].some(([, names = ""]) => {
+    const named = /\bcreateRequire(?:\s+as\s+([\w$]+))?/.exec(names);
+    const whole = /^(?:\*\s+as\s+)?([\w$]+)/.exec(names)?.[1];
+    const callee = named
+      ? (named[1] ?? "createRequire")
+      : whole && `${whole}\\.createRequire`;
+    return (
+      callee !== undefined &&
+      new RegExp(
+        `(?<![\\w$.])${callee}\\(\\s*(?!import\\.meta\\.url\\s*\\)|["'])`,
+      ).test(code)
+    );
+  });
+}
+
+test("finds each form of createRequire that webpack drops", () => {
+  const call = '(join(process.cwd(), "package.json"));';
+  expect(
+    [
+      `import { createRequire } from "node:module";\nconst r = createRequire${call}`,
+      `import { createRequire as load } from "module";\nconst r = load${call}`,
+      `import * as nodeModule from "node:module";\nconst r = nodeModule.createRequire${call}`,
+      `import nodeModule from "module";\nconst r = nodeModule.createRequire${call}`,
+    ].map(droppedRequire),
+  ).toEqual([true, true, true, true]);
+  expect(
+    [
+      `import { createRequire } from "node:module";\nconst r = createRequire(import.meta.url);`,
+      `import { createRequire } from "module";\nconst r = createRequire("/");`,
+      `const r = process.getBuiltinModule("node:module").createRequire${call}`,
+    ].map(droppedRequire),
+  ).toEqual([false, false, false]);
+});
+
 // The Next.js build takes twenty minutes to report an import it cannot resolve.
 // This bundles the same pages and route tables with the same exceptions in seconds.
 test("the pages and route handlers of the Next.js server resolve without generators or build tools", async () => {
@@ -73,6 +118,21 @@ test("the pages and route handlers of the Next.js server resolve without generat
   );
   expect(files.length).toBeGreaterThan(1000);
   expect(files.filter((file) => BUILD_CODE.test(file))).toEqual([]);
+
+  const sources = await Promise.all(
+    files
+      .filter(
+        (file) =>
+          /\.[cm]?[jt]sx?$/.test(file) && file !== relative(ROOT, ENTRY),
+      )
+      .map(async (file) => ({
+        file,
+        dropped: droppedRequire(await Bun.file(join(ROOT, file)).text()),
+      })),
+  );
+  expect(
+    sources.filter(({ dropped }) => dropped).map(({ file }) => file),
+  ).toEqual([]);
 
   const developmentPackages = Object.keys(packageJson.devDependencies);
   expect(
