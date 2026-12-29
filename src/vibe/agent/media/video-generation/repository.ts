@@ -1065,7 +1065,7 @@ export class VideoGenerationRepository {
             }),
           ],
         }));
-        onProviderJobId?.(jobId);
+        onProviderJobId?.(jobId, videoModel.apiProvider);
       };
       // Same-model route failover: a route whose provider is down or failed
       // the polled job on its side hands the request to the next usable

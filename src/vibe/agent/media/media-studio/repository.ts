@@ -19,6 +19,7 @@ import { holdInFlightRequest } from "next-vibe/platforms/web/in-flight-requests"
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { syncListedSource } from "../../cortex/embeddings/sync-listed";
+import type { ApiProvider } from "../../models/models";
 import {
   pendingVideoJobId,
   withPendingVideoJob,
@@ -29,7 +30,10 @@ import type { StudioSettings } from "./settings";
 import { moveSlowCallToBackground, onSlowMediaJob } from "./slow-job";
 
 export type StudioProgress = (status: "running" | "saving") => Promise<void>;
-export type ProviderJobIdRecorder = (providerJobId: string) => void;
+export type ProviderJobIdRecorder = (
+  providerJobId: string,
+  apiProvider?: ApiProvider,
+) => void;
 
 export interface StudioRunCallbacks {
   progress?: StudioProgress;
@@ -77,13 +81,15 @@ export class MediaStudioRepository {
   ): Promise<ResponseType<T>> {
     const { kind, model, locale, logger, user, toolExecutionContext } = params;
     let providerJobId: string | null = null;
+    let apiProvider: ApiProvider | null = null;
     const generate = (
       callbacks: StudioRunCallbacks,
     ): Promise<ResponseType<T>> =>
       params.generate({
         ...callbacks,
-        recordProviderJobId: (jobId) => {
+        recordProviderJobId: (jobId, provider) => {
           providerJobId = jobId;
+          apiProvider = provider ?? null;
           callbacks.recordProviderJobId?.(jobId);
         },
       });
@@ -94,7 +100,10 @@ export class MediaStudioRepository {
         logger.warn("[MediaStudio] Provider job slow, still running", {
           kind,
           model: model ?? null,
+          apiProvider,
           providerJobId,
+          requestId: toolExecutionContext.requestId ?? null,
+          saveToStudio: params.save === true,
         });
       }
       if (params.save) {

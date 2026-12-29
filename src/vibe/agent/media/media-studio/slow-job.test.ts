@@ -13,6 +13,7 @@ import {
 import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
 
 import { MediaStudioRepository } from "./repository";
+import { ApiProvider } from "../../models/models";
 
 const user = {
   isPublic: false as const,
@@ -44,6 +45,7 @@ afterEach(() => {
 
 describe("slow media jobs", () => {
   it("moves a slow clip of a scheduled run to the background (prod 2026-12-24)", async () => {
+    const warn = spyOn(base.logger, "warn").mockReturnValue(undefined);
     const delivered = Promise.withResolvers<void>();
     const deliver = spyOn(ControlSignals, "deliver").mockImplementation(() => {
       delivered.resolve();
@@ -54,8 +56,10 @@ describe("slow media jobs", () => {
       ...base,
       save: false,
       kind: "video",
-      toolExecutionContext: context,
-      generate: async () => {
+      toolExecutionContext: { ...context, requestId: "media-request" },
+      generate: async ({ recordProviderJobId }) => {
+        recordProviderJobId?.("first-job", ApiProvider.OPENROUTER);
+        recordProviderJobId?.("replacement-job", ApiProvider.MODELSLAB);
         await job.promise;
         return success({ videoUrl: "/clip.mp4" });
       },
@@ -65,6 +69,17 @@ describe("slow media jobs", () => {
       expect(deliver).not.toHaveBeenCalled();
       jest.advanceTimersByTime(60_000);
       await delivered.promise;
+      expect(warn).toHaveBeenCalledWith(
+        "[MediaStudio] Provider job slow, still running",
+        {
+          kind: "video",
+          model: base.model,
+          apiProvider: ApiProvider.MODELSLAB,
+          providerJobId: "replacement-job",
+          requestId: "media-request",
+          saveToStudio: false,
+        },
+      );
       expect(deliver).toHaveBeenCalledTimes(1);
       expect(deliver.mock.calls[0]?.slice(0, 2)).toEqual([
         "call-video",

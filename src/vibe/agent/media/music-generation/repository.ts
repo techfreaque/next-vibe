@@ -331,6 +331,9 @@ export class MusicGenerationRepository {
       }> & { failureKind?: MusicProviderFailureKind };
       await onProgress?.("running");
       const providerStartedAt = performance.now();
+      const recordProviderJobId = (jobId: string): void => {
+        onProviderJobId?.(jobId, audioModel.apiProvider);
+      };
       switch (audioModel.apiProvider) {
         case ApiProvider.REPLICATE:
           generationResult = await generateMusicWithReplicate({
@@ -338,7 +341,7 @@ export class MusicGenerationRepository {
             prompt: data.prompt,
             durationSeconds,
             inputMediaUrl,
-            onProviderJobId,
+            onProviderJobId: recordProviderJobId,
             logger,
             locale,
             fetchImpl,
@@ -351,7 +354,7 @@ export class MusicGenerationRepository {
             prompt: data.prompt,
             durationSeconds,
             inputMediaUrl,
-            onProviderJobId,
+            onProviderJobId: recordProviderJobId,
             logger,
             locale,
             fetchImpl,
@@ -364,7 +367,7 @@ export class MusicGenerationRepository {
             prompt: data.prompt,
             durationSeconds,
             inputMediaUrl,
-            onProviderJobId,
+            onProviderJobId: recordProviderJobId,
             logger,
             locale,
             fetchImpl,
@@ -376,7 +379,7 @@ export class MusicGenerationRepository {
             providerModel: audioModel.providerModel,
             prompt: data.prompt,
             durationSeconds,
-            onProviderJobId,
+            onProviderJobId: recordProviderJobId,
             logger,
             locale,
             // Records the generation with its streamed cost.
@@ -395,7 +398,7 @@ export class MusicGenerationRepository {
             providerModel: audioModel.providerModel,
             prompt: data.prompt,
             durationSeconds,
-            onProviderJobId,
+            onProviderJobId: recordProviderJobId,
             logger,
             locale,
             fetchImpl,
