@@ -16,6 +16,7 @@ import {
 } from "next-vibe/agent/ai-stream/repository/run-state/constants";
 import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/model-choice/infra";
 import { readStepUpstreamCost } from "next-vibe/agent/ai-stream/repository/billing/token-accumulator";
+import { OPENUNCENSORED_BASE_URL } from "next-vibe/agent/models/model-prices/providers/openuncensored";
 import {
   ApiProvider,
   calculateTokenCostUsd,
@@ -237,7 +238,7 @@ it.each([false, true])(
       logger,
       Object.assign(
         (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-          expect(input).toBeDefined();
+          expect(String(input)).toBe(`${OPENUNCENSORED_BASE_URL}/chat/completions`);
           let cancelled = false;
           const body = new ReadableStream<Uint8Array>({
             start(controller): void {
@@ -281,6 +282,10 @@ it.each([false, true])(
       ),
       undefined,
       model,
+      Object.assign(
+        async () => Response.json({ id: model.providerModel, providers: [] }),
+        { preconnect: fetch.preconnect },
+      ),
     );
     const providerFactory = spyOn(
       ProviderFactory,

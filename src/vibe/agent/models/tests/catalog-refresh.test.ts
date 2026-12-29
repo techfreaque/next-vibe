@@ -15,6 +15,7 @@ import { agentEnv } from "../../env";
 import { getVideoGenRoutes, VideoGenModelId } from "../../media/video-generation/models";
 import { generateVideoWithOpenRouter } from "../../media/video-generation/providers/openrouter";
 import { generateVideoWithVenice } from "../../media/video-generation/providers/venice";
+import { openUncensoredModelUrl } from "../model-prices/providers/openuncensored";
 import { ApiProvider } from "../models";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -398,8 +399,15 @@ describe("December model catalog routes", () => {
       if (!option) {
         return expect.unreachable("The chat route must be sellable");
       }
+      const catalogUrl =
+        apiProvider === ApiProvider.OPENUNCENSORED
+          ? openUncensoredModelUrl(upstreamModel)
+          : undefined;
       const fixtureFetch = Object.assign(
-        async (_input: RequestInfo | URL, init?: RequestInit) => {
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (String(input) === catalogUrl) {
+            return Response.json({ id: upstreamModel, providers: [] });
+          }
           expect(modelBody.parse(JSON.parse(String(init?.body))).model).toBe(
             upstreamModel,
           );
@@ -435,7 +443,7 @@ describe("December model catalog routes", () => {
         maxRetries: 0,
       });
       expect(result.text).toBe("Fixture answer");
-      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledTimes(catalogUrl ? 2 : 1);
     },
   );
 
