@@ -65,7 +65,18 @@ export function isHrAdmin(role: MemberRole): boolean {
   return HR_ADMIN_ROLES.includes(role);
 }
 
-/** IBAN, hourly cost and notes: OWNER, ADMIN and ACCOUNTANT only. */
+export function canRequestTimeOff(
+  employeeUserId: string | null,
+  member: CompanyMember,
+): boolean {
+  return (
+    isHrAdmin(member.role) ||
+    (employeeUserId === member.userId &&
+      member.role !== CompanyMemberRole.VIEWER)
+  );
+}
+
+/** IBAN and hourly cost: OWNER, ADMIN and ACCOUNTANT only. */
 export function canSeePrivate(role: MemberRole): boolean {
   return HR_PRIVATE_ROLES.includes(role);
 }

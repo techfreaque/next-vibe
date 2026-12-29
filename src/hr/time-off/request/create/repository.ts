@@ -18,19 +18,17 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { CompanyMemberRole } from "@/companies/enum";
-
 import { hrTimeOffRequests } from "../../../db";
 import { TimeOffRequestStatus, TimeOffUnit } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
+  canRequestTimeOff,
   clean,
+  hrForbidden,
   hrInvalid,
   hrServerError,
-  isHrAdmin,
   loadEmployee,
   lockEmployee,
-  requireHrMember,
 } from "../../../shared/access";
 import { isoDay } from "../../../shared/definition-shared";
 import { roundAmount } from "../../../shared/time-off";
@@ -63,24 +61,13 @@ export class TimeOffRequestCreateRepository {
         return access;
       }
       const { row: employee, member } = access.data;
-      if (!isHrAdmin(member.role)) {
-        if (employee.userId !== userId) {
-          return fail({
-            message: t("errors.notSelfService"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
-        }
-        // Self-service needs write access to the company (not a VIEWER).
-        const writer = await requireHrMember(
-          userId,
-          employee.companyId,
-          CompanyMemberRole.MEMBER,
-          logger,
-          locale,
-        );
-        if (!writer.success) {
-          return writer;
-        }
+      if (!canRequestTimeOff(employee.userId, member)) {
+        return employee.userId === userId
+          ? hrForbidden(locale)
+          : fail({
+              message: t("errors.notSelfService"),
+              errorType: ErrorResponseTypes.FORBIDDEN,
+            });
       }
       if (!employee.isActive) {
         return hrInvalid(t("errors.employeeInactive"));

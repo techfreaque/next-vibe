@@ -47,6 +47,7 @@ describe("hr", () => {
   let manager: JwtPrivatePayloadType;
   let worker: JwtPrivatePayloadType;
   let viewer: JwtPrivatePayloadType;
+  let accountant: JwtPrivatePayloadType;
   let outsider: JwtPrivatePayloadType;
   let managerEmail = "";
   let workerEmail = "";
@@ -64,6 +65,7 @@ describe("hr", () => {
       createTestUser(workerEmail, "HR Worker"),
       createTestUser(`hr-viewer-${tag}@example.com`, "HR Viewer"),
       createTestUser(`hr-outsider-${tag}@example.com`, "HR Outsider"),
+      createTestUser(`hr-accountant-${tag}@example.com`, "HR Accountant"),
     ]);
     for (const created of users) {
       expect(created.success).toBe(true);
@@ -72,14 +74,15 @@ describe("hr", () => {
         cleanups.push(() => deleteTestUser(id));
       }
     }
-    const [m, w, v, o] = users;
-    if (!m?.success || !w?.success || !v?.success || !o?.success) {
+    const [m, w, v, o, a] = users;
+    if (!m?.success || !w?.success || !v?.success || !o?.success || !a?.success) {
       return;
     }
     manager = m.data.user;
     worker = w.data.user;
     viewer = v.data.user;
     outsider = o.data.user;
+    accountant = a.data.user;
 
     const created = await createHrCompany({
       ownerUserId: owner.id,
@@ -88,6 +91,7 @@ describe("hr", () => {
         { userId: manager.id, role: CompanyMemberRole.MEMBER },
         { userId: worker.id, role: CompanyMemberRole.MEMBER },
         { userId: viewer.id, role: CompanyMemberRole.VIEWER },
+        { userId: accountant.id, role: CompanyMemberRole.ACCOUNTANT },
       ],
     });
     expect(created).not.toBeNull();
@@ -279,7 +283,7 @@ describe("hr", () => {
   );
 
   it(
-    "shows IBAN, hourly cost and notes only to owner, admin and accountant",
+    "protects employee financial details, HR notes and login addresses",
     async () => {
       const read = (user: JwtPrivatePayloadType) =>
         sendTestRequest({
@@ -294,6 +298,8 @@ describe("hr", () => {
         iban: "DE89370400440532013000",
         hourlyCost: 32.5,
         notes: "Company car",
+        loginEmail: workerEmail,
+        canRequestTimeOff: true,
       });
       for (const user of [worker, manager, viewer]) {
         const result = await read(user);
@@ -304,8 +310,27 @@ describe("hr", () => {
           iban: null,
           hourlyCost: null,
           notes: null,
+          loginEmail: user.id === worker.id ? workerEmail : null,
+          canRequestTimeOff: user.id === worker.id,
         });
       }
+      const asAccountant = await read(accountant);
+      expect(asAccountant.success && asAccountant.data).toMatchObject({
+        canSeePrivate: true,
+        iban: "DE89370400440532013000",
+        hourlyCost: 32.5,
+        notes: null,
+        loginEmail: null,
+        canRequestTimeOff: false,
+      });
+      const denied = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeUpdate.PATCH,
+        urlPathParams: { employeeId: workerEmployeeId },
+        user: manager,
+        data: { hourlyCost: 1, notes: "Unauthorised edit" },
+      });
+      expect(denied.success || denied.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
     },
     TIMEOUT,
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -11,6 +12,7 @@ import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -27,12 +29,18 @@ export function EmployeeGetWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const amount = useAmountLabel();
 
-  if (!data) {
+  const response = useWidgetResponse();
+
+  if (!data || response?.success === false) {
     return (
       <AdminRecordDetail
         title={t("employeeGet.title")}
         backButton={<HrBackButton />}
-        state={{ kind: "loading", label: t("widget.loading") }}
+        state={
+          response?.success === false
+            ? { kind: "error", title: response.message }
+            : { kind: "loading", label: t("widget.loading") }
+        }
       />
     );
   }
@@ -56,6 +64,23 @@ export function EmployeeGetWidget(): JSX.Element {
   const requestTimeOff = (): void => {
     void import("../../../time-off/request/create/definition").then((def) =>
       navigation.push(def.default.POST, { data: { employeeId } }),
+    );
+  };
+  const grantTimeOff = (): void => {
+    void import("../../../time-off/allocation/create/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.POST, {
+          data: { employeeId, year: data.year },
+          popNavigationOnSuccess: 1,
+        }),
+    );
+  };
+  const openAllowances = (): void => {
+    void import("../../../time-off/allocation/list/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.GET, {
+          data: { companyId: data.companyId, employeeId, year: data.year },
+        }),
     );
   };
   const openEmployee = (id: string): void => {
@@ -95,7 +120,7 @@ export function EmployeeGetWidget(): JSX.Element {
           : undefined
       }
       secondaryActions={
-        data.isActive
+        data.canRequestTimeOff
           ? [
               {
                 key: "time-off",
@@ -215,10 +240,12 @@ export function EmployeeGetWidget(): JSX.Element {
                 value={data.workPhone}
               />
             )}
-            <DetailField
-              label={t("fields.loginEmail.label")}
-              value={data.loginEmail ?? t("widget.noLogin")}
-            />
+            {(data.canWrite || data.loginEmail) && (
+              <DetailField
+                label={t("fields.loginEmail.label")}
+                value={data.loginEmail ?? t("widget.noLogin")}
+              />
+            )}
           </DetailGrid>
         </SectionGroup>
         {data.canSeePrivate &&
@@ -247,79 +274,110 @@ export function EmployeeGetWidget(): JSX.Element {
             </DetailGrid>
           </SectionGroup>
         ) : null}
-        {data.balances.length > 0 ? (
+        {data.balances.length > 0 || data.canWrite ? (
           <SectionGroup
             title={t("widget.sectionTimeOff", { year: String(data.year) })}
           >
-            <RecordTable
-              label={t("widget.sectionTimeOff", { year: String(data.year) })}
-              columns={[
-                { id: "type", label: t("fields.typeId.label") },
-                {
-                  id: "allocated",
-                  label: t("response.allocated"),
-                  numeric: true,
-                },
-                { id: "taken", label: t("response.taken"), numeric: true },
-                {
-                  id: "pending",
-                  label: t("response.pending"),
-                  numeric: true,
-                },
-                {
-                  id: "remaining",
-                  label: t("response.remaining"),
-                  numeric: true,
-                },
-              ]}
-              rows={data.balances.map((balance) => ({
-                id: balance.typeId,
-                cells: {
-                  type: balance.typeName,
-                  allocated:
-                    balance.remaining === null ? "" : String(balance.allocated),
-                  taken: String(balance.taken),
-                  pending: String(balance.pending),
-                  remaining:
-                    balance.remaining === null
-                      ? t("widget.unlimited")
-                      : String(balance.remaining),
-                },
-              }))}
-              compact={
-                <Div className="divide-y rounded-sm border">
-                  {data.balances.map((balance) => (
-                    <Div
-                      key={balance.typeId}
-                      className="flex justify-between gap-3 px-3 py-2 text-sm"
-                    >
-                      <Span>{balance.typeName}</Span>
-                      <Span className="tabular-nums text-muted-foreground">
-                        {balance.remaining === null
-                          ? t("widget.unlimited")
-                          : amount(balance.remaining, balance.unit)}
-                      </Span>
-                    </Div>
-                  ))}
-                </Div>
-              }
-            />
+            {data.canWrite && (
+              <Div className="mb-3 flex flex-wrap gap-2">
+                {data.isActive && (
+                  <Button size="sm" onClick={grantTimeOff}>
+                    {t("allocationCreate.title")}
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={openAllowances}>
+                  {t("allocationList.titleShort")}
+                </Button>
+              </Div>
+            )}
+            {data.balances.length > 0 && (
+              <RecordTable
+                label={t("widget.sectionTimeOff", { year: String(data.year) })}
+                columns={[
+                  { id: "type", label: t("fields.typeId.label") },
+                  {
+                    id: "allocated",
+                    label: t("response.allocated"),
+                    numeric: true,
+                  },
+                  { id: "taken", label: t("response.taken"), numeric: true },
+                  {
+                    id: "pending",
+                    label: t("response.pending"),
+                    numeric: true,
+                  },
+                  {
+                    id: "remaining",
+                    label: t("response.remaining"),
+                    numeric: true,
+                  },
+                ]}
+                rows={data.balances.map((balance) => ({
+                  id: balance.typeId,
+                  cells: {
+                    type: balance.typeName,
+                    allocated:
+                      balance.remaining === null
+                        ? ""
+                        : String(balance.allocated),
+                    taken: String(balance.taken),
+                    pending: String(balance.pending),
+                    remaining:
+                      balance.remaining === null
+                        ? t("widget.unlimited")
+                        : String(balance.remaining),
+                  },
+                }))}
+                compact={
+                  <Div className="divide-y rounded-sm border">
+                    {data.balances.map((balance) => (
+                      <Div
+                        key={balance.typeId}
+                        className="space-y-2 px-3 py-2 text-sm"
+                      >
+                        <Span className="font-medium">{balance.typeName}</Span>
+                        <DetailGrid columns={2}>
+                          {balance.remaining !== null && (
+                            <DetailField
+                              label={t("response.allocated")}
+                              value={amount(balance.allocated, balance.unit)}
+                            />
+                          )}
+                          <DetailField
+                            label={t("response.taken")}
+                            value={amount(balance.taken, balance.unit)}
+                          />
+                          <DetailField
+                            label={t("response.pending")}
+                            value={amount(balance.pending, balance.unit)}
+                          />
+                          <DetailField
+                            label={t("response.remaining")}
+                            value={
+                              balance.remaining === null
+                                ? t("widget.unlimited")
+                                : amount(balance.remaining, balance.unit)
+                            }
+                          />
+                        </DetailGrid>
+                      </Div>
+                    ))}
+                  </Div>
+                }
+              />
+            )}
           </SectionGroup>
         ) : null}
         {data.directReports.length > 0 && (
           <SectionGroup title={t("response.directReports")}>
             <Div className="flex flex-col divide-y">
               {data.directReports.map((report) => (
-                <Div
+                <Button
                   key={report.id}
-                  tabIndex={0}
+                  type="button"
+                  variant="ghost"
                   onClick={() => openEmployee(report.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      openEmployee(report.id);
-                    }
-                  }}
-                  className="flex cursor-pointer flex-col py-2 text-sm hover:bg-muted/40"
+                  className="h-auto min-h-9 flex-col items-start whitespace-normal text-left"
                 >
                   <Span className="font-medium">{report.name}</Span>
                   {report.jobTitle ? (
@@ -327,7 +385,7 @@ export function EmployeeGetWidget(): JSX.Element {
                       {report.jobTitle}
                     </Span>
                   ) : null}
-                </Div>
+                </Button>
               ))}
             </Div>
           </SectionGroup>

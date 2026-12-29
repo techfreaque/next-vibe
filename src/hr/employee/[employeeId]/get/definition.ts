@@ -188,6 +188,12 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      canRequestTimeOff: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.requestTimeOff" as const,
+        hidden: true,
+        schema: z.boolean(),
+      }),
       canSeePrivate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.canSeePrivate" as const,
@@ -283,6 +289,7 @@ const { GET } = createEndpoint({
         loginEmail: "anna.weber@example.com",
         isActive: true,
         canWrite: true,
+        canRequestTimeOff: true,
         canSeePrivate: true,
         iban: "DE89370400440532013000",
         hourlyCost: 32.5,

@@ -22,6 +22,7 @@ import { hrDepartments, hrEmployees } from "../../../db";
 import { TimeOffUnit } from "../../../enum";
 import {
   canReadTimeOff,
+  canRequestTimeOff,
   canSeePrivate,
   hrServerError,
   isHrAdmin,
@@ -67,13 +68,16 @@ export class EmployeeGetRepository {
             .where(eq(hrEmployees.id, employee.managerId))
             .limit(1)
         : [];
-      const [login] = employee.userId
-        ? await db
-            .select({ email: users.email })
-            .from(users)
-            .where(eq(users.id, employee.userId))
-            .limit(1)
-        : [];
+      const canWrite = isHrAdmin(member.role);
+      const isOwnProfile = employee.userId === userId;
+      const [login] =
+        employee.userId && (canWrite || isOwnProfile)
+          ? await db
+              .select({ email: users.email })
+              .from(users)
+              .where(eq(users.id, employee.userId))
+              .limit(1)
+          : [];
       const directReports = await db
         .select({
           id: hrEmployees.id,
@@ -128,14 +132,16 @@ export class EmployeeGetRepository {
         daysOff: employee.daysOff,
         loginEmail: login?.email ?? null,
         isActive: employee.isActive,
-        canWrite: isHrAdmin(member.role),
+        canWrite,
+        canRequestTimeOff:
+          employee.isActive && canRequestTimeOff(employee.userId, member),
         canSeePrivate: privateVisible,
         iban: privateVisible ? employee.iban : null,
         hourlyCost:
           privateVisible && employee.hourlyCost !== null
             ? Number(employee.hourlyCost)
             : null,
-        notes: privateVisible ? employee.notes : null,
+        notes: canWrite ? employee.notes : null,
         directReports,
         year,
         daysTakenThisYear: showTimeOff
