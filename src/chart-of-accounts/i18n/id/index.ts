@@ -277,7 +277,7 @@ export const translations: typeof enTranslations = {
       next: "Berikutnya",
     },
     title: "Entri jurnal",
-    titleShort: "Jurnal",
+    titleShort: "Entri jurnal",
     description:
       "Cari dan tampilkan entri jurnal menurut perusahaan, periode, status, sumber, dan rentang tanggal.",
     companyId: {

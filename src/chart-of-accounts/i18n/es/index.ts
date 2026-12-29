@@ -280,8 +280,8 @@ export const translations: typeof enTranslations = {
       previous: "Anterior",
       next: "Siguiente",
     },
-    title: "Asientos del diario",
-    titleShort: "Libro diario",
+    title: "Asientos contables",
+    titleShort: "Asientos contables",
     description:
       "Busca y filtra asientos por empresa, periodo, estado, origen y rango de fechas",
     companyId: {

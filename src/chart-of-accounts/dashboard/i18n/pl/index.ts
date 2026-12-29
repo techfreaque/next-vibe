@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       bills: "Faktury zakupu",
       invoices: "Faktury sprzedaży",
       bank: "Uzgadnianie banku",
-      journalEntries: "Dziennik księgowy",
+      journalEntries: "Zapisy księgowe",
       postingReview: "Kontrola księgowań",
       periods: "Okresy",
       supplierEvidence: "Dokumenty dostawców",

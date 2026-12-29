@@ -278,7 +278,7 @@ export function ProfitLossWidget({
         reportName={data?.reportCompanyName}
         onChange={(id) => form.setValue("companyId", id, { shouldDirty: true })}
       />
-      <Div className="w-40">
+      <Div className="w-56">
         <CurrencySelectFieldWidget
           emptyIsCompanyCurrency
           fieldName="currency"
@@ -359,13 +359,7 @@ export function ProfitLossWidget({
             form.setValue("from", ytd.from, { shouldDirty: true });
             form.setValue("to", ytd.to, { shouldDirty: true });
           }}
-          headlineTone={
-            (data.netProfit ?? 0) > 0
-              ? "positive"
-              : (data.netProfit ?? 0) < 0
-                ? "negative"
-                : undefined
-          }
+          headlineTone={(data.netProfit ?? 0) < 0 ? "negative" : undefined}
           answer={
             data.revenue.length === 0 && (data.expenses?.length ?? 0) === 0
               ? reportT("noPostingsAnswer", { company: scope.companyName })

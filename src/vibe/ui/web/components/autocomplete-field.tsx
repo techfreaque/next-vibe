@@ -194,7 +194,7 @@ export function AutocompleteField({
         </div>
         <PopoverContent
           id={choicesId}
-          className="w-auto min-w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0"
+          className="w-auto min-w-[var(--radix-popover-trigger-width)] max-w-[min(calc(100vw-2rem),max(36rem,var(--radix-popover-trigger-width)))] p-0"
           align="start"
         >
           <Command shouldFilter={false}>

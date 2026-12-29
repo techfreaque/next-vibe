@@ -279,8 +279,8 @@ export const translations: typeof enTranslations = {
       previous: "Zurück",
       next: "Weiter",
     },
-    title: "Buchungsjournal",
-    titleShort: "Journal",
+    title: "Buchungssätze",
+    titleShort: "Buchungssätze",
     description:
       "Buchungen nach Unternehmen, Periode, Status, Quelle, Suchbegriff und Datum durchsuchen",
     companyId: {
@@ -714,7 +714,7 @@ export const translations: typeof enTranslations = {
       totalExpenses: "Gesamtaufwand",
       grossProfit: "Rohgewinn",
       operatingProfit: "Betriebsergebnis",
-      netProfit: "Jahresüberschuss",
+      netProfit: "Gewinn oder Verlust",
       code: "Code",
       name: "Konto",
       amount: "Betrag",

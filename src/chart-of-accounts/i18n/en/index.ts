@@ -266,7 +266,7 @@ export const translations = {
       next: "Next",
     },
     title: "Journal entries",
-    titleShort: "Journal",
+    titleShort: "Journal entries",
     description:
       "Search and list journal entries by company, period, status, source, and date range.",
     companyId: {

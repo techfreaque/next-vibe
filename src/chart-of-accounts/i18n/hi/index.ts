@@ -267,7 +267,7 @@ export const translations: typeof enTranslations = {
       next: "अगला",
     },
     title: "जर्नल एंट्री",
-    titleShort: "जर्नल",
+    titleShort: "जर्नल एंट्री",
     description: "कंपनी, अवधि, स्टेटस, स्रोत, खोज और तारीख सीमा से जर्नल एंट्री देखें",
     companyId: {
       label: "कंपनी",

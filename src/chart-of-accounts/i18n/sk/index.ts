@@ -283,7 +283,7 @@ export const translations: typeof enTranslations = {
       next: "Ďalšia",
     },
     title: "Účtovné zápisy",
-    titleShort: "Účtovný denník",
+    titleShort: "Účtovné zápisy",
     description:
       "Vyhľadávajte a filtrujte účtovné zápisy podľa firmy, obdobia, stavu, zdroja a dátumov",
     companyId: {

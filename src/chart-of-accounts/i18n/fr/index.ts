@@ -275,7 +275,7 @@ export const translations: typeof enTranslations = {
       next: "Suivant",
     },
     title: "Écritures comptables",
-    titleShort: "Journal",
+    titleShort: "Écritures comptables",
     description:
       "Recherchez et filtrez les écritures par entreprise, période, statut, origine et dates",
     companyId: {

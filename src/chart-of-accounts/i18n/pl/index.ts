@@ -276,8 +276,8 @@ export const translations: typeof enTranslations = {
       previous: "Poprzednia",
       next: "Następna",
     },
-    title: "Dziennik księgowy",
-    titleShort: "Dziennik",
+    title: "Zapisy księgowe",
+    titleShort: "Zapisy księgowe",
     description:
       "Wyszukuj i przeglądaj zapisy dziennika według firmy, okresu, statusu, źródła i daty",
     companyId: {

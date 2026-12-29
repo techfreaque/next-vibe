@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       bills: "Tagihan",
       invoices: "Faktur",
       bank: "Rekonsiliasi bank",
-      journalEntries: "Jurnal",
+      journalEntries: "Entri jurnal",
       postingReview: "Tinjau pembukuan",
       periods: "Periode",
       supplierEvidence: "Bukti dari pemasok",

@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
       next: "Próxima",
     },
     title: "Lançamentos contábeis",
-    titleShort: "Diário",
+    titleShort: "Lançamentos contábeis",
     description:
       "Pesquise e liste lançamentos por empresa, período, status, origem e intervalo de datas.",
     companyId: {

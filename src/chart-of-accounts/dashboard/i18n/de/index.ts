@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       bills: "Eingangsrechnungen",
       invoices: "Rechnungen",
       bank: "Bankabgleich",
-      journalEntries: "Buchungsjournal",
+      journalEntries: "Buchungssätze",
       postingReview: "Buchungsprüfung",
       periods: "Perioden",
       supplierEvidence: "Lieferantenbelege",

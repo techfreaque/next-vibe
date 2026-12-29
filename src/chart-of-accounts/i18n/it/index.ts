@@ -277,8 +277,8 @@ export const translations: typeof enTranslations = {
       previous: "Precedente",
       next: "Successiva",
     },
-    title: "Registrazioni contabili",
-    titleShort: "Libro giornale",
+    title: "Scritture contabili",
+    titleShort: "Scritture contabili",
     description:
       "Cerca ed elenca le scritture contabili per azienda, periodo, stato, origine e intervallo di date",
     companyId: {

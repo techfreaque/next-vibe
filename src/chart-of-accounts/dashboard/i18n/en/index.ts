@@ -40,7 +40,7 @@ export const translations = {
       bills: "Bills",
       invoices: "Invoices",
       bank: "Bank Reconciliation",
-      journalEntries: "Journal Entries",
+      journalEntries: "Journal entries",
       postingReview: "Posting Review",
       periods: "Periods",
       supplierEvidence: "Supplier Evidence",

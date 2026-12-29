@@ -13,6 +13,7 @@ import {
   useWidgetDisabled,
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -26,6 +27,7 @@ import { type JSX, useId } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import { scopedTranslation as expenseText } from "../expense/i18n";
 import type definitions from "./definition";
 
 export function JournalTemplateBackButton(): JSX.Element | null {
@@ -66,6 +68,14 @@ export function JournalTemplatesListWidget(): JSX.Element {
       ? data
       : undefined;
   const showActions = interactive && !responseOnly;
+  const { t: expenseT } = expenseText.scopedT(useWidgetLocale());
+  const openExpense = (): void => {
+    void import("../expense/definition").then(({ default: expense }) =>
+      navigation.push(expense.POST, {
+        data: { companyId: companyId ?? scope?.scopeCompanyId },
+      }),
+    );
+  };
   const open = (id: string, templateCompanyId: string): void => {
     void import("./[templateId]/definition").then(({ default: endpoint }) =>
       navigation.push(endpoint.GET, {
@@ -118,6 +128,16 @@ export function JournalTemplatesListWidget(): JSX.Element {
         <Span className="text-sm text-muted-foreground">
           {t(search ? "noMatches" : "empty")}
         </Span>
+      )}
+      {showActions && scope?.templates.length === 0 && !search && (
+        <Button
+          type="button"
+          size="sm"
+          className="self-start"
+          onClick={openExpense}
+        >
+          {expenseT("title")}
+        </Button>
       )}
       {scope?.templates.map((template) => (
         <Div key={template.id} className="flex flex-col gap-1 border-b py-2">
