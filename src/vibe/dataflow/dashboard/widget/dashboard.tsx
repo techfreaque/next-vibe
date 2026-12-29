@@ -113,6 +113,7 @@ function readView(answer: WidgetData | undefined): DashboardView | undefined {
 /** The screen of every dashboard endpoint: shows its blocks and changes them. */
 export function SenseDashboardWidget({
   filters,
+  inline = false,
   compactActions = false,
   compactSecondaryActions = 1,
   onOpenLink,
@@ -120,6 +121,8 @@ export function SenseDashboardWidget({
   footer,
 }: {
   filters?: JSX.Element;
+  /** Keep the enclosing tool’s heading and actions. */
+  inline?: boolean;
   compactActions?: boolean;
   /** Leading actions to show beside the last action in the compact panel. */
   compactSecondaryActions?: number;
@@ -152,10 +155,10 @@ export function SenseDashboardWidget({
   // links; the rest follows below them.
   const firstOther = shown.findIndex(({ display }) => display !== "tile");
   const lead = firstOther > 0 ? shown.slice(0, firstOther) : shown.slice(0, 1);
-  const layout = embedded ? "compact" : "page";
+  const layout = inline || embedded ? "compact" : "page";
   if (response?.success === false) {
     return (
-      <WidgetShell layout={layout} padding={embedded ? "none" : "md"}>
+      <WidgetShell layout={layout} padding={inline || embedded ? "none" : "md"}>
         <EmptyBlock
           title={translate(endpoint.title)}
           message={response.message}
@@ -174,8 +177,8 @@ export function SenseDashboardWidget({
   const canOpen = interactive ? open : undefined;
   const grid = { period: view.period, locale, onOpen: canOpen };
   return (
-    <WidgetShell layout={layout} padding={embedded ? "none" : "md"}>
-      {!embedded && (
+    <WidgetShell layout={layout} padding={inline || embedded ? "none" : "md"}>
+      {!inline && !embedded && (
         <ControlPanel
           locale={locale}
           title={view.title}
@@ -254,6 +257,18 @@ export function SenseDashboardWidget({
             ))
           }
         />
+      )}
+      {inline && interactive && !embedded && !view.notice && (
+        <Div className="flex justify-end">
+          <Button
+            type="button"
+            size="sm"
+            variant={editing ? "secondary" : "ghost"}
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? t("edit.done") : t("edit.start")}
+          </Button>
+        </Div>
       )}
       {view.notice ? (
         <Notice notice={view.notice} onOpen={canOpen} />

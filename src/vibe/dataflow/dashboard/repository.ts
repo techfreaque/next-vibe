@@ -65,6 +65,8 @@ export interface OpenDashboardInput {
   defaultRange?: TimeRange;
   /** Dashboard filters forwarded to its sources. */
   sourceParams?: GraphNodeConfig["params"];
+  /** Filters to use only for blocks inheriting the default report period. */
+  defaultSourceParams?: GraphNodeConfig["params"];
   editing?: boolean;
   notice?: DashboardNotice;
   actions?: SenseLink[];
@@ -117,6 +119,7 @@ export class SenseDashboardRepository {
     range,
     defaultRange,
     sourceParams,
+    defaultSourceParams,
     editing = false,
     notice,
     actions = [],
@@ -148,6 +151,7 @@ export class SenseDashboardRepository {
             range,
             defaultRange,
             sourceParams,
+            defaultSourceParams,
             companyId: companyId ?? undefined,
             actor,
             logger,

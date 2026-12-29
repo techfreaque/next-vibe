@@ -37,6 +37,7 @@ interface RunBlocksInput {
   range?: TimeRange;
   defaultRange?: TimeRange;
   sourceParams?: GraphNodeConfig["params"];
+  defaultSourceParams?: GraphNodeConfig["params"];
   companyId?: string;
   actor: SenseActor;
   logger: EndpointLogger;
@@ -47,6 +48,7 @@ interface SourceNode {
   tool: string;
   range: TimeRange;
   figures: Set<string>;
+  inheritsRange: boolean;
 }
 
 const GRANULARITY_RESOLUTION = {
@@ -62,6 +64,7 @@ export async function runBlocks({
   range,
   defaultRange,
   sourceParams,
+  defaultSourceParams,
   companyId,
   actor,
   logger,
@@ -92,15 +95,18 @@ export async function runBlocks({
       (preset
         ? sensePeriodRange(preset, now)
         : (defaultRange ?? ctx.requestedRange));
+    const inheritsRange = !range && !preset;
     const nodeId = [
       block.source.tool,
       covered.from.toISOString(),
       covered.to.toISOString(),
+      ...(defaultSourceParams && inheritsRange ? ["default"] : []),
     ].join("|");
     const node: SourceNode = nodes.get(nodeId) ?? {
       tool: block.source.tool,
       range: covered,
       figures: new Set(),
+      inheritsRange,
     };
     node.figures.add(block.source.figure);
     nodes.set(nodeId, node);
@@ -118,6 +124,7 @@ export async function runBlocks({
           persist: "never" as const,
           params: {
             ...sourceParams,
+            ...(node.inheritsRange ? defaultSourceParams : {}),
             ...(companyId ? { companyId } : {}),
             figures: [...node.figures],
           },
