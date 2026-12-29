@@ -583,30 +583,32 @@ export const translations: typeof enTranslations = {
     fields: {
       scope: {
         label: "Ámbito",
-        description: "Qué hacer para tirar",
+        description: "Qué datos quieres consultar",
       },
       dryRun: {
         label: "Simulación",
-        description: "Leer y computar, no almacenar nada, no enviar nada",
+        description:
+          "Consulta los datos y calcula los resultados sin guardar ni enviar nada",
       },
       windowDays: {
         label: "Ventana de ingresos (días)",
-        description: "Cuán lejos volver a re-pull los ingresos. Default 3.",
+        description:
+          "Cuántos días de ingresos quieres volver a consultar. Por defecto, 3.",
       },
       backfillFrom: {
-        label: "Reversor de (YYYY - MM - DD)",
+        label: "Recalcular desde (YYYY-MM-DD)",
         description:
           "Recalcula los ingresos y los totales diarios desde esta fecha UTC hasta la fecha final. La simulación muestra una vista previa. Déjalo vacío para una importación normal.",
       },
       backfillTo: {
-        label: "Regreso a (YYYY - MM - DD)",
+        label: "Recalcular hasta (YYYY-MM-DD)",
         description:
-          "El último día de UTC para volver a computar. Default: hoy.",
+          "Último día que quieres volver a calcular, en UTC. Si lo dejas vacío, se usa la fecha de hoy.",
       },
     },
     response: {
       dryRun: "Simulación",
-      ranAt: "Ran en",
+      ranAt: "Ejecutado el",
       sources: "Fuentes",
       days: "Margen diario",
       alertsRaised: "Alertas elevadas",
@@ -803,7 +805,7 @@ export const translations: typeof enTranslations = {
       invalidRange:
         "Introduce una fecha de inicio válida, igual o anterior a la fecha de fin (YYYY-MM-DD).",
       tooWide:
-        "El intervalo es demasiado largo. Puedes importar hasta {{max}} días por vez.",
+        "El intervalo es demasiado largo. Puedes recalcular hasta {{max}} días por vez.",
     },
   },
   success: {
