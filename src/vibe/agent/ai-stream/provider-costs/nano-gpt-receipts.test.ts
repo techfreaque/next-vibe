@@ -557,11 +557,14 @@ describe("NanoGPT request end", () => {
     const refund = fixture("refund");
     const attempts = [missing, receipt, refund];
     const ids = attempts.map(({ id }) => id);
-    const logger = createEndpointLogger(false, defaultLocale);
+    const error = mock();
+    const logger = { ...createEndpointLogger(false, defaultLocale), error };
     const query = spyOn(rawPool, "query");
     try {
       for (const attempt of attempts) {
-        query.mockRejectedValueOnce(new Error("database write timed out"));
+        query.mockRejectedValueOnce(
+          new Error("timeout exceeded when trying to connect"),
+        );
         await recordNanoGptRequestEnd(
           attempt,
           { endedBy: "body", finishReason: "error", reportedCostUsd: 0.007 },
@@ -570,6 +573,15 @@ describe("NanoGPT request end", () => {
         );
       }
       query.mockRestore();
+      expect(error).toHaveBeenCalledWith(
+        "[ProviderCosts] Failed to record a NanoGPT request end",
+        expect.objectContaining({
+          occurrenceEvidence: expect.objectContaining({
+            driverFailure: "timeout exceeded when trying to connect",
+            kept: true,
+          }),
+        }),
+      );
 
       await db.insert(providerGenerationAttempts).values([
         {

@@ -8,6 +8,7 @@ import "server-only";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import {
   keepWrite,
   type KeptWrite,
@@ -188,6 +189,38 @@ export async function writeKeptAttempt(
   }
 }
 
+function keepFailedAttempt(
+  row: AttemptRow,
+  key: string,
+  failure: Error,
+  logger: EndpointLogger,
+): {
+  kept: boolean;
+  error: string;
+  checkoutFailure: ReturnType<
+    typeof databaseFailureDiagnostics
+  >["checkoutFailure"];
+  occurrenceEvidence: {
+    kept: boolean;
+    databaseCode: string | null;
+    driverFailure: string | null;
+  };
+} {
+  const { databaseCode, driverFailure, checkoutFailure } =
+    databaseFailureDiagnostics(failure);
+  const kept = keepWrite("provider-attempt", key, JSON.stringify(row), logger);
+  return {
+    kept,
+    error: failure.message,
+    checkoutFailure,
+    occurrenceEvidence: {
+      kept,
+      databaseCode: databaseCode ?? null,
+      driverFailure: driverFailure ?? null,
+    },
+  };
+}
+
 /** Keep a NanoGPT start or terminal row through a database outage. */
 export async function writeNanoGptAttempt(
   row: AttemptRow,
@@ -204,13 +237,12 @@ export async function writeNanoGptAttempt(
         generationId: row.generationId,
         endedBy: row.endedBy,
         // A replay of the start can already be in progress when the end is kept.
-        kept: keepWrite(
-          "provider-attempt",
+        ...keepFailedAttempt(
+          row,
           `${row.id}:${row.endedBy ? "end" : "start"}`,
-          JSON.stringify(row),
+          parseError(error),
           logger,
         ),
-        error: parseError(error).message,
       },
     );
   }
@@ -237,13 +269,7 @@ export function createDbGenerationAttemptRecorder(
           httpStatus: record.httpStatus,
           endedBy: record.endedBy,
           reportedCostUsd: record.reportedCostUsd,
-          kept: keepWrite(
-            "provider-attempt",
-            row.id,
-            JSON.stringify(row),
-            logger,
-          ),
-          error: parseError(error).message,
+          ...keepFailedAttempt(row, row.id, parseError(error), logger),
         },
       );
     }
