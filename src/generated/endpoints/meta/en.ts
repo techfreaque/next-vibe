@@ -5159,7 +5159,9 @@ const chunk0: EndpointMeta[] = [
           total: "totalCount",
         },
         group: { field: "status", filter: "status" },
-        sums: [{ field: "amount", currency: "currency" }],
+        sums: [
+          { field: "amount", currency: "currency", total: "totalsByCurrency" },
+        ],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["status", "sourceType", "periodId"],
         open: {
@@ -36404,7 +36406,7 @@ const chunk3: EndpointMeta[] = [
         title: "customerName",
         presentation: {
           reference: "invoiceNumber",
-          priority: ["dueDate", "displayStatus", "amountDue"],
+          priority: ["dueDate", "displayStatus", "amountDue", "amount"],
         },
         columns: [
           "customerName",

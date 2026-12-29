@@ -3542,8 +3542,7 @@ const chunk0: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "Buchhaltungs-Übersicht",
     titleShort: "Übersicht",
-    description:
-      "Offene Beträge, Liquidität, Gewinn und die aktuelle Buchungsperiode im Überblick.",
+    description: "Offene Rechnungen, Geldbestand und Gewinn auf einen Blick.",
     icon: "bar-chart-2",
     category: "accounting",
     subCategory: "Accounting",
@@ -5173,7 +5172,9 @@ const chunk0: EndpointMeta[] = [
           total: "totalCount",
         },
         group: { field: "status", filter: "status" },
-        sums: [{ field: "amount", currency: "currency" }],
+        sums: [
+          { field: "amount", currency: "currency", total: "totalsByCurrency" },
+        ],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["status", "sourceType", "periodId"],
         open: {
@@ -36256,7 +36257,7 @@ const chunk3: EndpointMeta[] = [
     title: "Rechnung stornieren",
     titleShort: "Rechnung stornieren",
     description:
-      "Entwurf oder offene Rechnung stornieren. Bezahlte Rechnungen können nicht storniert werden. Existiert ein Buchungssatz, wird er rückgebucht.",
+      "Du kannst einen Entwurf oder eine offene Rechnung stornieren. Eine bezahlte Rechnung kannst du nicht stornieren. Gibt es schon einen Eintrag in der Buchhaltung, wird er rückgängig gemacht.",
     icon: "x-circle",
     category: "payments",
     subCategory: "Transactions",
@@ -36464,7 +36465,7 @@ const chunk3: EndpointMeta[] = [
         title: "customerName",
         presentation: {
           reference: "invoiceNumber",
-          priority: ["dueDate", "displayStatus", "amountDue"],
+          priority: ["dueDate", "displayStatus", "amountDue", "amount"],
         },
         columns: [
           "customerName",
@@ -39251,7 +39252,7 @@ const chunk3: EndpointMeta[] = [
     title: "Gutschrift buchen",
     titleShort: "Buchen",
     description:
-      "Gutschrift buchen: Die Verbindlichkeiten sinken, Aufwand und Vorsteuer werden korrigiert.",
+      "Buche die Gutschrift, damit deine Kosten und die abziehbare Umsatzsteuer stimmen.",
     icon: "check-circle",
     category: "payments",
     subCategory: "Transactions",
@@ -39337,7 +39338,8 @@ const chunk3: EndpointMeta[] = [
     },
     title: "Gutschrift bearbeiten",
     titleShort: "Bearbeiten",
-    description: "Nummer, Datum, USt-IdNr. oder Grund eines Entwurfs ändern.",
+    description:
+      "Nummer, Datum, Umsatzsteuer-Identifikationsnummer oder Grund eines Entwurfs ändern.",
     icon: "pencil",
     category: "payments",
     subCategory: "Transactions",
