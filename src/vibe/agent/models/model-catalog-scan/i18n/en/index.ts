@@ -46,6 +46,12 @@ export const translations = {
   },
 
   widget: {
+    model: "Model",
+    providerModel: "Provider and model ID",
+    details: "Details",
+    kind: "Type",
+    publishedAt: "Published",
+    expiresAt: "Shutdown date",
     back: "Back",
     runNow: "Run scan now",
     running: "Scanning...",
@@ -85,7 +91,6 @@ export const translations = {
     models: "models",
     perMillion: "per 1M",
     context: "ctx",
-    nothing: "Nothing here.",
   },
 
   reportEmail: {

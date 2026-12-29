@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Model",
+    providerModel: "Penyedia dan ID model",
+    details: "Rincian",
+    kind: "Jenis",
+    publishedAt: "Tanggal rilis",
+    expiresAt: "Tanggal penghentian",
     back: "Kembali",
     runNow: "Pindai sekarang",
     running: "Memindai...",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "model",
     perMillion: "per 1 juta",
     context: "konteks",
-    nothing: "Belum ada data di sini.",
   },
 
   reportEmail: {

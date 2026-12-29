@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "मॉडल",
+    providerModel: "प्रदाता और मॉडल आईडी",
+    details: "विवरण",
+    kind: "प्रकार",
+    publishedAt: "प्रकाशन की तारीख",
+    expiresAt: "बंद होने की तारीख",
     back: "वापस",
     runNow: "अभी स्कैन चलाएँ",
     running: "स्कैन हो रहा है...",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "मॉडल",
     perMillion: "प्रति 1M",
     context: "कॉन्टेक्स्ट",
-    nothing: "यहाँ कुछ नहीं है।",
   },
 
   reportEmail: {

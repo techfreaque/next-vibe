@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Modell",
+    providerModel: "Anbieter und Modell-ID",
+    details: "Details",
+    kind: "Typ",
+    publishedAt: "Veröffentlicht",
+    expiresAt: "Abschaltdatum",
     back: "Zurück",
     runNow: "Jetzt scannen",
     running: "Scan läuft...",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "Modelle",
     perMillion: "pro 1M",
     context: "Kontext",
-    nothing: "Nichts vorhanden.",
   },
 
   reportEmail: {

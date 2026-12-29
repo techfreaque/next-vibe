@@ -48,6 +48,12 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    model: "Model",
+    providerModel: "Poskytovateľ a ID modelu",
+    details: "Podrobnosti",
+    kind: "Typ",
+    publishedAt: "Dátum zverejnenia",
+    expiresAt: "Dátum vypnutia",
     back: "Späť",
     runNow: "Spustite skenovanie",
     running: "Prehľadáva sa…",
@@ -87,7 +93,6 @@ export const translations: typeof enTranslations = {
     models: "modely",
     perMillion: "na 1M",
     context: "ctx",
-    nothing: "Nič tu nie je.",
   },
 
   reportEmail: {
