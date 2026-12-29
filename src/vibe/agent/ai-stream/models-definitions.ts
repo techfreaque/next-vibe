@@ -10682,9 +10682,11 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.02, // updated: 2026-12-27 from openrouter-endpoints
-        outputTokenCost: 0.1, // updated: 2026-12-27 from openrouter-endpoints
-        cacheReadTokenCost: 0.018, // updated: 2026-12-27 from openrouter-endpoints
+        // OpenRouter's model list on 2026-12-27, not the tariff of one host.
+        // Billing uses the cost OpenRouter reports for each request.
+        inputTokenCost: 0.02, // updated: 2026-12-27 from openrouter-api
+        outputTokenCost: 0.1, // updated: 2026-12-27 from openrouter-api
+        cacheReadTokenCost: 0.018, // updated: 2026-12-27 from openrouter-api
         maxOutputTokens: 393216, // updated: 2026-12-16 from openrouter-endpoints
       },
       {
