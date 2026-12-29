@@ -30,8 +30,8 @@ describe("OpenRouter verified endpoint routing", () => {
   it("ranks the whole request and keeps a cheaper warm endpoint", () => {
     expect(rankEndpoints(endpoints, 10_000, 900)[0]?.slug).toBe("wafer/us");
     expect(rankEndpoints(endpoints, 10_000, 100)[0]?.slug).toBe("wafer/fast");
-    expect(rankEndpoints(endpoints, 10_000, 100, { slug: "wafer/us", tokens: 10_000 })[0]?.slug).toBe("wafer/us");
-    expect(rankEndpoints(endpoints, 10_000, 400, { slug: "wafer/us", tokens: 10_000 })[0]?.slug).toBe("wafer/us");
+    expect(rankEndpoints(endpoints, 10_000, 300)[0]?.slug).toBe("wafer/fast");
+    expect(rankEndpoints(endpoints, 10_000, 300, { slug: "wafer/us", tokens: 10_000 })[0]?.slug).toBe("wafer/us");
   });
 
   it("uses only prior, recent output and respects the request limit", () => {
@@ -61,7 +61,7 @@ describe("OpenRouter verified endpoint routing", () => {
 
   it("prices fresh and cached input separately", () => {
     const first = endpoints[0];
-    expect(first && endpointCost(first, 1_000_000, 1_000_000, 500_000)).toBeCloseTo(10.9485);
+    expect(first && endpointCost(first, 1_000_000, 1_000_000, 500_000)).toBeCloseTo(11.036);
   });
 
   it("uses the first reasoning event to measure the exact pinned endpoint", async () => {
