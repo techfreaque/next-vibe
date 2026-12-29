@@ -20189,9 +20189,7 @@ const chunk1: EndpointMeta[] = [
         rows: "employees",
         identity: "id",
         title: "name",
-        presentation: {
-          priority: ["jobTitle", "departmentName", "employmentType"],
-        },
+        presentation: { priority: ["employmentType", "startDate"] },
         columns: [
           "name",
           "jobTitle",
@@ -20653,7 +20651,7 @@ const chunk1: EndpointMeta[] = [
     ui: { kind: "action", recordOf: "hr-time-off-request", scope: "company" },
     title: "Freie Tage eintragen",
     titleShort: "Freie Tage eintragen",
-    description: "Wähl den Grund und die freien Tage.",
+    description: "Trag ein, wann die Person frei hat und warum.",
     icon: "calendar",
     category: "hr",
     subCategory: "HR: Time off",

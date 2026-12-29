@@ -20174,9 +20174,7 @@ const chunk1: EndpointMeta[] = [
         rows: "employees",
         identity: "id",
         title: "name",
-        presentation: {
-          priority: ["jobTitle", "departmentName", "employmentType"],
-        },
+        presentation: { priority: ["employmentType", "startDate"] },
         columns: [
           "name",
           "jobTitle",
