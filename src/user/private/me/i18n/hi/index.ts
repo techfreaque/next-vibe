@@ -560,6 +560,7 @@ export const translations: typeof enTranslations = {
       securityHint: "अपना अकाउंट सुरक्षित रखें।",
       data: "डेटा और प्राइवेसी",
       dataHint: "आपका डेटा, आपका फ़ैसला।",
+      cloudSync: "क्लाउड सिंक",
       creatorHint: "अपनी ऑडियंस और कमाई बढ़ाएँ।",
       basics: "बेसिक्स",
       basicsHint: "आपका नाम, लॉगिन ईमेल और अपडेट।",

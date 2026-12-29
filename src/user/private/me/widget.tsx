@@ -32,6 +32,8 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { scopedTranslation as userRoleScopedTranslation } from "next-vibe/identity/roles/i18n";
 import { Platform } from "next-vibe/platforms/platforms";
+import remoteConnectionsDef from "next-vibe/remote-connection/list/definition";
+import { useCloudSyncAccess } from "next-vibe/remote-connection/list/hooks";
 import {
   Avatar,
   AvatarFallback,
@@ -49,6 +51,7 @@ import { Building } from "next-vibe/ui/components/icons/Building";
 import { Camera } from "next-vibe/ui/components/icons/Camera";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { Cloud } from "next-vibe/ui/components/icons/Cloud";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { Download } from "next-vibe/ui/components/icons/Download";
@@ -1240,6 +1243,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const availability = useProviderAvailability();
+  const showCloudSync = useCloudSyncAccess(logger, user);
   const t = useWidgetTranslation<typeof meDefinition.POST>();
   const roleT = userRoleScopedTranslation.scopedT(locale).t;
   const subscriptionT = subscriptionScopedTranslation.scopedT(locale).t;
@@ -1969,6 +1973,13 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             label={t("widget.sections.data")}
             hint={t("widget.sections.dataHint")}
           />
+          {showCloudSync && (
+            <HubRow
+              icon={<Cloud className={iconClass} />}
+              title={t("widget.sections.cloudSync")}
+              opens={{ endpoint: remoteConnectionsDef.GET }}
+            />
+          )}
           <HubRow
             icon={<Key className={iconClass} />}
             title={t("widget.sections.apiKeys")}

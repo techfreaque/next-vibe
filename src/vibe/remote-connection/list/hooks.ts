@@ -33,3 +33,17 @@ export function useRemoteConnections(
     user,
   );
 }
+
+/** Admins, accounts that may link an instance, and accounts with a link. */
+export function useCloudSyncAccess(
+  logger: EndpointLogger,
+  user: JwtPayloadType,
+): boolean {
+  const { read } = useRemoteConnections(logger, user);
+  return (
+    !user.isPublic &&
+    (user.roles.includes(UserRole.ADMIN) ||
+      read?.data?.access.canConnect === true ||
+      (read?.data?.connections.length ?? 0) > 0)
+  );
+}

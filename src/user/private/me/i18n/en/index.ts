@@ -561,6 +561,7 @@ export const translations = {
       securityHint: "Keep your account locked down.",
       data: "Data & privacy",
       dataHint: "Your data, your call.",
+      cloudSync: "Cloud Sync",
       creatorHint: "Grow your audience and your income.",
       basics: "Basics",
       basicsHint: "Your name, login email and updates.",

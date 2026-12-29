@@ -573,6 +573,7 @@ export const translations: typeof enTranslations = {
       securityHint: "Halte dein Konto dicht.",
       data: "Daten & Privatsphäre",
       dataHint: "Deine Daten, deine Entscheidung.",
+      cloudSync: "Cloud-Sync",
       creatorHint: "Reichweite und Einnahmen ausbauen.",
       basics: "Basisdaten",
       basicsHint: "Name, Login-E-Mail und Updates.",

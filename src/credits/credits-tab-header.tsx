@@ -6,7 +6,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { useRemoteConnections } from "next-vibe/remote-connection/list/hooks";
+import { useCloudSyncAccess } from "next-vibe/remote-connection/list/hooks";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Calendar } from "next-vibe/ui/components/icons/Calendar";
@@ -148,14 +148,7 @@ export function CreditsTabHeaderContent({
   const totalModelCount = getAvailableChatModelCount(isAdmin, availability);
 
   const subscriptionEndpoint = useSubscription(logger, widgetUser, showBalance);
-  // Cloud Sync tab: admins, and customers who may link an instance (paid) or
-  // already have one linked. Unpaid accounts never see a dead-end tab.
-  const remoteConnections = useRemoteConnections(logger, widgetUser);
-  const remoteData = remoteConnections.read?.data;
-  const showRemoteTab =
-    isAdmin ||
-    (remoteData !== undefined &&
-      (remoteData.access.canConnect || remoteData.connections.length > 0));
+  const showRemoteTab = useCloudSyncAccess(logger, widgetUser);
   const currentSubscription = showBalance
     ? subscriptionEndpoint.read?.data
     : undefined;

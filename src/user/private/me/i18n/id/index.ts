@@ -573,6 +573,7 @@ export const translations: typeof enTranslations = {
       securityHint: "Jaga keamanan akun Anda.",
       data: "Data dan privasi",
       dataHint: "Kendalikan data Anda.",
+      cloudSync: "Sinkronisasi cloud",
       creatorHint: "Jangkau lebih banyak orang dan tambah penghasilan.",
       basics: "Informasi dasar",
       basicsHint: "Nama, email untuk masuk, dan kabar terbaru.",
