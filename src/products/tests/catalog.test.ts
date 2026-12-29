@@ -25,10 +25,16 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { stockLevels, stockMovements, warehouses } from "@/inventory/db";
+import { InventoryStockIssueRepository } from "@/inventory/stock/issue/repository";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
 import { companies, companyMembers } from "../../companies/db";
 import { CompanyMemberRole } from "../../companies/enum";
 import getEndpoints from "../catalog/[productId]/get/definition";
 import updateEndpoints from "../catalog/[productId]/update/definition";
+import { CatalogCreateRepository } from "../catalog/create/repository";
+import { ProductType } from "../enum";
 import listEndpoints from "../catalog/list/definition";
 import { catalogProducts, productCategories } from "../db";
 
@@ -145,6 +151,66 @@ describe("Catalog Product Ownership Auth", () => {
   });
 
   // ── Personal product ──────────────────────────────────────────────────────
+
+  it("creates opening stock atomically and records breakage as a positive entry", async () => {
+    const warehouseId = crypto.randomUUID();
+    const logger = createEndpointLogger(false, "en-US");
+    const name = `Opening stock ${warehouseId}`;
+    const details = {
+      name,
+      companyId: testCompanyId,
+      type: ProductType.PHYSICAL,
+      basePrice: 12.5,
+      currency: "EUR",
+      isSubscription: false,
+      imageUrl: undefined,
+      openingQuantity: 20,
+      openingWarehouseId: warehouseId,
+    };
+    await db.insert(warehouses).values({
+      id: warehouseId,
+      companyId: testCompanyId,
+      name: "Stock test warehouse",
+      code: warehouseId,
+      negativeStockPolicy: "ALLOW",
+      isActive: false,
+      isDefault: true,
+    });
+    try {
+      const rejected = await CatalogCreateRepository.createProduct(
+        { details }, logger, adminUser.id,
+      );
+      expect(rejected.success).toBe(false);
+      expect(await db.$count(catalogProducts, eq(catalogProducts.name, name))).toBe(0);
+      await db.update(warehouses).set({ isActive: true }).where(eq(warehouses.id, warehouseId));
+      const saved = await CatalogCreateRepository.createProduct(
+        { details: { ...details, openingWarehouseId: undefined } }, logger, adminUser.id,
+      );
+      expect(saved.success).toBe(true);
+      if (!saved.success) {
+        return;
+      }
+      const productId = saved.data.result.id;
+      expect(saved.data.result.openingQuantity).toBe(20);
+      const issue = { warehouseId, productId, breakage: true };
+      const excessive = await InventoryStockIssueRepository.issueStock(
+        { ...issue, quantity: 21 }, adminUser.id, logger,
+      );
+      expect(excessive.success).toBe(false);
+      const broken = await InventoryStockIssueRepository.issueStock(
+        { ...issue, quantity: 3 }, adminUser.id, logger,
+      );
+      expect(broken.success && broken.data.result.quantityOnHand).toBe(17);
+      const moves = await db.select({ quantity: stockMovements.quantity })
+        .from(stockMovements).where(eq(stockMovements.productId, productId));
+      expect(moves.map(({ quantity }) => quantity).toSorted((a, b) => a - b)).toEqual([-3, 20]);
+    } finally {
+      await db.delete(stockMovements).where(eq(stockMovements.warehouseId, warehouseId));
+      await db.delete(stockLevels).where(eq(stockLevels.warehouseId, warehouseId));
+      await db.delete(warehouses).where(eq(warehouses.id, warehouseId));
+      await db.delete(catalogProducts).where(eq(catalogProducts.name, name));
+    }
+  });
 
   it(
     "CP1: personal product owner can update it successfully",
