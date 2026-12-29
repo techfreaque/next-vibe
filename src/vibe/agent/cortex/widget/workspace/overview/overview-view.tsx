@@ -80,6 +80,7 @@ export function OverviewView({
   onEdit,
   correction,
   corrected,
+  onUndoCorrection,
   onFirstRule,
   onRetry,
 }: {
@@ -95,6 +96,7 @@ export function OverviewView({
   correction: Correction | null;
   /** The note that was corrected last. */
   corrected: string | null;
+  onUndoCorrection: () => void;
   /** Make this file a rule for every chat, and write it. */
   onFirstRule: (path: string) => void;
   onRetry: () => void;
@@ -269,7 +271,11 @@ export function OverviewView({
                             locale={locale}
                             onOpen={openFile}
                             onEdit={onEdit}
-                            saved={corrected === file.path}
+                            onUndo={
+                              corrected === file.path
+                                ? onUndoCorrection
+                                : undefined
+                            }
                             editor={
                               correction?.file.path === file.path ? (
                                 <CorrectInPlace

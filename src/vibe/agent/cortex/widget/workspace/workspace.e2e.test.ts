@@ -95,6 +95,18 @@ describe("E2E: the Cortex workspace", () => {
           (await getNode(owner.user.id, path))?.content ===
           file("Drinks green tea."),
       );
+      await page
+        .getByRole("button", { name: `${t("done.undo")}: Tea` })
+        // The list of changes offers it too.
+        .first()
+        .waitFor();
+      await page.keyboard.press("ControlOrMeta+z");
+      await until(
+        "the note says the old sentence again",
+        async () =>
+          (await getNode(owner.user.id, path))?.content ===
+          file("Drinks black tea."),
+      );
     },
   );
 });

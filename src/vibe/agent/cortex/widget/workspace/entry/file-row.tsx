@@ -27,7 +27,7 @@ export function FileRow({
   onOpen,
   onEdit,
   editor,
-  saved = false,
+  onUndo,
 }: {
   file: Partial<CortexOverviewFile> & Pick<CortexOverviewFile, "path">;
   /** Real name where the list knows it. */
@@ -40,8 +40,8 @@ export function FileRow({
   onEdit?: (path: string) => void;
   /** Takes the place of what the note says, while it is corrected. */
   editor?: ReactNode;
-  /** It was corrected just now. */
-  saved?: boolean;
+  /** It was corrected just now: takes that back. */
+  onUndo?: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const shown = name ?? file.title ?? readableFileName(file.path, locale);
@@ -121,13 +121,26 @@ export function FileRow({
         </Div>
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Span needs the role to announce saving */}
         <Span role="status" className="ml-auto shrink-0 text-xs font-medium">
-          {saved && !editor ? (
+          {onUndo && !editor ? (
             <Span className="flex items-center gap-1 leading-5">
               <Check className="h-3.5 w-3.5" />
               {t("file.saved")}
             </Span>
           ) : null}
         </Span>
+        {onUndo && !editor ? (
+          <Button
+            type="button"
+            variant="link"
+            size="unset"
+            aria-label={`${t("done.undo")}: ${shown}`}
+            title={t("done.undoKeys")}
+            onClick={onUndo}
+            className="relative z-10 mt-px shrink-0 text-xs leading-5"
+          >
+            {t("done.undo")}
+          </Button>
+        ) : null}
         {editor ? null : (
           <Button
             id={correctId(file.path)}

@@ -581,11 +581,12 @@ function Workspace({
       say(IDLE);
       return false;
     }
+    const changeId = crypto.randomUUID();
     const result = await apiClient.mutate(
       writeDefinitions.POST,
       logger,
       user,
-      { path, content: draft, createParents: true },
+      { path, content: draft, createParents: true, changeId },
       undefined,
       locale,
     );
@@ -593,6 +594,7 @@ function Workspace({
       say({ status: "error", message: result.message });
       return false;
     }
+    actions.remember(changeId, [nameOf(path)], () => setCorrected(null));
     await actions.refresh();
     // Keep what was typed while the save ran.
     change((open) =>
@@ -887,6 +889,12 @@ function Workspace({
                 : null
             }
             corrected={corrected}
+            onUndoCorrection={() => {
+              actions.undoLast();
+              if (corrected) {
+                getElementById(correctId(corrected))?.focus();
+              }
+            }}
             onRetry={() => void actions.refresh()}
             onFirstRule={(path) =>
               void actions.setPinned(path, true).then(() => openToEdit(path))

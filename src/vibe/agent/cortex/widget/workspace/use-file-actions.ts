@@ -60,6 +60,12 @@ export interface FileActions {
   download: (path: string, isFolder: boolean) => void;
   /** Take back the last thing done here, once. */
   undoLast: () => void;
+  /** What was saved elsewhere is now the last thing done here. */
+  remember: (
+    changeId: string,
+    names: readonly string[],
+    onUndo?: () => void,
+  ) => void;
   /** Take the last "done, undo" away before the next question. */
   quiet: () => void;
   refresh: () => Promise<void>;
@@ -144,18 +150,28 @@ export function useFileActions({
         }
       });
 
+    const remember = (
+      changeId: string,
+      names: readonly string[],
+      onUndo?: () => void,
+    ): (() => void) => {
+      const takeBack = (): void => {
+        last.current = null;
+        shown.current?.dismiss();
+        onUndo?.();
+        void undo(changeId, names);
+      };
+      last.current = takeBack;
+      return takeBack;
+    };
+
     /** Say what was done, with a button that takes all of it back. */
     const sayWithUndo = (
       title: string,
       changeId: string,
       names: readonly string[],
     ): void => {
-      const takeBack = (): void => {
-        last.current = null;
-        shown.current?.dismiss();
-        void undo(changeId, names);
-      };
-      last.current = takeBack;
+      const takeBack = remember(changeId, names);
       shown.current = toast({
         title,
         action: createElement(
@@ -264,6 +280,7 @@ export function useFileActions({
 
     return {
       undoLast: () => last.current?.(),
+      remember,
       quiet: () => shown.current?.dismiss(),
       busy: running > 0,
       refresh,
