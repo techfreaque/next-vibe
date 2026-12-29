@@ -18,10 +18,10 @@ import { z } from "zod";
 import type { ToolCall } from "../../../chat/db";
 import { ApiProvider } from "../../../models/models";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
+import { applyEndLoop } from "../loop/end-loop";
 import { isValidToolResult, sortObjectKeys } from "../loop/helpers";
 import type { StreamLoopState } from "../loop/state";
 import type { PendingToolData } from "../run-state/stream";
-import { applyEndLoop } from "./apply-end-loop";
 import {
   modelDispatchControls,
   normalizeWaitingExecuteToolCall,

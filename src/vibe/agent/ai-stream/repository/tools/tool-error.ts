@@ -20,9 +20,9 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import type { ToolCall } from "../../../chat/db";
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
+import { applyEndLoop } from "../loop/end-loop";
 import type { StreamLoopState } from "../loop/state";
 import type { PendingToolData } from "../run-state/stream";
-import { applyEndLoop } from "./apply-end-loop";
 import {
   discoveredToolInputError,
   executeFallbackTool,

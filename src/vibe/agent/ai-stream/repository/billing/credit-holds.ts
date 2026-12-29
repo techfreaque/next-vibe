@@ -30,7 +30,6 @@ import {
 } from "@/credits/repository";
 
 import type { ChatModelOption } from "../../models";
-import { accruedModelCreditsForTask } from "../loop/finalize";
 import type { StreamLoopState } from "../loop/state";
 import { worstCaseInputCredits } from "./input-cost-gate";
 import {
@@ -42,6 +41,7 @@ import {
   worstCaseOutputTokenCost,
 } from "./output-cost-cap";
 import { stepOutputTokenLimit } from "./output-token-limit";
+import { accruedModelCreditsForTask } from "./route-charges";
 
 /** An output cap the request can run with. */
 export type AffordableCap = Exclude<OutputCap, { kind: "unaffordable" }>;

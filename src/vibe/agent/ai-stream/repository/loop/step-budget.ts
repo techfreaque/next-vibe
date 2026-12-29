@@ -24,6 +24,7 @@ import {
   estimatedContextOutputRoom,
   stepOutputTokenLimit,
 } from "../billing/output-token-limit";
+import { accruedModelCreditsForTask } from "../billing/route-charges";
 import type { RunMeter } from "../billing/run-meter";
 import { estimateStepInputTokens } from "../billing/step-input-estimate";
 import { turnCreditsUsed } from "../billing/turn-meter";
@@ -32,7 +33,6 @@ import {
   promptFitsContextWindow,
 } from "../context/token-budget";
 import { StreamAbortError, StreamErrorType } from "../run-state/constants";
-import { accruedModelCreditsForTask } from "./finalize";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import {
   estimatedStepCredits,

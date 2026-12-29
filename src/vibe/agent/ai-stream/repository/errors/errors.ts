@@ -1049,7 +1049,7 @@ export class AbortErrorHandler {
                 assistantMessageId,
                 apiProvider: modelConfig.apiProvider,
                 // The interrupted turn's debit carries its request timing like
-                // a finished turn's (finalize.ts withTurnTiming): prod 12-19
+                // a finished turn's (route-charges.ts withTurnTiming): prod 12-19
                 // 18:05 a 466 s cut turn's -2.65 row had none.
                 upstreamCost:
                   upstreamCost && turnTiming

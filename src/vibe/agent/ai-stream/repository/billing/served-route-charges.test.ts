@@ -30,7 +30,9 @@ import {
 import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import { scopedTranslation } from "../../stream/i18n";
 import * as stream from "../run-state/stream";
-import { accruedModelCreditsForTask, billCompletedSteps, complete } from "../loop/finalize";
+import { accruedModelCreditsForTask } from "./route-charges";
+import { billCompletedSteps } from "./early-end-charge";
+import { complete } from "../loop/finalize";
 import { StreamLoop } from "../loop/loop";
 import { TokenAccumulator } from "./token-accumulator";
 

@@ -17,6 +17,7 @@ import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { isJsonRecord } from "../../providers/openrouter/routing";
 import { canFundCompaction } from "../billing/output-cost-cap";
+import { accruedModelCreditsForTask } from "../billing/route-charges";
 import {
   producedImageFile,
   readCacheUsage,
@@ -46,7 +47,6 @@ import {
 import { QueueRegistry } from "../run-state/stream";
 import { advanceChainTip } from "./chain-tip";
 import { consumerEndLoopStops } from "./end-loop";
-import { accruedModelCreditsForTask } from "./finalize";
 import {
   ANSWER_STEP_INSTRUCTIONS,
   emptyStepAfterTools,

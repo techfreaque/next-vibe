@@ -11,7 +11,7 @@
  * injection → queued-message injection → cortex refresh) lives in
  * loop/steps.ts. Part-type processing lives in onPart() which dispatches over
  * part types to per-part handlers in loop/{text,media,tool}-parts.ts; abort +
- * completion live in loop/finalize.ts. The handlers share the loop's mutable
+ * completion live in loop/abort-turn.ts and loop/finalize.ts. The handlers share the loop's mutable
  * instance state via the StreamLoopState facade (loop/state.ts) — this class
  * implements it and passes itself as the state argument. toolExecutionContext
  * remains the shared state store readable by the registry and the
@@ -75,6 +75,7 @@ import {
   readNanoGptStreamReceiptId,
 } from "../../providers/wire/upstream-cost";
 import type { RequestHoldOutcome } from "../billing/credit-holds";
+import { billCompletedSteps } from "../billing/early-end-charge";
 import { computeOutputCap } from "../billing/output-cost-cap";
 import {
   ProviderRunMeter,
@@ -116,17 +117,13 @@ import {
   findUnansweredToolCalls,
 } from "../tools/tool-pairing";
 import { TruncatedToolCalls } from "../tools/truncated-tool-calls";
+import { abortReasonAsError, runAbortHandler } from "./abort-turn";
 import { reportMissingFileLinks } from "./answer-file-links";
 import { advanceChainTip } from "./chain-tip";
+import { finalizeAssistant } from "./close-answer";
 import { ConsumedSteps } from "./consumed-steps";
 import { endLoopVerdict } from "./end-loop";
-import {
-  abortReasonAsError,
-  billCompletedSteps,
-  complete,
-  finalizeAssistant,
-  runAbortHandler,
-} from "./finalize";
+import { complete } from "./finalize";
 import {
   chatSamplingParams,
   EMPTY_ANSWER_INSTRUCTIONS,

@@ -77,7 +77,9 @@ import {
   type reconcileCutOffStepCost,
 } from "../errors/cut-off-cost";
 import { AbortErrorHandler } from "../errors/errors";
-import { billCompletedSteps, complete, runAbortHandler } from "./finalize";
+import { billCompletedSteps } from "../billing/early-end-charge";
+import { complete } from "./finalize";
+import { runAbortHandler } from "./abort-turn";
 import { bookReplayedStep } from "./finished-step.fixture";
 import { stepProducedOutput } from "./helpers";
 import { StreamLoop } from "./loop";
