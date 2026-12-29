@@ -475,6 +475,18 @@ describe("InternalVoucherRepository", () => {
     if (viewerRead.success) {
       expect(viewerRead.data.canWrite).toBe(false);
       expect(viewerRead.data.vouchers).toHaveLength(1);
+      const row = viewerRead.data.vouchers[0];
+      expect(row).toBeDefined();
+      if (row) {
+        const { InternalVoucherRecordRepository } = await import("./[id]/repository");
+        const visible = await InternalVoucherRecordRepository.get(row.id, viewerA, logger, defaultLocale);
+        expect(visible.success).toBe(true);
+        const foreign = await InternalVoucherRecordRepository.get(row.id, accountantB, logger, defaultLocale);
+        expect(foreign.success).toBe(false);
+        if (!foreign.success) {
+          expect(foreign.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
+        }
+      }
     }
 
     const viewerWrite = await InternalVoucherRepository.create(

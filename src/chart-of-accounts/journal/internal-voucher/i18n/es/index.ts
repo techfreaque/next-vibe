@@ -15,13 +15,7 @@ export const translations: typeof enTranslations = {
       "Todavía no se han contabilizado comprobantes internos para esta empresa.",
     createAction: "Nuevo comprobante interno",
     openJournal: "Abrir asiento de diario",
-    allTypes: "Todos los tipos",
-    allStatuses: "Todos los estados",
-    previous: "Anterior",
-    next: "Siguiente",
     back: "Atrás",
-    pickCompany: "Seleccione una empresa para ver los comprobantes internos.",
-    totalLabel: "Total de comprobantes",
     postedLabel: "Comprobantes contabilizados",
   },
   create: {

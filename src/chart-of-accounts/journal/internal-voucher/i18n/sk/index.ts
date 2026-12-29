@@ -15,13 +15,7 @@ export const translations: typeof enTranslations = {
       "Pre túto spoločnosť zatiaľ neboli zaúčtované žiadne interné doklady.",
     createAction: "Nový interný doklad",
     openJournal: "Otvoriť zápis v denníku",
-    allTypes: "Všetky typy dokladov",
-    allStatuses: "Všetky stavy",
-    previous: "Predchádzajúca",
-    next: "Ďalšia",
     back: "Späť",
-    pickCompany: "Vyberte spoločnosť na zobrazenie interných dokladov.",
-    totalLabel: "Celkom dokladov",
     postedLabel: "Zaúčtované doklady",
   },
   create: {

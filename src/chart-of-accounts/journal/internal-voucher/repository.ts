@@ -41,6 +41,7 @@ import type {
   InternalVoucherListResponse,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import type { InternalVoucherRecord } from "./shared/schema";
 
 const storedTemplateLinesSchema = z.array(templateLineSchema).min(2).max(200);
 
@@ -166,6 +167,45 @@ export class InternalVoucherRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<InternalVoucherListResponse>> {
+    const result = await InternalVoucherRepository.read(
+      data,
+      userId,
+      logger,
+      locale,
+    );
+    if (!result.success) {
+      return result;
+    }
+    return success({
+      ...result.data,
+      vouchers: result.data.vouchers.map((row) => ({
+        id: row.id,
+        companyId: row.companyId,
+        voucherNumber: row.voucherNumber,
+        voucherType: row.voucherType,
+        accountingDate: row.accountingDate,
+        currency: row.currency,
+        description: row.description,
+        journalEntryId: row.journalEntryId,
+        journalEntryNumber: row.journalEntryNumber,
+        status: row.status,
+        totalDebit: String(row.totalDebit),
+      })),
+    });
+  }
+
+  static async read(
+    data: InternalVoucherListRequest,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<
+    ResponseType<
+      Omit<InternalVoucherListResponse, "vouchers"> & {
+        vouchers: InternalVoucherRecord[];
+      }
+    >
+  > {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const auth = await CompanyAuthRepository.requireMember(
@@ -246,6 +286,8 @@ export class InternalVoucherRepository {
         scopeCompanyId: data.companyId,
         canWrite: canWriteJournal(auth.data.role),
         total: totalRows[0]?.count ?? 0,
+        currentPage: page,
+        pageSizeApplied: pageSize,
         vouchers: rows.map((row) => {
           const lines = linesByEntry.get(row.journalEntryId) ?? [];
           const { totalDebit, totalCredit } = summarizeLines(lines);

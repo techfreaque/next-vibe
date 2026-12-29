@@ -14,13 +14,7 @@ export const translations: typeof enTranslations = {
     empty: "इस कंपनी के लिए अभी तक कोई आंतरिक वाउचर पोस्ट नहीं किया गया है।",
     createAction: "नया आंतरिक वाउचर",
     openJournal: "जर्नल प्रविष्टि खोलें",
-    allTypes: "सभी वाउचर प्रकार",
-    allStatuses: "सभी स्थितियाँ",
-    previous: "पिछला",
-    next: "अगला",
     back: "वापस",
-    pickCompany: "आंतरिक वाउचर देखने के लिए एक कंपनी चुनें।",
-    totalLabel: "कुल वाउचर",
     postedLabel: "पोस्ट किए गए वाउचर",
   },
   create: {

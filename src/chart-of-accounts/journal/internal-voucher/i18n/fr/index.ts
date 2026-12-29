@@ -15,13 +15,7 @@ export const translations: typeof enTranslations = {
       "Aucune pièce interne n’a encore été comptabilisée pour cette société.",
     createAction: "Nouvelle pièce interne",
     openJournal: "Ouvrir l’écriture de journal",
-    allTypes: "Tous les types de pièces",
-    allStatuses: "Tous les statuts",
-    previous: "Précédent",
-    next: "Suivant",
     back: "Retour",
-    pickCompany: "Sélectionnez une société pour afficher les pièces internes.",
-    totalLabel: "Total des pièces",
     postedLabel: "Pièces comptabilisées",
   },
   create: {

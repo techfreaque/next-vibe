@@ -15,13 +15,7 @@ export const translations: typeof enTranslations = {
       "Dla tej firmy nie zaksięgowano jeszcze żadnych dokumentów wewnętrznych.",
     createAction: "Nowy dokument wewnętrzny",
     openJournal: "Otwórz zapis w dzienniku",
-    allTypes: "Wszystkie typy dokumentów",
-    allStatuses: "Wszystkie statusy",
-    previous: "Poprzednia",
-    next: "Następna",
     back: "Wstecz",
-    pickCompany: "Wybierz firmę, aby wyświetlić dokumenty wewnętrzne.",
-    totalLabel: "Łącznie dokumentów",
     postedLabel: "Zaksięgowane dokumenty",
   },
   create: {

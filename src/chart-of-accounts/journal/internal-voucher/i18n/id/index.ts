@@ -14,13 +14,7 @@ export const translations: typeof enTranslations = {
     empty: "Belum ada voucher internal yang diposting untuk perusahaan ini.",
     createAction: "Voucher internal baru",
     openJournal: "Buka entri jurnal",
-    allTypes: "Semua jenis voucher",
-    allStatuses: "Semua status",
-    previous: "Sebelumnya",
-    next: "Berikutnya",
     back: "Kembali",
-    pickCompany: "Pilih perusahaan untuk melihat voucher internal.",
-    totalLabel: "Total voucher",
     postedLabel: "Voucher terposting",
   },
   create: {

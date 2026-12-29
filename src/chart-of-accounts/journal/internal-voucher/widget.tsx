@@ -3,14 +3,11 @@
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Input } from "next-vibe/ui/components/input";
 import { ListItem } from "next-vibe/ui/components/list-item";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -42,12 +39,21 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useFieldArray } from "react-hook-form";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
@@ -59,318 +65,109 @@ import journalEntryGetDef from "../[entryId]/get/definition";
 import draftContextDef from "../create/context/definition";
 import templateDetailDef from "../templates/[templateId]/definition";
 import journalTemplatesDef from "../templates/definition";
+import detail from "./[id]/definition";
 import definitions from "./definition";
-import {
-  INTERNAL_VOUCHER_STATUSES,
-  INTERNAL_VOUCHER_TYPES,
-  type InternalVoucherStatus,
-  type InternalVoucherType,
-} from "./enum";
 
-const ALL_FILTER = "__all__";
 const NO_TEMPLATE = "__none__";
 
-function isVoucherType(value: string): value is InternalVoucherType {
-  return INTERNAL_VOUCHER_TYPES.some((item) => item === value);
-}
+type VoucherRow =
+  (typeof definitions.GET.types.ResponseOutput.vouchers)[number];
 
-function isVoucherStatus(value: string): value is InternalVoucherStatus {
-  return INTERNAL_VOUCHER_STATUSES.some((item) => item === value);
-}
-
-export function InternalVoucherListWidget(): JSX.Element {
-  const data = useWidgetValue<typeof definitions.GET>();
-  const form = useWidgetForm<typeof definitions.GET>();
-  const navigation = useWidgetNavigation();
+function VoucherBadge({
+  voucher,
+  column,
+}: {
+  voucher: VoucherRow;
+  column: "status" | "voucherType";
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definitions.GET>();
-  const locale = useWidgetLocale();
-  const disabled = useWidgetDisabled();
-  const interactive = useWidgetIsInteractive();
-  const responseOnly = useWidgetResponseOnly();
-  const showActions = interactive && !responseOnly;
-  const toolCompanyId = useToolCompanyId();
-  const companyId = form.watch("companyId") ?? toolCompanyId;
-  const voucherType = form.watch("voucherType");
-  const status = form.watch("status");
-  const page = form.watch("page") ?? 1;
-  const pageSize = form.watch("pageSize") ?? 25;
-
-  useEffect(() => {
-    if (!showActions || !toolCompanyId) {
-      return;
-    }
-    if (form.getValues("companyId") !== toolCompanyId) {
-      form.setValue("companyId", toolCompanyId, {
-        shouldDirty: false,
-        shouldValidate: true,
-      });
-    }
-  }, [form, showActions, toolCompanyId]);
-
-  const scoped =
-    data && (companyId ?? data.scopeCompanyId) === data.scopeCompanyId
-      ? data
-      : undefined;
-
-  const openJournalEntry = (entryId: string): void => {
-    navigation.push(journalEntryGetDef.GET, {
-      urlPathParams: { entryId },
-    });
-  };
-
-  const openCreate = (): void => {
-    navigation.push(definitions.POST, {
-      data: companyId ? { companyId } : undefined,
-    });
-  };
-
-  const postedCount = (scoped?.vouchers ?? []).filter(
-    (item) => item.status === "POSTED",
-  ).length;
-
-  const rows = (scoped?.vouchers ?? []).map((voucher) => {
-    const voucherNumberCell = (
-      <Span className="font-mono font-medium">{voucher.voucherNumber}</Span>
-    );
-    const voucherTypeCell = (
+  if (column === "voucherType") {
+    return (
       <StatusPill
         status={voucher.voucherType}
         variant="info"
         label={t(`voucherType.${voucher.voucherType}`)}
       />
     );
-    const journalEntryCell = showActions ? (
-      <Button
-        type="button"
-        variant="link"
-        size="sm"
-        className="h-auto px-0 font-mono"
-        onClick={() => openJournalEntry(voucher.journalEntryId)}
-      >
-        {voucher.journalEntryNumber}
-      </Button>
-    ) : (
-      <Span className="font-mono">{voucher.journalEntryNumber}</Span>
-    );
-    const statusCell = (
-      <StatusPill
-        status={voucher.status}
-        variant={voucher.status === "POSTED" ? "success" : "muted"}
-        label={t(`voucherStatus.${voucher.status}`)}
-      />
-    );
-    return {
-      id: voucher.id,
-      voucher,
-      cells: {
-        voucherNumber: voucherNumberCell,
-        accountingDate: formatDocDate(voucher.accountingDate, locale),
-        voucherType: voucherTypeCell,
-        evidenceReference: voucher.evidenceReference,
-        description: voucher.description,
-        amount: formatMoney(voucher.totalDebit, voucher.currency, locale),
-        journalEntry: journalEntryCell,
-        status: statusCell,
-      },
-    };
-  });
-
+  }
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("list.title")}
-        subtitle={t("list.description")}
-        backButton={
-          showActions && navigation.canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => navigation.pop()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("list.back")}
-            </Button>
-          ) : undefined
-        }
-        actions={
-          showActions && scoped?.canWrite !== false ? (
-            <Button type="button" size="sm" onClick={openCreate}>
-              <Plus className="mr-1 h-4 w-4" />
-              {t("list.createAction")}
-            </Button>
-          ) : undefined
-        }
-      />
+    <StatusPill
+      status={voucher.status}
+      variant={voucher.status === "POSTED" ? "success" : "muted"}
+      label={t(`voucherStatus.${voucher.status}`)}
+    />
+  );
+}
 
-      <FormAlertWidget field={{}} />
+function voucherStatus(voucher: VoucherRow): JSX.Element {
+  return <VoucherBadge voucher={voucher} column="status" />;
+}
 
-      {showActions && (
-        <Div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
-          {!toolCompanyId && (
-            <DocumentScopePicker
-              kind="company"
-              required
-              value={companyId}
-              onSelect={(next) => {
-                form.setValue("page", 1, { shouldDirty: true });
-                form.setValue("companyId", next, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-              }}
-            />
-          )}
-          <Div className="min-w-44">
-            <Select
-              value={voucherType ?? ALL_FILTER}
-              onValueChange={(value) => {
-                form.setValue("page", 1, { shouldDirty: true });
-                form.setValue(
-                  "voucherType",
-                  value === ALL_FILTER || !isVoucherType(value)
-                    ? undefined
-                    : value,
-                  { shouldDirty: true },
-                );
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t("list.allTypes")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_FILTER}>{t("list.allTypes")}</SelectItem>
-                {INTERNAL_VOUCHER_TYPES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {t(`voucherType.${item}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Div>
-          <Div className="min-w-40">
-            <Select
-              value={status ?? ALL_FILTER}
-              onValueChange={(value) => {
-                form.setValue("page", 1, { shouldDirty: true });
-                form.setValue(
-                  "status",
-                  value === ALL_FILTER || !isVoucherStatus(value)
-                    ? undefined
-                    : value,
-                  { shouldDirty: true },
-                );
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t("list.allStatuses")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_FILTER}>
-                  {t("list.allStatuses")}
-                </SelectItem>
-                {INTERNAL_VOUCHER_STATUSES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {t(`voucherStatus.${item}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Div>
-        </Div>
-      )}
+export function InternalVoucherListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definitions.GET>();
+  const form = useWidgetForm<typeof definitions.GET>();
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const { push } = useWidgetNavigation();
+  const companyId = form.watch("companyId") ?? data?.scopeCompanyId;
+  const vouchers = new Map((data?.vouchers ?? []).map((row) => [row.id, row]));
+  const header = data && (
+    <Span className="text-sm text-muted-foreground">
+      {t("list.postedLabel")}{" "}
+      {data.vouchers.filter(({ status }) => status === "POSTED").length}
+    </Span>
+  );
+  return (
+    <CollectionButtons
+      allowed={data?.canWrite ?? Boolean(companyId)}
+      main={{
+        label: t("list.createAction"),
+        onClick: () => push(definitions.POST, { data: { companyId } }),
+      }}
+      header={header}
+      renderCell={(...[column, , row]) => {
+        const voucher =
+          typeof row.id === "string" ? vouchers.get(row.id) : undefined;
+        return voucher && (column === "status" || column === "voucherType") ? (
+          <VoucherBadge voucher={voucher} column={column} />
+        ) : undefined;
+      }}
+    >
+      {children}
+    </CollectionButtons>
+  );
+}
 
-      {!companyId && showActions ? (
-        <Div className="rounded-lg border border-dashed bg-card">
-          <EmptyBlock
-            size="compact"
-            icon={<FileText className="h-5 w-5" />}
-            title={t("list.pickCompany")}
-          />
-        </Div>
-      ) : scoped ? (
-        <>
-          <Div className="grid gap-3 @sm:grid-cols-2">
-            <MetricCard label={t("list.totalLabel")} value={scoped.total} />
-            <MetricCard label={t("list.postedLabel")} value={postedCount} />
-          </Div>
-          {rows.length > 0 ? (
-            <RecordTable
-              label={t("fields.vouchers")}
-              columns={[
-                { id: "voucherNumber", label: t("fields.voucherNumber") },
-                { id: "accountingDate", label: t("fields.accountingDate") },
-                { id: "voucherType", label: t("fields.voucherType") },
-                {
-                  id: "evidenceReference",
-                  label: t("fields.evidenceReference"),
-                },
-                { id: "description", label: t("fields.description") },
-                { id: "amount", label: t("fields.totalDebit") },
-                {
-                  id: "journalEntry",
-                  label: t("fields.journalEntryNumber"),
-                },
-                { id: "status", label: t("fields.status") },
-              ]}
-              rows={rows.map(({ id, cells }) => ({ id, cells }))}
-              compact={
-                <Div className="flex flex-col gap-2">
-                  {rows.map(({ id, voucher }) => (
-                    <ListItem
-                      key={id}
-                      title={`${voucher.voucherNumber} · ${voucher.description}`}
-                      subtitle={`${voucher.evidenceReference} · ${formatDocDate(voucher.accountingDate, locale)} · ${formatMoney(voucher.totalDebit, voucher.currency, locale)}`}
-                      meta={voucher.journalEntryNumber}
-                      onClick={
-                        showActions
-                          ? () => openJournalEntry(voucher.journalEntryId)
-                          : undefined
-                      }
-                    />
-                  ))}
-                </Div>
-              }
-            />
-          ) : (
-            <Div className="rounded-lg border border-dashed bg-card">
-              <EmptyBlock
-                size="compact"
-                icon={<FileText className="h-5 w-5" />}
-                title={t("list.empty")}
-              />
-            </Div>
-          )}
-          {showActions && scoped.total > pageSize && (
-            <Div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={disabled || page <= 1}
-                onClick={() =>
-                  form.setValue("page", page - 1, { shouldDirty: true })
-                }
-              >
-                {t("list.previous")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={disabled || page * pageSize >= scoped.total}
-                onClick={() =>
-                  form.setValue("page", page + 1, { shouldDirty: true })
-                }
-              >
-                {t("list.next")}
-              </Button>
-            </Div>
-          )}
-        </>
-      ) : null}
-    </WidgetShell>
+export function InternalVoucherListWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definitions.GET>();
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const locale = useWidgetLocale();
+  const { push } = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  return (
+    <CollectionResult
+      title={t("list.title")}
+      description={t("list.description")}
+      empty={t("list.empty")}
+      emptyHint=""
+      rows={(data?.vouchers ?? []).map((row) => ({
+        id: row.id,
+        title: row.voucherNumber,
+        facts: [
+          row.description,
+          formatDocDate(row.accountingDate, locale),
+          row.journalEntryNumber,
+        ],
+        meta: formatMoney(row.totalDebit, row.currency, locale),
+        badges: voucherStatus(row),
+        onClick: interactive
+          ? () => push(detail.GET, { urlPathParams: { id: row.id } })
+          : undefined,
+      }))}
+    />
   );
 }
 
