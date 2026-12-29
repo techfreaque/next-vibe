@@ -6,27 +6,42 @@ export const translations: typeof enTranslations = {
     category: "Categoria",
     create: "Creare",
   },
+  patch: {
+    title: "Modifica categoria",
+    description:
+      "Rinominala, spostala sotto un'altra, cambia l'ordine o nascondila.",
+    isActiveLabel: "In uso",
+    isActiveHint:
+      "Le categorie nascoste non si possono più scegliere. I prodotti mantengono la loro.",
+    saved: "Categoria salvata",
+    save: "Salva",
+    productCount: "Prodotti",
+    edit: "Modifica",
+    hiddenState: "Nascosta",
+    showProducts: "Mostra prodotti",
+    loop: "Una categoria non può stare sotto se stessa.",
+  },
   post: {
-    title: "Creare Categoria prodotto",
-    titleShort: "Creare Categoria",
+    title: "Crea categoria",
+    titleShort: "Crea categoria",
     description:
       "Aggiungi una categoria per organizzare i tuoi prodotti di catalogo.",
     name: {
       label: "Nome della categoria",
-      description: "Nome della categoria di prodotto",
       placeholder: "Servizi di progettazione",
     },
     companyId: {
       label: "Società",
-      description: "Associare questa categoria con un'azienda",
+      description: "Associa questa categoria a un'azienda",
     },
     parentId: {
       label: "Categoria principale",
       description: "Categoria madre opzionale per l'organizzazione gerarchica",
     },
     sortOrder: {
-      label: "Ordinare",
-      description: "Ordine di visualizzazione. numeri più bassi appaiono prima",
+      label: "Ordine",
+      description:
+        "Ordine di visualizzazione: i numeri più bassi appaiono prima",
       placeholder: "0",
     },
     errors: {
@@ -74,10 +89,6 @@ export const translations: typeof enTranslations = {
     response: {
       id: "Categoria ID",
       name: "Nome della categoria",
-    },
-    widget: {
-      backToList: "Vedi categorie",
-      back: "Indietro",
     },
   },
 };

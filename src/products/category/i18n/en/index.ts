@@ -4,13 +4,27 @@ export const translations = {
     category: "Category",
     create: "Create",
   },
+  patch: {
+    title: "Edit category",
+    description:
+      "Rename it, move it under another category, change its place in the list, or hide it.",
+    isActiveLabel: "In use",
+    isActiveHint:
+      "Hidden categories no longer appear when you pick one. Products keep theirs.",
+    saved: "Category saved",
+    save: "Save",
+    productCount: "Products",
+    edit: "Edit",
+    hiddenState: "Hidden",
+    showProducts: "Show products",
+    loop: "A category cannot stand under itself.",
+  },
   post: {
     title: "Create category",
     titleShort: "Create category",
     description: "Add a category to organize your catalog products.",
     name: {
       label: "Category name",
-      description: "Name of the product category",
       placeholder: "Design services",
     },
     companyId: {
@@ -71,10 +85,6 @@ export const translations = {
     response: {
       id: "Category ID",
       name: "Category name",
-    },
-    widget: {
-      backToList: "View categories",
-      back: "Back",
     },
   },
 };

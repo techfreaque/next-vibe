@@ -3,7 +3,8 @@
  * Fetches product categories for the calling user with optional company filter and pagination
  */
 
-import { count, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -19,12 +20,15 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { productCategories } from "../../db";
+import { catalogProducts, productCategories } from "../../db";
+import { mayEditCategories } from "../shared/access";
 import type {
   CategoryListGetRequestOutput,
   CategoryListGetResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+
+const parent = alias(productCategories, "parent_category");
 
 export class CategoryListRepository {
   static async listCategories(
@@ -40,6 +44,7 @@ export class CategoryListRepository {
 
       // A company's categories are shared by its members; without a company
       // the caller sees only the categories they created themselves.
+      let canWrite = true;
       if (filters?.companyId) {
         const authResult = await CompanyAuthRepository.requireMember(
           userId,
@@ -51,11 +56,17 @@ export class CategoryListRepository {
         if (!authResult.success) {
           return authResult;
         }
+        canWrite = mayEditCategories(authResult.data.role);
       }
 
-      const where = filters?.companyId
-        ? eq(productCategories.companyId, filters.companyId)
-        : eq(productCategories.ownerUserId, userId);
+      const where = and(
+        filters?.companyId
+          ? eq(productCategories.companyId, filters.companyId)
+          : eq(productCategories.ownerUserId, userId),
+        filters?.isActive === undefined
+          ? undefined
+          : eq(productCategories.isActive, filters.isActive),
+      );
 
       const [{ value: total }] = await db
         .select({ value: count() })
@@ -71,16 +82,27 @@ export class CategoryListRepository {
           id: productCategories.id,
           name: productCategories.name,
           parentId: productCategories.parentId,
+          parentName: parent.name,
+          productCount: db.$count(
+            catalogProducts,
+            eq(catalogProducts.categoryId, productCategories.id),
+          ),
           sortOrder: productCategories.sortOrder,
           isActive: productCategories.isActive,
           createdAt: productCategories.createdAt,
         })
         .from(productCategories)
+        .leftJoin(parent, eq(parent.id, productCategories.parentId))
         .where(where)
+        .orderBy(
+          asc(productCategories.sortOrder),
+          asc(productCategories.name),
+          asc(productCategories.id),
+        )
         .limit(pageSize)
         .offset(offset);
 
-      return success({ total: total ?? 0, categories: rows });
+      return success({ canWrite, total: total ?? 0, categories: rows });
     } catch (error) {
       logger.error("Error listing product categories", parseError(error));
       return fail({

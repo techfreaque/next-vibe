@@ -6,13 +6,27 @@ export const translations: typeof enTranslations = {
     category: "Kategória",
     create: "Vytvoriť",
   },
+  patch: {
+    title: "Upraviť kategóriu",
+    description:
+      "Premenujte ju, presuňte pod inú, zmeňte poradie alebo ju skryte.",
+    isActiveLabel: "Používa sa",
+    isActiveHint:
+      "Skryté kategórie sa už nedajú vybrať. Produkty si svoju ponechajú.",
+    saved: "Kategória uložená",
+    save: "Uložiť",
+    productCount: "Produkty",
+    edit: "Upraviť",
+    hiddenState: "Skrytá",
+    showProducts: "Zobraziť produkty",
+    loop: "Kategória nemôže byť podradená sama sebe.",
+  },
   post: {
     title: "Vytvoriť kategóriu produktov",
     titleShort: "Vytvoriť kategóriu",
     description: "Pridať kategóriu na usporiadanie produktov v katalógu.",
     name: {
       label: "Názov kategórie",
-      description: "Názov kategórie produktov",
       placeholder: "Dizajnérske služby",
     },
     companyId: {
@@ -74,10 +88,6 @@ export const translations: typeof enTranslations = {
     response: {
       id: "ID kategórie",
       name: "Názov kategórie",
-    },
-    widget: {
-      backToList: "Späť na kategórie",
-      back: "Späť",
     },
   },
 };

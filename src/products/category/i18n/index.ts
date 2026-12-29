@@ -15,7 +15,7 @@ export const scopedTranslation = createScopedTranslation({
   id: () => require("./id").translations,
 });
 
-export type CategoryCreateTranslationKey =
+export type CategoryTranslationKey =
   (typeof scopedTranslation)["ScopedTranslationKey"];
 
-export type CategoryCreateT = ReturnType<typeof scopedTranslation.scopedT>["t"];
+export type CategoryT = ReturnType<typeof scopedTranslation.scopedT>["t"];

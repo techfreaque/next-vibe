@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Categorie",
     titleShort: "Categorie",
     description:
-      "Recuperare le categorie di prodotti per una società o proprietario.",
+      "Gruppi per i tuoi prodotti, per esempio servizi o merchandising.",
     companyId: {
       label: "Società ID",
       description: "Filtra le categorie appartenenti a questa azienda",
@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
       isActive: "Attivo",
       createdAt: "Creato",
       total: "Totale",
+      productCount: "Prodotti",
+      parentName: "Sotto",
+      canWrite: "Modifica categoria",
     },
     widget: {
       addCategory: "Aggiungi categoria",
@@ -81,12 +84,6 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Nessuna categoria",
       empty:
         "Le categorie raggruppano i prodotti per filtrare il catalogo più in fretta.",
-      back: "Indietro",
-      count: "{{count}} categorie",
-      columnName: "Categoria",
-      columnOrder: "Ordine",
-      columnStatus: "Stato",
-      inParent: "In {{parent}}",
     },
   },
 };

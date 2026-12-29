@@ -6,6 +6,21 @@ export const translations: typeof enTranslations = {
     category: "Catégorie",
     create: "Créer",
   },
+  patch: {
+    title: "Modifier la catégorie",
+    description:
+      "Renommez-la, placez-la sous une autre, changez son rang ou masquez-la.",
+    isActiveLabel: "Utilisée",
+    isActiveHint:
+      "Une catégorie masquée n'est plus proposée au choix. Les produits gardent la leur.",
+    saved: "Catégorie enregistrée",
+    save: "Enregistrer",
+    productCount: "Produits",
+    edit: "Modifier",
+    hiddenState: "Masquée",
+    showProducts: "Voir les produits",
+    loop: "Une catégorie ne peut pas être placée sous elle-même.",
+  },
   post: {
     title: "Créer une catégorie de produits",
     titleShort: "Créer une catégorie",
@@ -13,7 +28,6 @@ export const translations: typeof enTranslations = {
       "Ajoutez une catégorie pour organiser les produits de votre catalogue.",
     name: {
       label: "Nom de la catégorie",
-      description: "Nom de la catégorie de produits",
       placeholder: "Services de design",
     },
     companyId: {
@@ -76,10 +90,6 @@ export const translations: typeof enTranslations = {
     response: {
       id: "ID de la catégorie",
       name: "Nom de la catégorie",
-    },
-    widget: {
-      backToList: "Retour aux catégories",
-      back: "Retour",
     },
   },
 };

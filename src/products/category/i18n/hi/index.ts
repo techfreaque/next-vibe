@@ -6,13 +6,26 @@ export const translations: typeof enTranslations = {
     category: "कैटेगरी",
     create: "बनाएँ",
   },
+  patch: {
+    title: "कैटेगरी बदलें",
+    description: "नाम बदलें, दूसरी कैटेगरी के नीचे रखें, क्रम बदलें या छिपाएँ।",
+    isActiveLabel: "इस्तेमाल में",
+    isActiveHint:
+      "छिपी कैटेगरी अब चुनने के लिए नहीं दिखती। प्रोडक्ट की अपनी कैटेगरी बनी रहती है।",
+    saved: "कैटेगरी सेव हो गई",
+    save: "सेव करें",
+    productCount: "प्रोडक्ट",
+    edit: "बदलें",
+    hiddenState: "छिपी हुई",
+    showProducts: "प्रोडक्ट देखें",
+    loop: "कोई कैटेगरी अपने ही नीचे नहीं रखी जा सकती।",
+  },
   post: {
     title: "कैटेगरी बनाएँ",
     titleShort: "कैटेगरी बनाएँ",
     description: "अपने कैटलॉग के प्रोडक्ट व्यवस्थित करने के लिए कैटेगरी जोड़ें।",
     name: {
       label: "कैटेगरी का नाम",
-      description: "प्रोडक्ट कैटेगरी का नाम",
       placeholder: "डिज़ाइन सर्विस",
     },
     companyId: {
@@ -73,10 +86,6 @@ export const translations: typeof enTranslations = {
     response: {
       id: "कैटेगरी ID",
       name: "कैटेगरी का नाम",
-    },
-    widget: {
-      backToList: "कैटेगरी देखें",
-      back: "वापस",
     },
   },
 };

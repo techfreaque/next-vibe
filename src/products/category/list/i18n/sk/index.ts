@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Kategórie",
     titleShort: "Kategórie",
-    description: "Načítať kategórie produktov firmy alebo vlastníka.",
+    description:
+      "Skupiny vašich produktov, napríklad služby alebo reklamné predmety.",
     companyId: {
       label: "ID firmy",
       description: "Filtrovať kategórie podľa tejto firmy",
@@ -72,6 +73,9 @@ export const translations: typeof enTranslations = {
       isActive: "Aktívna",
       createdAt: "Vytvorené",
       total: "Spolu",
+      productCount: "Produkty",
+      parentName: "Patrí pod",
+      canWrite: "Upraviť kategóriu",
     },
     widget: {
       addCategory: "Pridať kategóriu",
@@ -80,12 +84,6 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Zatiaľ žiadne kategórie",
       empty:
         "Kategórie zoskupujú produkty, takže katalóg vyfiltrujete rýchlejšie.",
-      back: "Späť",
-      count: "Kategórie: {{count}}",
-      columnName: "Kategória",
-      columnOrder: "Poradie",
-      columnStatus: "Stav",
-      inParent: "V kategórii {{parent}}",
     },
   },
 };

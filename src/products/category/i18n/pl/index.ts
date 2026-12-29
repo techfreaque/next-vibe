@@ -6,13 +6,27 @@ export const translations: typeof enTranslations = {
     category: "Kategoria",
     create: "Utwórz",
   },
+  patch: {
+    title: "Edytuj kategorię",
+    description:
+      "Zmień nazwę, przenieś pod inną kategorię, zmień kolejność albo ukryj.",
+    isActiveLabel: "W użyciu",
+    isActiveHint:
+      "Ukrytych kategorii nie ma już na liście wyboru. Produkty zachowują swoją.",
+    saved: "Kategoria zapisana",
+    save: "Zapisz",
+    productCount: "Produkty",
+    edit: "Edytuj",
+    hiddenState: "Ukryta",
+    showProducts: "Pokaż produkty",
+    loop: "Kategoria nie może być podrzędna wobec samej siebie.",
+  },
   post: {
     title: "Utwórz kategorię produktu",
     titleShort: "Utwórz kategorię",
     description: "Dodaj kategorię do organizowania produktów w katalogu.",
     name: {
       label: "Nazwa kategorii",
-      description: "Nazwa kategorii produktu",
       placeholder: "Usługi projektowe",
     },
     companyId: {
@@ -75,10 +89,6 @@ export const translations: typeof enTranslations = {
     response: {
       id: "ID kategorii",
       name: "Nazwa kategorii",
-    },
-    widget: {
-      backToList: "Powrót do kategorii",
-      back: "Wróć",
     },
   },
 };

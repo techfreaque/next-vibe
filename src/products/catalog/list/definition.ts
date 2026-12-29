@@ -263,7 +263,7 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "name",
       presentation: {
-        priority: ["basePrice", "sku", "type", "isActive"],
+        priority: ["basePrice", "sku", "type"],
       },
       columns: ["name", "sku", "type", "basePrice", "unit", "isActive"],
       filters: [

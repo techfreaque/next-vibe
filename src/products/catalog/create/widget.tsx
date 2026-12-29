@@ -131,7 +131,7 @@ export function CatalogCreateWidget({
           <EntityPickerFieldWidget
             fieldName="details.categoryId"
             field={fields.categoryId}
-            listData={companyId ? { companyId } : undefined}
+            listData={companyId ? { filters: { companyId } } : undefined}
           />
         </Div>
         <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-4">

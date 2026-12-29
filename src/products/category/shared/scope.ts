@@ -9,7 +9,7 @@ import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { productCategories } from "./db";
+import { productCategories } from "../../db";
 
 export async function categoryInScope(
   categoryId: string | null | undefined,

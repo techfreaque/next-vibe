@@ -210,7 +210,9 @@ export function CatalogUpdateWidget({
               fieldName="fields.categoryId"
               field={fields.categoryId}
               listData={
-                product.companyId ? { companyId: product.companyId } : undefined
+                product.companyId
+                  ? { filters: { companyId: product.companyId } }
+                  : undefined
               }
               selectedLabel={commerce?.categoryName}
             />

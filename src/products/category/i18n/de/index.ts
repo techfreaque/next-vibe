@@ -6,6 +6,21 @@ export const translations: typeof enTranslations = {
     category: "Kategorie",
     create: "Erstellen",
   },
+  patch: {
+    title: "Kategorie bearbeiten",
+    description:
+      "Umbenennen, unter eine andere Kategorie stellen, die Reihenfolge ändern oder ausblenden.",
+    isActiveLabel: "In Gebrauch",
+    isActiveHint:
+      "Ausgeblendete Kategorien stehen nicht mehr zur Auswahl. Produkte behalten ihre Kategorie.",
+    saved: "Kategorie gespeichert",
+    save: "Speichern",
+    productCount: "Produkte",
+    edit: "Bearbeiten",
+    hiddenState: "Ausgeblendet",
+    showProducts: "Produkte anzeigen",
+    loop: "Eine Kategorie kann nicht unter sich selbst stehen.",
+  },
   post: {
     title: "Produktkategorie erstellen",
     titleShort: "Kategorie erstellen",
@@ -13,7 +28,6 @@ export const translations: typeof enTranslations = {
       "Fügen Sie eine Kategorie zur Organisation Ihrer Katalogprodukte hinzu.",
     name: {
       label: "Kategoriename",
-      description: "Name der Produktkategorie",
       placeholder: "Designdienstleistungen",
     },
     companyId: {
@@ -76,10 +90,6 @@ export const translations: typeof enTranslations = {
     response: {
       id: "Kategorie-ID",
       name: "Kategoriename",
-    },
-    widget: {
-      backToList: "Zurück zu Kategorien",
-      back: "Zurück",
     },
   },
 };

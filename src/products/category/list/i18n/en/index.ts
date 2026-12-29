@@ -7,7 +7,7 @@ export const translations = {
   get: {
     title: "Categories",
     titleShort: "Categories",
-    description: "Retrieve product categories for a company or owner.",
+    description: "Groups for your products, such as services or merchandise.",
     companyId: {
       label: "Company ID",
       description: "Filter categories belonging to this company",
@@ -70,6 +70,9 @@ export const translations = {
       isActive: "Active",
       createdAt: "Created",
       total: "Total",
+      productCount: "Products",
+      parentName: "Under",
+      canWrite: "Edit category",
     },
     widget: {
       addCategory: "Add category",
@@ -77,12 +80,6 @@ export const translations = {
       inactive: "Inactive",
       emptyTitle: "No categories yet",
       empty: "Group products by category to filter the catalog faster.",
-      back: "Back",
-      count: "{{count}} categories",
-      columnName: "Category",
-      columnOrder: "Sort order",
-      columnStatus: "Status",
-      inParent: "In {{parent}}",
     },
   },
 };

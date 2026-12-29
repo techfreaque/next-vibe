@@ -6,13 +6,27 @@ export const translations: typeof enTranslations = {
     category: "Kategori",
     create: "Buat",
   },
+  patch: {
+    title: "Ubah kategori",
+    description:
+      "Ganti nama, pindahkan ke bawah kategori lain, ubah urutan, atau sembunyikan.",
+    isActiveLabel: "Dipakai",
+    isActiveHint:
+      "Kategori tersembunyi tidak lagi muncul saat memilih. Produk tetap memakai kategorinya.",
+    saved: "Kategori tersimpan",
+    save: "Simpan",
+    productCount: "Produk",
+    edit: "Ubah",
+    hiddenState: "Tersembunyi",
+    showProducts: "Lihat produk",
+    loop: "Kategori tidak bisa berada di bawah dirinya sendiri.",
+  },
   post: {
     title: "Buat kategori",
     titleShort: "Buat kategori",
     description: "Tambahkan kategori untuk merapikan produk dalam katalog.",
     name: {
       label: "Nama kategori",
-      description: "Nama untuk kategori produk",
       placeholder: "Jasa desain",
     },
     companyId: {
@@ -74,10 +88,6 @@ export const translations: typeof enTranslations = {
     response: {
       id: "ID kategori",
       name: "Nama kategori",
-    },
-    widget: {
-      backToList: "Lihat kategori",
-      back: "Kembali",
     },
   },
 };
