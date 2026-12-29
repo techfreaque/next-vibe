@@ -522,6 +522,25 @@ export function activeAiWork(): ActiveAiWork {
   };
 }
 
+const POLL_MS = 250;
+
+function nextPoll(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, POLL_MS);
+  });
+}
+
+/**
+ * Resolve once no AI run of this process is left, also runs that start while
+ * waiting. Without a time limit: an answer takes as long as it takes. A command
+ * calls it before it exits, `giveUp` is the person's Ctrl+C.
+ */
+export async function settleActiveRuns(giveUp: AbortSignal): Promise<void> {
+  while (activeLoops.size + activeRuns.size > 0 && !giveUp.aborted) {
+    await nextPoll();
+  }
+}
+
 /** How long aborted stragglers get to persist partial content and settle. */
 const ABORT_SETTLE_MS = 10_000;
 
@@ -545,7 +564,6 @@ export async function drainActiveLoops(
   const busy = (): number =>
     activeLoops.size + activeRuns.size + (extraBusy?.() ?? 0);
   const deadline = Date.now() + Math.max(0, timeoutMs);
-  const pollMs = 250;
   let lastReport = 0;
 
   while (busy() > 0 && Date.now() < deadline) {
@@ -553,9 +571,7 @@ export async function drainActiveLoops(
       lastReport = Date.now();
       onProgress?.(busy());
     }
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, pollMs);
-    });
+    await nextPoll();
   }
 
   const remaining = busy();
@@ -575,9 +591,7 @@ export async function drainActiveLoops(
       activeLoops.size + activeRuns.size > 0 &&
       Date.now() < settleDeadline
     ) {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, pollMs);
-      });
+      await nextPoll();
     }
   }
   return remaining;

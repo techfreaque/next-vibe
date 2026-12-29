@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
     continueAfterToolsPrompt:
       "Você terminou o último turno logo após executar ferramentas. Os resultados estão salvos acima. Não as execute de novo. Responda com base nesses resultados e siga para o próximo passo.",
   },
+  answerNotStarted: {
+    label: "A resposta não começou",
+    hint: "Sua mensagem foi salva. Tente novamente para iniciar a resposta.",
+  },
   streamInterrupted: {
     label: "Geração interrompida",
     hint: "Resposta parcial salva. Envie uma nova mensagem para continuar.",

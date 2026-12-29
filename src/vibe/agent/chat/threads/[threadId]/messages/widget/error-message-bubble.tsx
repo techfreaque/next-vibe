@@ -38,6 +38,7 @@ import { useUser } from "@/user/private/me/hooks";
 
 import { getChatModelForUser } from "../../../../../ai-stream/models";
 import {
+  CUT_OFF_TURNS,
   StreamErrorType,
   TURN_PAUSES,
 } from "../../../../../ai-stream/repository/run-state/constants";
@@ -303,8 +304,7 @@ function VisibleErrorMessageBubble({
       isStepLimit ||
       inferenceAccess.success ||
       reportedErrorMessageIds.has(message.id) ||
-      message.errorType === StreamErrorType.STREAM_INTERRUPTED ||
-      message.errorType === StreamErrorType.REPETITION_LOOP
+      CUT_OFF_TURNS.has(message.errorType ?? "")
     ) {
       return;
     }
@@ -489,10 +489,11 @@ function VisibleErrorMessageBubble({
 
   // Stopped streams (user stop, server restart mid-answer) get a compact
   // "stopped" indicator with a retry, not an error bubble.
-  if (
-    message.errorType === StreamErrorType.STREAM_INTERRUPTED ||
-    message.errorType === StreamErrorType.REPETITION_LOOP
-  ) {
+  if (CUT_OFF_TURNS.has(message.errorType ?? "")) {
+    const notice =
+      message.errorType === StreamErrorType.ANSWER_NOT_STARTED
+        ? "answerNotStarted"
+        : "streamInterrupted";
     return (
       <Div className={cn("flex items-start gap-3", group)}>
         <Div className="max-w-full">
@@ -506,10 +507,10 @@ function VisibleErrorMessageBubble({
               <StopCircle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
               <Div className="flex-1">
                 <Span className="text-sm font-medium text-muted-foreground">
-                  {ts("streamInterrupted.label")}
+                  {ts(`${notice}.label`)}
                 </Span>
                 <Span className="text-xs text-muted-foreground/70 ml-2">
-                  {ts("streamInterrupted.hint")}
+                  {ts(`${notice}.hint`)}
                 </Span>
               </Div>
               {canContinue && (
@@ -577,8 +578,7 @@ function VisibleErrorMessageBubble({
       reported:
         logClassification.reported &&
         !isStepLimit &&
-        message.errorType !== StreamErrorType.STREAM_INTERRUPTED &&
-        message.errorType !== StreamErrorType.REPETITION_LOOP,
+        !CUT_OFF_TURNS.has(message.errorType ?? ""),
     });
   let errorTypeDisplay: string | null = null;
   if (isContentFiltered) {

@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
     continueAfterToolsPrompt:
       "Posledné kolo si ukončil hneď po spustení nástrojov. Ich výsledky sú uložené vyššie. Nespúšťaj ich znova. Odpovedz na základe týchto výsledkov a pokračuj ďalším krokom.",
   },
+  answerNotStarted: {
+    label: "Odpoveď sa nezačala",
+    hint: "Tvoja správa je uložená. Skús to znova a odpoveď sa spustí.",
+  },
   streamInterrupted: {
     label: "Generovanie sa zastavilo",
     hint: "Čiastočná odpoveď sa uložila. Ak chceš pokračovať, odošli novú správu.",

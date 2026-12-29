@@ -49,7 +49,9 @@ export const translations: typeof enTranslations = {
   },
   interrupted: {
     content:
-      "Der Server wurde während dieser Antwort neu gestartet. Die Teilantwort ist gespeichert. Erneut senden, um fortzufahren.",
+      "Diese Antwort ist abgebrochen, bevor sie fertig war. Der bisherige Text ist gespeichert. Versuche es erneut, um fortzufahren.",
+    notStarted:
+      "Deine Nachricht ist gespeichert, aber die Antwort wurde nie begonnen. Versuche es erneut, um sie zu starten.",
   },
   errors: {
     failed: "Aufräumen hängender Läufe fehlgeschlagen: {{error}}",

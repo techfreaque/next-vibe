@@ -49,7 +49,9 @@ export const translations: typeof enTranslations = {
   },
   interrupted: {
     content:
-      "Serwer zrestartował się w trakcie tej odpowiedzi. Częściowa odpowiedź jest zapisana. Ponów, żeby kontynuować.",
+      "Ta odpowiedź urwała się przed końcem. To, co powstało, jest zapisane. Ponów, żeby kontynuować.",
+    notStarted:
+      "Twoja wiadomość jest zapisana, ale odpowiedź w ogóle nie ruszyła. Ponów, żeby ją uruchomić.",
   },
   errors: {
     failed: "Sprzątanie zawieszonych odpowiedzi nie powiodło się: {{error}}",

@@ -66,6 +66,7 @@ describe("stale-run reaper", () => {
     queuedLongAgo: crypto.randomUUID(),
     beating: crypto.randomUUID(),
     deadStart: crypto.randomUUID(),
+    notStarted: crypto.randomUUID(),
   };
   const allIds = Object.values(ids);
   const runIdOf = (threadId: string): string => `run-${threadId}`;
@@ -226,6 +227,11 @@ describe("stale-run reaper", () => {
       queuedMinutesAgo: 4320,
     });
     await seedThread(ids.deadStart, {
+      heartbeatAt: ago(13),
+      updatedAt: ago(14),
+      lastMessageAt: ago(13),
+    });
+    await seedThread(ids.notStarted, {
       heartbeatAt: ago(13),
       updatedAt: ago(14),
       lastMessageAt: ago(13),
@@ -473,6 +479,29 @@ describe("stale-run reaper", () => {
       .from(chatMessages)
       .where(eq(chatMessages.id, waitingId));
     expect(waiting?.metadata?.isQueued).toBe(true);
+  });
+
+  it("says that no answer started when the run died before writing", async () => {
+    const threadId = ids.notStarted;
+    await db
+      .delete(chatMessages)
+      .where(eq(chatMessages.id, assistantIdOf.get(threadId) ?? ""));
+    const candidate = await candidateFor(threadId);
+    expect(candidate).toBeDefined();
+    if (!candidate) {
+      return;
+    }
+    const result = await StaleRunReaperRepository.reapThread(
+      candidate,
+      cutoffs(),
+      defaultLocale,
+      logger,
+      noQueue,
+    );
+    expect(result.outcome).toBe("reaped");
+    expect(
+      (await interruptions(threadId)).map(({ errorType }) => errorType),
+    ).toEqual([StreamErrorType.ANSWER_NOT_STARTED]);
   });
 
   it("does not replay a queue abandoned long ago", async () => {

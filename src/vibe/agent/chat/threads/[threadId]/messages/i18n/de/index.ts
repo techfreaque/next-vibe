@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
     continueAfterToolsPrompt:
       "Du hast deinen letzten Zug direkt nach den Tool-Aufrufen beendet. Die Ergebnisse stehen oben und sind gespeichert. Führe sie nicht erneut aus. Antworte auf Basis dieser Ergebnisse und mach dann mit dem nächsten Schritt weiter.",
   },
+  answerNotStarted: {
+    label: "Keine Antwort begonnen",
+    hint: "Deine Nachricht ist gespeichert. Sende sie erneut, um die Antwort zu starten.",
+  },
   streamInterrupted: {
     label: "Generierung gestoppt",
     hint: "Teilantwort gespeichert. Neue Nachricht senden zum Fortfahren.",

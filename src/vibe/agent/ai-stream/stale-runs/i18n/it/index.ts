@@ -49,7 +49,9 @@ export const translations: typeof enTranslations = {
   },
   interrupted: {
     content:
-      "Il server si è riavviato mentre scrivevo questa risposta. La risposta parziale è stata salvata. Riprova per continuare.",
+      "Questa risposta si è interrotta prima della fine. Il testo già scritto è salvato. Riprova per continuare.",
+    notStarted:
+      "Il tuo messaggio è salvato, ma la risposta non è mai partita. Riprova per avviarla.",
   },
   errors: {
     failed: "Stale run spazzata fallita: {{error}}",

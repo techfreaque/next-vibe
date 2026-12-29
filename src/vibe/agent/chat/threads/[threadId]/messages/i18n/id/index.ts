@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
     continueAfterToolsPrompt:
       "Giliran terakhirmu berakhir tepat setelah menjalankan alat. Hasilnya sudah tersimpan di atas. Jangan jalankan lagi. Jawab berdasarkan hasil itu, lalu lanjut ke langkah berikutnya.",
   },
+  answerNotStarted: {
+    label: "Jawaban belum dimulai",
+    hint: "Pesanmu tersimpan. Coba lagi untuk memulai jawaban.",
+  },
   streamInterrupted: {
     label: "Pembuatan respons terhenti",
     hint: "Sebagian respons tersimpan. Kirim pesan baru untuk melanjutkan.",

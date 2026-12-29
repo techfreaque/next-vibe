@@ -81,7 +81,11 @@ const FRESH_MINUTES = 20;
 const RESOLVED_VISIBLE_DAYS = 30;
 
 /** Chat errors that mean our side or a provider failed, not the user. */
-const FAILURE_ERROR_TYPES = ["STREAM_ERROR", "STREAM_INTERRUPTED"];
+const FAILURE_ERROR_TYPES = [
+  "STREAM_ERROR",
+  "STREAM_INTERRUPTED",
+  "ANSWER_NOT_STARTED",
+];
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;

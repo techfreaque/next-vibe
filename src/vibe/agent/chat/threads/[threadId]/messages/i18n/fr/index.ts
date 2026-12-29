@@ -105,6 +105,10 @@ export const translations: typeof enTranslations = {
     continueAfterToolsPrompt:
       "Tu as terminé ton dernier tour juste après avoir lancé des outils. Leurs résultats sont enregistrés plus haut. Ne les relance pas. Réponds à partir de ces résultats, puis passe à l'étape suivante.",
   },
+  answerNotStarted: {
+    label: "Aucune réponse lancée",
+    hint: "Votre message est enregistré. Réessayez pour lancer la réponse.",
+  },
   streamInterrupted: {
     label: "Génération interrompue",
     hint: "Réponse partielle enregistrée. Envoyez un nouveau message pour continuer.",

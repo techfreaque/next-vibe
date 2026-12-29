@@ -49,7 +49,9 @@ export const translations: typeof enTranslations = {
   },
   interrupted: {
     content:
-      "Le serveur a redémarré pendant la rédaction de cette réponse. La réponse partielle est enregistrée. Relancez pour continuer.",
+      "Cette réponse s'est interrompue avant la fin. Le texte déjà écrit est enregistré. Réessayez pour continuer.",
+    notStarted:
+      "Votre message est enregistré, mais la réponse n'a jamais démarré. Réessayez pour la lancer.",
   },
   errors: {
     failed: "Échec du nettoyage des exécutions bloquées : {{error}}",

@@ -10,7 +10,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
-
+  success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -28,6 +28,7 @@ import {
 } from "../setup/early-stop";
 import { releaseOwnedRun } from "../run-state/run-heartbeat";
 import { AiStreamRepository } from "../index";
+import { settleActiveRuns } from "../loop/active-loops";
 import { processNextQueuedMessage } from "./queue";
 import { endQueuedStart, refuseQueuedStart, requeueDeadStart } from "./queued-start";
 import { takeNextQueued } from "./turn-admission";
@@ -209,6 +210,41 @@ describe("the start of a waiting message", () => {
     }
     expect(await cards()).toEqual([]);
     expect((await waitingRow())?.metadata?.startingRunId).toBeUndefined();
+  }, 60_000);
+
+  it("counts the started run as work of this process until it has answered", async () => {
+    const answer = Promise.withResolvers<void>();
+    const setup = spyOn(
+      AiStreamRepository,
+      "runAiStreamWithSetup",
+    ).mockImplementation(async ({ onAccepted }) => {
+      // A real run is accepted after its first database answers.
+      await Promise.resolve();
+      onAccepted?.({ threadId, messageId: waitingId, runId: "started-run" });
+      await answer.promise;
+      return success({
+        success: true,
+        messageId: waitingId,
+        responseThreadId: threadId,
+      });
+    });
+    const settled: string[] = [];
+    try {
+      expect(await start()).toBe(true);
+      const exit = settleActiveRuns(new AbortController().signal).then(() =>
+        settled.push("exit"),
+      );
+      await new Promise((resolve) => {
+        setTimeout(resolve, 600);
+      });
+      expect(settled).toEqual([]);
+      answer.resolve();
+      await exit;
+    } finally {
+      answer.resolve();
+      setup.mockRestore();
+    }
+    expect(settled).toEqual(["exit"]);
   }, 60_000);
 
   it("puts the message back once when the process dies while starting it", async () => {

@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
     continueAfterToolsPrompt:
       "Hai chiuso l'ultimo turno subito dopo aver eseguito degli strumenti. I risultati sono salvati qui sopra. Non rieseguirli. Rispondi in base a quei risultati, poi passa al passo successivo.",
   },
+  answerNotStarted: {
+    label: "Risposta mai partita",
+    hint: "Il tuo messaggio è salvato. Riprova per avviare la risposta.",
+  },
   streamInterrupted: {
     label: "La generazione si è fermata",
     hint: "Risposta parziale salvata. Invia un nuovo messaggio per continuare.",
@@ -415,7 +419,7 @@ export const translations: typeof enTranslations = {
       },
       userMessageActions: {
         branch: "Dirama",
-        retry: "Recuperare",
+        retry: "Riprova",
         deleteMessage: "Cancella messaggio",
         cancelLoading: "Annulla carico",
         stopAudio: "Ferma l'audio",
@@ -497,7 +501,7 @@ export const translations: typeof enTranslations = {
         replyToMessage: "Rispondi a questo messaggio",
         branch: "Dirama",
         branchMessage: "Modifica &amp; branch",
-        retry: "Recuperare",
+        retry: "Riprova",
         retryWithDifferent: "Rettifica con modello differente",
         answerAsAI: "Risposta come AI",
         generateAIResponse: "Generare risposta AI",
@@ -549,7 +553,7 @@ export const translations: typeof enTranslations = {
         replyToMessage: "Rispondi a questo messaggio",
         branch: "Dirama",
         branchMessage: "Modifica &amp; branch",
-        retry: "Recuperare",
+        retry: "Riprova",
         retryWithDifferent: "Rettifica con modello differente",
         answerAsAI: "Risposta come AI",
         generateAIResponse: "Generare risposta AI",

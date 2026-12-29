@@ -100,6 +100,10 @@ export const translations = {
     continueAfterToolsPrompt:
       "You ended your last turn right after running tools. Their results are saved above. Do not run them again. Answer from those results, then continue with the next step.",
   },
+  answerNotStarted: {
+    label: "No answer started",
+    hint: "Your message is saved. Retry to start the answer.",
+  },
   streamInterrupted: {
     label: "Generation stopped",
     hint: "Partial response saved. Send a new message to continue.",

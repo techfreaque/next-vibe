@@ -104,6 +104,10 @@ export const translations: typeof enTranslations = {
     continueAfterToolsPrompt:
       "Ostatnią turę zakończyłeś zaraz po uruchomieniu narzędzi. Ich wyniki są zapisane wyżej. Nie uruchamiaj ich ponownie. Odpowiedz na podstawie tych wyników, a potem przejdź do następnego kroku.",
   },
+  answerNotStarted: {
+    label: "Odpowiedź nie ruszyła",
+    hint: "Twoja wiadomość jest zapisana. Ponów, żeby uruchomić odpowiedź.",
+  },
   streamInterrupted: {
     label: "Generowanie zatrzymane",
     hint: "Częściowa odpowiedź zapisana. Wyślij nową wiadomość, aby kontynuować.",

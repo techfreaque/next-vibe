@@ -579,14 +579,22 @@ export class StaleRunReaperRepository {
       let interruptionRow: ReturnType<typeof buildSseMessageRow> | null = null;
       if (!requeuedId && leaf && leaf.role !== ChatMessageRole.ERROR) {
         const { t } = scopedTranslation.scopedT(identity.locale);
-        const content = t("interrupted.content");
+        const errorType =
+          leaf.role === ChatMessageRole.USER
+            ? StreamErrorType.ANSWER_NOT_STARTED
+            : StreamErrorType.STREAM_INTERRUPTED;
+        const content = t(
+          errorType === StreamErrorType.ANSWER_NOT_STARTED
+            ? "interrupted.notStarted"
+            : "interrupted.content",
+        );
         const messageId = crypto.randomUUID();
         const createdAt = new Date();
         await MessagesRepository.createErrorMessage({
           messageId,
           threadId,
           content,
-          errorType: StreamErrorType.STREAM_INTERRUPTED,
+          errorType,
           parentId: leaf.id,
           sequenceId: leaf.sequenceId,
           user,
@@ -600,7 +608,7 @@ export class StaleRunReaperRepository {
           parentId: leaf.id,
           sequenceId: leaf.sequenceId,
           authorId: user.id ?? null,
-          errorType: StreamErrorType.STREAM_INTERRUPTED,
+          errorType,
           createdAt,
           updatedAt: createdAt,
         });

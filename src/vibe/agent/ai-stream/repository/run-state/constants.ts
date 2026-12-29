@@ -126,6 +126,8 @@ export enum StreamErrorType {
   TIMEOUT_ERROR = "TIMEOUT_ERROR",
   /** User explicitly cancelled the generation - shown as a neutral "stopped" indicator */
   STREAM_INTERRUPTED = "STREAM_INTERRUPTED",
+  /** The run ended before it wrote anything: its process died, nobody stopped it. */
+  ANSWER_NOT_STARTED = "ANSWER_NOT_STARTED",
   TURN_STEP_LIMIT = "TURN_STEP_LIMIT",
   /** Paused by the step limit this run was started with, not by the saved chat limit. */
   RUN_STEP_LIMIT = "RUN_STEP_LIMIT",
@@ -160,6 +162,13 @@ export enum StreamErrorType {
    */
   PROVIDER_ACCOUNT_HELD = "PROVIDER_ACCOUNT_HELD",
 }
+
+/** The turn was cut off, by a Stop or the end of its process: no fault to report. */
+export const CUT_OFF_TURNS: ReadonlySet<string> = new Set<string>([
+  StreamErrorType.STREAM_INTERRUPTED,
+  StreamErrorType.ANSWER_NOT_STARTED,
+  StreamErrorType.REPETITION_LOOP,
+]);
 
 /** A limit paused the turn: nothing failed, and the next message goes on. */
 export const TURN_PAUSES: ReadonlySet<string> = new Set<string>([
