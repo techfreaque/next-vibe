@@ -8,48 +8,35 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { withLogContext } from "next-vibe/logger/with-log-context";
 import { logIncognitoPageContact } from "next-vibe/realtime/server/incognito-page-contact";
 import { z } from "zod";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { RemoteConnectionRepository } from "../../../../remote-connection/repository";
 import { getEnvAvailability } from "../../../availability/env-availability";
 import { type ChatMessage, chatThreads } from "../../../chat/db";
-import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
+import { ThreadStreamingState } from "../../../chat/enum";
 import { sentParentId, walkToLeaf } from "../../../chat/live-history";
-import { agentEnv } from "../../../env";
 import { ApiProvider } from "../../../models/models";
 import { incognitoPageContactChannel } from "../../incognito-page-contact";
 import { subscriptionRunMeter } from "../../providers/native-agent/billing/subscription-run-meter";
-import { NativeTurnSession } from "../../providers/native-agent/session";
-import { resolveNativeRepository } from "../../providers/native-agent/workspace";
+import type { NativeTurnSession } from "../../providers/native-agent/session";
 import { GapFillExecutor } from "../attachments/gap-fill-executor";
 import { backgroundSummaries } from "../compacting/background-summary";
 import { createCompactionDecision } from "../compacting/notice";
-import { estimateRequestInputTokens } from "../context/request-input";
-import {
-  minimumOutputTokens,
-  planContextTruncation,
-  promptFitsContextWindow,
-  shouldTriggerCompacting,
-  tokenCalibrationForModel,
-} from "../context/token-budget";
-import { fetchAncestorBranch, walkToLeafMessage } from "../context/tree-walk";
+import { walkToLeafMessage } from "../context/tree-walk";
 import { StreamErrorCatchHandler } from "../errors/errors";
 import { reportUnsavedAnswer } from "../errors/unsaved-answer";
-import { measuredPromptOfHistory } from "../loop/cut-off-prompt";
 import { StreamLoop } from "../loop/loop";
-import { ProviderFactory } from "../model-choice/infra";
 import { subscribeWakeUpSignal } from "../revival/revival";
-import { AbortReason, StreamAbortError } from "../run-state/constants";
-import { LocalStreamRuns } from "../run-state/local-stream-runs";
 import { InitialEventsHandler } from "../setup/initial-events-handler";
 import { StreamStartHandler } from "../setup/stream-start-handler";
 import { connectTools } from "./connect-tools";
+import { fitContext } from "./fit-context";
+import { measureHistory } from "./measure-history";
 import { reportMissingAnswer } from "./missing-answer";
-import { refuseTooLong } from "./refuse-too-long";
+import { nativeProvider, openNativeSession } from "./native-turn";
 import { shortenHistory } from "./shorten-history";
+import { stopOnWriterFailure } from "./stop-on-writer-failure";
 import type { Turn } from "./turn";
 
 export async function runTurn(
@@ -97,7 +84,6 @@ export async function runTurn(
     dailyLimitMessage,
     effectiveParentMessageId,
     effectiveContent,
-    effectiveRole,
     threadId,
     isNewThread,
     userMessageId,
@@ -195,41 +181,7 @@ export async function runTurn(
   // covers the no-cancel path so the bus handler is never left dangling.
   ctx.onCleanup(cancelStreamControlSub);
 
-  // The thread row vanished mid-stream (deleted by a moderator/admin
-  // while another user streams, by a sync/mirror delete): every further
-  // write would be dropped, so stop the loop instead of calling and
-  // billing tools into the void. The thread-delete cancel signal only
-  // reaches the deleting user's own channel - this covers everyone.
-  ctx.dbWriter.onThreadGone = (): void => {
-    if (!streamAbortController.signal.aborted) {
-      streamAbortController.abort(
-        new StreamAbortError(
-          AbortReason.USER_CANCELLED,
-          undefined,
-          "thread-gone",
-        ),
-      );
-    }
-  };
-
-  // A credit deduction failed even after retry: billing fails closed —
-  // stop before the next billed step/tool instead of running free.
-  ctx.dbWriter.onBillingFailed = (): void => {
-    if (!streamAbortController.signal.aborted) {
-      streamAbortController.abort(
-        new StreamAbortError(AbortReason.BILLING_FAILED),
-      );
-    }
-  };
-
-  // Background-task guard (budget cap / turn or tool-call ceiling): stop
-  // before the next billed step, same shape as the billing fail-closed.
-  ctx.dbWriter.onTaskGuardTripped = (reason): void => {
-    if (!streamAbortController.signal.aborted) {
-      streamAbortController.abort(new StreamAbortError(reason));
-    }
-  };
-
+  stopOnWriterFailure(streamAbortController, ctx.dbWriter);
   connectTools(turn, ctx);
 
   // Subscribe to wake-up signal so resume-stream can hand a completed
@@ -259,89 +211,10 @@ export async function runTurn(
 
   let streamLoop: StreamLoop | undefined;
   try {
-    // Pre-stream compaction replaces everything before a newly inserted
-    // user message. A continuation has no such row, so preserve its user
-    // prompt and completed tool results as the active turn.
-    const continuingExistingTurn =
-      lastConfirmed !== undefined || userMessageId === null;
-    const endDecision = timing.phase("compactionDecision");
-    const compactingCheck = await shouldTriggerCompacting({
-      threadId,
-      currentUserMessageId: userMessageId,
-      currentUserContent: effectiveContent,
-      currentUserRole: effectiveRole,
-      currentUserMetadata: userMessageMetadata,
-      userId,
-      parentMessageId:
-        lastConfirmed?.messageId ??
-        (isIncognito
-          ? sentParentId(data.messageHistory ?? [], effectiveParentMessageId)
-          : effectiveParentMessageId),
-      isIncognito,
-      messageHistory: data.messageHistory ?? undefined,
-      systemPrompt,
-      tools,
-      modelConfig,
-      timezone: data.timezone,
-      rootFolderId: data.rootFolderId,
-      locale,
-      logger,
-      compactTrigger: isRevival
-        ? Number.MAX_SAFE_INTEGER
-        : effectiveCompactTrigger,
-      continuingExistingTurn,
-      toolExecutionContext: toolExecutionContext,
-      reportTiming: (decision) => timing.recordCompactionDecision(decision),
+    const size = await measureHistory(turn, ctx, {
+      lastConfirmedId: lastConfirmed?.messageId,
     });
-    endDecision();
-    // Compacting can shorten older turns, never the protected newest
-    // user input. Skip the provider compaction call if that input alone
-    // will still trigger the hard refusal below.
-    // The model's tokenizer family scales the estimate
-    // (core/token-calibration.ts, measured per family).
-    const tokenCalibration = tokenCalibrationForModel(modelConfig.id);
-    const latestUser = messages.findLast((message) => message.role === "user");
-    const reservedOutputTokens = minimumOutputTokens(
-      modelConfig.maxOutputTokens,
-    );
-    const latestUserTokens = await estimateRequestInputTokens({
-      messages: latestUser ? [latestUser] : [],
-      route: modelConfig,
-    });
-    const promptOverheadTokens = await estimateRequestInputTokens({
-      messages: messages.filter((message) => message.role === "system"),
-      systemPrompt,
-      tools,
-      route: modelConfig,
-    });
-    const latestUserFarOverBudget = !promptFitsContextWindow(
-      latestUserTokens + promptOverheadTokens,
-      compactingCheck.modelContextWindow,
-      reservedOutputTokens,
-    );
-    const currentUserCannotFit =
-      compactingCheck.currentUserMessage?.role === ChatMessageRole.USER &&
-      latestUserFarOverBudget;
-    const shouldCompact =
-      compactingCheck.shouldCompact && !currentUserCannotFit;
-
-    logger.debug("[Compacting] Check result", {
-      shouldCompact,
-      totalTokens: compactingCheck.totalTokens,
-      messagesToCompactCount: compactingCheck.messagesToCompact.length,
-      lastCompactingMessage: compactingCheck.lastCompactingMessage?.id,
-    });
-    // Store estimated input tokens from compacting check so streaming token
-    // pushes include promptTokens without recalculating.
-    ctx.estimatedInputTokens = compactingCheck.totalTokens;
-    // An incognito history comes from the client: never a price input.
-    ctx.measuredPrompt =
-      isIncognito || shouldCompact
-        ? null
-        : measuredPromptOfHistory(
-            compactingCheck.branchMessages,
-            modelConfig.id,
-          );
+    const { compactingCheck, shouldCompact } = size;
 
     // Emit USER MESSAGE_CREATED AFTER the compacting check so ordering is always correct:
     // - Non-compacting: user message emitted here with original parentId
@@ -403,7 +276,7 @@ export async function runTurn(
         ctx,
         compactingCheck,
         decideCompaction,
-        latestUserTokens,
+        latestUserTokens: size.latestUserTokens,
         streamAvailability,
       });
       if (!shortened) {
@@ -412,90 +285,7 @@ export async function runTurn(
       trailingSystemMessage = shortened.trailingSystemMessage;
     }
 
-    // Hard-truncate safety net: drop oldest non-system messages if we are
-    // still over the model's context window (e.g. compacting wasn't enough,
-    // or a single message is enormous).
-    const messagesBeforeTruncation = messages.length;
-    const truncation = await planContextTruncation(
-      messages,
-      compactingCheck.modelContextWindow,
-      systemPrompt,
-      tools,
-      data.model,
-      reservedOutputTokens,
-      modelConfig,
-      continuingExistingTurn,
-    );
-    const truncated = truncation.messages;
-    if (truncated.length !== messages.length) {
-      messages.length = 0;
-      messages.push(...truncated);
-    }
-
-    // What is left after compaction and truncation (system + the
-    // current user turn at least) plus the output the provider reserves
-    // does not fit the window: the provider can only reject it, after
-    // we paid for the attempt and showed a generic failure (prod
-    // 2026-11-27 19:42: a 3.5 MB text attachment to a 32k model;
-    // 2026-12-08 01:10: 61,441 Spanish prompt tokens + 4,096 output on
-    // a 65,536 window). Refuse before any model call, nothing is
-    // charged. The estimate is script-aware and errs on the high side.
-    const contextEstimate = await estimateRequestInputTokens({
-      messages,
-      systemPrompt,
-      tools,
-      route: modelConfig,
-    });
-    // Record the estimate with and without route calibration for comparison
-    // with the provider's reported prompt tokens.
-    timing.recordPromptEstimate({
-      tokens: contextEstimate,
-      uncalibratedTokens: await estimateRequestInputTokens({
-        messages,
-        systemPrompt,
-        tools,
-      }),
-    });
-    const refuseForContext =
-      Boolean(threadId) &&
-      !promptFitsContextWindow(
-        contextEstimate,
-        compactingCheck.modelContextWindow,
-        reservedOutputTokens,
-      );
-    // The truncation outcome is its own row, except when this turn is
-    // refused: the refusal row below carries it (one row per event).
-    if (truncation.report && !refuseForContext) {
-      const truncationLogger = withLogContext(logger, {
-        contextWindowStage: "before-provider",
-      });
-      if (truncation.report.stillOverLimit) {
-        truncationLogger.warn(
-          truncation.report.message,
-          truncation.report.detail,
-        );
-      } else {
-        truncationLogger.info(
-          truncation.report.message,
-          truncation.report.detail,
-        );
-      }
-    }
-    if (threadId && refuseForContext) {
-      await refuseTooLong({
-        turn,
-        ctx,
-        compactingCheck,
-        contextEstimate,
-        currentUserCannotFit,
-        latestUserFarOverBudget,
-        latestUserTokens,
-        messagesBeforeTruncation,
-        reservedOutputTokens,
-        streamAvailability,
-        tokenCalibration,
-        truncation,
-      });
+    if (!(await fitContext(turn, ctx, size, streamAvailability))) {
       return;
     }
 
@@ -557,58 +347,8 @@ export async function runTurn(
         .where(eq(chatThreads.id, threadId));
     }
     if (nativeModel && streamRunId) {
-      if (
-        !isIncognito &&
-        !relayReceiver &&
-        !inboundRemoteLoad &&
-        !originInstanceId
-      ) {
-        LocalStreamRuns.setNativeChat(threadId, streamRunId, {
-          assistantId: aiMessageId,
-          parentId: ctx.currentParentId ?? null,
-          sequenceId: ctx.sequenceId,
-          modelId: data.model,
-          skill: data.skill ?? null,
-          ownerMetered: Boolean(toolExecutionContext.ownerUsageRun),
-        });
-      }
-      // Read the final branch after compaction and confirmed tool writes.
-      const chain = await fetchAncestorBranch(
-        threadId,
-        ctx.currentParentId,
-        logger,
-      );
-      nativeSession = new NativeTurnSession({
-        threadId,
-        instanceId: RemoteConnectionRepository.deriveDefaultSelfInstanceId(),
-        runId: streamRunId,
-        chain,
-        compactionGeneration:
-          chain.findLast(
-            (message) =>
-              message.metadata?.isCompacting &&
-              !message.metadata.compactingFailed,
-          )?.id ?? null,
-      });
-      streamProvider = ProviderFactory.getProviderForModel(
-        modelConfig,
-        logger,
-        toolExecutionContext,
-        undefined,
-        "chat-stream",
-        timing,
-        undefined,
-        nativeMeter,
-        nativeSession,
-        runOptions.data?.policy
-          ? runOptions.data.policy.repository
-          : resolveNativeRepository({
-              scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
-              threadId,
-              skillId: data.skill,
-            }),
-        runOptions.data?.policy,
-      );
+      nativeSession = await openNativeSession(turn, ctx, streamRunId);
+      streamProvider = nativeProvider(turn, nativeSession);
     }
 
     streamLoop = new StreamLoop({
