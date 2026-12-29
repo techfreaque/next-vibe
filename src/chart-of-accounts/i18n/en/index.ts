@@ -61,6 +61,7 @@ export const translations = {
       MANUAL: "Manual",
       AR_INVOICE: "Invoice to customer",
       AR_PAYMENT: "Payment from customer",
+      AR_REFUND: "Refund to customer",
       AP_BILL: "Supplier bill",
       AP_PAYMENT: "Payment to supplier",
       SUPPLIER_EVIDENCE: "Supplier evidence",

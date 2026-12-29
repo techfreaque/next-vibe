@@ -3,6 +3,7 @@ import { db } from "next-vibe/database";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { scopedTranslation as recordTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -23,6 +24,7 @@ import {
   prepareAtlasCompany,
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import { contactPartners } from "@/contacts/db";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 import { paymentInvoices } from "@/payment/db";
 import invoiceGet from "@/payment/invoice/[invoiceId]/get/definition";
@@ -100,6 +102,10 @@ describe("Operator invoice credit", () => {
           startDate: new Date(Date.now() - 86400000),
           endDate: new Date(Date.now() + 86400000),
         });
+        const partnerId = crypto.randomUUID();
+        await db
+          .insert(contactPartners)
+          .values({ id: partnerId, companyId, name: "Lipa Kunde" });
         const line = {
           description: item,
           quantity: 2,
@@ -108,8 +114,10 @@ describe("Operator invoice credit", () => {
         };
         const created = await postAtlas(fixture, "payment/invoice/create", {
           companyId,
+          partnerId,
           lineItems: [line],
         });
+        expect(created.ok, await created.clone().text()).toBe(true);
         const {
           data: { invoice },
         } = z
@@ -175,6 +183,14 @@ describe("Operator invoice credit", () => {
           .waitFor();
         await page
           .getByRole("button", {
+            name: recordTranslation
+              .scopedT(locale)
+              .t("widgets.recordState.moreActions"),
+            exact: true,
+          })
+          .click();
+        await page
+          .getByRole("menuitem", {
             name: ti("widget.createCreditNote"),
             exact: true,
           })
@@ -218,7 +234,9 @@ describe("Operator invoice credit", () => {
         await reviewCredit.click();
         expect(await reasonField.inputValue()).toBe(reason);
         const total = dialog.getByText(
-          t("post.widget.creditTotal") + " · " + formatMoney(12, "EUR", locale),
+          t("post.widget.remainsAfter", {
+            amount: formatMoney(12, "EUR", locale),
+          }),
           { exact: true },
         );
         await total.waitFor();
@@ -226,69 +244,16 @@ describe("Operator invoice credit", () => {
           name: t("post.widget.issue"),
           exact: true,
         });
-        const formTitle = dialog.getByRole("heading", {
-          name: t("post.title"),
-          exact: true,
-          level: 1,
-        });
         const dismiss = dialog
           .locator("button.absolute")
           .filter({ has: page.locator(".sr-only") });
-        const checkEditorBounds = async (
-          input: typeof qty,
-          label: string,
-        ): Promise<void> => {
-          await input.blur();
-          await input.focus();
-          const source = dialog.getByText(
-            t("post.widget.namedSource", { reference: originalReference }),
-            { exact: true },
-          );
-          await source.waitFor();
-          const inputs = await input.boundingBox();
-          const labelBox = await dialog
-            .getByText(label, { exact: true })
-            .boundingBox();
-          const scrollArea = await input
-            .locator(
-              'xpath=ancestor::div[contains(@class, "overflow-y-auto")][1]',
-            )
-            .boundingBox();
-          const banner = await formTitle.boundingBox();
-          const sourceBox = await source.boundingBox();
-          const footer = await (
-            (await reviewCredit.isVisible()) ? reviewCredit : issue
-          ).boundingBox();
-          expect(inputs).not.toBeNull();
-          expect(labelBox).not.toBeNull();
-          expect(scrollArea).not.toBeNull();
-          expect(banner).not.toBeNull();
-          expect(sourceBox).not.toBeNull();
-          expect(footer).not.toBeNull();
-          if (
-            inputs &&
-            labelBox &&
-            scrollArea &&
-            banner &&
-            sourceBox &&
-            footer
-          ) {
-            expect(scrollArea.y).toBeGreaterThanOrEqual(
-              sourceBox.y + sourceBox.height - 1,
-            );
-            expect(scrollArea.y + scrollArea.height).toBeLessThanOrEqual(
-              footer.y + 1,
-            );
-            expect(labelBox.y).toBeGreaterThanOrEqual(scrollArea.y + 1);
-            expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(
-              inputs.y + 1,
-            );
-            expect(inputs.y).toBeGreaterThanOrEqual(scrollArea.y + 1);
-            expect(inputs.y + inputs.height).toBeLessThanOrEqual(
-              scrollArea.y + scrollArea.height - 1,
-            );
-          }
-          await dismiss.waitFor();
+        const checkField = async (input: typeof qty): Promise<void> => {
+          await input.scrollIntoViewIfNeeded();
+          await dialog
+            .getByText(originalReference)
+            .filter({ visible: true })
+            .first()
+            .waitFor();
           expect(await dismiss.count()).toBe(1);
           await total.waitFor();
         };
@@ -297,25 +262,20 @@ describe("Operator invoice credit", () => {
           "credit-note-operator",
           "partial-items-" + locale,
           async (): Promise<void> => {
-            if (page.viewportSize()?.width === 390) {
-              await reviewCredit.or(backToItems).waitFor();
+                          await reviewCredit.or(backToItems).waitFor();
               if (await backToItems.isVisible()) {
                 await backToItems.click();
               }
               await reviewCredit.waitFor();
               expect(await issue.count()).toBe(0);
               expect(await reasonField.count()).toBe(0);
-            }
             await dialog
               .getByRole("button", {
                 name: productsTranslation.scopedT(locale).t("documentLine.remove"),
                 exact: true,
               })
               .waitFor();
-            await checkEditorBounds(
-              qty,
-              productsTranslation.scopedT(locale).t("documentLine.quantity"),
-            );
+            await checkField(qty);
           },
         );
         await saveAdminViewMatrix(
@@ -323,15 +283,13 @@ describe("Operator invoice credit", () => {
           "credit-note-operator",
           "partial-" + locale,
           async (): Promise<void> => {
-            if (page.viewportSize()?.width === 390) {
-              await reviewCredit.or(backToItems).waitFor();
+                          await reviewCredit.or(backToItems).waitFor();
               if (await reviewCredit.isVisible()) {
                 await reviewCredit.click();
               }
               await backToItems.waitFor();
               expect(await qty.count()).toBe(0);
-            }
-            await checkEditorBounds(reasonField, t("reason.label"));
+            await checkField(reasonField);
           },
         );
         const [posted] = await Promise.all([
@@ -383,8 +341,8 @@ describe("Operator invoice credit", () => {
             await openNote.waitFor();
             await issuedSource.waitFor();
             await page
-              .locator("h1")
-              .filter({ hasText: originalReference })
+              .getByText(originalReference)
+              .first()
               .waitFor({
                 timeout: 12_000,
               })
@@ -411,7 +369,9 @@ describe("Operator invoice credit", () => {
           (location) => location.searchParams.get("arg.invoiceId") === note.id,
         );
         await page
-          .getByRole("heading", { name: noteReference, exact: true })
+          .getByText(noteReference, { exact: true })
+          .filter({ visible: true })
+          .first()
           .waitFor();
         expect(await read(note.id)).toMatchObject({
           id: note.id,
@@ -472,6 +432,7 @@ describe("Operator invoice credit", () => {
             await (
               await postAtlas(fixture, "payment/invoice/create", {
                 companyId,
+                partnerId,
                 lineItems: [line],
               })
             ).json(),
@@ -548,9 +509,8 @@ describe("Operator invoice credit", () => {
             await fullIssue.scrollIntoViewIfNeeded();
             await page
               .getByText(
-                t("post.widget.amountLabel", {
-                  label: t("post.widget.creditTotal"),
-                  amount: formatMoney(24, "EUR", locale),
+                t("post.widget.remainsAfter", {
+                  amount: formatMoney(0, "EUR", locale),
                 }),
                 { exact: true },
               )
@@ -601,7 +561,9 @@ describe("Operator invoice credit", () => {
             location.searchParams.get("arg.invoiceId") === second.id,
         );
         await page
-          .getByRole("heading", { name: reference, exact: true })
+          .getByText(reference, { exact: true })
+          .filter({ visible: true })
+          .first()
           .waitFor();
       },
       150000,

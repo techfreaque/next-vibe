@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       creditLines:
         "Masukkan item yang dikreditkan dengan jumlah positif dan tarif PPN sesuai faktur asal.",
       creditLimit:
-        "Kredit ini akan melebihi sisa nilai neto, PPN, atau total pada faktur asal.",
+        "Ini melebihi nilai yang masih bisa dikreditkan pada faktur ini.",
       originalPosting:
         "Rekonsiliasi jurnal faktur asal sebelum menerbitkan nota kredit.",
       posting:
@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Ganti faktur",
       openNamedNote: "Buka nota kredit {{reference}}",
       openNote: "Buka nota kredit",
+      itemsHint:
+        "Ubah jumlah atau harga sesuai yang Anda kreditkan. Anda memeriksa semuanya sebelum diterbitkan.",
+      remainsAfter: "Setelah ini tersisa {{amount}} dari faktur.",
+      settleCredit: "Selesaikan kelebihan bayar pelanggan",
       reviewCredit: "Tinjau nota kredit",
       backToItems: "Kembali ke daftar item",
       reviewStep: "Item yang dikreditkan",

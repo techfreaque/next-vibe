@@ -35,7 +35,10 @@ import {
 } from "@/chart-of-accounts/enum";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { contactPartners } from "@/contacts/db";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getInvoiceOpenBalanceParts,
+  readCustomerCreditCents,
+} from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -49,6 +52,10 @@ import {
 import { findInvoiceMailGaps } from "../../../document-delivery/mail-state";
 import { EstimateStatus, InvoiceStatus } from "../../../enum";
 import { listSentReminders } from "../../reminders/shared/history";
+import {
+  getCustomerAdvanceBalance,
+  invoiceCustomerKey,
+} from "../apply-advance/advances";
 import { listInvoiceReminders } from "../send-reminder/history";
 import type {
   InvoiceGetResponseOutput,
@@ -194,7 +201,38 @@ export class InvoiceGetRepository {
               invoice.journalEntryId,
             )
           : undefined;
-      const recordedPayments = Number(balance?.amountPaid ?? 0);
+      const refunds = invoice.companyId
+        ? await InvoiceGetRepository.listRefunds(invoice.id, invoice.companyId)
+        : [];
+      // The balance is net of refunds; people read "paid" as what came in.
+      const recordedPayments =
+        Math.round(
+          (Number(balance?.amountPaid ?? 0) +
+            refunds.reduce((sum, refund) => sum + refund.amount, 0)) *
+            100,
+        ) / 100;
+      const ledgerInvoice =
+        access.canManage && invoice.companyId
+          ? { ...invoice, companyId: invoice.companyId }
+          : undefined;
+      const customerCredit = ledgerInvoice
+        ? (await readCustomerCreditCents(db, ledgerInvoice)) / 100
+        : undefined;
+      const customerKey = invoiceCustomerKey(invoice);
+      const availableAdvance =
+        ledgerInvoice && customerKey && invoice.status === InvoiceStatus.OPEN
+          ? Math.max(
+              0,
+              (
+                await getCustomerAdvanceBalance(
+                  db,
+                  ledgerInvoice.companyId,
+                  customerKey,
+                  invoice.currency,
+                )
+              ).amount,
+            )
+          : undefined;
       const recentReminders = access.canManage
         ? await listInvoiceReminders(invoice.id, invoice.companyId)
         : undefined;
@@ -250,6 +288,9 @@ export class InvoiceGetRepository {
             ? Math.max(0, Number(invoice.amount))
             : recordedPayments,
         amountCredited: Number(balance?.issuedCredit ?? 0),
+        customerCredit,
+        availableAdvance,
+        refunds,
         amountDue:
           invoice.status === InvoiceStatus.OPEN
             ? Number(balance?.openAmount ?? 0)
@@ -328,6 +369,43 @@ export class InvoiceGetRepository {
       )
       .limit(1);
     return linked;
+  }
+
+  /** Money given back or kept as advance after the invoice was paid. */
+  private static async listRefunds(
+    invoiceId: string,
+    companyId: string,
+  ): Promise<NonNullable<InvoiceGetResponseOutput["refunds"]>> {
+    const rows = await db
+      .select({
+        entryId: journalEntries.id,
+        entryNumber: journalEntries.entryNumber,
+        date: journalEntries.date,
+        amount:
+          sql`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.ACCOUNTS_RECEIVABLE}), 0)`.mapWith(
+            Number,
+          ),
+        keptAsAdvance: sql<boolean>`bool_or(${accountNodes.subtype} = ${AccountSubtype.CUSTOMER_ADVANCE})`,
+      })
+      .from(journalEntries)
+      .innerJoin(
+        journalEntryLines,
+        eq(journalEntryLines.journalEntryId, journalEntries.id),
+      )
+      .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+      .where(
+        and(
+          eq(journalEntries.companyId, companyId),
+          eq(journalEntries.sourceType, JournalSourceType.AR_REFUND),
+          eq(journalEntries.sourceId, invoiceId),
+          eq(journalEntries.status, JournalEntryStatus.POSTED),
+          isNull(journalEntries.reversedById),
+          isNull(journalEntries.reversalOfId),
+        ),
+      )
+      .groupBy(journalEntries.id)
+      .orderBy(desc(journalEntries.date), desc(journalEntries.id));
+    return rows;
   }
 
   private static async listJournalReceipts(

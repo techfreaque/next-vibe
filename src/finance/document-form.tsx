@@ -43,7 +43,7 @@ export function DocumentTotalBar({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Div className="sticky bottom-0 z-10 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t bg-card py-3">
+    <Div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t bg-card py-3 sm:sticky sm:bottom-0 sm:z-10">
       <Div className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-1">
         <Div className="flex items-baseline gap-2">
           <Span className="text-sm text-muted-foreground">{label}</Span>

@@ -159,8 +159,59 @@ export function getInvoiceOpenBalanceParts(
 }
 
 /**
- * Amount received per invoice: AR_PAYMENT credits to receivables plus every
- * posted bank-split allocation to the invoice. A split posts one
+ * What the customer paid beyond the invoice after its credit notes, in cents.
+ * Reads the receivable itself: a refund a card processor already paid out
+ * never touched it, so it does not count as money the customer is still owed.
+ */
+export async function readCustomerCreditCents(
+  client: Pick<typeof db, "select">,
+  invoice: { id: string; companyId: string; currency: string },
+): Promise<number> {
+  const { payments, paymentJoin, amountPaid } = getInvoiceOpenBalanceParts(
+    client,
+    invoice.companyId,
+    invoice.currency,
+  );
+  const [paid] = await client
+    .select({ amount: amountPaid })
+    .from(paymentInvoices)
+    .leftJoin(payments, paymentJoin)
+    .where(eq(paymentInvoices.id, invoice.id));
+  const [billed] = await client
+    .select({
+      amount: sql<string>`coalesce(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)`,
+    })
+    .from(journalEntries)
+    .innerJoin(
+      journalEntryLines,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .innerJoin(paymentInvoices, eq(paymentInvoices.id, journalEntries.sourceId))
+    .where(
+      and(
+        eq(journalEntries.companyId, invoice.companyId),
+        eq(journalEntries.sourceType, JournalSourceType.AR_INVOICE),
+        isNull(journalEntries.reversalOfId),
+        liveJournalEntry(undefined),
+        eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
+        eq(journalEntryLines.currency, invoice.currency),
+        or(
+          eq(paymentInvoices.id, invoice.id),
+          sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${invoice.id}`,
+        ),
+      ),
+    );
+  return Math.max(
+    0,
+    Math.round((Number(paid?.amount ?? 0) - Number(billed?.amount ?? 0)) * 100),
+  );
+}
+
+/**
+ * Amount received per invoice and still held: AR_PAYMENT credits to
+ * receivables less what went back to the customer (AR_REFUND debits), plus
+ * every posted bank-split allocation to the invoice. A split posts one
  * BANK_RECONCILIATION entry for the whole bank line, so its per-invoice
  * amount lives in bank_statement_line_splits, not in the entry's source.
  */
@@ -175,7 +226,10 @@ export function getInvoicePaymentsSubquery(
       invoiceId: sql<string>`${journalEntries.sourceId}`.as("pay_invoice_id"),
       companyId: sql<string>`${journalEntries.companyId}`.as("pay_company_id"),
       currency: sql<string>`${journalEntryLines.currency}`.as("pay_currency"),
-      amount: sql<string>`${journalEntryLines.amount}`.as("pay_amount"),
+      amount:
+        sql<string>`case when ${journalEntryLines.type} = ${LineType.CREDIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end`.as(
+          "pay_amount",
+        ),
     })
     .from(journalEntries)
     .innerJoin(
@@ -189,10 +243,18 @@ export function getInvoicePaymentsSubquery(
         currency ? eq(journalEntryLines.currency, currency) : undefined,
         asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
         eq(accountNodes.companyId, journalEntries.companyId),
-        eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+        or(
+          and(
+            eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+            eq(journalEntryLines.type, LineType.CREDIT),
+          ),
+          and(
+            eq(journalEntries.sourceType, JournalSourceType.AR_REFUND),
+            eq(journalEntryLines.type, LineType.DEBIT),
+          ),
+        ),
         isNull(journalEntries.reversalOfId),
         liveJournalEntry(asOfExclusive),
-        eq(journalEntryLines.type, LineType.CREDIT),
         eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
       ),
     );

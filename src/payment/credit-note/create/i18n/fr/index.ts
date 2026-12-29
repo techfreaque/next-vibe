@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       creditLines:
         "Saisissez des quantités positives et utilisez les taux de TVA de la facture d’origine.",
       creditLimit:
-        "L’avoir dépasse le montant hors taxe, la TVA ou le total restant de la facture d’origine.",
+        "C'est plus que ce que vous pouvez encore créditer sur cette facture.",
       originalPosting:
         "Rapprochez l’écriture de la facture d’origine avant d’émettre un avoir.",
       posting:
@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Changer de facture",
       openNamedNote: "Ouvrir l’avoir {{reference}}",
       openNote: "Ouvrir l’avoir",
+      itemsHint:
+        "Modifiez la quantité ou le prix selon ce que vous créditez. Vous vérifierez tout avant l'émission.",
+      remainsAfter: "Il restera ensuite {{amount}} de la facture.",
+      settleCredit: "Régler le trop-perçu du client",
       reviewCredit: "Vérifier l’avoir",
       backToItems: "Retour aux articles",
       reviewStep: "Articles à créditer",

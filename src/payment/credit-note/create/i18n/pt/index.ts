@@ -37,8 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       creditLines:
         "Informe os itens do crédito com quantidades positivas e as alíquotas de IVA da fatura original.",
-      creditLimit:
-        "Este crédito ultrapassaria o saldo do valor líquido, do IVA ou do total da fatura original.",
+      creditLimit: "É mais do que ainda dá para creditar nesta fatura.",
       originalPosting:
         "Concilie o lançamento da fatura original antes de emitir o crédito.",
       posting:
@@ -97,6 +96,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Trocar fatura",
       openNamedNote: "Abrir nota de crédito {{reference}}",
       openNote: "Abrir nota de crédito",
+      itemsHint:
+        "Mude a quantidade ou o preço para o que você credita. Você confere tudo antes de emitir.",
+      remainsAfter: "Depois disso, restam {{amount}} da fatura.",
+      settleCredit: "Acertar o crédito do cliente",
       reviewCredit: "Revisar crédito",
       backToItems: "Voltar aos itens",
       reviewStep: "Itens a creditar",

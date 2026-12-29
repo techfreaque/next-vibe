@@ -35,6 +35,7 @@ import {
 } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import { readCustomerCreditCents } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -521,9 +522,16 @@ export class CreditNoteCreateRepository {
           amount,
           journalEntryId,
         });
+        const customerCredit =
+          (await readCustomerCreditCents(tx, {
+            id: original.id,
+            companyId: data.companyId,
+            currency,
+          })) / 100;
         return success({
           success: true,
           message: null,
+          customerCredit,
           creditNote: {
             id: creditNoteId,
             invoiceNumber,

@@ -20,6 +20,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { paymentInvoiceReceipts, paymentInvoices } from "../../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
+import { emails } from "@/messenger/messages/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
@@ -72,6 +73,7 @@ beforeAll(async () => {
       created_at timestamp, updated_at timestamp
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(emails)}
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE pos_terminals (id uuid PRIMARY KEY, company_id uuid);
     CREATE TABLE pos_sessions (id uuid PRIMARY KEY, terminal_id uuid);

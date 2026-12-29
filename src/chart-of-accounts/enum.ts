@@ -108,6 +108,8 @@ export const {
   MANUAL: "enums.journalSourceType.MANUAL",
   AR_INVOICE: "enums.journalSourceType.AR_INVOICE",
   AR_PAYMENT: "enums.journalSourceType.AR_PAYMENT",
+  /** Credit of a paid invoice given back or kept as advance (sourceId = invoice). */
+  AR_REFUND: "enums.journalSourceType.AR_REFUND",
   AP_BILL: "enums.journalSourceType.AP_BILL",
   AP_PAYMENT: "enums.journalSourceType.AP_PAYMENT",
   SUPPLIER_EVIDENCE: "enums.journalSourceType.SUPPLIER_EVIDENCE",
@@ -207,6 +209,7 @@ export const JournalSourceTypeDB = [
   JournalSourceType.MANUAL,
   JournalSourceType.AR_INVOICE,
   JournalSourceType.AR_PAYMENT,
+  JournalSourceType.AR_REFUND,
   JournalSourceType.AP_BILL,
   JournalSourceType.AP_PAYMENT,
   JournalSourceType.SUPPLIER_EVIDENCE,

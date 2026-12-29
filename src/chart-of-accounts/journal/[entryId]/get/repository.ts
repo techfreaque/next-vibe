@@ -110,7 +110,8 @@ export class CoaJournalEntryGetRepository {
 
       const customerPosting =
         entry.sourceType === JournalSourceType.AR_INVOICE ||
-        entry.sourceType === JournalSourceType.AR_PAYMENT;
+        entry.sourceType === JournalSourceType.AR_PAYMENT ||
+        entry.sourceType === JournalSourceType.AR_REFUND;
       const [customerInvoice] =
         customerPosting && entry.sourceId
           ? await db

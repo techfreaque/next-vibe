@@ -22,6 +22,7 @@ import { paymentInvoices } from "../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../enum";
 import { eq } from "drizzle-orm";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import { emails } from "@/messenger/messages/db";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
@@ -64,6 +65,7 @@ beforeAll(async () => {
       updated_at timestamp NOT NULL DEFAULT now()
     );
     ${looseTable(paymentInvoices)}
+    ${looseTable(emails)}
     CREATE TABLE payment_invoice_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, description text,
       product_id uuid, quantity numeric(12,4), unit_price numeric(12,4), tax_rate numeric(12,4),

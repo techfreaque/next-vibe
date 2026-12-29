@@ -182,6 +182,34 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.number().nonnegative().optional(),
       }),
+      customerCredit: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.settleCredit",
+        hidden: true,
+        schema: z.number().nonnegative().optional(),
+      }),
+      availableAdvance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.useAdvance",
+        hidden: true,
+        schema: z.number().nonnegative().optional(),
+      }),
+      refunds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.refunded",
+        hidden: true,
+        schema: z
+          .array(
+            z.object({
+              entryId: z.uuid(),
+              entryNumber: z.string(),
+              date: dateSchema,
+              amount: z.number(),
+              keptAsAdvance: z.boolean(),
+            }),
+          )
+          .optional(),
+      }),
       amountDue: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.amountDue",

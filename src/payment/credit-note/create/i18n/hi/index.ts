@@ -36,8 +36,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       creditLines: "मूल इनवॉइस से धनात्मक मात्रा और VAT दरों के साथ क्रेडिट लाइनें डालें।",
-      creditLimit:
-        "यह क्रेडिट मूल इनवॉइस की बची हुई नेट राशि, VAT या कुल से ज़्यादा होगा।",
+      creditLimit: "इस इनवॉइस पर अब इतना क्रेडिट नहीं दिया जा सकता।",
       originalPosting: "क्रेडिट जारी करने से पहले मूल इनवॉइस की पोस्टिंग का मिलान करें।",
       posting: "कंपनी की मुद्रा, खुली अकाउंटिंग अवधि और मूल पोस्टिंग अकाउंट जाँचें।",
       unauthorized: {
@@ -93,6 +92,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "इनवॉइस बदलें",
       openNamedNote: "क्रेडिट नोट {{reference}} खोलें",
       openNote: "क्रेडिट नोट खोलें",
+      itemsHint:
+        "जितना क्रेडिट देना है, उतनी मात्रा या कीमत डालें। जारी करने से पहले आप सब कुछ जाँचेंगे।",
+      remainsAfter: "इसके बाद इनवॉइस के {{amount}} बचेंगे।",
+      settleCredit: "ग्राहक की रकम निपटाएँ",
       reviewCredit: "क्रेडिट देखें",
       backToItems: "आइटम पर वापस",
       reviewStep: "क्रेडिट होने वाले आइटम",

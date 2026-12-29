@@ -37,8 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       creditLines:
         "Inserisci quantità positive e usa le aliquote IVA della fattura originale.",
-      creditLimit:
-        "L’importo supera l’imponibile, l’IVA o il totale ancora stornabile della fattura originale.",
+      creditLimit: "È più di quanto puoi ancora accreditare su questa fattura.",
       originalPosting:
         "Riconcilia la scrittura della fattura originale prima di emettere la nota di credito.",
       posting:
@@ -97,6 +96,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Cambia fattura",
       openNamedNote: "Apri la nota di credito {{reference}}",
       openNote: "Apri la nota di credito",
+      itemsHint:
+        "Cambia quantità o prezzo in base a quanto accrediti. Controllerai tutto prima di emetterla.",
+      remainsAfter: "Dopo restano {{amount}} della fattura.",
+      settleCredit: "Salda il credito del cliente",
       reviewCredit: "Verifica la nota di credito",
       backToItems: "Torna alle voci",
       reviewStep: "Voci da accreditare",

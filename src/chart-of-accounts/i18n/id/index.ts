@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Manual",
       AR_INVOICE: "Faktur penjualan",
       AR_PAYMENT: "Penerimaan piutang",
+      AR_REFUND: "Pengembalian dana pelanggan",
       AP_BILL: "Tagihan pemasok",
       AP_PAYMENT: "Pembayaran utang",
       SUPPLIER_EVIDENCE: "Bukti dari pemasok",

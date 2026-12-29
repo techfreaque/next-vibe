@@ -37,8 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       creditLines:
         "Wpisz dodatnie ilości i użyj stawek VAT z faktury pierwotnej.",
-      creditLimit:
-        "Korekta przekracza pozostałą kwotę netto, VAT lub brutto z faktury pierwotnej.",
+      creditLimit: "To więcej, niż można jeszcze skorygować na tej fakturze.",
       originalPosting:
         "Uzgodnij zapis księgowy faktury pierwotnej przed wystawieniem korekty.",
       posting:
@@ -97,6 +96,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Zmień fakturę",
       openNamedNote: "Otwórz korektę {{reference}}",
       openNote: "Otwórz korektę",
+      itemsHint:
+        "Zmień ilość lub cenę na to, co korygujesz. Przed wystawieniem wszystko jeszcze sprawdzisz.",
+      remainsAfter: "Po korekcie z faktury zostanie {{amount}}.",
+      settleCredit: "Rozlicz nadpłatę klienta",
       reviewCredit: "Sprawdź korektę",
       backToItems: "Wróć do pozycji",
       reviewStep: "Pozycje do skorygowania",

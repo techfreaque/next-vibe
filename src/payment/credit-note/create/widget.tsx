@@ -1,14 +1,12 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div, type DivRefObject } from "next-vibe/ui/components/div";
+import { Div } from "next-vibe/ui/components/div";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { H1, H2, P } from "next-vibe/ui/components/typography";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -26,14 +24,15 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useRef, useState } from "react";
+import { type JSX, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import invoiceDefinition from "@/payment/invoice/[invoiceId]/get/definition";
+import refundDefinition from "@/payment/invoice/[invoiceId]/refund/definition";
 import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
@@ -50,7 +49,6 @@ export function CreditNoteCreateWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const inModal = navigation.current?.renderInModal === true;
-  const { width } = useWindowSize();
   const [reviewing, setReviewing] = useState(false);
   const openRelated = useRelatedEntityNavigation();
   const submitting = useWidgetIsSubmitting();
@@ -63,7 +61,6 @@ export function CreditNoteCreateWidget({
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const selectedInvoiceId = form.watch("invoiceId");
   const note = data?.creditNote;
-  const editorRef = useRef<DivRefObject>(null);
   const invoiceId = note?.invoiceId ?? selectedInvoiceId;
   const companyId = form.watch("companyId");
   const items = form.watch("lineItems");
@@ -93,42 +90,15 @@ export function CreditNoteCreateWidget({
       form.setValue("companyId", invoice.companyId, { shouldValidate: true });
     }
   }, [companyId, form, invoice?.companyId]);
+  // Once part of an invoice is credited, only single lines are left to credit.
+  const partlyCredited =
+    invoice?.remainingCredit !== undefined &&
+    invoice.remainingCredit < Number(invoice.amount);
   useEffect(() => {
-    const editor = editorRef.current;
-    if (!inModal || note?.id || !editor) {
-      return undefined;
+    if (interactive && partlyCredited && !note?.id && items === undefined) {
+      form.setValue("lineItems", []);
     }
-    const keepFieldVisible = (event: Event): void => {
-      const target = event.target;
-      if (typeof Element === "undefined" || !(target instanceof Element)) {
-        return;
-      }
-      // Keep the field label with its input as the editor scrolls.
-      const focusedField =
-        target.closest('[data-field="reason"]') ??
-        target
-          .closest("input[aria-label]")
-          ?.parentElement?.closest(".flex-col");
-      if (!focusedField) {
-        return;
-      }
-
-      const viewport = editor.getBoundingClientRect();
-      const bounds = focusedField.getBoundingClientRect();
-      const gutter = 12;
-      if (bounds.bottom > viewport.bottom - gutter) {
-        editor.scrollTo({
-          top: editor.scrollTop + bounds.bottom - viewport.bottom + gutter,
-        });
-      } else if (bounds.top < viewport.top + gutter) {
-        editor.scrollTo({
-          top: editor.scrollTop + bounds.top - viewport.top - gutter,
-        });
-      }
-    };
-    editor.addEventListener("focusin", keepFieldVisible);
-    return (): void => editor.removeEventListener("focusin", keepFieldVisible);
-  }, [inModal, note?.id]);
+  }, [form, interactive, items, note?.id, partlyCredited]);
   const money = (amount: number | string): string =>
     invoice ? formatMoney(amount, invoice.currency, locale) : "";
   const readPending = verify && (read?.isLoading || read?.isFetching);
@@ -169,8 +139,23 @@ export function CreditNoteCreateWidget({
             <P>{note.reason}</P>
             {interactive && (
               <Div className="flex flex-wrap gap-2">
+                {Boolean(data?.customerCredit) && (
+                  <Button
+                    type="button"
+                    className="h-auto min-h-10 whitespace-normal text-start"
+                    onClick={() =>
+                      openRelated(
+                        () => Promise.resolve(refundDefinition.POST),
+                        { urlPathParams: { invoiceId: note.invoiceId } },
+                      )
+                    }
+                  >
+                    {t("post.widget.settleCredit")}
+                  </Button>
+                )}
                 <Button
                   type="button"
+                  variant={data?.customerCredit ? "outline" : "default"}
                   className="h-auto min-h-10 whitespace-normal text-start"
                   onClick={() => openDocument(note.id)}
                 >
@@ -229,14 +214,9 @@ export function CreditNoteCreateWidget({
     invoice.canCreateCreditNote &&
     remaining !== undefined;
   const full = items === undefined;
-  const followsSteps = inModal && interactive && width < 640 && !full;
-  const editingItems = followsSteps && !reviewing;
-  const reviewingItems = followsSteps && reviewing;
-  const changeStep = (review: boolean): void => {
-    setReviewing(review);
-    editorRef.current?.focus?.();
-    editorRef.current?.scrollTo({ top: 0 });
-  };
+  // Single lines are entered first and checked as a whole before they post.
+  const editingItems = interactive && !full && !reviewing;
+  const reviewingItems = interactive && !full && reviewing;
   const lineAmounts = (items ?? []).map(
     (line) =>
       calculateInvoiceLine(
@@ -278,295 +258,259 @@ export function CreditNoteCreateWidget({
       { shouldDirty: true },
     );
   };
+  // Opened from an invoice, the note belongs to that invoice.
+  const chooseButton = interactive && !(inModal && invoice) && (
+    <Button type="button" size="sm" variant="outline" onClick={choose}>
+      {t(invoice ? "post.widget.changeInvoice" : "post.widget.chooseInvoice")}
+    </Button>
+  );
   return (
-    <WidgetShell
-      layout={inModal ? "compact" : "page"}
-      padding="none"
-      scroll={false}
-      className={
-        inModal
-          ? "min-h-0 max-h-[calc(min(80dvh,100dvh_-_80px)_-_3rem)] gap-0 overflow-hidden"
+    <AdminForm
+      title={t("post.title")}
+      about={
+        invoice
+          ? [
+              originalReference
+                ? t("post.widget.namedSource", { reference: originalReference })
+                : t("post.widget.sourceInvoice"),
+              invoice.customerName,
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : undefined
       }
-    >
-      <Div className="flex max-w-3xl shrink-0 flex-col gap-2 border-b pb-3">
-        {inModal ? (
-          <Div className="flex items-start justify-between gap-2 pe-5">
-            <H1 className="min-w-0 break-words text-lg font-semibold tracking-tight lg:text-lg">
-              {t("post.title")}
-            </H1>
-          </Div>
-        ) : (
-          <WidgetHeader
-            size="page"
-            title={t("post.title")}
-            subtitle={invoice ? undefined : t("post.description")}
-            titleAccessory={dismiss}
-            border={false}
+      description={invoice ? undefined : t("post.description")}
+      backButton={dismiss || undefined}
+      primaryAction={
+        !eligible ? null : editingItems ? (
+          <Button
+            type="button"
+            disabled={!validAmount || readPending}
+            onClick={() => setReviewing(true)}
+          >
+            {t("post.widget.reviewCredit")}
+          </Button>
+        ) : validAmount && !readPending ? (
+          <SubmitButtonWidget<typeof definition.POST>
+            field={{ text: "post.widget.issue" }}
           />
-        )}
-        <Div className="flex min-w-0 items-center justify-between gap-2">
-          {invoice && (
-            <Div className="min-w-0">
-              <Span className="break-words text-sm font-semibold">
-                {originalReference
-                  ? t("post.widget.namedSource", {
-                      reference: originalReference,
-                    })
-                  : t("post.widget.sourceInvoice")}
-              </Span>
-              {!inModal && (
-                <P className="break-words text-sm text-muted-foreground">
-                  {invoice.companyName}
-                </P>
-              )}
-            </Div>
-          )}
-          {interactive && (
+        ) : null
+      }
+      secondaryActions={
+        eligible && reviewingItems ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => setReviewing(false)}
+          >
+            {t("post.widget.backToItems")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {!reviewingItems && chooseButton && (
+        <Div className="flex">{chooseButton}</Div>
+      )}
+      {readPending && <LoadingBlock />}
+      {fetchFailed && (
+        <ResultBanner variant="warning" title={t("post.widget.readFailed")}>
+          {retryRead && (
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="h-auto min-h-9 max-w-36 whitespace-normal text-start"
-              onClick={choose}
+              onClick={() => void read?.refetch()}
             >
-              {t(
-                invoice
-                  ? "post.widget.changeInvoice"
-                  : "post.widget.chooseInvoice",
-              )}
+              {t("post.widget.retryRead")}
             </Button>
           )}
-        </Div>
-      </Div>
-      <Div
-        ref={editorRef}
-        tabIndex={followsSteps ? -1 : undefined}
-        onKeyDown={(event) => {
-          if (
-            editingItems &&
-            event.key === "Enter" &&
-            event.target.closest?.("input")
-          ) {
-            event.preventDefault();
-          }
-        }}
-        className={
-          inModal
-            ? "flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto scroll-py-4 py-4 pe-1"
-            : "flex max-w-3xl min-w-0 flex-col gap-4"
-        }
-      >
-        {readPending && <LoadingBlock />}
-        {fetchFailed && (
-          <ResultBanner variant="warning" title={t("post.widget.readFailed")}>
-            {retryRead && (
+        </ResultBanner>
+      )}
+      {invoiceId && !eligible && !readPending && !fetchFailed && (
+        <P>{t("post.widget.unavailable")}</P>
+      )}
+      {eligible && (
+        <>
+          <P className="font-medium">
+            {t("post.widget.amountLabel", {
+              label: t("post.widget.available"),
+              amount: money(remaining),
+            })}
+          </P>
+          {!reviewingItems && (
+            <Div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
-                onClick={() => void read?.refetch()}
+                variant={full ? "default" : "outline"}
+                disabled={partlyCredited}
+                onClick={() =>
+                  form.setValue("lineItems", undefined, { shouldDirty: true })
+                }
               >
-                {t("post.widget.retryRead")}
+                {t("post.widget.full")}
               </Button>
-            )}
-          </ResultBanner>
-        )}
-        {invoiceId && !eligible && !readPending && !fetchFailed && (
-          <P>{t("post.widget.unavailable")}</P>
-        )}
-        {eligible && (
-          <>
-            <P className="font-medium">
-              {t("post.widget.amountLabel", {
-                label: t("post.widget.available"),
-                amount: money(remaining),
-              })}
-            </P>
-            {!reviewingItems && (
-              <Div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={full ? "default" : "outline"}
-                  disabled={remaining < Number(invoice.amount)}
-                  onClick={() =>
-                    form.setValue("lineItems", undefined, { shouldDirty: true })
+              <Button
+                type="button"
+                size="sm"
+                variant={full ? "outline" : "default"}
+                onClick={() => {
+                  if (full) {
+                    form.setValue("lineItems", [], { shouldDirty: true });
+                    setReviewing(false);
                   }
-                >
-                  {t("post.widget.full")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={full ? "outline" : "default"}
-                  onClick={() => {
-                    if (full) {
-                      form.setValue("lineItems", [], { shouldDirty: true });
-                      changeStep(false);
-                    }
-                  }}
-                >
-                  {t("post.widget.partial")}
-                </Button>
+                }}
+              >
+                {t("post.widget.partial")}
+              </Button>
+            </Div>
+          )}
+          {!full && !reviewingItems && (
+            <>
+              {items.length > 0 && (
+                <P className="text-sm text-muted-foreground">
+                  {t("post.widget.itemsHint")}
+                </P>
+              )}
+              <Div className="flex flex-wrap gap-2 empty:hidden">
+                {invoice.lines
+                  .filter(
+                    (line) =>
+                      line.lineTotal > 0 &&
+                      !items.some(
+                        (item) => item.description === line.description,
+                      ),
+                  )
+                  .map((line) => (
+                    <Button
+                      key={line.id}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-auto min-h-9 max-w-full whitespace-normal text-start"
+                      onClick={() => appendOriginal(line)}
+                    >
+                      {t("post.widget.amountLabel", {
+                        label: line.description,
+                        amount: money(line.lineTotal),
+                      })}
+                    </Button>
+                  ))}
               </Div>
-            )}
-            {!full && !reviewingItems && (
-              <>
-                <Div className="flex flex-wrap gap-2">
-                  {invoice.lines
-                    .filter((line) => line.lineTotal > 0)
-                    .map((line) => (
-                      <Button
-                        key={line.id}
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => appendOriginal(line)}
-                      >
-                        {t("post.widget.amountLabel", {
-                          label: line.description,
-                          amount: money(line.lineTotal),
-                        })}
-                      </Button>
-                    ))}
-                </Div>
-                <DocumentDraftLines
-                  locale={locale}
-                  maxLines={100}
-                  labels={{
-                    title: t("post.widget.partial"),
-                    description: lineT("documentLine.item"),
-                    quantity: lineT("documentLine.quantity"),
-                    unitPrice: lineT("documentLine.unitPrice"),
-                    taxRate: lineT("documentLine.taxRate"),
-                    total: lineT("documentLine.total"),
-                    add: lineT("documentLine.add"),
-                    remove: lineT("documentLine.remove"),
-                    empty: lineT("documentLine.empty"),
-                    invalid: lineT("documentLine.invalid"),
-                  }}
-                  rows={items.map((line, index) => ({
-                    ...line,
-                    id: String(index),
-                    taxRate: line.taxRate / 100,
-                    formattedTotal: Number.isFinite(lineAmounts[index])
-                      ? money(lineAmounts[index])
-                      : "",
-                  }))}
-                  onDescription={(index, value) =>
-                    form.setValue(`lineItems.${index}.description`, value, {
-                      shouldDirty: true,
-                    })
-                  }
-                  onNumber={(index, key, value) =>
-                    form.setValue(
-                      `lineItems.${index}.${key}`,
-                      key === "taxRate"
-                        ? Math.round(value * 1_000_000) / 10_000
-                        : value,
-                      { shouldDirty: true },
-                    )
-                  }
-                  onAdd={() =>
-                    form.setValue(
-                      "lineItems",
-                      [
-                        ...items,
-                        {
-                          description: "",
-                          quantity: 1,
-                          unitPrice: 0,
-                          taxRate: 0,
-                        },
-                      ],
-                      { shouldDirty: true },
-                    )
-                  }
-                  onRemove={(index) =>
-                    form.setValue("lineItems", items.toSpliced(index, 1), {
-                      shouldDirty: true,
-                    })
-                  }
-                />
-              </>
-            )}
-            {reviewingItems && (
-              <Div className="flex flex-col gap-2 rounded-md border p-3">
-                <H2 className="border-0 pb-0 text-base font-semibold">
-                  {t("post.widget.reviewStep")}
-                </H2>
-                {(items ?? []).map((line, index) => (
-                  <Div
-                    key={`${line.description}-${index}`}
-                    className="flex min-w-0 justify-between gap-2 text-sm"
-                  >
-                    <Span className="min-w-0 break-words">
-                      {line.description}
-                    </Span>
-                    <Span className="shrink-0 tabular-nums">
-                      {Number.isFinite(lineAmounts[index])
-                        ? money(lineAmounts[index])
-                        : ""}
-                    </Span>
-                  </Div>
-                ))}
-              </Div>
-            )}
-            {!editingItems && (
-              <TextareaFieldWidget
-                fieldName="reason"
-                field={withValue(field.children.reason, undefined, null)}
+              <DocumentDraftLines
+                locale={locale}
+                maxLines={100}
+                framed={false}
+                labels={{
+                  title: t("post.widget.partial"),
+                  description: lineT("documentLine.item"),
+                  quantity: lineT("documentLine.quantity"),
+                  unitPrice: lineT("documentLine.unitPrice"),
+                  taxRate: lineT("documentLine.taxRate"),
+                  total: lineT("documentLine.total"),
+                  add: lineT("documentLine.add"),
+                  remove: lineT("documentLine.remove"),
+                  empty: t("post.widget.itemsHint"),
+                  invalid: lineT("documentLine.invalid"),
+                }}
+                rows={items.map((line, index) => ({
+                  ...line,
+                  id: String(index),
+                  taxRate: line.taxRate / 100,
+                  formattedTotal: Number.isFinite(lineAmounts[index])
+                    ? money(lineAmounts[index])
+                    : "",
+                }))}
+                onDescription={(index, value) =>
+                  form.setValue(`lineItems.${index}.description`, value, {
+                    shouldDirty: true,
+                  })
+                }
+                onNumber={(index, key, value) =>
+                  form.setValue(
+                    `lineItems.${index}.${key}`,
+                    key === "taxRate"
+                      ? Math.round(value * 1_000_000) / 10_000
+                      : value,
+                    { shouldDirty: true },
+                  )
+                }
+                onAdd={() =>
+                  form.setValue(
+                    "lineItems",
+                    [
+                      ...items,
+                      {
+                        description: "",
+                        quantity: 1,
+                        unitPrice: 0,
+                        taxRate: 0,
+                      },
+                    ],
+                    { shouldDirty: true },
+                  )
+                }
+                onRemove={(index) =>
+                  form.setValue("lineItems", items.toSpliced(index, 1), {
+                    shouldDirty: true,
+                  })
+                }
               />
-            )}
-            <FormAlertWidget field={{}} />
-            {credit > remaining && (
-              <P className="text-sm text-destructive">
-                {t("post.errors.creditLimit")}
+            </>
+          )}
+          {reviewingItems && (
+            <Div className="flex flex-col gap-2 rounded-md border p-3">
+              <H2 className="border-0 pb-0 text-base font-semibold">
+                {t("post.widget.reviewStep")}
+              </H2>
+              {(items ?? []).map((line, index) => (
+                <Div
+                  key={`${line.description}-${index}`}
+                  className="flex min-w-0 justify-between gap-2 text-sm"
+                >
+                  <Span className="min-w-0 break-words">
+                    {line.description}
+                  </Span>
+                  <Span className="shrink-0 tabular-nums">
+                    {Number.isFinite(lineAmounts[index])
+                      ? money(lineAmounts[index])
+                      : ""}
+                  </Span>
+                </Div>
+              ))}
+            </Div>
+          )}
+          {!editingItems && (
+            <TextareaFieldWidget
+              fieldName="reason"
+              field={withValue(field.children.reason, undefined, null)}
+            />
+          )}
+          <Div className="flex flex-col gap-1 border-t pt-3">
+            <Div className="flex flex-wrap items-baseline justify-between gap-2">
+              <Span className="text-sm text-muted-foreground">
+                {t("post.widget.creditTotal")}
+              </Span>
+              <Span className="text-2xl font-semibold tabular-nums">
+                {Number.isFinite(credit) ? money(credit) : ""}
+              </Span>
+            </Div>
+            {validAmount && (
+              <P className="text-sm text-muted-foreground">
+                {t("post.widget.remainsAfter", {
+                  amount: money(remaining - credit),
+                })}
               </P>
             )}
-          </>
-        )}
-        {!eligible && <FormAlertWidget field={{}} />}
-      </Div>
-      {eligible && (
-        <Div className="flex max-w-3xl shrink-0 flex-wrap items-center justify-between gap-2 border-t pt-3">
-          <Span className="font-semibold">
-            {t("post.widget.amountLabel", {
-              label: t("post.widget.creditTotal"),
-              amount: Number.isFinite(credit) ? money(credit) : "",
-            })}
-          </Span>
-          <Div className="flex flex-wrap gap-2">
-            {reviewingItems && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() => changeStep(false)}
-              >
-                {t("post.widget.backToItems")}
-              </Button>
-            )}
-            {editingItems ? (
-              <Button
-                type="button"
-                disabled={!validAmount || readPending}
-                onClick={() => changeStep(true)}
-              >
-                {t("post.widget.reviewCredit")}
-              </Button>
-            ) : (
-              validAmount &&
-              !readPending && (
-                <SubmitButtonWidget<typeof definition.POST>
-                  field={{ text: "post.widget.issue" }}
-                />
-              )
-            )}
           </Div>
-        </Div>
+          {credit > remaining && (
+            <P className="text-sm text-destructive">
+              {t("post.errors.creditLimit")}
+            </P>
+          )}
+        </>
       )}
-    </WidgetShell>
+    </AdminForm>
   );
 }

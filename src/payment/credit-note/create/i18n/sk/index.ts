@@ -37,8 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       creditLines:
         "Zadajte položky dobropisu s kladnými množstvami a sadzbami DPH z pôvodnej faktúry.",
-      creditLimit:
-        "Dobropis by prekročil zostávajúcu sumu bez dane, DPH alebo celkovú sumu pôvodnej faktúry.",
+      creditLimit: "To je viac, než sa na tejto faktúre dá ešte dobropisovať.",
       originalPosting:
         "Pred vystavením dobropisu skontrolujte a zosúlaďte zaúčtovanie pôvodnej faktúry.",
       posting:
@@ -97,6 +96,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Zmeniť faktúru",
       openNamedNote: "Otvoriť dobropis {{reference}}",
       openNote: "Otvoriť dobropis",
+      itemsHint:
+        "Zmeňte množstvo alebo cenu na to, čo dobropisujete. Pred vystavením si všetko ešte skontrolujete.",
+      remainsAfter: "Z faktúry potom zostane {{amount}}.",
+      settleCredit: "Vyrovnať preplatok zákazníka",
       reviewCredit: "Skontrolovať dobropis",
       backToItems: "Späť na položky",
       reviewStep: "Položky dobropisu",

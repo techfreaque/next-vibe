@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       creditLines:
         "Verwende positive Mengen und die USt.-Sätze der ursprünglichen Rechnung.",
       creditLimit:
-        "Die Gutschrift übersteigt den verbleibenden Netto-, Steuer- oder Bruttobetrag der Originalrechnung.",
+        "Das ist mehr, als du auf dieser Rechnung noch gutschreiben kannst.",
       originalPosting:
         "Kläre vor der Gutschrift, wie die ursprüngliche Rechnung gebucht wurde.",
       posting:
@@ -97,6 +97,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Rechnung wechseln",
       openNamedNote: "Gutschrift {{reference}} öffnen",
       openNote: "Gutschrift öffnen",
+      itemsHint:
+        "Ändere Menge oder Preis auf das, was du gutschreibst. Du prüfst alles noch einmal, bevor du die Gutschrift ausstellst.",
+      remainsAfter: "Danach bleiben {{amount}} von der Rechnung übrig.",
+      settleCredit: "Kundenguthaben ausgleichen",
       reviewCredit: "Gutschrift prüfen",
       backToItems: "Zurück zu den Positionen",
       reviewStep: "Positionen der Gutschrift",

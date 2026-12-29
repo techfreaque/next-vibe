@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "मैन्युअल",
       AR_INVOICE: "ग्राहक का इनवॉइस",
       AR_PAYMENT: "ग्राहक से भुगतान",
+      AR_REFUND: "ग्राहक को रिफ़ंड",
       AP_BILL: "सप्लायर का बिल",
       AP_PAYMENT: "सप्लायर को भुगतान",
       SUPPLIER_EVIDENCE: "सप्लायर का दस्तावेज़",

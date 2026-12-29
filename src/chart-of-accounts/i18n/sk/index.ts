@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Ručný zápis",
       AR_INVOICE: "Vystavená faktúra",
       AR_PAYMENT: "Úhrada od odberateľa",
+      AR_REFUND: "Vrátenie zákazníkovi",
       AP_BILL: "Prijatá faktúra",
       AP_PAYMENT: "Úhrada dodávateľovi",
       SUPPLIER_EVIDENCE: "Doklad od dodávateľa",

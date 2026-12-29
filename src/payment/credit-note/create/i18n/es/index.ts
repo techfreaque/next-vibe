@@ -37,8 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       creditLines:
         "Introduce cantidades positivas y utiliza los tipos de IVA de la factura original.",
-      creditLimit:
-        "El abono supera el importe neto, el IVA o el total pendiente de abonar de la factura original.",
+      creditLimit: "Es más de lo que aún puedes abonar en esta factura.",
       originalPosting:
         "Concilia el asiento de la factura original antes de emitir un abono.",
       posting:
@@ -97,6 +96,10 @@ export const translations: typeof enTranslations = {
       changeInvoice: "Cambiar de factura",
       openNamedNote: "Abrir la nota de crédito {{reference}}",
       openNote: "Abrir la nota de crédito",
+      itemsHint:
+        "Cambia la cantidad o el precio por lo que abonas. Lo revisarás todo antes de emitirla.",
+      remainsAfter: "Después quedan {{amount}} de la factura.",
+      settleCredit: "Saldar el crédito del cliente",
       reviewCredit: "Revisar la nota de crédito",
       backToItems: "Volver a las partidas",
       reviewStep: "Partidas que se abonarán",

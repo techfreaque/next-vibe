@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       MANUAL: "Manuell",
       AR_INVOICE: "Ausgangsrechnung",
       AR_PAYMENT: "Zahlungseingang",
+      AR_REFUND: "Rückzahlung an Kunden",
       AP_BILL: "Eingangsrechnung",
       AP_PAYMENT: "Zahlungsausgang",
       SUPPLIER_EVIDENCE: "Lieferantenbeleg",

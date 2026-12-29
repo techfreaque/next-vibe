@@ -274,7 +274,7 @@ describe("Fresh-company first invoice browser journey", () => {
       });
       await page
         .getByRole("button", {
-          name: invoiceT("widget.sendInvoice"),
+          name: invoiceT("widget.issueInvoice"),
           exact: true,
         })
         .click();
