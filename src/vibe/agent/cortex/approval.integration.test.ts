@@ -255,7 +255,7 @@ describe("cortex preview", () => {
     });
     expect(gone.success, gone.message).toBe(true);
     expect((await preview({ change: "delete", path: FOLDER })).problem).toBe(
-      "missing",
+      "alreadyDeleted",
     );
   });
 });
