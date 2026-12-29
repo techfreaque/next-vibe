@@ -32,6 +32,7 @@ import type { ChatModelOption } from "../../models";
 import { isJsonRecord } from "../../providers/openrouter/routing";
 import { reserveFixtureOrdinals } from "../../testing/fetch-cache";
 import {
+  attachmentFilenameOfPart,
   attachmentIdOfPart,
   attachmentPartNeedsBridge,
   formatBridgedAttachmentText,
@@ -556,7 +557,11 @@ export class GapFillExecutor {
       fallbackText = `[${args.label} attachment: processing cancelled]`;
     } else if (isBridgeFail(bridgeResult)) {
       const reason = getBridgeFailReason(bridgeResult);
-      fallbackText = `[${args.label} attachment: ${args.failDescriptor} model failed to process this file (${reason}). You have not seen this ${args.label}: tell the user it could not be described and do not guess its content. They can switch the vision model in settings or describe it manually.]`;
+      const filename = attachmentFilenameOfPart(part);
+      const attachment = filename
+        ? `${args.label} attachment "${filename}"`
+        : `${args.label} attachment`;
+      fallbackText = `[${attachment}: ${args.failDescriptor} model failed to process this file (${reason}). You have not seen this ${args.label}. Tell the user it could not be described, naming the file if available. Do not guess its content. They can switch the vision model in settings or describe it manually.]`;
     } else {
       return {
         type: "text" as const,

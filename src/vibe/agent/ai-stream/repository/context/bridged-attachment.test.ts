@@ -34,6 +34,7 @@ import {
   supportsAttachmentNatively,
 } from "./attachments";
 import {
+  attachmentFilenameOfPart,
   attachmentIdOfPart,
   attachmentPartNeedsBridge,
   attachmentPartOptions,
@@ -121,6 +122,13 @@ describe("cachedAttachmentDescription", () => {
       attachmentIdOfPart({ providerOptions: attachmentPartOptions("att-x") }),
     ).toBe("att-x");
     expect(attachmentIdOfPart({})).toBeUndefined();
+  });
+
+  it("carries the uploaded name for a bridge failure", () => {
+    const part = {
+      providerOptions: attachmentPartOptions("att-x", false, undefined, "diagram.png"),
+    };
+    expect(attachmentFilenameOfPart(part)).toBe("diagram.png");
   });
 });
 

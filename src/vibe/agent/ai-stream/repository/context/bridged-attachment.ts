@@ -105,14 +105,23 @@ export function attachmentPartOptions(
   attachmentId: string,
   overNativeCap = false,
   audioMode?: AudioAttachmentMode,
+  filename?: string,
 ): ProviderOptions {
   return {
     [PART_META_NAMESPACE]: {
       attachmentId,
       ...(overNativeCap && { overNativeCap }),
       ...(audioMode && { audioMode }),
+      ...(filename && { filename }),
     },
   };
+}
+
+export function attachmentFilenameOfPart(part: {
+  providerOptions?: ProviderOptions;
+}): string | undefined {
+  const filename = part.providerOptions?.[PART_META_NAMESPACE]?.["filename"];
+  return typeof filename === "string" ? filename : undefined;
 }
 
 export function audioModeOfPart(part: {

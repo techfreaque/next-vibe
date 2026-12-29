@@ -174,6 +174,16 @@ function isTextAttachment(mimeType: string): boolean {
   );
 }
 
+function unreadableAttachment(
+  filename: string,
+  reason: string,
+): UserContentPart {
+  return {
+    type: "text",
+    text: `[File: ${filename} — ${reason}. Tell the user, in their language and naming the file, that it could not be read. Do not guess its content.]`,
+  };
+}
+
 function isBinaryMedia(mimeType: string): boolean {
   return (
     mimeType.startsWith("image/") ||
@@ -542,13 +552,14 @@ export async function toAiSdkMessage(
           let mediaLabelPart: { type: "text"; text: string } | undefined;
           if (file !== undefined && mediaNames) {
             if (!file) {
-              parts.push({
-                type: "text",
-                text:
+              parts.push(
+                unreadableAttachment(
+                  attachment.filename,
                   ownMedia && mediaNames.uploadHasNoStoredFile(attachment.url)
-                    ? "[Attachment upload failed.]"
-                    : "[Attachment unavailable.]",
-              });
+                    ? "the upload failed"
+                    : "the attachment is unavailable",
+                ),
+              );
               return parts;
             }
             authorizedMediaUrl = file.path;
@@ -654,6 +665,7 @@ export async function toAiSdkMessage(
                   attachment.id,
                   overNativeCapIds.has(attachment.id),
                   attachment.audioMode,
+                  attachment.filename,
                 ),
               }
             : {};
@@ -719,7 +731,7 @@ export async function toAiSdkMessage(
             // file:// paths), private/loopback hosts and redirects to them.
             try {
               const response = await fetchPublicUrl(attachment.url, fetchImpl, {
-                signal: AbortSignal.timeout(15_000),
+                signal: mediaPreparation.signal,
               });
               if (!response) {
                 logger.warn(
@@ -747,6 +759,10 @@ export async function toAiSdkMessage(
                     type: "text",
                     text: linkedFileTooLargeNote(attachment.filename),
                   });
+                  entry.storageMs = Math.round(
+                    performance.now() - loadStartedAt,
+                  );
+                  return parts;
                 } else if (body.data.byteLength > 0) {
                   media = InlineMedia.fromBytes(body.data);
                 }
@@ -775,6 +791,14 @@ export async function toAiSdkMessage(
           }
 
           entry.storageMs = Math.round(performance.now() - loadStartedAt);
+          if (!media && !mediaPreparation.signal?.aborted) {
+            parts.push(
+              unreadableAttachment(
+                attachment.filename,
+                "the file could not be loaded",
+              ),
+            );
+          }
           if (media) {
             if (isImage) {
               if (mediaLabelPart) {
@@ -845,6 +869,12 @@ export async function toAiSdkMessage(
                     attachmentId: attachment.id,
                     filename: attachment.filename,
                   },
+                );
+                parts.push(
+                  unreadableAttachment(
+                    attachment.filename,
+                    "the text could not be decoded",
+                  ),
                 );
               }
             } else if (
@@ -993,6 +1023,12 @@ export async function toAiSdkMessage(
                     attachmentId: attachment.id,
                     filename: attachment.filename,
                   },
+                );
+                parts.push(
+                  unreadableAttachment(
+                    attachment.filename,
+                    "the document text could not be extracted",
+                  ),
                 );
               }
             }

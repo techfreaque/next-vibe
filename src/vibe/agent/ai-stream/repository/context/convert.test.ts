@@ -685,11 +685,29 @@ it("names an authorized picture from copied history and excludes a denied one", 
     expect(names.files()).toHaveLength(1);
     expect(image?.path).toBe(buildStorageFilePath(oldThread, permitted));
     const text = JSON.stringify(converted);
-    expect(text).toContain("[Attachment unavailable.]");
+    expect(text).toContain(`[File: ${denied} — the attachment is unavailable.`);
     expect(text).toContain(`[Attachment 2 of 2, image: ${image?.name}]`);
   } finally {
     lookup.mockRestore();
   }
+});
+
+it("names an unreadable file before the next readable file", async () => {
+  const message: ChatMessage = {
+    ...chatMessage(ChatMessageRole.USER, "Read these files"),
+    metadata: {
+      attachments: [
+        { id: "missing", filename: "missing.txt", url: "", mimeType: "text/plain", size: 10 },
+        { id: "readable", filename: "readable.txt", url: "", mimeType: "text/plain", size: 5, data: "aGVsbG8=" },
+      ],
+    },
+  };
+  const converted = await toAiSdkMessage(message, createEndpointLogger(false, defaultLocale));
+  const text = JSON.stringify(converted);
+  expect(text).toContain("[File: missing.txt — the file could not be loaded.");
+  expect(text).toContain("Tell the user");
+  expect(text).toContain("[File: readable.txt]");
+  expect(text.indexOf("missing.txt")).toBeLessThan(text.indexOf("readable.txt"));
 });
 
 it("names a stored image by its path and pixel size, so a crop box can fit it", async () => {
