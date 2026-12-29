@@ -8,8 +8,10 @@ import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table"
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { catalogProducts } from "@/products/db";
+import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
+import { PurchaseOrderStatus } from "@/purchasing/enum";
 
-import { stockLevels, warehouses, warehouseTransfers } from "../db";
+import { stockLevels, warehouses, warehouseTransferItems, warehouseTransfers } from "../db";
 
 const pg = new PGlite();
 void mock.module("next-vibe/database", () => ({ db: drizzle({ client: pg }) }));
@@ -31,6 +33,9 @@ beforeAll(async () => {
     warehouses,
     stockLevels,
     warehouseTransfers,
+    warehouseTransferItems,
+    purchaseOrderLines,
+    purchaseOrders,
   ]) {
     await pg.exec(looseTable(table));
   }
@@ -43,8 +48,8 @@ beforeAll(async () => {
       ('${MAIN}', '${COMPANY}', true, 'Main'),
       ('${ANNEX}', '${COMPANY}', true, 'Annex'),
       ('${OUTSIDE}', '${OTHER}', true, 'Outside');
-    INSERT INTO catalog_products (id, company_id, name) VALUES
-      ('${NOTEBOOK}', '${COMPANY}', 'Notebook'), ('${PEN}', '${COMPANY}', 'Pen');
+    INSERT INTO catalog_products (id, company_id, name, is_active) VALUES
+      ('${NOTEBOOK}', '${COMPANY}', 'Notebook', true), ('${PEN}', '${COMPANY}', 'Pen', true);
     INSERT INTO stock_levels (warehouse_id, product_id, quantity_on_hand, quantity_reserved, reorder_point) VALUES
       ('${MAIN}', '${NOTEBOOK}', 4.4, 4.4, 1),
       ('${ANNEX}', '${NOTEBOOK}', 8.2, 2.1, 2),
@@ -82,7 +87,43 @@ it("counts a product once across warehouses and leaves reserved pieces out", asy
       productsLowOnStock: { current: { value: 1 } },
       transfersInTransit: { current: { value: 0 } },
       warehouses: { current: { value: 2 } },
-      stockToWatch: { filteredTotal: 2 },
+      stockToWatch: {
+        filteredTotal: 2,
+        rows: [
+          { cells: { product: "Notebook", reorder: "Reorder needed" } },
+          { cells: { product: "Pen", reorder: "No minimum stock set" } },
+        ],
+      },
+    },
+  });
+});
+
+it("explains when a pending delivery covers a minimum despite zero available today", async () => {
+  const orderId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO purchase_orders (id, company_id, delivery_warehouse_id, status) VALUES ($1, $2, $3, $4)",
+    [orderId, COMPANY, MAIN, PurchaseOrderStatus.DRAFT],
+  );
+  await pg.query(
+    "INSERT INTO purchase_order_lines (po_id, product_id, quantity, quantity_received) VALUES ($1, $2, 2, 0)",
+    [orderId, NOTEBOOK],
+  );
+  const { InventoryFiguresRepository } = await import("./repository");
+  const answer = await InventoryFiguresRepository.read(
+    USER,
+    { companyId: COMPANY, figures: ["stockToWatch"] },
+    createEndpointLogger(false, "en-US"),
+    "en-US",
+  );
+  expect(answer).toMatchObject({
+    success: true,
+    data: {
+      stockToWatch: {
+        rows: [
+          { cells: { product: "Notebook", available: 0, reorder: "Incoming stock covers the minimum" } },
+          { cells: { product: "Pen", reorder: "No minimum stock set" } },
+        ],
+      },
     },
   });
 });

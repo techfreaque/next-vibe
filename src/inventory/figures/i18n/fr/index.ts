@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Entrepôts",
       },
       stockToWatch: {
-        label: "Stocks à surveiller",
+        label: "Stock faible ou épuisé aujourd’hui",
       },
       stockValue: {
         label: "Valeur du stock",
@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Réapprovisionnement",
       supplier: "Fournisseur",
       age: "Ancienneté",
       quantity: "Quantité",
@@ -74,9 +75,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Entrepôt",
       available: "Disponible",
     },
+    reorder: {
+      noRule: "Aucun seuil minimum défini",
+      covered: "Les livraisons à venir couvrent le seuil",
+      needed: "À réapprovisionner",
+      inactive: "Produit inactif",
+    },
     unnamedProduct: "Produit sans nom",
     actions: {
-      newOrder: "Nouvelle commande",
+      newOrder: "Créer une commande manuelle",
     },
     links: {
       valuation: "Valorisation du stock",

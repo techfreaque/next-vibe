@@ -59,8 +59,8 @@ export const translations = {
     warehouseName: "Warehouse",
     onHand: "On hand",
     reserved: "Reserved",
-    onOrder: "On order",
-    projected: "Forecast",
+    onOrder: "Ordered or in transit",
+    projected: "After deliveries",
     reorderPoint: "Minimum",
     reorderQuantity: "Order quantity",
     suggestedQuantity: "To order",
@@ -83,6 +83,7 @@ export const translations = {
       description: "These products need ordering.",
     },
     widget: {
+      configuredQuantity: "Configured order quantity: {{quantity}}",
       orderAll: "Order all",
       order: "Order",
       empty:
@@ -90,7 +91,7 @@ export const translations = {
       noVendor: "No supplier",
       noCompany: "You are not a member of any company yet.",
       onOrderNote:
-        "On order counts open purchase orders including drafts, so ordering twice does not double the quantity.",
+        "This list covers products with a minimum stock level. Open orders, drafts and incoming transfers count.",
       presetNoVendor: "Without supplier",
       rules: "Reorder rules",
       vendorPrices: "Supplier prices",

@@ -32,7 +32,7 @@ export const translations = {
         label: "Warehouses",
       },
       stockToWatch: {
-        label: "Stock needing attention",
+        label: "Low or sold out today",
       },
       stockValue: {
         label: "Stock value",
@@ -64,6 +64,7 @@ export const translations = {
       },
     },
     columns: {
+      reorder: "Reordering",
       supplier: "Supplier",
       age: "Age",
       quantity: "Quantity",
@@ -72,9 +73,15 @@ export const translations = {
       warehouse: "Warehouse",
       available: "Available",
     },
+    reorder: {
+      noRule: "No minimum stock set",
+      covered: "Incoming stock covers the minimum",
+      needed: "Reorder needed",
+      inactive: "Product inactive",
+    },
     unnamedProduct: "Unnamed product",
     actions: {
-      newOrder: "New purchase order",
+      newOrder: "Start a manual order",
     },
     links: {
       valuation: "Stock valuation",

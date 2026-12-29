@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Gudang",
       },
       stockToWatch: {
-        label: "Stok perlu perhatian",
+        label: "Stok menipis atau habis hari ini",
       },
       stockValue: {
         label: "Nilai stok",
@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Pemesanan ulang",
       supplier: "Pemasok",
       age: "Umur",
       quantity: "Jumlah",
@@ -74,9 +75,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Gudang",
       available: "Tersedia",
     },
+    reorder: {
+      noRule: "Belum ada batas stok minimum",
+      covered: "Stok yang akan tiba menutup kebutuhan minimum",
+      needed: "Perlu dipesan ulang",
+      inactive: "Produk tidak aktif",
+    },
     unnamedProduct: "Produk tanpa nama",
     actions: {
-      newOrder: "Pesanan pembelian baru",
+      newOrder: "Buat pesanan manual",
     },
     links: {
       valuation: "Penilaian stok",

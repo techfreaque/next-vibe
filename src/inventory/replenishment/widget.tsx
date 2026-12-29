@@ -86,8 +86,9 @@ export function ReplenishmentCollectionControls({
         navigation.push(endpoint.GET, { data: { companyId } }),
     );
   };
+  const byId = new Map(data?.rows.map((row) => [row.id, row]));
   const rowOf = (id: WidgetData): Row | undefined =>
-    data?.rows.find((row) => row.id === id);
+    typeof id === "string" ? byId.get(id) : undefined;
   const openRules = (): void => {
     void import("../reorder-rule/list/definition").then(
       ({ default: endpoint }) =>
@@ -96,6 +97,11 @@ export function ReplenishmentCollectionControls({
   };
   return (
     <CollectionSlots
+      header={
+        <Span className="text-sm text-muted-foreground">
+          {t("report.widget.onOrderNote")}
+        </Span>
+      }
       buttons={
         <>
           {canWrite && orderable.length > 0 && (
@@ -118,25 +124,45 @@ export function ReplenishmentCollectionControls({
           </Button>
         </>
       }
+      rowActions={({ id }) => {
+        const row = rowOf(id);
+        return canWrite && row?.noVendor
+          ? [
+              {
+                id: "add-price",
+                label: t("report.widget.addPrice"),
+                placement: "button",
+                showOnPhone: true,
+                run: () => addPrice(row.productId),
+              },
+            ]
+          : [];
+      }}
       renderCell={(columnId, cell, cellRow) => {
         const row = rowOf(cellRow.id);
+        if (columnId === "vendorName" && row?.noVendor) {
+          return t("report.widget.noVendor");
+        }
+        if (
+          columnId === "suggestedQuantity" &&
+          row &&
+          row.reorderQuantity !== null
+        ) {
+          return (
+            <Span>
+              {formatQuantity(row.suggestedQuantity, locale)}
+              <Span className="block text-xs text-muted-foreground @2xl/rw:hidden">
+                {t("report.widget.configuredQuantity", {
+                  quantity: formatQuantity(row.reorderQuantity, locale),
+                })}
+              </Span>
+            </Span>
+          );
+        }
         if (columnId === "unitPrice" && row && typeof cell === "number") {
           return formatMoney(cell, row.currency, locale);
         }
-        return columnId === "vendorName" && row?.noVendor && canWrite ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="link"
-            className="h-auto p-0"
-            onClick={(event) => {
-              event.stopPropagation();
-              addPrice(row.productId);
-            }}
-          >
-            {t("report.widget.addPrice")}
-          </Button>
-        ) : undefined;
+        return undefined;
       }}
       selectionActions={(keys) =>
         canWrite && keys.some((key) => orderable.some((row) => row.id === key))
@@ -224,9 +250,13 @@ export function ReplenishmentWidget(): JSX.Element {
     id: row.id,
     cells: {
       name: nameCell(row),
-      projected: `${formatQuantity(row.projected, locale)} / ${formatQuantity(row.reorderPoint, locale)}`,
+      projected: `${formatQuantity(row.projected, locale)} · ${t("response.reorderPoint")} ${formatQuantity(row.reorderPoint, locale)}`,
       onOrder: formatQuantity(row.onOrder, locale),
       suggested: formatQuantity(row.suggestedQuantity, locale),
+      reorderQuantity:
+        row.reorderQuantity === null
+          ? ""
+          : formatQuantity(row.reorderQuantity, locale),
       vendor: vendorCell(row),
       expected: row.expectedDate
         ? formatDocDate(row.expectedDate, locale)
@@ -243,7 +273,10 @@ export function ReplenishmentWidget(): JSX.Element {
             {`${t("response.suggestedQuantity")} ${formatQuantity(row.suggestedQuantity, locale)}`}
           </Span>
           <Span className="text-muted-foreground tabular-nums">
-            {`${t("response.projected")} ${formatQuantity(row.projected, locale)} / ${formatQuantity(row.reorderPoint, locale)}`}
+            {`${t("response.projected")} ${formatQuantity(row.projected, locale)} · ${t("response.reorderPoint")} ${formatQuantity(row.reorderPoint, locale)}`}
+            {row.reorderQuantity !== null
+              ? ` · ${t("response.reorderQuantity")} ${formatQuantity(row.reorderQuantity, locale)}`
+              : ""}
             {row.expectedDate
               ? ` · ${t("response.expectedDate")} ${formatDocDate(row.expectedDate, locale)}`
               : ""}
@@ -320,10 +353,20 @@ export function ReplenishmentWidget(): JSX.Element {
           columns={[
             { id: "name", label: t("response.productName") },
             { id: "projected", label: t("response.projected"), numeric: true },
+            {
+              id: "reorderPoint",
+              label: t("response.reorderPoint"),
+              numeric: true,
+            },
             { id: "onOrder", label: t("response.onOrder"), numeric: true },
             {
               id: "suggested",
               label: t("response.suggestedQuantity"),
+              numeric: true,
+            },
+            {
+              id: "reorderQuantity",
+              label: t("response.reorderQuantity"),
               numeric: true,
             },
             { id: "vendor", label: t("response.vendorName") },

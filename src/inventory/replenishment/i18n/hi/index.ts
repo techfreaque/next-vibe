@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "वेयरहाउस",
     onHand: "स्टॉक में",
     reserved: "रिज़र्व्ड",
-    onOrder: "ऑर्डर पर",
-    projected: "अनुमानित",
+    onOrder: "मँगाया गया या रास्ते में",
+    projected: "आपूर्ति आने के बाद",
     reorderPoint: "मिनिमम",
     reorderQuantity: "ऑर्डर क्वांटिटी",
     suggestedQuantity: "ऑर्डर करना है",
@@ -84,6 +84,7 @@ export const translations: typeof enTranslations = {
       description: "इन प्रोडक्ट को ऑर्डर करना है।",
     },
     widget: {
+      configuredQuantity: "तय ऑर्डर मात्रा: {{quantity}}",
       orderAll: "सब ऑर्डर करें",
       order: "ऑर्डर करें",
       empty:

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "वेयरहाउस",
       },
       stockToWatch: {
-        label: "इस स्टॉक पर ध्यान दें",
+        label: "आज कम या खत्म",
       },
       stockValue: {
         label: "स्टॉक का मूल्य",
@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "फिर से मँगाना",
       supplier: "सप्लायर",
       age: "उम्र",
       quantity: "मात्रा",
@@ -74,9 +75,15 @@ export const translations: typeof enTranslations = {
       warehouse: "वेयरहाउस",
       available: "उपलब्ध",
     },
+    reorder: {
+      noRule: "न्यूनतम स्टॉक तय नहीं है",
+      covered: "आने वाली आपूर्ति से न्यूनतम स्टॉक पूरा होगा",
+      needed: "फिर से मँगाना है",
+      inactive: "उत्पाद सक्रिय नहीं है",
+    },
     unnamedProduct: "बिना नाम का प्रोडक्ट",
     actions: {
-      newOrder: "नया परचेज़ ऑर्डर",
+      newOrder: "खुद ऑर्डर बनाएँ",
     },
     links: {
       valuation: "स्टॉक का मूल्यांकन",

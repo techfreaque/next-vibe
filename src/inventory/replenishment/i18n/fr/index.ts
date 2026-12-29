@@ -62,8 +62,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "Entrepôt",
     onHand: "En stock",
     reserved: "Réservé",
-    onOrder: "En commande",
-    projected: "Prévisionnel",
+    onOrder: "Commandé ou en route",
+    projected: "Après les livraisons",
     reorderPoint: "Minimum",
     reorderQuantity: "Qté à commander",
     suggestedQuantity: "À commander",
@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
       description: "Ces produits sont à commander.",
     },
     widget: {
+      configuredQuantity: "Quantité de commande prévue : {{quantity}}",
       orderAll: "Tout commander",
       order: "Commander",
       empty:
@@ -92,7 +93,7 @@ export const translations: typeof enTranslations = {
       noVendor: "Sans fournisseur",
       noCompany: "Vous n'êtes encore membre d'aucune société.",
       onOrderNote:
-        "« En commande » inclut les commandes d'achat ouvertes, brouillons compris : commander deux fois ne double pas la quantité.",
+        "Cette liste concerne les produits avec un seuil minimum. Les commandes ouvertes, les brouillons et les transferts en cours sont pris en compte.",
       presetNoVendor: "Sans fournisseur",
       rules: "Règles de réapprovisionnement",
       vendorPrices: "Tarifs fournisseurs",

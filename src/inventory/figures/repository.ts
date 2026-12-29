@@ -32,6 +32,7 @@ import { catalogProducts } from "@/products/db";
 
 import { stockLevels, warehouses, warehouseTransfers } from "../db";
 import { StockStatus, TransferStatus } from "../enum";
+import { openOrderQuantities, reorderPosition } from "../replenishment/compute";
 import { INVENTORY_REPLENISHMENT_ALIAS } from "../replenishment/constants";
 import { INVENTORY_STOCK_ALIAS } from "../stock/list/constants";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "../stock/list/threshold";
@@ -260,6 +261,8 @@ async function readStockToWatch({
       warehouse: warehouses.name,
       productId: stockLevels.productId,
       product: catalogProducts.name,
+      productActive: catalogProducts.isActive,
+      reorderPoint: stockLevels.reorderPoint,
       available: sql`${available}`.mapWith(Number),
       total: sql`count(*) over ()`.mapWith(Number),
     })
@@ -281,6 +284,11 @@ async function readStockToWatch({
     .where(and(activeWarehouses(companyId), or(sql`${available} <= 0`, isLow)))
     .orderBy(asc(available), asc(catalogProducts.name), asc(stockLevels.id))
     .limit(WATCH_LIMIT);
+  const incoming = rows.some(
+    (row) => row.productActive && row.reorderPoint !== null,
+  )
+    ? await openOrderQuantities(db, companyId)
+    : new Map<string, number>();
   return {
     kind: "records",
     columns: [
@@ -292,6 +300,7 @@ async function readStockToWatch({
         nullable: true,
         label: t("get.columns.available"),
       },
+      textColumn("reorder", t("get.columns.reorder")),
     ],
     filteredTotal: rows[0]?.total ?? 0,
     nextCursor: null,
@@ -306,6 +315,17 @@ async function readStockToWatch({
         product: row.product ?? t("get.unnamedProduct"),
         warehouse: row.warehouse,
         available: row.available,
+        reorder: !row.productActive
+          ? t("get.reorder.inactive")
+          : row.reorderPoint === null
+            ? t("get.reorder.noRule")
+            : reorderPosition(
+                  row.available,
+                  incoming.get(`${row.warehouseId}:${row.productId}`) ?? 0,
+                  row.reorderPoint,
+                ).belowMinimum
+              ? t("get.reorder.needed")
+              : t("get.reorder.covered"),
       },
       ...(canWrite
         ? {

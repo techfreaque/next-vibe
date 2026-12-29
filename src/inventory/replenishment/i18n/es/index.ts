@@ -62,8 +62,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "Almacén",
     onHand: "En stock",
     reserved: "Reservado",
-    onOrder: "Pedido",
-    projected: "Previsión",
+    onOrder: "Pedido o en camino",
+    projected: "Tras las entregas",
     reorderPoint: "Mínimo",
     reorderQuantity: "Cantidad a pedir",
     suggestedQuantity: "A pedir",
@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
       description: "Hay que pedir estos productos.",
     },
     widget: {
+      configuredQuantity: "Cantidad de pedido configurada: {{quantity}}",
       orderAll: "Pedir todo",
       order: "Pedir",
       empty:
@@ -92,7 +93,7 @@ export const translations: typeof enTranslations = {
       noVendor: "Sin proveedor",
       noCompany: "Aún no pertenece a ninguna empresa.",
       onOrderNote:
-        "«Pedido» cuenta los pedidos de compra abiertos, borradores incluidos, así que pedir dos veces no duplica la cantidad.",
+        "Aquí aparecen los productos con un mínimo de existencias. Se cuentan los pedidos abiertos, los borradores y los traslados en camino.",
       presetNoVendor: "Sin proveedor",
       rules: "Reglas de reaprovisionamiento",
       vendorPrices: "Tarifas de proveedores",

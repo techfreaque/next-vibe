@@ -190,7 +190,6 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             fieldType: FieldDataType.NUMBER,
             label: "response.reorderQuantity" as const,
-            hidden: true,
             schema: z.number().nullable(),
           }),
           suggestedQuantity: responseField(scopedTranslation, {
@@ -289,7 +288,14 @@ const { GET } = createEndpoint({
       title: "productName",
       presentation: {
         reference: "warehouseName",
-        priority: ["suggestedQuantity", "projected", "vendorName"],
+        priority: [
+          "suggestedQuantity",
+          "projected",
+          "reorderPoint",
+          "vendorName",
+          "onOrder",
+          "onHand",
+        ],
       },
       columns: [
         "productName",
@@ -298,6 +304,7 @@ const { GET } = createEndpoint({
         "onOrder",
         "projected",
         "reorderPoint",
+        "reorderQuantity",
         "suggestedQuantity",
         "vendorName",
         "unitPrice",

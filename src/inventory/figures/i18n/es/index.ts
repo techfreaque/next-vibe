@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Almacenes",
       },
       stockToWatch: {
-        label: "Existencias que requieren atención",
+        label: "Pocas existencias o agotado hoy",
       },
       stockValue: {
         label: "Valor de las existencias",
@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Reposición",
       supplier: "Proveedor",
       age: "Antigüedad",
       quantity: "Cantidad",
@@ -75,9 +76,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Almacén",
       available: "Disponible",
     },
+    reorder: {
+      noRule: "Sin existencias mínimas definidas",
+      covered: "Las entregas pendientes cubren el mínimo",
+      needed: "Hay que reponer",
+      inactive: "Producto inactivo",
+    },
     unnamedProduct: "Producto sin nombre",
     actions: {
-      newOrder: "Nuevo pedido de compra",
+      newOrder: "Crear un pedido manual",
     },
     links: {
       valuation: "Valoración de existencias",

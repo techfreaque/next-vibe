@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Sklady",
       },
       stockToWatch: {
-        label: "Zásoby na doplnenie",
+        label: "Dnes sa míňa alebo je vypredané",
       },
       stockValue: {
         label: "Hodnota zásob",
@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Doobjednanie",
       supplier: "Dodávateľ",
       age: "Vek",
       quantity: "Množstvo",
@@ -75,9 +76,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Sklad",
       available: "Dostupné",
     },
+    reorder: {
+      noRule: "Minimálna zásoba nie je nastavená",
+      covered: "Tovar na ceste pokryje minimum",
+      needed: "Treba doobjednať",
+      inactive: "Produkt nie je aktívny",
+    },
     unnamedProduct: "Produkt bez názvu",
     actions: {
-      newOrder: "Nová nákupná objednávka",
+      newOrder: "Vytvoriť objednávku ručne",
     },
     links: {
       valuation: "Ocenenie zásob",

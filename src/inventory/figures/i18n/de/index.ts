@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Lager",
       },
       stockToWatch: {
-        label: "Kritische Bestände",
+        label: "Heute knapp oder ausverkauft",
       },
       stockValue: {
         label: "Lagerwert",
@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Nachbestellen",
       supplier: "Lieferant",
       age: "Alter",
       quantity: "Menge",
@@ -75,9 +76,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Lager",
       available: "Verfügbar",
     },
+    reorder: {
+      noRule: "Kein Mindestbestand festgelegt",
+      covered: "Mindestbestand nach Lieferungen gedeckt",
+      needed: "Nachbestellung nötig",
+      inactive: "Produkt nicht aktiv",
+    },
     unnamedProduct: "Produkt ohne Namen",
     actions: {
-      newOrder: "Neue Bestellung",
+      newOrder: "Bestellung von Hand anlegen",
     },
     links: {
       valuation: "Lagerbewertung",

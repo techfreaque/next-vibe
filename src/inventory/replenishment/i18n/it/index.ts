@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "Magazzino",
     onHand: "Giacenza",
     reserved: "Impegnato",
-    onOrder: "In ordine",
-    projected: "Previsto",
+    onOrder: "Ordinato o in arrivo",
+    projected: "Dopo le consegne",
     reorderPoint: "Minimo",
     reorderQuantity: "Quantità da ordinare",
     suggestedQuantity: "Da ordinare",
@@ -84,6 +84,7 @@ export const translations: typeof enTranslations = {
       description: "Questi prodotti vanno riordinati.",
     },
     widget: {
+      configuredQuantity: "Quantità di riordino impostata: {{quantity}}",
       orderAll: "Ordina tutto",
       order: "Ordina",
       empty:
@@ -91,7 +92,7 @@ export const translations: typeof enTranslations = {
       noVendor: "Nessun fornitore",
       noCompany: "Non fa ancora parte di nessuna azienda.",
       onOrderNote:
-        "«In ordine» conta gli ordini d'acquisto aperti, bozze comprese: ordinare due volte non raddoppia la quantità.",
+        "Qui vedi i prodotti con una scorta minima. Contano gli ordini aperti, le bozze e i trasferimenti in arrivo.",
       presetNoVendor: "Senza fornitore",
       rules: "Regole di riordino",
       vendorPrices: "Listini fornitori",

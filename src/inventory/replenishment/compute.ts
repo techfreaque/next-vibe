@@ -75,6 +75,19 @@ function quantity(value: number): number {
   return Math.round(value * 10_000) / 10_000;
 }
 
+/** Compare the stock that can be sold, including deliveries, with its rule. */
+export function reorderPosition(
+  available: number,
+  incoming: number,
+  minimum: number,
+): {
+  projected: number;
+  belowMinimum: boolean;
+} {
+  const projected = quantity(available + incoming);
+  return { projected, belowMinimum: projected < minimum };
+}
+
 /** Open purchase order quantity per warehouse and product of a company. */
 export async function openOrderQuantities(
   client: SelectClient,
@@ -232,8 +245,12 @@ export async function replenishmentRows(
     const onOrder = quantity(
       onOrderBy.get(`${level.warehouseId}:${level.productId}`) ?? 0,
     );
-    const projected = quantity(level.onHand - level.reserved + onOrder);
-    if (projected >= reorderPoint) {
+    const { projected, belowMinimum } = reorderPosition(
+      level.onHand - level.reserved,
+      onOrder,
+      reorderPoint,
+    );
+    if (!belowMinimum) {
       continue;
     }
     const need = quantity(

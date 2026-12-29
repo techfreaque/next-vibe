@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "Sklad",
     onHand: "Na sklade",
     reserved: "Rezervované",
-    onOrder: "Objednané",
-    projected: "Predpoklad",
+    onOrder: "Objednané alebo na ceste",
+    projected: "Po dodaní",
     reorderPoint: "Minimum",
     reorderQuantity: "Objednávacie množstvo",
     suggestedQuantity: "Objednať",
@@ -84,6 +84,7 @@ export const translations: typeof enTranslations = {
       description: "Tieto produkty treba objednať.",
     },
     widget: {
+      configuredQuantity: "Nastavené množstvo objednávky: {{quantity}}",
       orderAll: "Objednať všetko",
       order: "Objednať",
       empty:
@@ -91,7 +92,7 @@ export const translations: typeof enTranslations = {
       noVendor: "Bez dodávateľa",
       noCompany: "Zatiaľ nie ste členom žiadnej spoločnosti.",
       onOrderNote:
-        "„Objednané“ zahŕňa otvorené nákupné objednávky aj koncepty, takže dvojité objednanie množstvo nezdvojnásobí.",
+        "Zoznam zahŕňa produkty s minimálnou zásobou. Počítajú sa otvorené objednávky, koncepty aj prebiehajúce presuny.",
       presetNoVendor: "Bez dodávateľa",
       rules: "Pravidlá doobjednania",
       vendorPrices: "Cenníky dodávateľov",

@@ -16,6 +16,8 @@ export type ListItemProps = {
   selected?: boolean;
   /** Shows a long title on several lines, for a sentence instead of a name. */
   wrapTitle?: boolean;
+  /** Keep descriptive facts readable when there is no separate column. */
+  wrapSubtitle?: boolean;
 } & StyleType;
 
 /** The buttons of a row act alone; only the rest of the row opens the record. */
@@ -33,6 +35,7 @@ export function ListItem({
   onClick,
   selected = false,
   wrapTitle = false,
+  wrapSubtitle = false,
   className,
   style,
 }: ListItemProps): React.JSX.Element {
@@ -78,7 +81,12 @@ export function ListItem({
           {badges}
         </div>
         {subtitle ? (
-          <div className="text-xs text-muted-foreground mt-0.5 truncate">
+          <div
+            className={cn(
+              "text-xs text-muted-foreground mt-0.5",
+              wrapSubtitle ? "wrap-anywhere" : "truncate",
+            )}
+          >
             {subtitle}
           </div>
         ) : null}

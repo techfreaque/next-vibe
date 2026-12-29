@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Magazzini",
       },
       stockToWatch: {
-        label: "Scorte da controllare",
+        label: "Scorte basse o esaurite oggi",
       },
       stockValue: {
         label: "Valore delle scorte",
@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Riordino",
       supplier: "Fornitore",
       age: "Età",
       quantity: "Quantità",
@@ -75,9 +76,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Magazzino",
       available: "Disponibile",
     },
+    reorder: {
+      noRule: "Scorta minima non impostata",
+      covered: "Gli arrivi coprono la scorta minima",
+      needed: "Da riordinare",
+      inactive: "Prodotto non attivo",
+    },
     unnamedProduct: "Prodotto senza nome",
     actions: {
-      newOrder: "Nuovo ordine di acquisto",
+      newOrder: "Crea un ordine manuale",
     },
     links: {
       valuation: "Valutazione delle scorte",

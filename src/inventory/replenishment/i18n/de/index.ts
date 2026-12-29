@@ -62,8 +62,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "Lager",
     onHand: "Auf Lager",
     reserved: "Reserviert",
-    onOrder: "Bestellt",
-    projected: "Prognose",
+    onOrder: "Nachbestellt oder unterwegs",
+    projected: "Nach Lieferungen",
     reorderPoint: "Mindestbestand",
     reorderQuantity: "Bestellmenge",
     suggestedQuantity: "Zu bestellen",
@@ -82,10 +82,11 @@ export const translations: typeof enTranslations = {
     description:
       "Artikel unter dem Mindestbestand, wie viel zu bestellen ist und bei wem.",
     success: {
-      title: "Disposition geladen",
+      title: "Bestellvorschläge geladen",
       description: "Diese Produkte müssen nachbestellt werden.",
     },
     widget: {
+      configuredQuantity: "Eingestellte Bestellmenge: {{quantity}}",
       orderAll: "Alle bestellen",
       order: "Bestellen",
       empty:
@@ -93,9 +94,9 @@ export const translations: typeof enTranslations = {
       noVendor: "Kein Lieferant",
       noCompany: "Du bist noch keinem Unternehmen zugeordnet.",
       onOrderNote:
-        "„Bestellt“ zählt offene Bestellungen samt Entwürfen. Wer zweimal bestellt, verdoppelt die Menge also nicht.",
+        "Nur Produkte mit einem Mindestbestand erscheinen hier. Offene Bestellungen, Entwürfe und Umlagerungen zählen mit.",
       presetNoVendor: "Ohne Lieferant",
-      rules: "Meldebestände",
+      rules: "Mindestbestände",
       vendorPrices: "Lieferantenpreise",
       leadTime: "{{days}} Tage",
       addPrice: "Lieferantenpreis eintragen",
@@ -131,20 +132,20 @@ export const translations: typeof enTranslations = {
     },
   },
   reorderRuleList: {
-    title: "Meldebestände",
-    titleShort: "Meldebestände",
+    title: "Mindestbestände",
+    titleShort: "Mindestbestände",
     description:
       "Mindestbestand und Bestellmenge je Produkt und Lager. Daraus schlägt die Disposition Bestellungen vor.",
     success: {
-      title: "Meldebestände geladen",
-      description: "Die Meldebestände sind aktuell.",
+      title: "Mindestbestände geladen",
+      description: "Die Mindestbestände sind aktuell.",
     },
     widget: {
       add: "Regel hinzufügen",
       edit: "Bearbeiten",
       remove: "Entfernen",
       empty:
-        "Noch keine Meldebestände. Lege einen an, damit die Disposition weiß, wann sie nachbestellen soll.",
+        "Noch keine Mindestbestände. Lege einen an, damit die Disposition weiß, wann sie nachbestellen soll.",
       noCompany: "Du bist noch keinem Unternehmen zugeordnet.",
       below: "Unter Mindestbestand",
     },

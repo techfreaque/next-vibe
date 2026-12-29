@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "Magazyn",
     onHand: "Na stanie",
     reserved: "Zarezerwowane",
-    onOrder: "W zamówieniu",
-    projected: "Prognoza",
+    onOrder: "Zamówione lub w drodze",
+    projected: "Po dostawach",
     reorderPoint: "Minimum",
     reorderQuantity: "Ilość zamówienia",
     suggestedQuantity: "Do zamówienia",
@@ -84,6 +84,7 @@ export const translations: typeof enTranslations = {
       description: "Te produkty trzeba zamówić.",
     },
     widget: {
+      configuredQuantity: "Ustawiona ilość zamówienia: {{quantity}}",
       orderAll: "Zamów wszystko",
       order: "Zamów",
       empty:
@@ -91,7 +92,7 @@ export const translations: typeof enTranslations = {
       noVendor: "Brak dostawcy",
       noCompany: "Nie należysz jeszcze do żadnej firmy.",
       onOrderNote:
-        "„W zamówieniu” liczy otwarte zamówienia zakupu razem ze szkicami, więc ponowne zamówienie nie podwoi ilości.",
+        "Tu znajdziesz produkty z ustalonym stanem minimalnym. Liczą się otwarte zamówienia, szkice i dostawy z innych magazynów.",
       presetNoVendor: "Bez dostawcy",
       rules: "Stany minimalne",
       vendorPrices: "Cenniki dostawców",

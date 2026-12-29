@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Depósitos",
       },
       stockToWatch: {
-        label: "Itens que exigem atenção",
+        label: "Estoque baixo ou esgotado hoje",
       },
       stockValue: {
         label: "Valor do estoque",
@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Reposição",
       supplier: "Fornecedor",
       age: "Idade",
       quantity: "Quantidade",
@@ -75,9 +76,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Depósito",
       available: "Disponível",
     },
+    reorder: {
+      noRule: "Estoque mínimo ainda sem definição",
+      covered: "As entregas pendentes cobrem o mínimo",
+      needed: "Precisa repor",
+      inactive: "Produto inativo",
+    },
     unnamedProduct: "Produto sem nome",
     actions: {
-      newOrder: "Novo pedido de compra",
+      newOrder: "Criar pedido manual",
     },
     links: {
       valuation: "Avaliação do estoque",

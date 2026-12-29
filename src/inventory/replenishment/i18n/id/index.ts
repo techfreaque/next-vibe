@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     warehouseName: "Gudang",
     onHand: "Stok fisik",
     reserved: "Dicadangkan",
-    onOrder: "Dalam pemesanan",
-    projected: "Proyeksi",
+    onOrder: "Dipesan atau dalam perjalanan",
+    projected: "Setelah pengiriman tiba",
     reorderPoint: "Stok minimum",
     reorderQuantity: "Jumlah pesanan",
     suggestedQuantity: "Perlu dipesan",
@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
       description: "Produk berikut perlu dipesan.",
     },
     widget: {
+      configuredQuantity: "Jumlah pesanan yang ditetapkan: {{quantity}}",
       orderAll: "Pesan semua",
       order: "Pesan",
       empty:

@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         label: "Magazyny",
       },
       stockToWatch: {
-        label: "Zapasy do uzupełnienia",
+        label: "Mało lub brak na dziś",
       },
       stockValue: {
         label: "Wartość zapasów",
@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       },
     },
     columns: {
+      reorder: "Ponowne zamówienie",
       supplier: "Dostawca",
       age: "Wiek",
       quantity: "Ilość",
@@ -75,9 +76,15 @@ export const translations: typeof enTranslations = {
       warehouse: "Magazyn",
       available: "Dostępne",
     },
+    reorder: {
+      noRule: "Brak ustalonego stanu minimalnego",
+      covered: "Zapowiedziane dostawy pokryją minimum",
+      needed: "Trzeba zamówić",
+      inactive: "Produkt nieaktywny",
+    },
     unnamedProduct: "Produkt bez nazwy",
     actions: {
-      newOrder: "Nowe zamówienie",
+      newOrder: "Utwórz zamówienie ręcznie",
     },
     links: {
       valuation: "Wycena zapasów",

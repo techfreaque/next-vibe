@@ -218,6 +218,7 @@ export function Rows({
         <Div key={row.key} className="flex min-w-0 flex-col">
           <ListItem
             className={ROW}
+            wrapSubtitle={display === "table"}
             title={formatCell(name, row, locale)}
             subtitle={rest
               .filter(
