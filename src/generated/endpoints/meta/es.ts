@@ -11218,6 +11218,18 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "credit-usage-report",
+            title: "Credit Usage",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             from: "2026-10-23",
             to: "2026-11-21",
@@ -29901,6 +29913,18 @@ const chunk2: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "email-stats",
+            title: "Email statistics",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           totalEmails: 1000,
           sentEmails: 950,
           deliveredEmails: 900,
@@ -30947,7 +30971,7 @@ const chunk2: EndpointMeta[] = [
     title: "Destinatarios del boletín",
     titleShort: "Destinatarios del boletín",
     description:
-      "Estas direcciones están verificadas y tienen permiso para recibir boletines.",
+      "Esta es la lista común de la plataforma. Contiene las direcciones verificadas que aceptaron recibir el boletín.",
     icon: "users",
     category: "newsletter",
     subCategory: "Subscriptions",
@@ -53089,7 +53113,8 @@ const chunk5: EndpointMeta[] = [
         title: "privateName",
         presentation: {
           reference: "email",
-          priority: ["creditBalance", "totalPaidUsd", "createdAt", "plan"],
+          priority: ["totalPaidUsd", "createdAt", "plan", "creditBalance"],
+          defaultHidden: ["creditsSpent", "source", "id"],
         },
         columns: [
           "privateName",
@@ -67361,6 +67386,18 @@ const chunk6: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "error-logs",
+            title: "Error Logs",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             from: "2026-11-19",
             to: "2026-11-19",
@@ -67393,6 +67430,18 @@ const chunk6: EndpointMeta[] = [
           pageSize: 50,
         },
         filtered: {
+          view: {
+            dashboard: "error-logs",
+            title: "Error Logs",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             from: "2026-11-19",
             to: "2026-11-19",

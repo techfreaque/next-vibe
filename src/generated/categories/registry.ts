@@ -11445,7 +11445,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "API access",
           "en-GLOBAL": "API access",
-          "de-DE": "API-Zugang",
+          "de-DE": "Schnittstellenzugang",
           "pl-PL": "Dostęp do API",
           "fr-FR": "Accès API",
           "it-IT": "Accesso API",
