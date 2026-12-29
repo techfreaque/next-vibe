@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatToReclaim: "DPH, ktorú si môžeš odpočítať",
+  leftSide: "Ľavá strana",
+  rightSide: "Pravá strana",
   customerInvoice: "Faktúra",
   customerInvoiceCancelled: "Stornovaná faktúra",
   customerPayment: "Platba zákazníka",

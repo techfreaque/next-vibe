@@ -33,6 +33,7 @@ import {
   journalAmountUnits,
   journalLineType,
 } from "../../../shared/journal-validation";
+import { scopedTranslation as journalText } from "../../shared/i18n";
 import type definition from "./definition";
 import type { CoaJournalEntryGetResponseOutput } from "./definition";
 import { supplierJournalCopy } from "./i18n/supplier-journal";
@@ -147,6 +148,7 @@ export function CoaJournalEntryGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const { t: supplierT } = supplierJournalCopy.scopedT(locale);
+  const { t: journalT } = journalText.scopedT(locale);
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
 
@@ -416,12 +418,18 @@ export function CoaJournalEntryGetWidget({
             <Span className="px-2 py-2 @md:px-4 border-r">
               {t("journalCreate.widget.account")}
             </Span>
-            <Span className="px-2 py-2 @md:px-4 text-right border-r">
-              {t("enums.lineType.DEBIT")}
-            </Span>
-            <Span className="px-2 py-2 @md:px-4 text-right">
-              {t("enums.lineType.CREDIT")}
-            </Span>
+            <Div className="flex flex-col px-2 py-2 text-right border-r @md:px-4">
+              <Span>{journalT("leftSide")}</Span>
+              <Span className="font-normal normal-case">
+                {t("enums.lineType.DEBIT")}
+              </Span>
+            </Div>
+            <Div className="flex flex-col px-2 py-2 text-right @md:px-4">
+              <Span>{journalT("rightSide")}</Span>
+              <Span className="font-normal normal-case">
+                {t("enums.lineType.CREDIT")}
+              </Span>
+            </Div>
           </Div>
 
           {/* Entry lines */}

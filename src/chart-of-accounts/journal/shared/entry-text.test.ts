@@ -9,6 +9,9 @@ it("says in the reader's language what the system booked", () => {
   expect(readableEntryText("AR invoice reversal: INV-7", "en-GLOBAL")).toBe(
     "Invoice cancelled: INV-7",
   );
+  expect(readableEntryText("VAT receivable", "de-DE")).toBe(
+    "Abziehbare Umsatzsteuer",
+  );
 });
 
 it("hides record ids, also inside an undone entry", () => {

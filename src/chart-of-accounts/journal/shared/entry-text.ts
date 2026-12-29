@@ -3,7 +3,10 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { scopedTranslation } from "./i18n";
 
 type EntryTextT = ReturnType<typeof scopedTranslation.scopedT>["t"];
-type EntryTextKey = Exclude<Parameters<EntryTextT>[0], "reversalOf">;
+type EntryTextKey = Exclude<
+  Parameters<EntryTextT>[0],
+  "reversalOf" | "leftSide" | "rightSide"
+>;
 
 /**
  * Entries that the system books keep their text as `<code>: <reference>` in
@@ -49,6 +52,9 @@ export function readableEntryText(
   locale: CountryLanguage,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
+  if (text === "VAT receivable") {
+    return t("vatToReclaim");
+  }
   const reversal = /^Reversal of (\S+): ([\s\S]+)$/u.exec(text);
   if (reversal?.[1] && reversal[2]) {
     return `${t("reversalOf", { number: reversal[1] })}: ${readableEntryText(reversal[2], locale)}`;

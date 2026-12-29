@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatToReclaim: "Abziehbare Umsatzsteuer",
+  leftSide: "Linke Seite",
+  rightSide: "Rechte Seite",
   customerInvoice: "Rechnung",
   customerInvoiceCancelled: "Rechnung storniert",
   customerPayment: "Kundenzahlung",

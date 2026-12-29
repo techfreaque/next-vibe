@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatToReclaim: "PPN yang bisa diklaim kembali",
+  leftSide: "Sisi kiri",
+  rightSide: "Sisi kanan",
   customerInvoice: "Faktur",
   customerInvoiceCancelled: "Faktur dibatalkan",
   customerPayment: "Pembayaran pelanggan",
