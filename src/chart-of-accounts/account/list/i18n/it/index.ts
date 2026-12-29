@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
     description:
       "Albero di conto completo per un'azienda con struttura gerarchica",
     companyId: {
-      label: "Società ID",
+      label: "ID azienda",
       description: "Azienda di cui vuoi consultare il piano dei conti",
       placeholder: "UUID dell’azienda",
     },
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       isSystem: "Sistema",
       description: "Descrizione",
       sortOrder: "Ordinare",
-      companyId: "Società ID",
+      companyId: "ID azienda",
     },
     errors: {
       unauthorized: {

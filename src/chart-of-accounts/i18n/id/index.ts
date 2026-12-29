@@ -433,7 +433,7 @@ export const translations: typeof enTranslations = {
       description: "Entri jurnal sudah diposting",
     },
     errorAlreadyPosted: "Entri ini sudah diposting",
-    errorNotDraft: "Hanya entri berstatus DRAFT yang bisa diposting",
+    errorNotDraft: "Hanya draf jurnal yang bisa dibukukan",
   },
   journalReverse: {
     errorManaged: "Buat pembalikan lewat dokumen sumber entri ini.",

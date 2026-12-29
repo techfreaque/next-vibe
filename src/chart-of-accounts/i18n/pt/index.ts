@@ -436,7 +436,7 @@ export const translations: typeof enTranslations = {
       description: "O lançamento consta na contabilidade",
     },
     errorAlreadyPosted: "Este lançamento já foi contabilizado",
-    errorNotDraft: "Só é possível contabilizar lançamentos com status DRAFT",
+    errorNotDraft: "Só é possível contabilizar lançamentos em rascunho",
   },
   journalReverse: {
     errorManaged: "Estorne este lançamento pelo documento de origem.",

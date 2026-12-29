@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     taffler: "Taffler (dimodifikasi)",
     score: "Skor",
     zone: "Zona",
-    missingInputs: "Input hilang",
+    missingInputs: "Data yang masih kurang",
     components: "Komponen model",
     baseTotals: "Total buku besar dasar",
     revenue: "Total pendapatan",

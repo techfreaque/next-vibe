@@ -424,7 +424,7 @@ export const translations: typeof enTranslations = {
     title: "Comptabiliser l'écriture",
     titleShort: "Comptabiliser",
     description:
-      "Fait passer une écriture du statut DRAFT au statut POSTED. Irréversible : utilisez la contre-passation pour corriger.",
+      "Comptabilise cette écriture en brouillon. Pour la corriger après comptabilisation, passe une écriture de contrepassation.",
     entryId: {
       label: "ID de l'écriture",
       description: "L'écriture à comptabiliser",
@@ -436,7 +436,8 @@ export const translations: typeof enTranslations = {
       description: "L'écriture a été comptabilisée",
     },
     errorAlreadyPosted: "L'écriture est déjà comptabilisée",
-    errorNotDraft: "Seules les écritures DRAFT peuvent être comptabilisées",
+    errorNotDraft:
+      "Seules les écritures en brouillon peuvent être comptabilisées",
   },
   journalReverse: {
     errorManaged: "Contrepassez cette écriture depuis sa pièce d’origine.",

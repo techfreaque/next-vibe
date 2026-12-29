@@ -415,7 +415,7 @@ export const translations: typeof enTranslations = {
       description: "जर्नल एंट्री पोस्ट हो गई है",
     },
     errorAlreadyPosted: "एंट्री पहले से पोस्ट है",
-    errorNotDraft: "सिर्फ़ DRAFT एंट्री पोस्ट हो सकती हैं",
+    errorNotDraft: "सिर्फ़ मसौदा लेखा प्रविष्टियाँ पोस्ट कर सकते हो",
   },
   journalReverse: {
     errorManaged: "इस एंट्री को उसके सोर्स दस्तावेज़ से रिवर्स करें।",
