@@ -42,7 +42,7 @@ export const COALESCED_WRITE_MAX_DELAY_MS = 50;
 /** Rest per time spent drawing: updates take a third of the page's time at most. */
 const REST_PER_DRAW = 2;
 /** Longest rest, so text keeps flowing on a very slow device. */
-const COALESCED_WRITE_MAX_REST_MS = 200;
+export const COALESCED_WRITE_MAX_REST_MS = 200;
 
 const pendingWrites = new Map<string, CacheWriteUpdater[]>();
 let isDrawing = false;

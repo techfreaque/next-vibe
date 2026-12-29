@@ -20,6 +20,11 @@ import type { ChannelResyncRequest } from "next-vibe/realtime/client/client";
 import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
 import type { JSX } from "react";
 
+import {
+  COALESCED_WRITE_MAX_DELAY_MS,
+  COALESCED_WRITE_MAX_REST_MS,
+} from "./coalesced-cache-writes";
+
 /**
  * Prod reports 2026-12-05 to 2026-12-07 (Android Chrome tab and installed
  * PWA): back in the chat mid-run, it hung in about half the cases until a
@@ -193,8 +198,13 @@ function deliverOnce(
   });
 }
 
+/** Outlasts the longest rest of the cache writes after a slow draw. */
 async function settle(): Promise<void> {
-  for (let i = 0; i < 20; i++) {
+  const until =
+    performance.now() +
+    COALESCED_WRITE_MAX_REST_MS +
+    2 * COALESCED_WRITE_MAX_DELAY_MS;
+  while (performance.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
