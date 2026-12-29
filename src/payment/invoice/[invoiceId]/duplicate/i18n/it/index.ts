@@ -11,28 +11,28 @@ export const translations: typeof enTranslations = {
     title: "Duplica fattura",
     titleShort: "Duplica fattura",
     description:
-      "Sostituire una fattura esistente in un nuovo DRAFT. Copie tutti gli articoli di linea, cliente, azienda e valuta. Ottiene un nuovo numero di fattura e la data di oggi.",
+      "Crea una bozza con le stesse righe, lo stesso cliente, la stessa azienda e la stessa valuta. La copia ha la data di oggi e riceve un nuovo numero quando la emetti.",
     form: {
-      title: "Fattura duplicata",
-      description: "Crea un nuovo progetto di fattura da questo",
+      title: "Duplica fattura",
+      description: "Crea una bozza a partire da questa fattura.",
     },
     response: {
       success: "Fattura duplicata",
       message: "Messaggio di stato",
       invoice: {
         title: "Nuova fattura",
-        subtitle: "Fattura del progetto duplicata",
-        id: "Fatturazione ID",
-        companyId: "Società ID",
-        customerId: "Cliente ID",
-        invoiceSequenceNumber: "Numero di fatturazione",
+        subtitle: "Copia in bozza",
+        id: "Fattura",
+        companyId: "Azienda",
+        customerId: "Cliente",
+        invoiceSequenceNumber: "Numero fattura",
         currency: "Valuta",
         status: "Stato",
         dueDate: "Data di scadenza",
         notes: "Osservazioni",
         amount: "Importo",
-        createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        createdAt: "Creata il",
+        updatedAt: "Aggiornata il",
       },
     },
     errors: {
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
@@ -79,9 +79,9 @@ export const translations: typeof enTranslations = {
     },
   },
   invoiceId: {
-    label: "Fatturazione ID",
+    label: "Fattura",
     description: "ID della fattura da duplicare",
-    placeholder: "Inserire la fattura ID",
+    placeholder: "Inserisci l’ID fattura",
   },
   widget: {
     duplicate: "Duplica",
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
     submit: "Duplica fattura",
     duplicated: "Fattura duplicata",
-    invoiceNumber: "Fatturato",
-    viewDuplicate: "Visualizza Duplicato",
+    invoiceNumber: "N. fattura",
+    viewDuplicate: "Apri la copia",
   },
 };

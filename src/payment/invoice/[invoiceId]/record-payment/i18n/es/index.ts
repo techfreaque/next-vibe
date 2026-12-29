@@ -7,18 +7,17 @@ export const translations: typeof enTranslations = {
     invoice: "factura",
   },
   post: {
-    title: "Pago manual de registros",
-    titleShort: "Pago de registro",
+    title: "Registrar pago",
+    titleShort: "Registrar pago",
     description:
-      "Grabar un pago manual contra una factura. Lo marca como Pagado si está completamente arreglado.",
+      "Registra manualmente un cobro. Si cubre el saldo pendiente, la factura queda pagada.",
     form: {
-      title: "Pago de registro",
-      description:
-        "Introduce los datos del pago que quieres registrar en esta factura",
+      title: "Registrar pago",
+      description: "Introduce los datos del cobro de esta factura.",
     },
     response: {
-      success: "Pagos registrados",
-      message: "Mensaje de Estado",
+      success: "Pago registrado",
+      message: "Mensaje de estado",
     },
     errors: {
       missingRate:
@@ -49,7 +48,7 @@ export const translations: typeof enTranslations = {
       paymentPrecision:
         "Introduce un importe positivo con un máximo de dos decimales.",
       paymentStatus:
-        "Registra pagos de facturas abiertas con un importe positivo.",
+        "Indica un importe positivo y elige una factura pendiente de cobro.",
       overpayment: "El pago supera el saldo de la factura.",
       fullPayment:
         "Si la factura no está vinculada a una empresa, introduce el importe pendiente completo.",
@@ -80,7 +79,7 @@ export const translations: typeof enTranslations = {
         description: "Ocurrió un error de red",
       },
       forbidden: {
-        title: "Permiso de pago requerido",
+        title: "Permisos de gestión de facturas",
         description:
           "Necesitas permiso para gestionar esta factura y registrar un pago.",
       },
@@ -90,11 +89,11 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "La factura ya se paga o se anula",
+        description: "La factura ya está pagada o anulada",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
@@ -110,23 +109,23 @@ export const translations: typeof enTranslations = {
     },
   },
   invoiceId: {
-    label: "Factura ID",
-    description: "ID de la factura para registrar el pago contra",
+    label: "ID de factura",
+    description: "Factura a la que corresponde el cobro",
     placeholder: "Introduce el ID de la factura",
   },
   amount: {
-    label: "Cuantía pagada",
-    description: "Cuantía recibida",
+    label: "Importe cobrado",
+    description: "Importe recibido",
     placeholder: "0.00",
   },
   method: {
     label: "Método de pago",
     description: "Cómo se recibió el pago",
-    placeholder: "Seleccionar método",
+    placeholder: "Elige un método",
   },
   paidAt: {
-    label: "Fecha de pago",
-    description: "Cuando se recibió el pago",
+    label: "Fecha de cobro",
+    description: "Fecha en que recibiste el pago",
     placeholder: "Selecciona una fecha",
   },
   receiptKey: {
@@ -138,7 +137,7 @@ export const translations: typeof enTranslations = {
     label: "Cuenta de cobro",
     description:
       "Selecciona la cuenta bancaria o de caja donde se recibió el pago.",
-    placeholder: "Seleccionar cuenta",
+    placeholder: "Elige una cuenta",
     automatic: "Usar la cuenta predeterminada",
   },
   widget: {
@@ -147,20 +146,20 @@ export const translations: typeof enTranslations = {
       "Solo si el dinero llegó en una divisa distinta a la de la factura.",
     convertedAmount: "Liquida {{amount}} de la factura",
     rateHint: "1 {{from}} = {{rate}} {{to}}",
-    rateMissing: "No hay tipo guardado para este día. Indica el tipo.",
+    rateMissing: "Falta el tipo de cambio para esta fecha. Indícalo aquí.",
     difference: "Diferencia",
-    backToInvoices: "Volver a facturas",
+    backToInvoices: "Volver a las facturas",
     retryInvoice: "Reintentar",
     loadingInvoice: "Comprobando el acceso a la factura…",
     details: "Detalles del cobro",
     back: "Atrás",
-    submit: "Pago de registro",
-    paymentRecorded: "Pago registrado con éxito.",
+    submit: "Registrar pago",
+    paymentRecorded: "Pago registrado.",
     viewInvoice: "Ver factura",
     amountDue: "{{amount}} pendiente",
-    notOpenTitle: "Esta factura no está abierta",
+    notOpenTitle: "Esta factura no admite cobros",
     notOpenMessage:
-      "Solo las facturas emitidas y sin pagar admiten pagos. Emite primero la factura o abre la correcta.",
+      "Solo puedes registrar cobros de facturas emitidas con saldo pendiente. Emite la factura o abre la que corresponda.",
   },
   writeOffAccountId: {
     label: "Cuenta de ajuste",
@@ -174,7 +173,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Comisión bancaria",
   },
   overpaymentAsAdvance: {
-    label: "Guardar el exceso como anticipo del cliente",
+    label: "Conservar el exceso como anticipo del cliente",
     description:
       "Registra el importe por encima del saldo como anticipo para aplicarlo en la próxima factura de este cliente.",
   },

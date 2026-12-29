@@ -7,14 +7,13 @@ export const translations: typeof enTranslations = {
     invoice: "fattura",
   },
   post: {
-    title: "Pagamento manuale di registrazione",
-    titleShort: "Pagamento record",
+    title: "Registra pagamento",
+    titleShort: "Registra pagamento",
     description:
-      "Registrare un pagamento manuale contro una fattura. Lo segna come Paid se completamente sistemato.",
+      "Registra un incasso manuale. Se copre il saldo residuo, la fattura risulta pagata.",
     form: {
-      title: "Pagamento record",
-      description:
-        "Immettere i dati di pagamento per registrare contro questa fattura",
+      title: "Registra pagamento",
+      description: "Inserisci i dati dell’incasso per questa fattura.",
     },
     response: {
       success: "Pagamento registrato",
@@ -49,7 +48,7 @@ export const translations: typeof enTranslations = {
       paymentPrecision:
         "Inserisci un importo positivo con al massimo due decimali.",
       paymentStatus:
-        "Registra pagamenti su fatture aperte con importo positivo.",
+        "Indica un importo positivo e scegli una fattura da incassare.",
       overpayment: "Il pagamento supera il saldo della fattura.",
       fullPayment:
         "Per una fattura senza azienda, inserisci l’intero importo residuo.",
@@ -94,7 +93,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
@@ -110,23 +109,23 @@ export const translations: typeof enTranslations = {
     },
   },
   invoiceId: {
-    label: "Fatturazione ID",
-    description: "ID della fattura per registrare il pagamento contro",
-    placeholder: "Inserire la fattura ID",
+    label: "ID fattura",
+    description: "Fattura a cui si riferisce l’incasso",
+    placeholder: "Inserisci l’ID fattura",
   },
   amount: {
-    label: "Importo pagato",
+    label: "Importo incassato",
     description: "Importo ricevuto",
     placeholder: "0.00",
   },
   method: {
     label: "Metodo di pagamento",
     description: "Come è stato ricevuto il pagamento",
-    placeholder: "Selezionare il metodo",
+    placeholder: "Scegli un metodo",
   },
   paidAt: {
-    label: "Data di pagamento",
-    description: "Quando il pagamento è stato ricevuto",
+    label: "Data di incasso",
+    description: "Data in cui hai ricevuto il pagamento",
     placeholder: "Seleziona una data",
   },
   receiptKey: {
@@ -146,21 +145,20 @@ export const translations: typeof enTranslations = {
     fxHint: "Solo se il denaro è arrivato in una valuta diversa dalla fattura.",
     convertedAmount: "Salda {{amount}} della fattura",
     rateHint: "1 {{from}} = {{rate}} {{to}}",
-    rateMissing:
-      "Nessun tasso registrato per questo giorno. Inserisci il tasso.",
+    rateMissing: "Manca il cambio per questa data. Inseriscilo qui.",
     difference: "Differenza",
     backToInvoices: "Torna alle fatture",
     retryInvoice: "Riprova",
     loadingInvoice: "Verifica dell’accesso alla fattura…",
     details: "Dettagli del pagamento",
     back: "Indietro",
-    submit: "Pagamento record",
-    paymentRecorded: "Pagamento registrato con successo.",
-    viewInvoice: "Visualizza Fattura",
+    submit: "Registra pagamento",
+    paymentRecorded: "Pagamento registrato.",
+    viewInvoice: "Apri fattura",
     amountDue: "{{amount}} da incassare",
-    notOpenTitle: "Questa fattura non è aperta",
+    notOpenTitle: "Non puoi registrare incassi su questa fattura",
     notOpenMessage:
-      "Solo le fatture emesse e non pagate accettano pagamenti. Emetti prima la fattura o apri quella giusta.",
+      "Puoi registrare incassi solo per fatture emesse con un saldo residuo. Emetti la fattura o apri quella giusta.",
   },
   writeOffAccountId: {
     label: "Conto abbuoni",
@@ -174,7 +172,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Spese bancarie",
   },
   overpaymentAsAdvance: {
-    label: "Tieni l'eccedenza come anticipo cliente",
+    label: "Tieni l’eccedenza come anticipo del cliente",
     description:
       "Registra l'importo oltre il saldo come anticipo da usare sulla prossima fattura di questo cliente.",
   },

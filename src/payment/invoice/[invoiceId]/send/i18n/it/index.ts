@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
   },
   invoiceId: {
-    label: "Fatturazione ID",
+    label: "ID fattura",
     description: "ID della fattura da inviare",
     placeholder: "Inserire la fattura ID",
   },

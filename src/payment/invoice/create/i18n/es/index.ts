@@ -17,21 +17,21 @@ export const translations: typeof enTranslations = {
     },
     response: {
       success: "Factura creada",
-      message: "Mensaje de Estado",
+      message: "Mensaje de estado",
       invoice: {
         title: "Factura",
         subtitle: "Factura creada",
-        id: "Factura ID",
-        companyId: "Company ID",
-        customerId: "Cliente ID",
-        invoiceSequenceNumber: "Número de facturación",
+        id: "ID de factura",
+        companyId: "ID de empresa",
+        customerId: "ID de cliente",
+        invoiceSequenceNumber: "Número de factura",
         currency: "Moneda",
-        status: "Situación",
-        dueDate: "Fecha prevista",
+        status: "Estado",
+        dueDate: "Vencimiento",
         notes: "Notas",
-        amount: "Monto",
-        createdAt: "Creado en",
-        updatedAt: "Actualizado en",
+        amount: "Importe",
+        createdAt: "Creada el",
+        updatedAt: "Actualizada el",
       },
     },
     errors: {
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "No encontrado",
-        description: "Compañía no encontrada",
+        description: "Empresa no encontrada",
       },
       conflict: {
         title: "Conflicto",
@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
-      title: "Factura Creada",
-      description: "Factura creada en el proyecto de estatuto",
+      title: "Factura creada",
+      description: "Se ha guardado la factura como borrador",
     },
     widget: {
       sendNow: "Enviar al cliente",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
   companyId: {
     label: "Empresa",
     description: "La empresa que emite esta factura",
-    placeholder: "Entrar en la empresa ID",
+    placeholder: "Introduce el ID de empresa",
   },
   partnerId: {
     label: "Cliente",

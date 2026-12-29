@@ -8,17 +8,17 @@ export const translations: typeof enTranslations = {
     ar: "ar",
   },
   post: {
-    title: "Void Invoice",
-    titleShort: "Void Invoice",
+    title: "Anular factura",
+    titleShort: "Anular factura",
     description:
-      "Anula un borrador o una factura abierta. Las facturas pagadas no se pueden anular. Si hay un asiento contable, se revierte.",
+      "Anula un borrador o una factura pendiente de cobro. Si existe un asiento contable, se revierte. Las facturas pagadas quedan excluidas.",
     form: {
-      title: "Void Invoice",
+      title: "Anular factura",
       description: "Esta acción no se puede deshacer.",
     },
     response: {
       success: "Factura anulada",
-      message: "Mensaje de Estado",
+      message: "Mensaje de estado",
     },
     errors: {
       openingItem:
@@ -61,17 +61,17 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
       title: "Operación completada",
-      description: "Factura anulada con éxito",
+      description: "Se ha anulado la factura",
     },
   },
   invoiceId: {
-    label: "Factura ID",
-    description: "ID de la factura para anular",
+    label: "ID de factura",
+    description: "ID de la factura que quieres anular",
     placeholder: "Introduce el ID de la factura",
   },
   widget: {
@@ -88,11 +88,10 @@ export const translations: typeof enTranslations = {
     ineligible:
       "Puedes anular un borrador o una factura impagada sin pagos ni abonos aplicados.",
     back: "Atrás",
-    submit: "Void Invoice",
-    warning:
-      "Esta acción no se puede deshacer. La factura será cancelada permanentemente.",
-    confirm: "Void Invoice",
+    submit: "Anular factura",
+    warning: "La factura se anulará de forma definitiva.",
+    confirm: "Anular factura",
     voided: "Factura anulada",
-    backToList: "Volver a facturas",
+    backToList: "Volver a las facturas",
   },
 };

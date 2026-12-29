@@ -8,16 +8,16 @@ export const translations: typeof enTranslations = {
     lines: "linee",
   },
   post: {
-    title: "Rimuovere la linea di fatturazione",
-    titleShort: "Rimuovi la linea",
-    description: "Rimuovere un articolo di linea da una fattura di progetto",
+    title: "Rimuovi riga dalla fattura",
+    titleShort: "Rimuovi riga",
+    description: "Rimuovi una riga dalla bozza di fattura.",
     form: {
-      title: "Rimuovi la linea",
-      description: "Rimuove permanentemente questa linea dalla fattura",
+      title: "Rimuovi riga",
+      description: "Rimuove definitivamente questa riga dalla fattura",
     },
     response: {
       invoiceId: "Fattura",
-      success: "Linea rimossa",
+      success: "Riga rimossa",
       message: "Messaggio di stato",
     },
     errors: {
@@ -47,26 +47,26 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Non trovato",
-        description: "Articolo di linea non trovato",
+        description: "Riga non trovata",
       },
       conflict: {
         title: "Conflitto",
-        description: "La fattura non è in progetto di stato",
+        description: "Puoi rimuovere righe solo dalle bozze",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
       title: "Operazione riuscita",
-      description: "Elemento di linea rimosso dalla fattura",
+      description: "Riga rimossa dalla fattura",
     },
   },
   lineId: {
-    label: "Linea ID",
-    description: "ID della voce di linea per rimuovere",
-    placeholder: "Inserisci la riga ID",
+    label: "ID riga",
+    description: "ID della riga da rimuovere",
+    placeholder: "Inserisci l’ID riga",
   },
   widget: {
     lineActions: "Azioni",
@@ -75,10 +75,9 @@ export const translations: typeof enTranslations = {
     cancel: "Annulla",
     lineTotal: "Totale riga",
     back: "Indietro",
-    submit: "Rimuovi la linea",
-    warning:
-      "Questo rimuoverà definitivamente l'elemento di linea dalla fattura.",
-    confirm: "Rimuovi la linea",
-    removed: "Elemento di linea rimosso",
+    submit: "Rimuovi riga",
+    warning: "La riga verrà rimossa definitivamente dalla fattura.",
+    confirm: "Rimuovi riga",
+    removed: "Riga rimossa",
   },
 };

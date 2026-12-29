@@ -19,19 +19,19 @@ export const translations: typeof enTranslations = {
       success: "Fattura creata",
       message: "Messaggio di stato",
       invoice: {
-        title: "Fatturato",
+        title: "Fattura",
         subtitle: "Fattura creata",
-        id: "Fatturazione ID",
-        companyId: "Società ID",
-        customerId: "Cliente ID",
-        invoiceSequenceNumber: "Numero di fatturazione",
+        id: "ID fattura",
+        companyId: "ID azienda",
+        customerId: "ID cliente",
+        invoiceSequenceNumber: "Numero fattura",
         currency: "Valuta",
         status: "Stato",
         dueDate: "Data di scadenza",
         notes: "Osservazioni",
         amount: "Importo",
-        createdAt: "Creato a",
-        updatedAt: "Aggiornato At",
+        createdAt: "Creata il",
+        updatedAt: "Aggiornata il",
       },
     },
     errors: {
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "Parametri di fattura non valida",
+        description: "Parametri della fattura non validi",
       },
       server: {
         title: "Errore del server",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Non trovato",
-        description: "Società non trovata",
+        description: "Azienda non trovata",
       },
       conflict: {
         title: "Conflitto",
@@ -69,12 +69,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
     },
     success: {
-      title: "Fattura Creata",
-      description: "Fattura creata in progetto di stato",
+      title: "Fattura creata",
+      description: "Fattura salvata come bozza",
     },
     widget: {
       sendNow: "Invia al cliente",
@@ -125,8 +125,8 @@ export const translations: typeof enTranslations = {
   },
   companyId: {
     label: "Azienda",
-    description: "L'azienda emette questa fattura",
-    placeholder: "Entra in azienda ID",
+    description: "Azienda che emette la fattura",
+    placeholder: "Inserisci l’ID azienda",
   },
   partnerId: {
     label: "Cliente",
@@ -141,13 +141,13 @@ export const translations: typeof enTranslations = {
   customerId: {
     label: "Account cliente (registrato online)",
     description: "Cerca un cliente per nome.",
-    placeholder: "Inserisci il cliente ID",
+    placeholder: "Inserisci l’ID cliente",
   },
   dueDate: {
     label: "Data di scadenza",
     description:
       "Lascia vuoto per usare i termini di pagamento del cliente, oppure 30 giorni se non ne ha.",
-    placeholder: "Selezionare la data",
+    placeholder: "Scegli la data di scadenza",
   },
   currency: {
     code: "{{code}}",
