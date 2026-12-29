@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
       voided: "Annullata",
     },
     allocationKind: {
-      bill: "Compensata con fattura",
+      bill: "Compensazione con fattura fornitore",
       refund: "Rimborso",
     },
   },
@@ -62,8 +62,9 @@ export const translations: typeof enTranslations = {
     supplierRequired: "Scegli un fornitore o inserisci la sua ragione sociale.",
     vendorNotFound: "Questo fornitore non appartiene all'azienda.",
     billNotCreditable:
-      "Si possono stornare solo fatture passive approvate o pagate di questa azienda.",
-    billLineMismatch: "Questa riga non è presente nella fattura stornata.",
+      "Puoi stornare solo fatture fornitore approvate o già pagate di questa azienda.",
+    billLineMismatch:
+      "La riga non compare nella fattura fornitore selezionata.",
     lineLimit:
       "Si stornerebbe più di quanto resta sulla riga della fattura (quantità o importo).",
     unitPriceTooHigh:
@@ -71,15 +72,15 @@ export const translations: typeof enTranslations = {
     invalidLine:
       "Ogni riga richiede una descrizione, una quantità maggiore di 0, un prezzo pari o superiore a 0 e un'aliquota tra 0 e 100 %.",
     accountRequired:
-      "Le righe senza riga di fattura richiedono un conto di costo, di magazzino o di merci ricevute.",
+      "Per ogni riga senza una fattura di riferimento, scegli un conto di costo, di magazzino o di merci ricevute.",
     invalidAccount:
       "Usa un conto attivo di costo, magazzino, risconti attivi, immobilizzazioni o merci ricevute di questa azienda.",
     invalidProduct: "Questo prodotto non è nel catalogo di questa azienda.",
     lineNotFound: "Questa riga non è presente nella nota di credito.",
     originalPosting:
-      "Impossibile leggere la registrazione della fattura stornata. Controlla la scrittura contabile della fattura.",
+      "Impossibile leggere la registrazione contabile della fattura fornitore. Controllala prima di proseguire.",
     missingRate:
-      "Manca il tasso di cambio di questa valuta alla data di emissione. Inserisci prima il cambio.",
+      "Inserisci il tasso di cambio per la valuta alla data di emissione.",
     posting:
       "Impossibile registrare la nota di credito. Verifica che il periodo contabile sia aperto e che i conti esistano.",
     billNotOpen: "Su questa fattura non resta nulla da saldare.",
@@ -93,7 +94,8 @@ export const translations: typeof enTranslations = {
       "Scegli un conto bancario o di cassa attivo di questa azienda.",
     liveAllocations:
       "Prima annulla le compensazioni e i rimborsi di questa nota di credito.",
-    alreadyReversed: "Questa compensazione è già stata annullata.",
+    alreadyReversed:
+      "Questo movimento della nota di credito è già stato annullato.",
     voidClosedPeriod:
       "La nota di credito è registrata in un periodo chiuso e non si può annullare. Registra la correzione come nuova fattura o nota di credito del fornitore nel periodo corrente.",
     noPeriod: "Nessun periodo contabile aperto per questa data.",
@@ -111,10 +113,10 @@ export const translations: typeof enTranslations = {
       placeholder: "Scegli una nota di credito",
     },
     originalBillId: {
-      label: "Fattura stornata",
+      label: "Fattura fornitore di riferimento",
       description:
-        "La fattura del fornitore che questa nota di credito rettifica. Le righe vengono prese da lì.",
-      placeholder: "Scegli la fattura",
+        "La nota di credito rettifica questa fattura fornitore e ne riprende le righe.",
+      placeholder: "Scegli la fattura fornitore",
     },
     vendorId: {
       label: "Fornitore",
@@ -139,7 +141,7 @@ export const translations: typeof enTranslations = {
     issueDate: {
       label: "Data di emissione",
       description:
-        "La data sulla nota di credito. La registrazione usa questa data.",
+        "Data di emissione della nota di credito, usata per la registrazione contabile.",
     },
     currency: {
       label: "Valuta",
@@ -149,27 +151,28 @@ export const translations: typeof enTranslations = {
     reason: {
       label: "Causale",
       description:
-        "Perché il fornitore ti riconosce un credito: reso, riduzione di prezzo, premio.",
+        "Motivo della nota di credito, per esempio un reso, una riduzione del prezzo o uno sconto a volume.",
       placeholder: "2 sedie rese perché danneggiate",
     },
     lines: {
       label: "Righe",
       description:
-        "Cosa viene stornato. Con una fattura, lascia vuoto per stornare tutto ciò che resta aperto.",
+        "Indica le righe accreditate. Se hai scelto una fattura e lasci il campo vuoto, viene stornato tutto l’importo ancora accreditabile.",
     },
     originalBillLineId: {
       label: "Riga fattura",
-      description: "La riga della fattura stornata da questa riga.",
+      description:
+        "Riga della fattura fornitore a cui si riferisce l’accredito.",
     },
     description: {
       label: "Descrizione",
       description: "Cosa viene stornato.",
-      placeholder: "Premio Q4",
+      placeholder: "Sconto a volume del quarto trimestre",
     },
     accountId: {
       label: "Conto",
       description:
-        "Il conto da stornare. Vuoto su una riga di fattura: il conto usato dalla fattura.",
+        "Conto su cui registrare lo storno. Se lasci il campo vuoto su una riga collegata, viene usato il conto della fattura.",
       placeholder: "Scegli un conto",
     },
     productId: {
@@ -183,7 +186,7 @@ export const translations: typeof enTranslations = {
     unitPrice: {
       label: "Prezzo unitario (netto)",
       description:
-        "Prezzo netto per unità. Vuoto su una riga di fattura: il prezzo della fattura.",
+        "Prezzo netto unitario. Se lasci il campo vuoto su una riga collegata, viene usato il prezzo della fattura.",
     },
     taxRate: {
       label: "Aliquota IVA",
@@ -194,10 +197,10 @@ export const translations: typeof enTranslations = {
       description: "La riga della nota di credito da eliminare.",
     },
     billId: {
-      label: "Fattura",
+      label: "Fattura fornitore",
       description:
-        "Una fattura aperta dello stesso fornitore e nella stessa valuta.",
-      placeholder: "Scegli la fattura",
+        "Fattura da saldare dello stesso fornitore e nella stessa valuta.",
+      placeholder: "Scegli la fattura fornitore",
     },
     amount: {
       label: "Importo",
@@ -206,15 +209,15 @@ export const translations: typeof enTranslations = {
     accountNodeId: {
       label: "Conto bancario",
       description:
-        "Dove è arrivato il rimborso. Vuoto: il conto bancario principale.",
+        "Conto su cui hai ricevuto il rimborso. Se non ne scegli uno, viene usato il conto bancario principale.",
       placeholder: "Scegli un conto bancario",
     },
     refundDate: {
       label: "Data del rimborso",
-      description: "Quando sono arrivati i soldi.",
+      description: "Data in cui hai ricevuto il rimborso.",
     },
     allocationId: {
-      label: "Compensazione",
+      label: "Movimento della nota di credito",
       description: "La compensazione o il rimborso da annullare.",
     },
     search: {
@@ -228,7 +231,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Tutti gli stati",
     },
     openOnly: {
-      label: "Non del tutto utilizzate",
+      label: "Con credito residuo",
       description: "Solo note di credito registrate con un residuo.",
     },
     page: {
@@ -251,34 +254,34 @@ export const translations: typeof enTranslations = {
     subtotal: "Imponibile",
     taxAmount: "IVA",
     total: "Totale",
-    remaining: "Residuo",
+    remaining: "Credito residuo",
     allocated: "Utilizzato",
     reason: "Causale",
-    originalBillNumber: "Fattura stornata",
-    journalEntryNumber: "Scrittura",
+    originalBillNumber: "Fattura fornitore di riferimento",
+    journalEntryNumber: "Registrazione contabile",
     canWrite: "Modificabile",
     count: "Note di credito",
     postedAt: "Registrata il",
     voidedAt: "Annullata il",
     allocationKind: "Tipo",
-    billNumber: "Fattura",
+    billNumber: "Fattura fornitore",
     amount: "Importo",
     allocatedAt: "Data",
     reversedAt: "Annullata il",
-    billOpenAmount: "Residuo fattura",
+    billOpenAmount: "Importo da saldare",
   },
   create: {
     title: "Nuova nota di credito fornitore",
     titleShort: "Nuova nota di credito",
     description:
-      "Registra una nota di credito ricevuta da un fornitore: da una fattura o come premio libero.",
+      "Registra una nota di credito del fornitore collegata a una fattura oppure indipendente, per esempio per uno sconto a volume.",
     success: {
       title: "Nota di credito salvata in bozza",
       description: "Controlla le righe, poi registrala in contabilità.",
     },
     widget: {
-      fromBill: "Da una fattura",
-      free: "Nota libera (premio, riduzione di prezzo)",
+      fromBill: "Da una fattura fornitore",
+      free: "Senza fattura collegata (sconto o riduzione di prezzo)",
       billLines: "Righe della fattura",
       creditQuantity: "Quantità accreditata",
       left: "Residuo",
@@ -288,7 +291,7 @@ export const translations: typeof enTranslations = {
       openNote: "Apri nota di credito",
       back: "Indietro",
       emptyLinesHint:
-        "Indica quante unità accredita il fornitore. Se lasci tutto vuoto, viene accreditato l'intero importo residuo della fattura.",
+        "Indica quante unità accredita il fornitore. Se lasci i campi vuoti, viene stornato tutto l’importo ancora accreditabile.",
       more: "Valuta e partita IVA",
       otherRate: "Altra aliquota",
     },
@@ -334,7 +337,7 @@ export const translations: typeof enTranslations = {
     title: "Registra nota di credito",
     titleShort: "Registra",
     description:
-      "Registra la nota di credito: i debiti verso fornitori calano, costo e IVA a credito vengono stornati.",
+      "Registra la nota di credito per ridurre il debito verso il fornitore e stornare il costo e l’IVA a credito.",
     success: {
       title: "Nota di credito registrata",
       description:
@@ -342,7 +345,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "L'importo che devi al fornitore diminuisce. Anche il costo e l'IVA a credito si riducono dello stesso importo. Se la fattura è ancora aperta, la nota di credito viene applicata subito.",
+        "La registrazione contabile riduce il debito verso il fornitore e rettifica il costo e l’IVA a credito. Se resta un importo da pagare sulla fattura, la nota di credito viene applicata subito.",
       stockHint:
         "Una nota di credito non modifica il magazzino. Registra la merce resa come movimento di magazzino.",
       submit: "Registra",
@@ -352,14 +355,14 @@ export const translations: typeof enTranslations = {
     title: "Compensa il credito con una fattura",
     titleShort: "Compensa con fattura",
     description:
-      "Compensa il credito residuo con una fattura aperta dello stesso fornitore.",
+      "Usa il credito residuo per saldare in tutto o in parte una fattura dello stesso fornitore.",
     success: {
       title: "Credito compensato con la fattura",
-      description: "Il residuo della fattura è calato.",
+      description: "L’importo ancora da saldare è diminuito.",
     },
     widget: {
       consequence:
-        "L’importo aperto della fattura scende di questa cifra. Quando non resta nulla, risulta pagata.",
+        "L’importo applicato riduce quanto resta da saldare. Se il residuo arriva a zero, la fattura risulta pagata.",
       submit: "Compensa",
     },
   },
@@ -374,7 +377,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Il denaro entra sul conto bancario e il credito verso questo fornitore scende dello stesso importo.",
+        "La registrazione contabile aumenta il saldo del conto bancario e riduce dello stesso importo il credito verso il fornitore.",
       submit: "Registra rimborso",
     },
   },
@@ -382,29 +385,29 @@ export const translations: typeof enTranslations = {
     title: "Annulla nota di credito",
     titleShort: "Annulla",
     description:
-      "Annulla una nota di credito. Se è registrata, riceve una scrittura di storno.",
+      "Per annullare una nota di credito già registrata viene creata una registrazione contabile di storno.",
     success: {
       title: "Nota di credito annullata",
       description: "La registrazione è stata stornata.",
     },
     widget: {
       consequence:
-        "La nota perde effetto e la sua registrazione viene stornata. Annulla prima le compensazioni con fatture e i rimborsi.",
+        "L’annullamento storna la registrazione contabile della nota di credito. Prima annulla le compensazioni con fatture e i rimborsi.",
       submit: "Annulla",
     },
   },
   allocationReverse: {
-    title: "Annulla l’uso di questa nota",
+    title: "Annulla un movimento della nota di credito",
     titleShort: "Annulla",
     description:
-      "Annulla la compensazione con una fattura o un rimborso, così il credito torna libero.",
+      "Annulla la compensazione con una fattura o il rimborso per rendere di nuovo disponibile il credito.",
     success: {
-      title: "Uso annullato",
+      title: "Movimento annullato",
       description: "Il credito è di nuovo disponibile.",
     },
     widget: {
       consequence:
-        "Se la nota era usata su una fattura, questa torna aperta. Se era un rimborso, la registrazione sul conto bancario viene annullata.",
+        "Se il credito era stato usato su una fattura, l’importo torna da saldare. Se era un rimborso, viene stornata la registrazione sul conto bancario.",
       submit: "Annulla",
     },
   },
@@ -412,7 +415,7 @@ export const translations: typeof enTranslations = {
     title: "Nota di credito fornitore",
     titleShort: "Nota di credito",
     description:
-      "Una nota di credito fornitore con righe, compensazioni e registrazioni.",
+      "Consulta le righe, le compensazioni e le registrazioni contabili della nota di credito.",
     success: {
       title: "Nota di credito caricata",
       description: "La nota di credito è stata caricata.",
@@ -428,12 +431,12 @@ export const translations: typeof enTranslations = {
       refund: "Rimborso",
       void: "Annulla",
       reverse: "Annulla",
-      openBill: "Apri fattura",
-      openJournal: "Apri scrittura",
+      openBill: "Apri fattura fornitore",
+      openJournal: "Apri registrazione contabile",
       supplier: "Fornitore",
       document: "Nota di credito",
       tabLines: "Righe",
-      tabAllocations: "Usata per",
+      tabAllocations: "Utilizzi del credito",
       noLines: "Ancora nessuna riga.",
       noAllocations: "Non ancora utilizzata.",
       colDescription: "Descrizione",
@@ -450,7 +453,7 @@ export const translations: typeof enTranslations = {
     title: "Note di credito fornitori",
     titleShort: "Note di credito",
     description:
-      "Le note di credito dei fornitori: quanto è utilizzato e quanto resta.",
+      "Controlla quanto hai utilizzato delle note di credito dei fornitori e quanto resta disponibile.",
     success: {
       title: "Note di credito caricate",
       description: "L'elenco è stato caricato.",
@@ -458,7 +461,7 @@ export const translations: typeof enTranslations = {
     widget: {
       create: "Nuova nota di credito",
       empty: "Ancora nessuna nota di credito fornitore.",
-      presetOpen: "Non del tutto utilizzate",
+      presetOpen: "Con credito residuo",
       presetDrafts: "Bozze",
       noMatch: "Nessuna nota di credito con questo stato.",
     },
