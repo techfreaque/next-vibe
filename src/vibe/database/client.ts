@@ -639,7 +639,7 @@ async function ensurePgliteOwner(
         registerStepDownSignal();
         if (preferred) {
           const engine = fresh;
-          schedulePgliteAnalyze(
+          void schedulePgliteAnalyze(
             engine,
             () => globalThis.__vibe_pglite_client__ === engine,
           );
@@ -740,7 +740,7 @@ export async function prepareDevPgliteHost(): Promise<void> {
       port,
       true,
     );
-    schedulePgliteAnalyze(
+    void schedulePgliteAnalyze(
       engine,
       () => globalThis.__vibe_pglite_client__ === engine,
     );

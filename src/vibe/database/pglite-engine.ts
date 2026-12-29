@@ -308,16 +308,15 @@ declare global {
  * works from defaults: on Atlas (55k leads, 35k visits, reltuples -1) the
  * acquisition report's per-lead first-visit lookup scanned the visited_at
  * index once per lead and leads/stats ran for minutes, blocking the host's
- * event loop and every client (2026-12-11; ANALYZE: 90 s+ -> 4 s, itself
- * a few seconds). Analyze one relation per queue turn so a full refresh
- * does not hold up seed and request work for its entire duration.
+ * event loop and every client. Reuse recent statistics after a clean restart,
+ * and give queued requests a turn between relations during a full refresh.
  * `isCurrent` says whether `engine` is still the one this thread serves.
  */
 export function schedulePgliteAnalyze(
   engine: PGlite,
   isCurrent: () => boolean,
-): void {
-  const analyze = async (): Promise<void> => {
+): Promise<void> {
+  const analyze = async (startup: boolean): Promise<void> => {
     if (!isCurrent()) {
       return;
     }
@@ -327,7 +326,24 @@ export function schedulePgliteAnalyze(
       const { rows } = await serialisePglite(
         () =>
           engine.query<{ relation: string }>(
-            "SELECT pg_catalog.format('%I.%I', schemaname, relname) AS relation FROM pg_catalog.pg_stat_user_tables",
+            `SELECT pg_catalog.format('%I.%I', stats.schemaname, stats.relname) AS relation
+             FROM pg_catalog.pg_stat_user_tables stats
+             JOIN pg_catalog.pg_class relation ON relation.oid = stats.relid
+             WHERE NOT $1::boolean
+               OR stats.last_analyze IS NULL
+               OR stats.last_analyze <= now() - $2::double precision * interval '1 millisecond'
+               OR relation.reltuples < 0
+               OR relation.relhassubclass
+               OR EXISTS (
+                 SELECT 1 FROM unnest(relation.reloptions) AS option(name)
+                 WHERE split_part(option.name, '=', 1) IN (
+                   'autovacuum_analyze_threshold', 'autovacuum_analyze_scale_factor'
+                 )
+               )
+               OR stats.n_mod_since_analyze >
+                  current_setting('autovacuum_analyze_threshold')::numeric +
+                  current_setting('autovacuum_analyze_scale_factor')::numeric * relation.reltuples`,
+            [startup, PGLITE_ANALYZE_INTERVAL_MS],
           ),
         "ANALYZE catalog lookup",
       );
@@ -351,13 +367,14 @@ export function schedulePgliteAnalyze(
       );
     }
   };
-  void analyze();
+  const initial = analyze(true);
   clearInterval(globalThis.__vibePgliteAnalyzeTimer);
   globalThis.__vibePgliteAnalyzeTimer = setInterval(
-    () => void analyze(),
+    () => void analyze(false),
     PGLITE_ANALYZE_INTERVAL_MS,
   );
   allowProcessExit(globalThis.__vibePgliteAnalyzeTimer);
+  return initial;
 }
 
 /** Stop the planner-statistics refresh of this thread. */

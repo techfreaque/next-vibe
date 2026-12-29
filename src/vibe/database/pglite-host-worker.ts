@@ -79,7 +79,7 @@ async function host(): Promise<void> {
   let current: PGlite | undefined = served;
   servePgliteOn(claimed, served);
   const stopHeartbeat = startHostHeartbeat(data.stateDir, data.port, true);
-  schedulePgliteAnalyze(served, () => current === served);
+  void schedulePgliteAnalyze(served, () => current === served);
 
   const stepDown = async (reason: string): Promise<void> => {
     const startedAt = Date.now();
