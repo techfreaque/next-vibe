@@ -1,3 +1,5 @@
+import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+
 /** Pause before the host that just broke off an answer is asked again. */
 const SAME_HOST_PAUSE_MS = 1500;
 
@@ -8,7 +10,7 @@ export async function pauseBeforeSameHost(
   const active = signals.filter(
     (signal) => signal !== null && signal !== undefined,
   );
-  const stopped = AbortSignal.any(active);
+  const stopped = combineAbortSignals(active);
   if (!stopped.aborted) {
     await new Promise<void>((resolve) => {
       const done = (): void => {

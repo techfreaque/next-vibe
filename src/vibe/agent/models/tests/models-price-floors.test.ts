@@ -72,13 +72,13 @@ const FLOORS: Floor[] = [
     input: 0.07,
     output: 0.281,
   },
-  // Cheapest online tool-capable host (redpill); the $0.25 / $1.20 host is offline.
+  // OpenUncensored serves it on its own host now, read 2026-12-29.
   {
     modelId: ChatModelId.QWEN_3_8_27B_UNCENSORED,
     apiProvider: ApiProvider.OPENUNCENSORED,
     providerModel: "qwen3.8-27b-uncensored",
-    input: 0.3,
-    output: 1.5,
+    input: 0.12,
+    output: 0.6,
   },
   // NanoGPT dropped GLM 5.3 Uncensored to $0.55 / $1.40 on 2026-12-01.
   {
