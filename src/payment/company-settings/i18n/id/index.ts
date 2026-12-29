@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
       "Pelanggan tidak tahu harus mentransfer ke mana. Tambahkan pemilik rekening dan IBAN.",
     noBankTitle: "Faktur Anda tidak mencantumkan rekening bank",
     title: "Pengaturan pembayaran",
+    titleShort: "Pengaturan",
     description:
       "Ke mana pelanggan mengirim uang dan apakah mereka bisa membayar online.",
     saveTitle: "Ubah pengaturan pembayaran",

@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "I clienti non vedono dove fare il bonifico. Aggiunga intestatario e IBAN.",
     noBankTitle: "Sulle Sue fatture non c’è un conto bancario",
     title: "Impostazioni di pagamento",
+    titleShort: "Impostazioni",
     description: "Dove i clienti mandano i soldi e se possono pagare online.",
     saveTitle: "Modifica impostazioni di pagamento",
     saveSuccess: "Salvato",

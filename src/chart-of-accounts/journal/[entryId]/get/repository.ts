@@ -26,6 +26,7 @@ import { BillStatus } from "@/payment/enum";
 import { accountNodes, journalEntries, journalEntryLines } from "../../../db";
 import { JournalEntryStatus, JournalSourceType } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import { readableEntryText } from "../../shared/entry-text";
 import type { CoaJournalEntryGetResponseOutput } from "./definition";
 
 function supplierPostingKind(
@@ -181,7 +182,7 @@ export class CoaJournalEntryGetRepository {
           periodId: entry.periodId,
           entryNumber: entry.entryNumber,
           date: entry.date,
-          description: entry.description,
+          description: readableEntryText(entry.description, locale),
           memo: entry.memo ?? null,
           status: entry.status,
           sourceType: entry.sourceType,
@@ -203,7 +204,12 @@ export class CoaJournalEntryGetRepository {
             linkedEntries.find((link) => link.relation === "original")?.id ??
             null,
           linkedEntries,
-          lines,
+          lines: lines.map((line) => ({
+            ...line,
+            lineDescription:
+              line.lineDescription &&
+              readableEntryText(line.lineDescription, locale),
+          })),
         },
       });
     } catch (error) {

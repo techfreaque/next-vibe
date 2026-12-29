@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Klienci nie wiedzą, dokąd zrobić przelew. Dodaj właściciela rachunku i IBAN.",
     noBankTitle: "Na fakturach nie ma numeru konta",
     title: "Ustawienia płatności",
+    titleShort: "Ustawienia",
     description: "Dokąd klienci przelewają pieniądze i czy mogą płacić online.",
     saveTitle: "Zmień ustawienia płatności",
     saveSuccess: "Zapisano",

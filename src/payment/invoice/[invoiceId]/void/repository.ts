@@ -190,7 +190,7 @@ export class InvoiceVoidRepository {
             {
               companyId: invoice.companyId,
               date: today,
-              description: `AR invoice reversal: ${invoice.id}`,
+              description: `AR invoice reversal: ${invoice.invoiceNumber ?? invoice.id}`,
               sourceType: JournalSourceType.AR_INVOICE,
               sourceId: invoice.id,
               postedByUserId: userId,

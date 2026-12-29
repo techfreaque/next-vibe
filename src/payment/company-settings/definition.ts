@@ -139,7 +139,7 @@ const { GET } = createEndpoint({
   path: ["payment", "company-settings"],
   aliases: ["company-payment-settings"],
   title: "settings.title" as const,
-  titleShort: "settings.title" as const,
+  titleShort: "settings.titleShort" as const,
   description: "settings.description" as const,
   category: "payments",
   subCategory: "Transactions",

@@ -12,6 +12,7 @@ export const translations = {
       "Customers cannot see where to transfer the money. Add the account holder and the IBAN.",
     noBankTitle: "Your invoices show no bank account",
     title: "Payment settings",
+    titleShort: "Settings",
     description:
       "Where your customers send the money and whether they can pay online.",
     saveTitle: "Change payment settings",

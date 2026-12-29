@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Zákazníci nevidia, kam majú peniaze poslať. Doplňte majiteľa účtu a IBAN.",
     noBankTitle: "Na Vašich faktúrach nie je bankový účet",
     title: "Platobné nastavenia",
+    titleShort: "Nastavenia",
     description: "Kam zákazníci posielajú peniaze a či môžu platiť online.",
     saveTitle: "Zmeniť platobné nastavenia",
     saveSuccess: "Uložené",

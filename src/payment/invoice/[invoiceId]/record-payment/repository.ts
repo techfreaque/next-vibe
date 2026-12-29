@@ -650,7 +650,7 @@ export class InvoiceRecordPaymentRepository {
               logger,
               companyId: invoice.companyId,
               date: paidAt,
-              description: `AR payment: ${invoice.id}`,
+              description: `AR payment: ${invoice.invoiceNumber ?? invoice.id}`,
               sourceType: JournalSourceType.AR_PAYMENT,
               sourceId: invoice.id,
               postedByUserId: userId,

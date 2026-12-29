@@ -24,6 +24,7 @@ import { journalEntries, journalEntryLines } from "../../db";
 import { LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { journalSelection } from "../../shared/journal-selection";
+import { readableEntryText } from "../shared/entry-text";
 import type {
   CoaJournalListRequestOutput,
   CoaJournalListResponseOutput,
@@ -167,7 +168,7 @@ export class CoaJournalListRepository {
             id: r.id,
             entryNumber: r.entryNumber,
             date: r.date,
-            description: r.description,
+            description: readableEntryText(r.description, locale),
             status: r.status,
             sourceType: r.sourceType,
             postedAt: r.postedAt ?? null,

@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Los clientes no ven a dónde transferir el dinero. Añada el titular y el IBAN.",
     noBankTitle: "Sus facturas no muestran ninguna cuenta bancaria",
     title: "Ajustes de pago",
+    titleShort: "Ajustes",
     description:
       "Adónde envían el dinero tus clientes y si pueden pagar en línea.",
     saveTitle: "Cambiar ajustes de pago",

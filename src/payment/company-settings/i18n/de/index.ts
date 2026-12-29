@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
       "Kunden sehen nicht, wohin sie überweisen sollen. Tragen Sie Kontoinhaber und IBAN ein.",
     noBankTitle: "Auf Ihren Rechnungen steht kein Bankkonto",
     title: "Zahlungseinstellungen",
+    titleShort: "Einstellungen",
     description:
       "Wohin Ihre Kunden das Geld überweisen und ob sie online bezahlen können.",
     saveTitle: "Zahlungseinstellungen ändern",

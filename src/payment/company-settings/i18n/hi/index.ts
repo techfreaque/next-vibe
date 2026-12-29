@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
     noBankHint: "ग्राहक नहीं देख पाते कि पैसा कहाँ भेजना है। खाताधारक और IBAN जोड़ें।",
     noBankTitle: "आपके इनवॉइस पर कोई बैंक खाता नहीं दिखता",
     title: "पेमेंट सेटिंग्स",
+    titleShort: "सेटिंग्स",
     description: "ग्राहक पैसे कहाँ भेजें और क्या वे ऑनलाइन भुगतान कर सकते हैं।",
     saveTitle: "पेमेंट सेटिंग्स बदलें",
     saveSuccess: "सेव हुआ",

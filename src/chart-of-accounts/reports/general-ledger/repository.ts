@@ -36,6 +36,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import { AccountType, ledgerEntryStatuses, LineType } from "../../enum";
+import { readableEntryText } from "../../journal/shared/entry-text";
 import {
   accountingDay,
   nextAccountingDay,
@@ -290,7 +291,10 @@ export class GeneralLedgerRepository {
                 sourceId: line.sourceId,
                 sourceLink: source?.link ?? null,
                 partner: source?.partner ?? null,
-                description: line.lineDescription ?? line.entryDescription,
+                description: readableEntryText(
+                  line.lineDescription ?? line.entryDescription,
+                  locale,
+                ),
                 debit: isDebit ? units(lineUnits) : 0,
                 credit: isDebit ? 0 : units(lineUnits),
                 runningBalance: units(running),

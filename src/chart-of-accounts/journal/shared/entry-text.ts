@@ -1,0 +1,61 @@
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+
+import { scopedTranslation } from "./i18n";
+
+type EntryTextT = ReturnType<typeof scopedTranslation.scopedT>["t"];
+type EntryTextKey = Exclude<Parameters<EntryTextT>[0], "reversalOf">;
+
+/**
+ * Entries that the system books keep their text as `<code>: <reference>` in
+ * the ledger, where it never changes. These are the codes.
+ */
+const CODES: readonly (readonly [RegExp, EntryTextKey])[] = [
+  [/^AR invoice reversal: (.+)$/u, "customerInvoiceCancelled"],
+  [/^AR invoice: (.+)$/u, "customerInvoice"],
+  [/^AR (?:payment|bank receipt): (.+)$/u, "customerPayment"],
+  [/^Stripe payment: (.+)$/u, "onlinePayment"],
+  [/^AR credit note: (.+)$/u, "customerCreditNote"],
+  [/^Customer advance from invoice (.+)$/u, "customerAdvance"],
+  [/^Customer advance applied: (.+)$/u, "customerAdvanceUsed"],
+  [/^AP bill: (.+)$/u, "supplierBill"],
+  [/^AP (?:bank )?payment:? (.+)$/u, "supplierPayment"],
+  [/^AP credit note: (.+)$/u, "supplierCreditNote"],
+  [/^AP credit refund: (.+)$/u, "supplierCreditRefund"],
+  [/^Supplier advance applied: (.+)$/u, "supplierAdvanceUsed"],
+  [/^Supplier advance: (.+)$/u, "supplierAdvance"],
+  [/^Write-off: (.+)$/u, "writeOff"],
+  [/^Bank split(?: reconciliation:)? (.+)$/u, "bankSplit"],
+  [/^Expense report (.+)$/u, "expenseReport"],
+  [/^Expense reimbursement (.+)$/u, "expensePaidBack"],
+  [/^Opening balance (.+)$/u, "openingBalance"],
+  [/^Opening invoice (.+)$/u, "openingInvoice"],
+  [/^Opening bill (.+)$/u, "openingBill"],
+  [/^Period-end FX revaluation \((.+)\)$/u, "rateAdjustment"],
+  [/^Auto-reversal FX revaluation \((.+)\)$/u, "rateAdjustmentUndone"],
+  [/^Stocktake variance (.+)$/u, "stockCount"],
+  [/^PAYROLL (.+)$/u, "payroll"],
+  [/^(\S+) COGS$/u, "costOfGoods"],
+  [/^Mutual offset (.+)$/u, "offset"],
+];
+
+const RECORD_ID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
+
+/** What an entry is about, in the reader's language. A text a person typed stays as it is. */
+export function readableEntryText(
+  text: string,
+  locale: CountryLanguage,
+): string {
+  const { t } = scopedTranslation.scopedT(locale);
+  const reversal = /^Reversal of (\S+): ([\s\S]+)$/u.exec(text);
+  if (reversal?.[1] && reversal[2]) {
+    return `${t("reversalOf", { number: reversal[1] })}: ${readableEntryText(reversal[2], locale)}`;
+  }
+  for (const [code, key] of CODES) {
+    const reference = code.exec(text)?.[1];
+    if (reference) {
+      // Older entries name the record by its id, which tells a reader nothing.
+      return RECORD_ID.test(reference) ? t(key) : `${t(key)}: ${reference}`;
+    }
+  }
+  return text;
+}
