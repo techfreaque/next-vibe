@@ -168,6 +168,9 @@ export const translations = {
     zScore: "Z-score",
   },
   fields: {
+    details: "Details",
+    page: "Page",
+    pageSize: "Findings per page",
     approvalThreshold: "Approval limit",
     companyId: "Company",
     currency: "Currency",
@@ -203,22 +206,14 @@ export const translations = {
     description:
       "Scan the books for weekend postings, changed supplier bank accounts, split bills, late liabilities and falling margins. Every finding links to its evidence.",
     success: "Findings loaded",
-    pickCompany: "Pick a company to see its audit findings.",
     scanAction: "Run audit scan",
     reviewAction: "Review",
-    back: "Back",
-    allRules: "All checks",
-    allSeverities: "All severities",
-    allStatuses: "All statuses",
     openHigh: "Open, high",
     openMedium: "Open, medium",
     openLow: "Open, low",
-    investigating: "Investigating",
-    resolvedValid: "Checked, all fine",
-    confirmedIssues: "Confirmed issues",
-    empty: "No findings. Run a scan for a period to check the books.",
-    truncatedNotice:
-      "Showing {{shown}} of {{total}} findings. Narrow the filters to see the rest.",
+    empty: "No findings",
+    emptyHint:
+      "Start a check for a period, and anything unusual in the books appears here.",
     draftTitle: "Draft thresholds",
     draftNotice:
       "The limits behind these checks are drafts for your country. Have your accountant confirm them before you rely on a clean result.",
@@ -234,6 +229,11 @@ export const translations = {
     resolutionNoteLabel: "Review note",
     affectedAccountsTitle: "Accounts behind the change",
     deltaLabel: "Change",
+  },
+  record: {
+    title: "Finding",
+    description: "What stood out, and every figure behind it.",
+    openDocument: "Open the document",
   },
   scan: {
     title: "Run audit scan",

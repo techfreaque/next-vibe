@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Wynik Z",
   },
   fields: {
+    details: "Szczegóły",
+    page: "Strona",
+    pageSize: "Ustalenia na stronie",
     approvalThreshold: "Limit akceptacji",
     companyId: "Firma",
     currency: "Waluta",
@@ -206,22 +209,14 @@ export const translations: typeof enTranslations = {
     description:
       "Przeszukuje księgi pod kątem zapisów weekendowych, zmienionych kont dostawców, dzielonych faktur, spóźnionych zobowiązań i spadających marż. Każde ustalenie prowadzi do dowodów.",
     success: "Wczytano ustalenia",
-    pickCompany: "Wybierz firmę, aby zobaczyć jej ustalenia z kontroli.",
     scanAction: "Uruchom kontrolę",
     reviewAction: "Oceń",
-    back: "Wstecz",
-    allRules: "Wszystkie kontrole",
-    allSeverities: "Każda waga",
-    allStatuses: "Każdy status",
     openHigh: "Otwarte, wysokie",
     openMedium: "Otwarte, średnie",
     openLow: "Otwarte, niskie",
-    investigating: "W trakcie sprawdzania",
-    resolvedValid: "Sprawdzone, w porządku",
-    confirmedIssues: "Potwierdzone problemy",
-    empty: "Brak ustaleń. Uruchom kontrolę dla wybranego okresu.",
-    truncatedNotice:
-      "Widać {{shown}} z {{total}} ustaleń. Zawęź filtry, aby zobaczyć resztę.",
+    empty: "Brak ustaleń",
+    emptyHint:
+      "Uruchom kontrolę dla wybranego okresu. To, co odbiega od normy w księgach, pojawi się tutaj.",
     draftTitle: "Limity w wersji roboczej",
     draftNotice:
       "Limity tych kontroli to wersja robocza dla Twojego kraju. Niech księgowy je potwierdzi, zanim uznasz czysty wynik za pewny.",
@@ -237,6 +232,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "Notatka z oceny",
     affectedAccountsTitle: "Konta stojące za zmianą",
     deltaLabel: "Zmiana",
+  },
+  record: {
+    title: "Ustalenie",
+    description: "Co zwróciło uwagę i jakie liczby za tym stoją.",
+    openDocument: "Otwórz dokument",
   },
   scan: {
     title: "Uruchom kontrolę",

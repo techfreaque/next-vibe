@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Puntuación Z",
   },
   fields: {
+    details: "Detalles",
+    page: "Página",
+    pageSize: "Hallazgos por página",
     approvalThreshold: "Límite de aprobación",
     companyId: "Empresa",
     currency: "Moneda",
@@ -206,22 +209,14 @@ export const translations: typeof enTranslations = {
     description:
       "Revisa la contabilidad en busca de asientos en fin de semana, cuentas de proveedores cambiadas, facturas fraccionadas, deudas registradas tarde y márgenes a la baja. Cada hallazgo enlaza a sus pruebas.",
     success: "Hallazgos cargados",
-    pickCompany: "Elija una empresa para ver sus hallazgos.",
     scanAction: "Ejecutar control",
     reviewAction: "Revisar",
-    back: "Volver",
-    allRules: "Todos los controles",
-    allSeverities: "Todas las gravedades",
-    allStatuses: "Todos los estados",
     openHigh: "Abiertos, altos",
     openMedium: "Abiertos, medios",
     openLow: "Abiertos, bajos",
-    investigating: "En revisión",
-    resolvedValid: "Revisados, todo correcto",
-    confirmedIssues: "Problemas confirmados",
-    empty: "Sin hallazgos. Ejecute un control para un periodo.",
-    truncatedNotice:
-      "Se muestran {{shown}} de {{total}} hallazgos. Afine los filtros para ver el resto.",
+    empty: "Sin hallazgos",
+    emptyHint:
+      "Inicie un control para un periodo y aquí verá lo que llama la atención en los libros.",
     draftTitle: "Límites en borrador",
     draftNotice:
       "Los límites de estos controles son un borrador para su país. Pida a su asesor que los confirme antes de fiarse de un resultado limpio.",
@@ -238,6 +233,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "Nota de revisión",
     affectedAccountsTitle: "Cuentas detrás del cambio",
     deltaLabel: "Cambio",
+  },
+  record: {
+    title: "Hallazgo",
+    description: "Qué llamó la atención y todas las cifras que hay detrás.",
+    openDocument: "Abrir el documento",
   },
   scan: {
     title: "Ejecutar control",

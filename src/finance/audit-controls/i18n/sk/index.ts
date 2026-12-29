@@ -170,6 +170,9 @@ export const translations: typeof enTranslations = {
     zScore: "Z-skóre",
   },
   fields: {
+    details: "Podrobnosti",
+    page: "Strana",
+    pageSize: "Zistení na stranu",
     approvalThreshold: "Limit schválenia",
     companyId: "Firma",
     currency: "Mena",
@@ -205,22 +208,14 @@ export const translations: typeof enTranslations = {
     description:
       "Prehľadá účtovníctvo: víkendové zápisy, zmenené účty dodávateľov, rozdelené faktúry, oneskorené záväzky a klesajúce marže. Každé zistenie odkazuje na svoje doklady.",
     success: "Zistenia načítané",
-    pickCompany: "Vyberte firmu, aby ste videli jej zistenia z kontrol.",
     scanAction: "Spustiť kontrolu",
     reviewAction: "Posúdiť",
-    back: "Späť",
-    allRules: "Všetky kontroly",
-    allSeverities: "Každá závažnosť",
-    allStatuses: "Každý stav",
     openHigh: "Otvorené, vysoké",
     openMedium: "Otvorené, stredné",
     openLow: "Otvorené, nízke",
-    investigating: "Preveruje sa",
-    resolvedValid: "Skontrolované, v poriadku",
-    confirmedIssues: "Potvrdené problémy",
-    empty: "Žiadne zistenia. Spustite kontrolu za zvolené obdobie.",
-    truncatedNotice:
-      "Zobrazené {{shown}} z {{total}} zistení. Zúžte filtre a uvidíte zvyšok.",
+    empty: "Žiadne zistenia",
+    emptyHint:
+      "Spustite kontrolu za zvolené obdobie. Čo je v účtovníctve nezvyčajné, uvidíte tu.",
     draftTitle: "Limity v návrhu",
     draftNotice:
       "Limity za týmito kontrolami sú návrh pre vašu krajinu. Nechajte si ich potvrdiť účtovníkom skôr, než sa spoľahnete na čistý výsledok.",
@@ -236,6 +231,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "Poznámka k posúdeniu",
     affectedAccountsTitle: "Účty za zmenou",
     deltaLabel: "Zmena",
+  },
+  record: {
+    title: "Zistenie",
+    description: "Čo upútalo pozornosť a všetky čísla za tým.",
+    openDocument: "Otvoriť doklad",
   },
   scan: {
     title: "Spustiť kontrolu",

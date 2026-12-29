@@ -14,7 +14,7 @@ import {
 import type { db } from "next-vibe/database";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
-import { type AuditControlFindingRow, auditControlFindings } from "./db";
+import { type AuditControlFindingRow, auditControlFindings } from "../db";
 import {
   type AuditFindingDto,
   type AuditFindingEvidence,
@@ -23,8 +23,8 @@ import {
   type AuditSeveritySummary,
   isAuditFindingSummaryKey,
   isAuditFindingTitleKey,
-} from "./enum";
-import type { AuditControlsT } from "./i18n";
+} from "../enum";
+import type { AuditControlsT } from "../i18n";
 
 export type AuditSummaryDb = Pick<typeof db, "select">;
 

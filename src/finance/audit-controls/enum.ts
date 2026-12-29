@@ -312,19 +312,3 @@ export const auditStatusOptions = [
   { value: "RESOLVED_VALID", label: "status.RESOLVED_VALID" as const },
   { value: "CONFIRMED_ISSUE", label: "status.CONFIRMED_ISSUE" as const },
 ] as const;
-
-export function isAuditControlRule(value: string): value is AuditControlRule {
-  return AUDIT_CONTROL_RULES.some((rule) => rule === value);
-}
-
-export function isAuditFindingSeverity(
-  value: string,
-): value is AuditFindingSeverity {
-  return AUDIT_FINDING_SEVERITIES.some((severity) => severity === value);
-}
-
-export function isAuditFindingStatus(
-  value: string,
-): value is AuditFindingStatus {
-  return AUDIT_FINDING_STATUSES.some((status) => status === value);
-}

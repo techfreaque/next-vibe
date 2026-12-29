@@ -40,7 +40,7 @@ import {
 } from "../facts";
 import { scopedTranslation } from "../i18n";
 import { resolveAuditProfileState } from "../profile";
-import { toFindingDto } from "../shared";
+import { toFindingDto } from "../shared/findings";
 import type {
   AuditControlsScanRequest,
   AuditControlsScanResponse,

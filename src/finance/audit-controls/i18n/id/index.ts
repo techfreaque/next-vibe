@@ -170,6 +170,9 @@ export const translations: typeof enTranslations = {
     zScore: "Skor Z",
   },
   fields: {
+    details: "Rincian",
+    page: "Halaman",
+    pageSize: "Temuan per halaman",
     approvalThreshold: "Batas persetujuan",
     companyId: "Perusahaan",
     currency: "Mata uang",
@@ -205,22 +208,14 @@ export const translations: typeof enTranslations = {
     description:
       "Memeriksa pembukuan untuk jurnal akhir pekan, rekening pemasok yang berubah, tagihan yang dipecah, utang yang telat dicatat, dan margin yang turun. Setiap temuan menautkan buktinya.",
     success: "Temuan dimuat",
-    pickCompany: "Pilih perusahaan untuk melihat temuannya.",
     scanAction: "Jalankan pemeriksaan",
     reviewAction: "Tinjau",
-    back: "Kembali",
-    allRules: "Semua pemeriksaan",
-    allSeverities: "Semua tingkat",
-    allStatuses: "Semua status",
     openHigh: "Terbuka, tinggi",
     openMedium: "Terbuka, sedang",
     openLow: "Terbuka, rendah",
-    investigating: "Sedang diperiksa",
-    resolvedValid: "Sudah dicek, aman",
-    confirmedIssues: "Masalah terkonfirmasi",
-    empty: "Tidak ada temuan. Jalankan pemeriksaan untuk suatu periode.",
-    truncatedNotice:
-      "Menampilkan {{shown}} dari {{total}} temuan. Persempit filter untuk melihat sisanya.",
+    empty: "Tidak ada temuan",
+    emptyHint:
+      "Jalankan pemeriksaan untuk suatu periode. Hal yang tidak biasa di pembukuan akan muncul di sini.",
     draftTitle: "Batas masih draf",
     draftNotice:
       "Batas di balik pemeriksaan ini masih draf untuk negara Anda. Minta akuntan Anda mengonfirmasinya sebelum mengandalkan hasil yang bersih.",
@@ -236,6 +231,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "Catatan tinjauan",
     affectedAccountsTitle: "Akun di balik perubahan",
     deltaLabel: "Perubahan",
+  },
+  record: {
+    title: "Temuan",
+    description: "Apa yang janggal beserta semua angkanya.",
+    openDocument: "Buka dokumen",
   },
   scan: {
     title: "Jalankan pemeriksaan",

@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Score Z",
   },
   fields: {
+    details: "Détails",
+    page: "Page",
+    pageSize: "Constats par page",
     approvalThreshold: "Seuil d'approbation",
     companyId: "Société",
     currency: "Devise",
@@ -206,22 +209,14 @@ export const translations: typeof enTranslations = {
     description:
       "Passe les comptes au crible : écritures du week-end, comptes fournisseurs modifiés, factures fractionnées, dettes saisies en retard et marges en baisse. Chaque constat renvoie à ses pièces.",
     success: "Constats chargés",
-    pickCompany: "Choisissez une société pour voir ses constats.",
     scanAction: "Lancer le contrôle",
     reviewAction: "Examiner",
-    back: "Retour",
-    allRules: "Tous les contrôles",
-    allSeverities: "Toutes les gravités",
-    allStatuses: "Tous les statuts",
     openHigh: "Ouverts, élevés",
     openMedium: "Ouverts, moyens",
     openLow: "Ouverts, faibles",
-    investigating: "En vérification",
-    resolvedValid: "Vérifiés, rien à signaler",
-    confirmedIssues: "Problèmes confirmés",
-    empty: "Aucun constat. Lancez un contrôle sur une période.",
-    truncatedNotice:
-      "{{shown}} constats affichés sur {{total}}. Affinez les filtres pour voir le reste.",
+    empty: "Aucun constat",
+    emptyHint:
+      "Lancez un contrôle sur une période : ce qui sort de l'ordinaire dans les livres s'affichera ici.",
     draftTitle: "Seuils en brouillon",
     draftNotice:
       "Les seuils de ces contrôles sont des brouillons pour votre pays. Faites-les valider par votre expert-comptable avant de vous fier à un résultat sans constat.",
@@ -238,6 +233,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "Note d'examen",
     affectedAccountsTitle: "Comptes à l'origine de la variation",
     deltaLabel: "Variation",
+  },
+  record: {
+    title: "Constat",
+    description: "Ce qui a attiré l'attention, avec tous les chiffres.",
+    openDocument: "Ouvrir le document",
   },
   scan: {
     title: "Lancer le contrôle",

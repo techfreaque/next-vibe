@@ -84,12 +84,12 @@ export const translations: typeof enTranslations = {
     SUPPLIER_IBAN_CHANGE: {
       title: "Bankverbindung des Lieferanten geändert",
       summary:
-        "Rechnung {{billNumber}} von {{supplierName}} nennt das Konto {{newIban}}, frühere Rechnungen nannten {{previousIban}}. Bestätigen Sie den Wechsel telefonisch beim Lieferanten, bevor Sie zahlen.",
+        "Rechnung {{billNumber}} von {{supplierName}} nennt das Konto {{newIban}}, frühere Rechnungen nannten {{previousIban}}. Lass dir den Wechsel vom Lieferanten am Telefon bestätigen, bevor du zahlst.",
     },
     UNPUBLISHED_SUPPLIER_IBAN: {
       title: "Rechnung zahlt auf ein nicht veröffentlichtes Konto",
       summary:
-        "Rechnung {{billNumber}} von {{supplierName}} nennt das Konto {{newIban}}. Es steht nicht auf der veröffentlichten Kontenliste des Lieferanten (Stand {{verifiedOn}}). Zahlen Sie nur auf ein veröffentlichtes Konto, sonst haften Sie unter Umständen für seine Umsatzsteuer.",
+        "Rechnung {{billNumber}} von {{supplierName}} nennt das Konto {{newIban}}. Es steht nicht auf der veröffentlichten Kontenliste des Lieferanten (Stand {{verifiedOn}}). Zahle nur auf ein veröffentlichtes Konto, sonst haftest du unter Umständen für seine Umsatzsteuer.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Auffällige Lieferantenzahlung",
@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Z-Wert",
   },
   fields: {
+    details: "Details",
+    page: "Seite",
+    pageSize: "Befunde pro Seite",
     approvalThreshold: "Freigabegrenze",
     companyId: "Firma",
     currency: "Währung",
@@ -198,7 +201,7 @@ export const translations: typeof enTranslations = {
     approvalThreshold: "5000",
     periodFrom: "2026-01-01",
     periodTo: "2026-12-31",
-    resolutionNote: "Was Sie geprüft und gefunden haben",
+    resolutionNote: "Was du geprüft und gefunden hast",
   },
   list: {
     title: "Prüfungen der Buchhaltung",
@@ -206,25 +209,17 @@ export const translations: typeof enTranslations = {
     description:
       "Durchsucht die Bücher nach Wochenendbuchungen, geänderten Lieferanten-IBANs, gestückelten Rechnungen, verspäteten Verbindlichkeiten und sinkenden Margen. Jeder Befund verweist auf seine Belege.",
     success: "Befunde geladen",
-    pickCompany: "Wählen Sie eine Firma, um ihre Prüfbefunde zu sehen.",
     scanAction: "Prüfung starten",
     reviewAction: "Bewerten",
-    back: "Zurück",
-    allRules: "Alle Prüfungen",
-    allSeverities: "Alle Stufen",
-    allStatuses: "Alle Status",
     openHigh: "Offen, hoch",
     openMedium: "Offen, mittel",
     openLow: "Offen, niedrig",
-    investigating: "In Prüfung",
-    resolvedValid: "Geprüft, in Ordnung",
-    confirmedIssues: "Bestätigte Probleme",
-    empty: "Keine Befunde. Starten Sie eine Prüfung für einen Zeitraum.",
-    truncatedNotice:
-      "{{shown}} von {{total}} Befunden. Grenzen Sie die Filter ein, um den Rest zu sehen.",
+    empty: "Keine Befunde",
+    emptyHint:
+      "Starte eine Prüfung für einen Zeitraum. Was in den Büchern auffällt, steht dann hier.",
     draftTitle: "Grenzwerte im Entwurf",
     draftNotice:
-      "Die Grenzwerte hinter diesen Prüfungen sind Entwürfe für Ihr Land. Lassen Sie sie von Ihrem Steuerberater bestätigen, bevor Sie sich auf ein sauberes Ergebnis verlassen.",
+      "Die Grenzwerte hinter diesen Prüfungen sind Entwürfe für dein Land. Lass sie von deinem Steuerberater bestätigen, bevor du dich auf ein sauberes Ergebnis verlässt.",
     ibanOnly: "Geänderte Lieferantenkonten kannst du weiterhin prüfen.",
     notConfiguredTitle: "Nicht eingerichtet",
     notConfiguredCountry:
@@ -238,6 +233,11 @@ export const translations: typeof enTranslations = {
     affectedAccountsTitle: "Konten hinter der Veränderung",
     deltaLabel: "Veränderung",
   },
+  record: {
+    title: "Befund",
+    description: "Was aufgefallen ist, mit allen Zahlen dahinter.",
+    openDocument: "Beleg öffnen",
+  },
   scan: {
     title: "Prüfung starten",
     titleShort: "Prüfung",
@@ -249,22 +249,21 @@ export const translations: typeof enTranslations = {
     title: "Prüfbefund bewerten",
     titleShort: "Befund bewerten",
     description:
-      "Legen Sie das Ergebnis eines Befunds mit einer Notiz fest. Jede Änderung speichert, wer sie wann gemacht hat.",
+      "Halte mit einer Notiz fest, was bei dem Befund herauskam. Jede Änderung speichert, wer sie wann gemacht hat.",
     success: "Befund aktualisiert",
   },
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description: "Prüfen Sie die Felder und versuchen Sie es erneut.",
+      description: "Prüfe die Felder und versuch es noch einmal.",
     },
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um die Prüfungen zu sehen.",
+      description: "Melde dich an, um die Prüfungen zu sehen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description:
-        "Sie haben keine Berechtigung für die Prüfungen dieser Firma.",
+      description: "Du hast keinen Zugriff auf die Prüfungen dieser Firma.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -273,11 +272,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Konflikt",
       description:
-        "Der Befund wurde inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
+        "Der Befund wurde inzwischen geändert. Lade neu und versuch es noch einmal.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es noch einmal.",
     },
     server: {
       title: "Serverfehler",
@@ -290,13 +289,13 @@ export const translations: typeof enTranslations = {
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
       description:
-        "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
+        "Speichere oder verwirf deine Änderungen, bevor du die Seite verlässt.",
     },
     findingNotFound: "Der Prüfbefund wurde für diese Firma nicht gefunden.",
     invalidPeriod: "Das Startdatum muss am oder vor dem Enddatum liegen.",
     periodTooLong: "Eine Prüfung umfasst höchstens 10 Jahre.",
     noChange: "Der Befund hat diesen Status bereits.",
-    noteRequired: "Notieren Sie, was Sie geprüft haben.",
+    noteRequired: "Notiere, was du geprüft hast.",
     notConfiguredCountry:
       "Für das Land dieser Firma sind die Prüfungen noch nicht eingerichtet.",
     notConfiguredCurrency:

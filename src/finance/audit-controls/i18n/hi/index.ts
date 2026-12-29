@@ -170,6 +170,9 @@ export const translations: typeof enTranslations = {
     zScore: "Z-स्कोर",
   },
   fields: {
+    details: "विवरण",
+    page: "पृष्ठ",
+    pageSize: "प्रति पृष्ठ नतीजे",
     approvalThreshold: "मंज़ूरी सीमा",
     companyId: "कंपनी",
     currency: "मुद्रा",
@@ -205,22 +208,13 @@ export const translations: typeof enTranslations = {
     description:
       "किताबों में वीकेंड की एंट्री, बदले हुए सप्लायर अकाउंट, टुकड़ों में बंटे बिल, देर से दर्ज देनदारियां और घटते मार्जिन खोजता है। हर नतीजा अपने सबूत से जुड़ा है।",
     success: "नतीजे लोड हुए",
-    pickCompany: "जांच के नतीजे देखने के लिए कंपनी चुनें।",
     scanAction: "जांच चलाएं",
     reviewAction: "समीक्षा करें",
-    back: "वापस",
-    allRules: "सभी जांचें",
-    allSeverities: "हर गंभीरता",
-    allStatuses: "हर स्थिति",
     openHigh: "खुले, ऊंचे",
     openMedium: "खुले, मध्यम",
     openLow: "खुले, कम",
-    investigating: "जांच जारी",
-    resolvedValid: "जांचे, सब ठीक",
-    confirmedIssues: "पक्की समस्याएं",
-    empty: "कोई नतीजा नहीं। किसी अवधि के लिए जांच चलाएं।",
-    truncatedNotice:
-      "{{total}} में से {{shown}} नतीजे दिख रहे हैं। बाकी देखने के लिए फ़िल्टर कसें।",
+    empty: "कोई नतीजा नहीं",
+    emptyHint: "किसी अवधि के लिए जांच चलाएं। खातों में जो असामान्य होगा, यहां दिखेगा।",
     draftTitle: "सीमाएं ड्राफ़्ट में",
     draftNotice:
       "इन जांचों की सीमाएं आपके देश के लिए ड्राफ़्ट हैं। साफ़ नतीजे पर भरोसा करने से पहले अपने अकाउंटेंट से इनकी पुष्टि करवाएं।",
@@ -234,6 +228,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "समीक्षा नोट",
     affectedAccountsTitle: "बदलाव के पीछे के अकाउंट",
     deltaLabel: "बदलाव",
+  },
+  record: {
+    title: "नतीजा",
+    description: "क्या असामान्य मिला और उसके पीछे के सारे आंकड़े।",
+    openDocument: "दस्तावेज़ खोलें",
   },
   scan: {
     title: "जांच चलाएं",

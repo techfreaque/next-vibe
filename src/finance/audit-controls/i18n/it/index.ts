@@ -171,6 +171,9 @@ export const translations: typeof enTranslations = {
     zScore: "Punteggio Z",
   },
   fields: {
+    details: "Dettagli",
+    page: "Pagina",
+    pageSize: "Segnalazioni per pagina",
     approvalThreshold: "Soglia di approvazione",
     companyId: "Azienda",
     currency: "Valuta",
@@ -206,22 +209,14 @@ export const translations: typeof enTranslations = {
     description:
       "Passa al setaccio la contabilità: scritture nel fine settimana, conti fornitore cambiati, fatture frazionate, debiti registrati in ritardo e margini in calo. Ogni segnalazione rimanda alle sue prove.",
     success: "Segnalazioni caricate",
-    pickCompany: "Scelga un'azienda per vedere le sue segnalazioni.",
     scanAction: "Avvia controllo",
     reviewAction: "Valuta",
-    back: "Indietro",
-    allRules: "Tutti i controlli",
-    allSeverities: "Tutte le gravità",
-    allStatuses: "Tutti gli stati",
     openHigh: "Aperte, alte",
     openMedium: "Aperte, medie",
     openLow: "Aperte, basse",
-    investigating: "In verifica",
-    resolvedValid: "Verificate, tutto regolare",
-    confirmedIssues: "Problemi confermati",
-    empty: "Nessuna segnalazione. Avvii un controllo su un periodo.",
-    truncatedNotice:
-      "Mostrate {{shown}} segnalazioni su {{total}}. Restringa i filtri per vedere le altre.",
+    empty: "Nessuna segnalazione",
+    emptyHint:
+      "Avvii un controllo su un periodo: qui comparirà ciò che nei libri è fuori dal normale.",
     draftTitle: "Soglie in bozza",
     draftNotice:
       "Le soglie di questi controlli sono bozze per il suo paese. Le faccia confermare dal commercialista prima di fidarsi di un esito pulito.",
@@ -237,6 +232,11 @@ export const translations: typeof enTranslations = {
     resolutionNoteLabel: "Nota di valutazione",
     affectedAccountsTitle: "Conti dietro la variazione",
     deltaLabel: "Variazione",
+  },
+  record: {
+    title: "Segnalazione",
+    description: "Che cosa è emerso, con tutte le cifre.",
+    openDocument: "Apri il documento",
   },
   scan: {
     title: "Avvia controllo",
