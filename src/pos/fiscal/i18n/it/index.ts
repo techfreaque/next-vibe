@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     noCertifiedProvider:
       "In questa installazione non è ancora disponibile alcun fornitore eKasa certificato.",
     noProvider: "Nessun registratore collegato",
-    configure: "Colleghi un registratore",
+    configure: "Collega un registratore",
     edit: "Modifichi il registratore",
     certified: "Certificato",
     notCertified: "Non certificato",

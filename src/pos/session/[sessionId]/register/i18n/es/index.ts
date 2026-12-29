@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "La caja ha cambiado",
         description:
-          "Esta caja se modificó en otro lugar. Recargue e inténtelo de nuevo.",
+          "Alguien ha modificado esta caja. Recarga la página y vuelve a intentarlo.",
       },
       server: {
         title: "No se pudo cargar la caja",
