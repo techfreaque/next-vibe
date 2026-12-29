@@ -194,6 +194,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     audience: {
+      directory: "Katalog",
       all: "Wszyscy",
       humans: "Tylko ludzie",
     },
@@ -267,63 +268,31 @@ export const translations: typeof enTranslations = {
   widget: {
     directoryHint:
       "Wyszukaj klienta po nazwie lub adresie e-mail i otwórz jego konto.",
-    rankingHint:
-      "Kolejność według udanych płatności od założenia konta. Kwoty w przybliżeniu w USD.",
-    planStatus: "Plan",
     accountActive: "Aktywne",
     accountInactive: "Nieaktywne",
-    none: "Brak",
     creditAmount: "{{count}} kred.",
     spent30d: "{{count}} w 30 dni",
     notTracked: "nieśledzone",
     oneOff: "Tylko kredyty",
     refCode: "ref:{{code}}",
-    chips: {
-      paid: "Zapłacił",
-      signedUp: "Rejestracja",
-      spentCredits: "Wydawał kredyty",
-      remove: "Usuń filtr {{label}}",
-    },
-    creditsAny: "Dowolnie",
-    titleWithCount: "Użytkownicy ({{count}})",
-    loading: "Wczytywanie użytkowników...",
     never: "Nigdy",
     referredBy: "przez {{email}}",
     actions: {
-      open: "Otwórz",
-      select: "Wybierz",
-      openUser: "Otwórz konto {{email}}",
-      selectUser: "Wybierz {{email}}",
+      exportMatches: "Eksportuj pasujące konta",
       stats: "Raport rejestracji",
       refresh: "Odśwież",
       newUser: "Nowy użytkownik",
-      clearFilters: "Wyczyść filtry",
-      moreFilters: "Filtry",
     },
     kpi: {
-      activeSpentHint: "{{credits}} kredytów wydanych w 30 dni",
-      matchingHint:
-        "Rejestracje tygodniowo, ostatnie 12 pełnych tygodni. Zeszły tydzień: {{last}}, ten do teraz: {{count}}",
       verified: "E-mail potwierdzony",
-      verifiedHint: "Zweryfikowane: {{count}}",
       active: "Aktywni 30 dni",
-      matching: "Pasujący",
-      paying: "Płacący",
-      payingShare: "{{percent}}% pasujących",
-      revenue: "Przychód łącznie",
       revenueHint: "Udane płatności, USD",
-      credits: "Kredyty na kontach",
-      creditsHint: "Suma sald portfeli",
     },
     quick: {
       freeBurn: "Darmowe spalanie {{min}}+ ({{count}})",
       banned: "Zablokowani ({{count}})",
-      humans: "Tylko ludzie",
       paying: "Płacący ({{count}})",
       free: "Nigdy nie płacili",
-      activeWeek: "Aktywni 7 dni",
-      dormant: "Uśpieni 30+ dni",
-      never: "Nigdy aktywni",
     },
     columns: {
       flags: "Flagi",
@@ -340,27 +309,17 @@ export const translations: typeof enTranslations = {
     compact: {
       joined: "od {{date}}",
       active: "aktywny {{when}}",
-      neverActive: "nigdy aktywny",
-      paid: "zapłacił {{amount}}",
-      free: "nigdy nie płacił",
-      spent: "{{count}} kredytów wydanych",
     },
     flags: {
       freeBurn: "Darmowe spalanie",
       admin: "admin",
       banned: "Zablokowany",
-      verified: "Zweryfikowany",
       unverified: "Niezweryfikowany",
     },
     empty: {
       none: "Jeszcze brak użytkowników",
       filtered: "Nikt nie pasuje do tych filtrów",
       filteredHint: "Sprawdź nazwę lub e-mail albo wyczyść filtry.",
-    },
-    pagination: {
-      previous: "Poprzednia strona",
-      next: "Następna strona",
-      showing: "{{start}}-{{end}} z {{total}}",
     },
     text: {
       subheader:

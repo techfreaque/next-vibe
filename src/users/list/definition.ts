@@ -8,15 +8,18 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  backButton,
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
   widgetField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -27,6 +30,8 @@ import {
 } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
 
+import userRecord from "../user/[id]/definition";
+import accountView from "../view/definition";
 import { USERS_LIST_ALIAS } from "./constants";
 import {
   LastActiveFilter,
@@ -36,42 +41,21 @@ import {
   UserListSortField,
   UserListSortFieldOptions,
   UsersAudience,
+  UsersDirectoryAudience,
+  UsersDirectoryAudienceOptions,
 } from "./enum";
 import { userFilterFields } from "./filter-fields";
 import { scopedTranslation } from "./i18n";
 
-const UsersListContainer = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.UsersListContainer })),
+const UsersListWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.UsersListWidget })),
+);
+const UsersListControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.UsersListControls })),
 );
 
 export const USERS_LIST_DEFAULT_LIMIT = 25;
 export const USERS_LIST_MAX_LIMIT = 200;
-
-const userRowSchema = z.object({
-  id: z.string(),
-  email: z.string(),
-  privateName: z.string(),
-  publicName: z.string(),
-  roles: z.array(z.string()),
-  isActive: z.boolean(),
-  isBanned: z.boolean(),
-  emailVerified: z.boolean(),
-  createdAt: z.coerce.date(),
-  lastActiveAt: z.coerce.date().nullable(),
-  creditBalance: z.coerce.number(),
-  creditsSpent: z.coerce.number(),
-  creditsSpent30d: z.coerce.number(),
-  totalPaidUsd: z.coerce.number(),
-  paymentsCount: z.coerce.number(),
-  subscriptionStatus: z.string().nullable(),
-  plan: z.string().nullable(),
-  source: z.string().nullable(),
-  firstRefCode: z.string().nullable(),
-  referredByEmail: z.string().nullable(),
-  referredByUserId: z.string().nullable(),
-  referralCode: z.string().nullable(),
-  referralsMade: z.coerce.number(),
-});
 
 const emptyDirectoryExample = {
   users: [],
@@ -93,6 +77,282 @@ const emptyDirectoryExample = {
     signupsThisWeek: 0,
   },
 };
+
+const fields = customWidgetObject({
+  render: UsersListWidget,
+  usage: { request: "data", response: true } as const,
+  children: {
+    // === SEARCH ===
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "get.fields.search.label" as const,
+      description: "get.fields.search.description" as const,
+      placeholder: "get.fields.search.placeholder" as const,
+      columns: 12,
+      schema: z.string().trim().max(200).optional(),
+    }),
+
+    // === FILTERS (shared with the signups report) ===
+    ...userFilterFields,
+    audience: {
+      ...userFilterFields.audience,
+      options: UsersDirectoryAudienceOptions,
+      schema: z.enum(UsersDirectoryAudience).optional(),
+    },
+    payer: {
+      ...userFilterFields.payer,
+      includeInCacheKey: true,
+    },
+
+    // === SORT + PAGE ===
+    sortBy: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "get.fields.sortBy.label" as const,
+      description: "get.fields.sortBy.description" as const,
+      options: UserListSortFieldOptions,
+      columns: 6,
+      schema: z.enum(UserListSortField).default(UserListSortField.CREATED_AT),
+    }),
+    sortOrder: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "get.fields.sortOrder.label" as const,
+      description: "get.fields.sortOrder.description" as const,
+      options: ListSortOrderOptions,
+      columns: 6,
+      schema: z.enum(ListSortOrder).default(ListSortOrder.DESC),
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "get.fields.page.label" as const,
+      description: "get.fields.page.description" as const,
+      columns: 6,
+      schema: z.coerce.number().int().min(1).default(1),
+    }),
+    limit: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "get.fields.limit.label" as const,
+      description: "get.fields.limit.description" as const,
+      columns: 6,
+      schema: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(USERS_LIST_MAX_LIMIT)
+        .default(USERS_LIST_DEFAULT_LIMIT),
+    }),
+
+    formAlert: widgetField(scopedTranslation, {
+      type: WidgetType.FORM_ALERT,
+      usage: { request: "data" },
+    }),
+
+    collection: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.JSON,
+      label: "get.response.users",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: collectionQuerySchema,
+    }),
+
+    // === RESPONSE ===
+    collectionExport: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.users",
+      hidden: true,
+      schema: collectionExportSchema,
+    }),
+    collectionScope: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.users",
+      hidden: true,
+      schema: z.string().optional(),
+    }),
+    collectionTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.summary",
+      hidden: true,
+      schema: z.array(collectionAmountSchema).optional(),
+    }),
+    users: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.VERTICAL,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.id",
+
+            schema: z.string(),
+          }),
+          email: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: UserListSortField.EMAIL,
+
+            schema: z.string(),
+          }),
+          privateName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.user",
+
+            schema: z.string(),
+          }),
+          publicName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.user",
+            hidden: true,
+            schema: z.string(),
+          }),
+          roles: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.flags",
+            hidden: true,
+            schema: z.array(z.string()),
+          }),
+          isActive: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.flags",
+            hidden: true,
+            schema: z.boolean(),
+          }),
+          isBanned: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.flags",
+            hidden: true,
+            schema: z.boolean(),
+          }),
+          emailVerified: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.flags",
+            hidden: true,
+            schema: z.boolean(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.joined",
+            fieldType: FieldDataType.DATE,
+            schema: z.coerce.date(),
+          }),
+          lastActiveAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.lastActive",
+            fieldType: FieldDataType.DATETIME,
+            schema: z.coerce.date().nullable(),
+          }),
+          creditBalance: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.credits",
+            fieldType: FieldDataType.NUMBER,
+            schema: z.coerce.number(),
+          }),
+          creditsSpent: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.spent",
+            fieldType: FieldDataType.NUMBER,
+            schema: z.coerce.number(),
+          }),
+          creditsSpent30d: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.spent",
+            hidden: true,
+            schema: z.coerce.number(),
+          }),
+          totalPaidUsd: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.kpi.revenueHint",
+            fieldType: FieldDataType.NUMBER,
+            schema: z.coerce.number(),
+          }),
+          paymentsCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.paid",
+            hidden: true,
+            schema: z.coerce.number(),
+          }),
+          subscriptionStatus: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.subscription",
+            hidden: true,
+            schema: z.string().nullable(),
+          }),
+          plan: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.subscription",
+
+            schema: z.string().nullable(),
+          }),
+          source: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.source",
+
+            schema: z.string().nullable(),
+          }),
+          firstRefCode: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.source",
+            hidden: true,
+            schema: z.string().nullable(),
+          }),
+          referredByEmail: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.source",
+            hidden: true,
+            schema: z.string().nullable(),
+          }),
+          referredByUserId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.source",
+            hidden: true,
+            schema: z.string().nullable(),
+          }),
+          referralCode: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.source",
+            hidden: true,
+            schema: z.string().nullable(),
+          }),
+          referralsMade: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.columns.source",
+            hidden: true,
+            schema: z.coerce.number(),
+          }),
+        },
+      }),
+    }),
+    summary: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.summary" as const,
+      schema: z.object({
+        totalCount: z.coerce.number(),
+        pageCount: z.coerce.number(),
+        page: z.coerce.number(),
+        limit: z.coerce.number(),
+        payingCount: z.coerce.number(),
+        verifiedCount: z.coerce.number(),
+        activeMonthCount: z.coerce.number(),
+        bannedCount: z.coerce.number(),
+        freeBurnCount: z.coerce.number(),
+        totalPaidUsd: z.coerce.number(),
+        creditBalance: z.coerce.number(),
+        creditsSpent: z.coerce.number(),
+        /** Credits spent by the matching users in the last 30 days. */
+        creditsSpent30d: z.coerce.number(),
+        /** Weekly signups of the matching users, last 12 complete ISO weeks, oldest first. */
+        signupsByWeek: z.array(z.coerce.number()),
+        /** Signups so far in the running (partial) week. */
+        signupsThisWeek: z.coerce.number(),
+      }),
+    }),
+  },
+});
 
 /**
  * Get Users List Endpoint (GET)
@@ -118,168 +378,126 @@ const { GET } = createEndpoint({
     job: "help-customer",
     recordOf: "customer",
     scope: "platform",
-    savedViews: [
-      {
-        id: "humans",
-        default: true,
-        title: UsersAudience.HUMANS,
-        filters: [
-          {
-            column: "audience",
-            operator: "equals",
-            value: UsersAudience.HUMANS,
+    view: {
+      rows: "users" as const,
+      identity: "id",
+      title: "privateName",
+      presentation: {
+        reference: "email",
+        priority: ["creditBalance", "totalPaidUsd", "createdAt", "plan"],
+      },
+      columns: [
+        "privateName",
+        "email",
+        "createdAt",
+        "lastActiveAt",
+        "creditBalance",
+        "creditsSpent",
+        "totalPaidUsd",
+        "plan",
+        "source",
+        "id",
+      ],
+      filters: [
+        "search",
+        "audience",
+        "channel",
+        "channelType",
+        "refCode",
+        "plan",
+        "accountState",
+        "hasSpentCredits",
+        "requiredState",
+        "accountLocale",
+        "attributedRefCode",
+        "roles",
+        "subscription",
+        "lastActive",
+        "signupFrom",
+        "signupTo",
+        "activeFrom",
+        "activeTo",
+        "paidFrom",
+        "paidTo",
+        "spentMin",
+        "creditsMin",
+        "creditsMax",
+        "source",
+        "referralActivity",
+        "payer",
+      ],
+      sort: ["sortBy", "sortOrder"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "limit",
+        total: "summary.totalCount",
+        appliedPage: "summary.page",
+        appliedPageSize: "summary.limit",
+      },
+      savable: [
+        "audience",
+        "hasSpentCredits",
+        "channelType",
+        "plan",
+        "accountState",
+        "requiredState",
+        "roles",
+        "subscription",
+        "lastActive",
+        "referralActivity",
+        "sortBy",
+        "sortOrder",
+      ],
+      presets: [
+        {
+          id: "directory",
+          title: UsersDirectoryAudience.DEFAULT,
+          request: { audience: UsersDirectoryAudience.DEFAULT },
+          default: true,
+        },
+        {
+          id: "humans",
+          title: UsersAudience.HUMANS,
+          request: { audience: UsersAudience.HUMANS },
+        },
+        {
+          id: "paid",
+          title: PayerFilter.PAID,
+          request: {
+            audience: UsersAudience.ALL,
+            payer: PayerFilter.PAID,
+            sortBy: UserListSortField.TOTAL_PAID,
+            sortOrder: ListSortOrder.DESC,
           },
-        ],
-      },
-      {
-        id: "all",
-        title: UsersAudience.ALL,
-        filters: [
-          { column: "audience", operator: "equals", value: UsersAudience.ALL },
-        ],
-      },
-      {
-        id: "paid",
-        title: PayerFilter.PAID,
-        filters: [
-          { column: "payer", operator: "equals", value: PayerFilter.PAID },
-        ],
-        sort: { column: "paid", direction: "desc" },
-      },
-    ],
-  },
-
-  fields: customWidgetObject({
-    render: UsersListContainer,
-    usage: { request: "data", response: true } as const,
-    children: {
-      backButton: backButton(scopedTranslation, {
-        usage: { request: "data", response: true },
+        },
+      ],
+      totals: "collectionTotals",
+      create: false,
+      empty: { title: "widget.empty.none", hint: "widget.empty.filteredHint" },
+      controls: UsersListControls,
+      open: resourceViewRef(fields, "users", userRecord.GET, {
+        urlPathParams: { id: "id" },
       }),
-
-      // === SEARCH ===
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.search.label" as const,
-        description: "get.fields.search.description" as const,
-        placeholder: "get.fields.search.placeholder" as const,
-        columns: 12,
-        schema: z.string().trim().max(200).optional(),
-      }),
-
-      // === FILTERS (shared with the signups report) ===
-      ...userFilterFields,
-      payer: {
-        ...userFilterFields.payer,
-        includeInCacheKey: true,
-      },
-
-      // === SORT + PAGE ===
-      sortBy: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.sortBy.label" as const,
-        description: "get.fields.sortBy.description" as const,
-        options: UserListSortFieldOptions,
-        columns: 6,
-        schema: z.enum(UserListSortField).default(UserListSortField.CREATED_AT),
-      }),
-      sortOrder: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.sortOrder.label" as const,
-        description: "get.fields.sortOrder.description" as const,
-        options: ListSortOrderOptions,
-        columns: 6,
-        schema: z.enum(ListSortOrder).default(ListSortOrder.DESC),
-      }),
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.fields.page.label" as const,
-        description: "get.fields.page.description" as const,
-        columns: 6,
-        schema: z.coerce.number().int().min(1).default(1),
-      }),
-      limit: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.fields.limit.label" as const,
-        description: "get.fields.limit.description" as const,
-        columns: 6,
-        schema: z.coerce
-          .number()
-          .int()
-          .min(1)
-          .max(USERS_LIST_MAX_LIMIT)
-          .default(USERS_LIST_DEFAULT_LIMIT),
-      }),
-
-      formAlert: widgetField(scopedTranslation, {
-        type: WidgetType.FORM_ALERT,
-        usage: { request: "data" },
-      }),
-
-      collection: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.JSON,
-        label: "get.response.users",
-        hidden: true,
-        includeInCacheKey: true,
-        schema: collectionQuerySchema,
-      }),
-
-      // === RESPONSE ===
-      collectionExport: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.users",
-        hidden: true,
-        schema: collectionExportSchema,
-      }),
-      collectionScope: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.users",
-        hidden: true,
-        schema: z.string().optional(),
-      }),
-      collectionTotals: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.summary",
-        hidden: true,
-        schema: z.array(collectionAmountSchema).optional(),
-      }),
-      users: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.users" as const,
-        schema: z.array(userRowSchema),
-      }),
-      summary: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.summary" as const,
-        schema: z.object({
-          totalCount: z.coerce.number(),
-          pageCount: z.coerce.number(),
-          page: z.coerce.number(),
-          limit: z.coerce.number(),
-          payingCount: z.coerce.number(),
-          verifiedCount: z.coerce.number(),
-          activeMonthCount: z.coerce.number(),
-          bannedCount: z.coerce.number(),
-          freeBurnCount: z.coerce.number(),
-          totalPaidUsd: z.coerce.number(),
-          creditBalance: z.coerce.number(),
-          creditsSpent: z.coerce.number(),
-          /** Credits spent by the matching users in the last 30 days. */
-          creditsSpent30d: z.coerce.number(),
-          /** Weekly signups of the matching users, last 12 complete ISO weeks, oldest first. */
-          signupsByWeek: z.array(z.coerce.number()),
-          /** Signups so far in the running (partial) week. */
-          signupsThisWeek: z.coerce.number(),
+      related: [
+        resourceViewRef(fields, "users", accountView.GET, {
+          data: { userId: "id" },
         }),
-      }),
+      ],
+      actions: [
+        resourceViewRef(
+          fields,
+          "users",
+          userRecord.PUT,
+          {
+            urlPathParams: { id: "id" },
+          },
+          { openForm: true },
+        ),
+      ],
     },
-  }),
+  },
+  fields,
 
   options: {
     formOptions: {

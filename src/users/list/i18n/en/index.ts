@@ -192,6 +192,7 @@ export const translations = {
   },
   enums: {
     audience: {
+      directory: "Directory",
       all: "Everyone",
       humans: "Humans only",
     },
@@ -264,63 +265,31 @@ export const translations = {
   },
   widget: {
     directoryHint: "Search by name or email to open a customer’s account.",
-    rankingHint:
-      "Ranked by recorded successful payments over the life of each account. Amounts are approximate USD.",
-    planStatus: "Plan",
     accountActive: "Active",
     accountInactive: "Inactive",
-    none: "None",
     creditAmount: "{{count}} credits",
     spent30d: "{{count}} in 30d",
     notTracked: "not tracked",
     oneOff: "Credits only",
     refCode: "ref:{{code}}",
-    chips: {
-      paid: "Paid",
-      signedUp: "Signed up",
-      spentCredits: "Spent credits",
-      remove: "Remove filter {{label}}",
-    },
-    creditsAny: "Any",
-    titleWithCount: "Users ({{count}})",
-    loading: "Loading users...",
     never: "Never",
     referredBy: "via {{email}}",
     actions: {
-      open: "Open",
-      select: "Select",
-      openUser: "Open account for {{email}}",
-      selectUser: "Select {{email}}",
+      exportMatches: "Export matching accounts",
       stats: "Signups report",
       refresh: "Refresh",
       newUser: "New user",
-      clearFilters: "Clear filters",
-      moreFilters: "Filters",
     },
     kpi: {
-      activeSpentHint: "{{credits}} credits spent in 30 days",
-      matchingHint:
-        "Signups per week, last 12 full weeks. Last week: {{last}}, this week so far: {{count}}",
       verified: "Email verified",
-      verifiedHint: "Verified: {{count}}",
       active: "Active 30d",
-      matching: "Matching users",
-      paying: "Paying",
-      payingShare: "{{percent}}% of matching",
-      revenue: "Lifetime revenue",
       revenueHint: "Succeeded payments, USD",
-      credits: "Credits held",
-      creditsHint: "Sum of wallet balances",
     },
     quick: {
       freeBurn: "Free burn {{min}}+ ({{count}})",
       banned: "Banned ({{count}})",
-      humans: "Humans only",
       paying: "Paying ({{count}})",
       free: "Never paid",
-      activeWeek: "Active 7d",
-      dormant: "Dormant 30d+",
-      never: "Never active",
     },
     columns: {
       flags: "Flags",
@@ -337,16 +306,11 @@ export const translations = {
     compact: {
       joined: "joined {{date}}",
       active: "active {{when}}",
-      neverActive: "never active",
-      paid: "paid {{amount}}",
-      free: "never paid",
-      spent: "{{count}} credits spent",
     },
     flags: {
       freeBurn: "Free burn",
       admin: "admin",
       banned: "Banned",
-      verified: "Verified",
       unverified: "Unverified",
     },
     empty: {
@@ -354,11 +318,6 @@ export const translations = {
       filtered: "No users match these filters",
       filteredHint:
         "Check the name or email, or clear filters to search more accounts.",
-    },
-    pagination: {
-      previous: "Previous page",
-      next: "Next page",
-      showing: "{{start}}-{{end}} of {{total}}",
     },
     text: {
       subheader:

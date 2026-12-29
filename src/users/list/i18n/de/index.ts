@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Kunden finden",
     titleShort: "Nutzer",
     description:
-      "Suchen Sie nach Name, E-Mail-Adresse oder dem Anfang der Konto-ID. Öffnen Sie das Konto für Zahlungen, Abos und Guthaben.",
+      "Suche nach einem Namen, einer E-Mail-Adresse oder dem Anfang der Konto-ID. Im Konto findest du Zahlungen, Abos und Guthaben.",
     fields: {
       hasSpentCredits: "Credits genutzt",
       requiredState: {
@@ -194,6 +194,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     audience: {
+      directory: "Verzeichnis",
       all: "Alle",
       humans: "Nur Menschen",
     },
@@ -266,64 +267,32 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     directoryHint:
-      "Suchen Sie nach Name oder E-Mail-Adresse und öffnen Sie das Kundenkonto.",
-    rankingHint:
-      "Sortiert nach erfolgreichen Zahlungen seit der Kontoeröffnung. Beträge in ungefährer USD-Umrechnung.",
-    planStatus: "Tarif",
+      "Suche nach einem Namen oder einer E-Mail-Adresse und öffne das Konto.",
     accountActive: "Aktiv",
     accountInactive: "Inaktiv",
-    none: "Keine",
     creditAmount: "{{count}} Credits",
     spent30d: "{{count}} in 30 T.",
     notTracked: "nicht erfasst",
     oneOff: "Nur Credits",
     refCode: "ref:{{code}}",
-    chips: {
-      paid: "Bezahlt",
-      signedUp: "Registriert",
-      spentCredits: "Credits genutzt",
-      remove: "Filter {{label}} entfernen",
-    },
-    creditsAny: "Beliebig",
-    titleWithCount: "Nutzer ({{count}})",
-    loading: "Nutzer werden geladen...",
     never: "Nie",
     referredBy: "über {{email}}",
     actions: {
-      open: "Öffnen",
-      select: "Auswählen",
-      openUser: "Konto von {{email}} öffnen",
-      selectUser: "{{email}} auswählen",
+      exportMatches: "Passende Konten exportieren",
       stats: "Registrierungsbericht",
       refresh: "Aktualisieren",
       newUser: "Neuer Nutzer",
-      clearFilters: "Filter zurücksetzen",
-      moreFilters: "Filter",
     },
     kpi: {
-      activeSpentHint: "{{credits}} Credits in 30 Tagen verbraucht",
-      matchingHint:
-        "Registrierungen pro Woche, letzte 12 volle Wochen. Letzte Woche: {{last}}, diese Woche bisher: {{count}}",
       verified: "E-Mail bestätigt",
-      verifiedHint: "Verifiziert: {{count}}",
       active: "Aktiv 30 T.",
-      matching: "Treffer",
-      paying: "Zahlend",
-      payingShare: "{{percent}}% der Treffer",
-      revenue: "Gesamtumsatz",
       revenueHint: "Erfolgreiche Zahlungen, USD",
-      credits: "Credit-Bestand",
-      creditsHint: "Summe aller Wallet-Guthaben",
     },
     quick: {
       freeBurn: "Gratis-Verbrauch {{min}}+ ({{count}})",
       banned: "Gesperrt ({{count}})",
-      humans: "Nur Menschen",
       paying: "Zahlend ({{count}})",
       free: "Nie bezahlt",
-      activeWeek: "Aktiv 7 T.",
-      dormant: "Inaktiv 30+ T.",
-      never: "Nie aktiv",
     },
     columns: {
       flags: "Markierungen",
@@ -340,28 +309,18 @@ export const translations: typeof enTranslations = {
     compact: {
       joined: "dabei seit {{date}}",
       active: "aktiv {{when}}",
-      neverActive: "nie aktiv",
-      paid: "bezahlt {{amount}}",
-      free: "nie bezahlt",
-      spent: "{{count}} Credits verbraucht",
     },
     flags: {
       freeBurn: "Gratis-Verbrauch",
       admin: "Admin",
       banned: "Gesperrt",
-      verified: "Verifiziert",
       unverified: "Unverifiziert",
     },
     empty: {
       none: "Noch keine Nutzer",
       filtered: "Keine Nutzer passen zu diesen Filtern",
       filteredHint:
-        "Prüfen Sie Name oder E-Mail-Adresse oder setzen Sie die Filter zurück.",
-    },
-    pagination: {
-      previous: "Vorherige Seite",
-      next: "Nächste Seite",
-      showing: "{{start}}-{{end}} von {{total}}",
+        "Prüfe den Namen oder die E-Mail-Adresse. Du kannst auch die Filter zurücksetzen.",
     },
     text: {
       subheader:

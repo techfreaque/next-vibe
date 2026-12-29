@@ -1,208 +1,127 @@
-import { mkdir } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 
 import { scopedTranslation as tableTranslation } from "next-vibe/dataflow/views/table/i18n";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
-import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import type { Page } from "playwright";
+import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
-import { scopedTranslation as detailTranslation } from "../view/i18n";
+import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+
+import { USER_VIEW_ALIAS } from "../user/[id]/constants";
+import { waitForAtlasRead } from "./atlas-read-test-helper";
+import definition from "./definition";
+import { UsersAudience } from "./enum";
 import { scopedTranslation } from "./i18n";
-
-const { t } = scopedTranslation.scopedT(E2E_LOCALE);
-const { t: tableT } = tableTranslation.scopedT(E2E_LOCALE);
-const { t: detailT } = detailTranslation.scopedT(E2E_LOCALE);
-
-async function captureView(
-  page: Page,
-  tool: "users-list" | "users-view",
-  state: "default" | "empty" | "menu",
-): Promise<void> {
-  if (process.env["USERS_REVIEW_SHOTS"] !== "1") {
-    return;
-  }
-  const root = "scratchpad/erp/shots/v2/usersDirectory";
-  await mkdir(root, { recursive: true });
-  const theme = (await page.locator("html.dark").count()) ? "dark" : "light";
-  const menu = page.getByRole("menu");
-  const more = page.getByRole("button", {
-    name: String(detailT("widget.actions.more")),
-    exact: true,
-  });
-  const viewports = [
-    { label: "desktop", width: 1440, height: 900 },
-    { label: "phone", width: 390, height: 844 },
-  ];
-  for (const { label, width, height } of viewports) {
-    await page.setViewportSize({ width, height });
-    if (state === "menu") {
-      if (!(await menu.isVisible())) {
-        await more.click();
-        await menu.waitFor();
-      }
-      await page.waitForFunction(() =>
-        Array.from(document.querySelectorAll('[role="menu"]')).some(
-          (item) =>
-            getComputedStyle(item).opacity === "1" &&
-            item.getBoundingClientRect().height > 0,
-        ),
-      );
-    }
-    await page.screenshot({
-      path: `${root}/${tool}-${state}-en-${label}-${theme}.png`,
-    });
-    if (state === "menu") {
-      await page.keyboard.press("Escape");
-      await menu.waitFor({ state: "hidden" });
-    }
-  }
-  await page.setViewportSize({ width: 1440, height: 900 });
-}
 
 const directoryResult = z.object({
   success: z.literal(true),
-  data: z.object({ users: z.array(z.object({ email: z.string() })) }),
+  data: definition.GET.responseSchema,
 });
 
-async function searchDirectory(
-  page: Page,
-  value: string,
-): Promise<{ count: number; containsFixture: boolean } | undefined> {
-  const pending = page.waitForResponse((reply) => {
-    const url = new URL(reply.url());
-    return (
-      reply.ok() &&
-      url.pathname.endsWith("/users/list") &&
-      readFields(reply.request()).get("search") === value
-    );
-  });
-  await page
-    .getByRole("textbox", {
-      name: String(t("get.fields.search.label")),
-      exact: true,
-    })
-    .last()
-    .fill(value);
-  const result = directoryResult.safeParse(await (await pending).json());
-  return result.success
-    ? {
-        count: result.data.data.users.length,
-        containsFixture: result.data.data.users.some(
-          ({ email }) => email === value,
-        ),
-      }
-    : undefined;
-}
+const errorResult = z.object({
+  success: z.literal(false),
+  errorType: z.object({ errorCode: z.number() }),
+});
 
-describe("E2E: admin user directory review", () => {
-  const e2e = useE2E("users-review");
+
+describe("Users shared collection", () => {
+  const e2e = useE2E("users/shared-collection");
+  const locale = "de-DE";
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: panelT } = panelTranslation.scopedT(locale);
+  const { t: collectionT } = collectionTranslation.scopedT(locale);
+  const { t: tableT } = tableTranslation.scopedT(locale);
 
   e2e.it(
-    "filters an authorized account, opens its full record and keeps advanced actions visible",
-    async ({ cleanup, gotoReady, loginAs, page, uniqueEmail }) => {
-      const name = "Taylor Morgan";
-      const account = await createTestUser(
-        uniqueEmail("directory-review"),
-        name,
-      );
+    "searches across accounts, applies the audience filter, exports and opens the authorized user record",
+    async (fixture) => {
+      const { cleanup, page, uniqueEmail } = fixture;
+      const name = "Mira Beispiel";
+      const email = uniqueEmail("users-collection");
+      const account = await createTestUser(email, name);
       expect(account.success).toBe(true);
       if (!account.success) {
         return;
       }
-      const { user, email } = account.data;
-      cleanup(async () => {
-        await deleteTestUser(user.id);
-      });
-      await loginAs(await resolveTestAdminUser());
-      const search = page
-        .getByRole("textbox", {
-          name: String(t("get.fields.search.label")),
-          exact: true,
-        })
-        .last();
-      await gotoReady("/tools/users-list", () =>
-        page.locator('#admin-tools-toolbar[data-admin-ready="true"]').waitFor(),
-      );
-      await search.waitFor();
-      await page.locator("#admin-tool-users-list tbody tr").first().waitFor();
-      const filtered = await searchDirectory(page, email);
-      expect(filtered).toEqual({ count: 1, containsFixture: true });
-      const record = page
-        .getByRole("button", {
-          name: tableT("openNamed", { value: name }),
-          exact: true,
-        })
-        .filter({ visible: true })
-        .last();
-      await record.waitFor();
-      await page
-        .locator("#admin-tool-users-list h1")
-        .filter({ visible: true })
-        .first()
-        .waitFor();
-      await captureView(page, "users-list", "default");
-      await record.click();
+      const { id } = account.data.user;
+      cleanup(() => deleteTestUser(id));
+      const auth = await authAtlas(fixture, await resolveTestAdminUser());
 
-      const header = page.getByRole("heading", { name, exact: true }).last();
-      await header.waitFor();
-      const primary = page.getByRole("button", {
-        name: String(detailT("widget.actions.addCredits")),
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await fixture.goto(`/tools/users-list?arg.search=${encodeURIComponent(email)}`, locale);
+      const canvas = page.locator("[data-resource-workspace]");
+      const desktopCell = canvas.getByRole("cell").filter({
+        has: page.getByText(name, { exact: true }),
+        hasText: email,
+      });
+      const mobileOpen = canvas.getByRole("button", {
+        name: panelT("open", { name }),
+        exact: true,
+      }).filter({ visible: true }).first();
+      await waitForAtlasRead(page, locale, desktopCell);
+      const humans = canvas.getByRole("tab", {
+        name: t(UsersAudience.HUMANS),
         exact: true,
       });
-      await primary.waitFor();
-      const more = page.getByRole("button", {
-        name: String(detailT("widget.actions.more")),
-        exact: true,
-      });
-      await more.click();
-      await page
-        .getByRole("menuitem", {
-          name: String(detailT("widget.actions.edit")),
-          exact: true,
-        })
-        .waitFor();
-      if (process.env["USERS_REVIEW_SHOTS"] === "1") {
-        await captureView(page, "users-view", "menu");
-      } else {
-        await page.keyboard.press("Escape");
+      await humans.click();
+      await waitForAtlasRead(page, locale, canvas.locator('[data-resource-empty="filtered"]'));
+      expect(await desktopCell.count()).toBe(0);
+      await canvas.getByRole("tab", { name: collectionT("allViews"), exact: true }).click();
+      await waitForAtlasRead(page, locale, desktopCell);
+
+      await page.getByRole("button", { name: t("widget.actions.exportMatches"), exact: true }).click();
+      const exportDialog = page.getByRole("dialog", { name: t("widget.actions.exportMatches") });
+      const [exported] = await Promise.all([
+        page.waitForResponse((response) =>
+          new URL(response.url()).pathname === `/api/${locale}/users/list` &&
+          readFields(response.request()).get("collection.export") === "true",
+        ),
+        exportDialog.getByRole("button", { name: tableT("exportMatchingCsv"), exact: true }).click(),
+      ]);
+      const exportData = directoryResult.parse(await exported.json()).data;
+      expect(exportData.collectionExport?.csv).toContain(email);
+      expect(exportData.summary.totalCount).toBe(1);
+      const downloaded = page.waitForEvent("download");
+      await exportDialog.getByRole("button", { name: tableT("downloadCsv"), exact: true }).click();
+      expect((await downloaded).suggestedFilename()).toBe("users-list.csv");
+      await page.keyboard.press("Escape");
+      await exportDialog.waitFor({ state: "hidden" });
+
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        const row = width === 1440 ? desktopCell : mobileOpen;
+        await waitForAtlasRead(page, locale, row);
+        await row.click();
+        await page.waitForURL((url) => url.pathname.endsWith(`/tools/${USER_VIEW_ALIAS}`));
+        await waitForAtlasRead(page, locale, page.getByRole("heading", { name, exact: true }).last());
+        expect(new URL(page.url()).searchParams.get("arg.id")).toBe(id);
+        await page.goBack();
+        await waitForAtlasRead(page, locale, row);
+        expect(new URL(page.url()).searchParams.get("arg.search")).toBe(email);
+        expect(new URL(page.url()).searchParams.get("preset")).toBe("all");
       }
-      const headerArea = page.locator("header").filter({ has: header }).last();
-      expect(await headerArea.getByText(user.id, { exact: true }).count()).toBe(
-        0,
-      );
-      await captureView(page, "users-view", "default");
-    },
-  );
 
-  e2e.it(
-    "shows no matches for a real filtered query and keeps the filter available",
-    async ({ gotoReady, loginAs, page, uniqueEmail }) => {
-      await loginAs(await resolveTestAdminUser());
-      const search = page
-        .getByRole("textbox", {
-          name: String(t("get.fields.search.label")),
-          exact: true,
-        })
-        .last();
-      await gotoReady("/tools/users-list", () =>
-        page.locator('#admin-tools-toolbar[data-admin-ready="true"]').waitFor(),
+      const strangerUrl = new URL(`/api/${locale}/users/user/${randomUUID()}`, fixture.baseUrl);
+      const readStranger = () => page.request.get(strangerUrl.toString(), { headers: auth });
+      let stranger = await readStranger();
+      for (let attempt = 0; stranger.status() === 503 && attempt < 2; attempt++) {
+        stranger = await readStranger();
+      }
+      expect(stranger.status()).toBe(404);
+      expect(errorResult.parse(await stranger.json()).errorType.errorCode).toBe(
+        ErrorResponseTypes.NOT_FOUND.errorCode,
       );
-      await page.locator("#admin-tool-users-list tbody tr").first().waitFor();
-      const filtered = await searchDirectory(
-        page,
-        uniqueEmail("unmatched-directory"),
-      );
-      expect(filtered?.count).toBe(0);
-      await page.getByText(tableT("empty"), { exact: true }).last().waitFor();
-      expect(await search.isVisible()).toBe(true);
-      await captureView(page, "users-list", "empty");
     },
+    120_000,
   );
 });

@@ -194,6 +194,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     audience: {
+      directory: "Annuaire",
       all: "Tout le monde",
       humans: "Humains seulement",
     },
@@ -267,63 +268,31 @@ export const translations: typeof enTranslations = {
   widget: {
     directoryHint:
       "Recherchez par nom ou e-mail pour ouvrir le compte du client.",
-    rankingHint:
-      "Classement par montant total des paiements réussis depuis l’ouverture du compte. Montants approximatifs en USD.",
-    planStatus: "Offre",
     accountActive: "Actif",
     accountInactive: "Inactif",
-    none: "Aucun",
     creditAmount: "{{count}} crédits",
     spent30d: "{{count}} sur 30 j",
     notTracked: "non suivi",
     oneOff: "Crédits seuls",
     refCode: "ref:{{code}}",
-    chips: {
-      paid: "Payé",
-      signedUp: "Inscrit",
-      spentCredits: "Crédits utilisés",
-      remove: "Retirer le filtre {{label}}",
-    },
-    creditsAny: "Tous",
-    titleWithCount: "Utilisateurs ({{count}})",
-    loading: "Chargement des utilisateurs...",
     never: "Jamais",
     referredBy: "via {{email}}",
     actions: {
-      open: "Ouvrir",
-      select: "Sélectionner",
-      openUser: "Ouvrir le compte de {{email}}",
-      selectUser: "Sélectionner {{email}}",
+      exportMatches: "Exporter les comptes correspondants",
       stats: "Rapport inscriptions",
       refresh: "Actualiser",
       newUser: "Nouvel utilisateur",
-      clearFilters: "Effacer les filtres",
-      moreFilters: "Filtres",
     },
     kpi: {
-      activeSpentHint: "{{credits}} crédits dépensés en 30 jours",
-      matchingHint:
-        "Inscriptions par semaine, 12 dernières semaines complètes. Semaine passée : {{last}}, cette semaine pour l'instant : {{count}}",
       verified: "E-mail vérifié",
-      verifiedHint: "Vérifiés : {{count}}",
       active: "Actifs 30 j",
-      matching: "Utilisateurs correspondants",
-      paying: "Payants",
-      payingShare: "{{percent}} % des correspondants",
-      revenue: "Revenu cumulé",
       revenueHint: "Paiements réussis, USD",
-      credits: "Crédits détenus",
-      creditsHint: "Somme des soldes de portefeuille",
     },
     quick: {
       freeBurn: "Conso gratuite {{min}}+ ({{count}})",
       banned: "Bannis ({{count}})",
-      humans: "Humains seulement",
       paying: "Payants ({{count}})",
       free: "Jamais payé",
-      activeWeek: "Actifs 7 j",
-      dormant: "Inactifs 30 j+",
-      never: "Jamais actifs",
     },
     columns: {
       flags: "Signaux",
@@ -340,27 +309,17 @@ export const translations: typeof enTranslations = {
     compact: {
       joined: "inscrit le {{date}}",
       active: "actif {{when}}",
-      neverActive: "jamais actif",
-      paid: "a payé {{amount}}",
-      free: "jamais payé",
-      spent: "{{count}} crédits dépensés",
     },
     flags: {
       freeBurn: "Conso gratuite",
       admin: "admin",
       banned: "Banni",
-      verified: "Vérifié",
       unverified: "Non vérifié",
     },
     empty: {
       none: "Aucun utilisateur pour l'instant",
       filtered: "Aucun utilisateur ne correspond à ces filtres",
       filteredHint: "Vérifiez le nom ou l’e-mail, ou effacez les filtres.",
-    },
-    pagination: {
-      previous: "Page précédente",
-      next: "Page suivante",
-      showing: "{{start}}-{{end}} sur {{total}}",
     },
     text: {
       subheader:
