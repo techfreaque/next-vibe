@@ -505,12 +505,14 @@ it("groups older public writer reports without folding admission or upstream fai
   ).not.toBe(fingerprint("context canceled", "HTTP/1.1", "reading"));
 });
 
-it("groups task budget breaches by the enforced cap and phase", () => {
+it("groups an exhausted task budget across guard phases but keeps projected refusals separate", () => {
   const evidence = {
     scope: "enums.budgetScope.task",
     capKey: "*",
     enforcementPhase: "after-billed-step",
     taskId: "fixture-task",
+    spent: 105,
+    cap: 100,
   };
   const message =
     '[TaskWatchdog] budget: task cap "*" reached: 105 of 100 credits';
@@ -525,6 +527,14 @@ it("groups task budget breaches by the enforced cap and phase", () => {
     fingerprintFromEvidence("error", null, message, [
       { ...evidence, enforcementPhase: "before-model-dispatch" },
     ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      null,
+      '[TaskWatchdog] budget: task cap "*" has no room for the next step',
+      [{ ...evidence, spent: 99, enforcementPhase: "before-model-dispatch" }],
+    ),
   ).not.toBe(key);
   expect(
     fingerprintFromEvidence("error", null, message, [

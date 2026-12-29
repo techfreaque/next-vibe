@@ -2300,8 +2300,14 @@ export function fingerprintFromEvidence(
     const phase = fingerprintField(fields.get("enforcementPhase"));
     const taskId = fingerprintField(fields.get("taskId"));
     if (scope && capKey && phase && taskId) {
-      // The exact amount and ceiling stay on the incident. A changing
-      // final charge must not create another group for the same guard.
+      const spent = fields.get("spent");
+      const cap = fields.get("cap");
+      // An exhausted cap can be observed before dispatch and after billing.
+      // Keep projected next-step refusals distinct from an exhausted cap.
+      const cause =
+        typeof spent === "number" && typeof cap === "number" && spent >= cap
+          ? "cap-reached"
+          : phase;
       return createHash("sha256")
         .update(
           JSON.stringify([
@@ -2310,7 +2316,7 @@ export function fingerprintFromEvidence(
             level,
             scope,
             capKey,
-            phase,
+            cause,
             taskId,
           ]),
         )
