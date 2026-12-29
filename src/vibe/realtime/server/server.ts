@@ -107,6 +107,7 @@ import { EDGE_LAST_LANE_HEADER, readEdgeRequestId } from "../core/proxy-timing";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import type {
   WsBatchEvent,
+  WsClientMessage,
   WsConnectionData,
   WsWireMessage,
 } from "../core/types";
@@ -836,6 +837,7 @@ async function handleClientFrame(
   rawStr: string,
   logger: EndpointLogger,
 ): Promise<void> {
+  let frameType: WsClientMessage["type"] | undefined;
   try {
     let invalidKeys: readonly string[] = [];
     let frameValidation: "json" | "schema" | "unsafe-key" | undefined;
@@ -843,7 +845,8 @@ async function handleClientFrame(
       invalidKeys = keys;
       frameValidation = stage;
     });
-    ws.data.lastInboundFrame = msg?.type ?? "malformed";
+    frameType = msg?.type;
+    ws.data.lastInboundFrame = frameType ?? "malformed";
     if (!msg) {
       if (ws.data.browserHandshake) {
         logger.warn("[WS] Ignored malformed client message", {
@@ -1074,8 +1077,9 @@ async function handleClientFrame(
     logger.error("[WS] Failed to process client message", {
       // parseError keeps the driver cause (DB timeout, constraint).
       error: parseError(err).message,
-      rawPreview: rawStr.slice(0, 500),
-      subscribedChannels: [...ws.data.channels],
+      frameType,
+      requestId: ws.data.requestId,
+      occurrenceEvidence: { requestId: ws.data.requestId, frameType },
     });
   }
 }
