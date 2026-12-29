@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "ID du favori",
           description:
-            "Slug d'un favori enregistré (ex. 'thea-cheap'). Pas un slug de compétence : utilisez le champ skill pour cela. Charge la compétence, le modèle et la configuration des outils en une fois. Priorité si plusieurs sont définis : model > favoriteId > skill.",
+            "Slug d'un favori enregistré (p. ex. 'thea-cheap'). Il charge en une fois la compétence, le modèle et les outils, et l'emporte sur le champ skill. Le slug d'une compétence va dans le champ skill.",
           placeholder: "thea-cheap",
         },
         model: {

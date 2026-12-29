@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "ID favorit",
           description:
-            "Slug favorit tersimpan, misalnya 'thea-cheap'. Untuk slug skill, gunakan kolom skill. Skill, model, dan konfigurasi alat dimuat sekaligus. Jika lebih dari satu diisi, urutannya model > favoriteId > skill.",
+            "Slug favorit tersimpan (misalnya 'thea-cheap'). Skill, model, dan alat dimuat sekaligus, dan favorit ini didahulukan dari kolom skill. Untuk slug skill, gunakan kolom skill.",
           placeholder: "thea-cheap",
         },
         model: {

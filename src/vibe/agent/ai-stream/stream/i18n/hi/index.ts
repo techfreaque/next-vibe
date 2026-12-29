@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "पसंदीदा ID",
           description:
-            "सेव किए पसंदीदा का slug (जैसे 'thea-cheap')। स्किल slug नहीं, उसके लिए skill फ़ील्ड इस्तेमाल करें। स्किल, मॉडल और टूल कॉन्फ़िग एक साथ लोड करता है। कई सेट हों तो प्राथमिकता: model > favoriteId > skill।",
+            "सेव किए गए पसंदीदा का slug (जैसे 'thea-cheap')। यह स्किल, मॉडल और टूल एक साथ लोड करता है और skill फ़ील्ड से पहले माना जाता है। स्किल का slug skill फ़ील्ड में लिखें।",
           placeholder: "thea-cheap",
         },
         model: {

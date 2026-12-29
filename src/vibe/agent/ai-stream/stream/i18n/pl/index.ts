@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "ID ulubionego",
           description:
-            "Slug zapisanego ulubionego (np. 'thea-cheap'). Nie slug skilla – do tego użyj pola skill. Ładuje skill, model i konfigurację narzędzi jednym wywołaniem. Priorytet: model > favoriteId > skill.",
+            "Slug zapisanego ulubionego (np. 'thea-cheap'). Wczytuje od razu skill, model i narzędzia i ma pierwszeństwo przed polem skill. Slug skilla wpisz w polu skill.",
           placeholder: "thea-cheap",
         },
         model: {

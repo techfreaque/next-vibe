@@ -94,7 +94,7 @@ export const translations = {
         favoriteId: {
           label: "Favorite ID",
           description:
-            "Slug of a saved favorite (e.g. 'thea-cheap'). Not a skill slug — use skill field for that. Loads skill, model, and tool config in one shot. Priority when multiple set: model > favoriteId > skill.",
+            "Slug of a saved favorite (e.g. 'thea-cheap'). It loads skill, model and tools in one go and wins over the skill field. For a skill slug, use the skill field.",
           placeholder: "thea-cheap",
         },
         model: {

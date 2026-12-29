@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "Favoriten-ID",
           description:
-            "Slug eines gespeicherten Favoriten (z.B. 'thea-cheap'). Kein Skill-Slug – dafür das skill-Feld verwenden. Lädt Skill, Modell und Tool-Konfiguration in einem Schritt. Priorität: model > favoriteId > skill.",
+            "Slug eines gespeicherten Favoriten (z. B. 'thea-cheap'). Er lädt Skill, Modell und Tools in einem Schritt und hat Vorrang vor dem Feld skill. Ein Skill-Slug gehört in das Feld skill.",
           placeholder: "thea-cheap",
         },
         model: {

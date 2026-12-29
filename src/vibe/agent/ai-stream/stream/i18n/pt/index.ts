@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "ID do favorito",
           description:
-            "Identificador de um favorito salvo (por exemplo, 'thea-cheap'). Para escolher uma habilidade, use o campo skill. O favorito carrega de uma vez a habilidade, o modelo e as ferramentas. Se mais de um campo estiver preenchido, a ordem de prioridade é model > favoriteId > skill.",
+            "Slug de um favorito salvo (por exemplo, 'thea-cheap'). Carrega de uma vez a habilidade, o modelo e as ferramentas e tem prioridade sobre o campo skill. O slug de uma habilidade vai no campo skill.",
           placeholder: "thea-cheap",
         },
         model: {

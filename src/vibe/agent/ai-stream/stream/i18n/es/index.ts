@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "ID favorito",
           description:
-            "Golpe de un favorito salvado (por ejemplo, 'thea-cheap'). No es una perspicacia de habilidad: utilizar el campo de habilidad para eso. Carga de habilidad, modelo y configuración de herramientas en un solo disparo. Prioridad cuando múltiples conjuntos: modelo  ⁇  favoriteId √® habilidad.",
+            "Slug de un favorito guardado (p. ej. 'thea-cheap'). Carga de una vez la habilidad, el modelo y las herramientas, y tiene prioridad sobre el campo skill. El slug de una habilidad va en el campo skill.",
           placeholder: "thea-cheap",
         },
         model: {

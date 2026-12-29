@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "ID preferito",
           description:
-            "Slug di un favorito salvato (ad esempio 'thea-cheap'). Non una slitta di abilità. utilizzare il campo di abilità per questo. Carica abilità, modello e configurazione di strumento in un solo colpo. Priorità quando più set: modello > favoriteId > abilità.",
+            "Slug di un preferito salvato (ad es. 'thea-cheap'). Carica in una volta sola abilità, modello e strumenti e ha la precedenza sul campo skill. Lo slug di un'abilità va nel campo skill.",
           placeholder: "thea-cheap",
         },
         model: {

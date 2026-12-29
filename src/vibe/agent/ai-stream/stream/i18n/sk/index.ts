@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
         favoriteId: {
           label: "ID obľúbenej položky",
           description:
-            "Identifikátor uloženej obľúbenej konfigurácie (napr. 'thea-cheap'). Týmto poľom načítate zručnosť, model aj konfiguráciu nástrojov naraz. Identifikátor samotnej zručnosti patrí do poľa skill. Pri viacerých nastavených poliach platí poradie: model > favoriteId > skill.",
+            "Slug uloženej obľúbenej konfigurácie (napr. 'thea-cheap'). Naraz načíta zručnosť, model aj nástroje a má prednosť pred poľom skill. Slug samotnej zručnosti patrí do poľa skill.",
           placeholder: "thea-cheap",
         },
         model: {
