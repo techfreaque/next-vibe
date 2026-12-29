@@ -94,11 +94,11 @@ export const skRuzAdapter: VerificationAdapter = {
       headers: { accept: "application/json" },
     });
     if (!isOk(idsResponse)) {
-      return unavailableOutcome(padded, idsResponse);
+      return unavailableOutcome(padded, idsResponse, "uctovne-jednotky");
     }
     const ids = readJson(idsResponse.body, unitIdsSchema);
     if (!ids) {
-      return unavailableOutcome(padded, idsResponse);
+      return unavailableOutcome(padded, idsResponse, "uctovne-jednotky");
     }
     const unitId = ids.id.toSorted((a, b) => b - a)[0];
     if (unitId === undefined) {
@@ -115,11 +115,11 @@ export const skRuzAdapter: VerificationAdapter = {
       headers: { accept: "application/json" },
     });
     if (!isOk(unitResponse)) {
-      return unavailableOutcome(padded, unitResponse);
+      return unavailableOutcome(padded, unitResponse, "uctovna-jednotka");
     }
     const unit = readJson(unitResponse.body, unitSchema);
     if (!unit) {
-      return unavailableOutcome(padded, unitResponse);
+      return unavailableOutcome(padded, unitResponse, "uctovna-jednotka");
     }
     const statementIds = unit.idUctovnychZavierok ?? [];
     const newest = statementIds
@@ -135,11 +135,19 @@ export const skRuzAdapter: VerificationAdapter = {
         headers: { accept: "application/json" },
       });
       if (!isOk(statementResponse)) {
-        return unavailableOutcome(padded, statementResponse);
+        return unavailableOutcome(
+          padded,
+          statementResponse,
+          "uctovna-zavierka",
+        );
       }
       const statement = readJson(statementResponse.body, statementSchema);
       if (!statement) {
-        return unavailableOutcome(padded, statementResponse);
+        return unavailableOutcome(
+          padded,
+          statementResponse,
+          "uctovna-zavierka",
+        );
       }
       const periodEnd =
         periodEndToIsoDay(statement.obdobieDo) ??

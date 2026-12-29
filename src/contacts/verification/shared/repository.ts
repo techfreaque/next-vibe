@@ -98,7 +98,10 @@ function logOutcome(
   if (result.outcome.unexpectedResponse) {
     logger.error(
       "Contact verification: register answer does not match its documented contract",
-      context,
+      {
+        ...context,
+        operation: result.outcome.unexpectedResponseOperation ?? null,
+      },
     );
   } else {
     logger.warn(

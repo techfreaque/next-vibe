@@ -62,6 +62,8 @@ export interface VerificationOutcome {
    * defect to fix on our side, not register downtime.
    */
   unexpectedResponse?: boolean;
+  /** Public API operation that returned the unexpected answer. */
+  unexpectedResponseOperation?: string;
 }
 
 export interface VerificationAdapter {

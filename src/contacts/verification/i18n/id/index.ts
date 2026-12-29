@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       verified: "Terverifikasi",
       notRegistered: "Tidak terdaftar",
       warning: "Peringatan",
-      unavailable: "Register tidak tersedia",
+      unavailable: "Pemeriksaan tidak tersedia",
       notConfigured: "Tidak tersedia untuk negara ini",
       missingIdentifier: "Nomor identitas belum ada",
     },
@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
     activeProceedings: "Perkara yang masih berjalan",
     consultationNumber: "Nomor konsultasi VIES",
     errorCode: "Jawaban register",
+    unreadableResponse:
+      "Kami tidak dapat membaca jawaban register. Periksa kembali kontak ini.",
     attribution: "Sumber dan lisensi",
     notConfiguredReason: "Kenapa cek tidak berjalan",
     yes: "Ya",

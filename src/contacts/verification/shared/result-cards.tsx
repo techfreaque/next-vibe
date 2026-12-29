@@ -170,7 +170,13 @@ function useDetailRows(): (
       t("details.notConfiguredReason"),
       d.notConfiguredReason ? t(d.notConfiguredReason) : null,
     );
-    add("errorCode", t("details.errorCode"), d.errorCode);
+    add(
+      "errorCode",
+      t("details.errorCode"),
+      d.errorCode?.startsWith("UNEXPECTED_RESPONSE_")
+        ? t("details.unreadableResponse")
+        : d.errorCode,
+    );
     add("sourceDate", t("fields.sourceDate"), day(result.sourceDate));
     add("checkedAt", t("fields.checkedAt"), day(result.checkedAt));
     add("attribution", t("details.attribution"), d.attribution);

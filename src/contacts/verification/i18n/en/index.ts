@@ -18,7 +18,7 @@ export const translations = {
       verified: "Verified",
       notRegistered: "Not registered",
       warning: "Warning",
-      unavailable: "Register unavailable",
+      unavailable: "Check unavailable",
       notConfigured: "Not available for this country",
       missingIdentifier: "Identifier missing",
     },
@@ -88,6 +88,8 @@ export const translations = {
     activeProceedings: "Open proceedings",
     consultationNumber: "VIES consultation number",
     errorCode: "Register response",
+    unreadableResponse:
+      "We could not read the register’s answer. Check this contact again.",
     attribution: "Source and licence",
     notConfiguredReason: "Why no check ran",
     yes: "Yes",

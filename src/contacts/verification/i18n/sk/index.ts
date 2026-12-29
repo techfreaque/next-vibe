@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       verified: "Overené",
       notRegistered: "Neregistrovaný",
       warning: "Upozornenie",
-      unavailable: "Register nedostupný",
+      unavailable: "Overenie nedostupné",
       notConfigured: "Pre túto krajinu nedostupné",
       missingIdentifier: "Chýba identifikátor",
     },
@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
     activeProceedings: "Otvorené konania",
     consultationNumber: "Číslo overenia VIES",
     errorCode: "Odpoveď registra",
+    unreadableResponse:
+      "Odpoveď registra sa nepodarilo spracovať. Overte kontakt znova.",
     attribution: "Zdroj a licencia",
     notConfiguredReason: "Prečo kontrola nebežala",
     yes: "Áno",

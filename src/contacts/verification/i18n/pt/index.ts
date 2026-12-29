@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       verified: "Verificado",
       notRegistered: "Sem registro",
       warning: "Alerta",
-      unavailable: "Registro fora do ar",
+      unavailable: "Verificação indisponível",
       notConfigured: "Indisponível para este país",
       missingIdentifier: "Falta o identificador",
     },
@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
     activeProceedings: "Processos em aberto",
     consultationNumber: "Número de consulta VIES",
     errorCode: "Resposta do registro",
+    unreadableResponse:
+      "Não conseguimos ler a resposta do registro. Verifique este contato novamente.",
     attribution: "Fonte e licença",
     notConfiguredReason: "Por que a verificação não rodou",
     yes: "Sim",

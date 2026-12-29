@@ -15,6 +15,7 @@ import type { HttpResponse, VerificationOutcome } from "./types";
 export function unavailableOutcome(
   subject: string | null,
   response: HttpResponse,
+  operation?: string,
 ): VerificationOutcome {
   if (response.networkError !== null) {
     return {
@@ -46,5 +47,6 @@ export function unavailableOutcome(
     sourceDate: null,
     details: { errorCode: `UNEXPECTED_RESPONSE_${response.status}` },
     unexpectedResponse: true,
+    unexpectedResponseOperation: operation,
   };
 }

@@ -579,6 +579,29 @@ describe("SK registers", () => {
     expect(late.details.warnings).toEqual(["noRecentStatement"]);
   });
 
+  it("identifies which RÚZ operation returned an unusable success response", async () => {
+    const base = "https://www.registeruz.sk/cruz-public/api/";
+    const routes: Array<[string, HttpResponse]> = [
+      [`${base}uctovne-jednotky`, answer(200, RUZ_IDS)],
+      [`${base}uctovna-jednotka?id=4001`, answer(200, RUZ_UNIT)],
+      [`${base}uctovna-zavierka?id=7004`, answer(200, RUZ_STATEMENT_2025)],
+    ];
+    for (const [index, [route]] of routes.entries()) {
+      const { transport } = replay([...routes.slice(0, index), [route, answer(200, "{}")]]);
+      const result = await skRuzAdapter.run(
+        subject({ registrationNumber: "12345679", country: "SK" }),
+        context(transport),
+        VerificationCheckKind.FINANCIAL_STATEMENTS,
+      );
+      expect(result).toMatchObject({
+        status: VerificationStatus.UNAVAILABLE,
+        details: { errorCode: "UNEXPECTED_RESPONSE_200" },
+        unexpectedResponse: true,
+        unexpectedResponseOperation: new URL(route).pathname.split("/").at(-1),
+      });
+    }
+  });
+
   function ruzFigureFiling(reportIds: number[]): string {
     return JSON.stringify({
       id: 7003,

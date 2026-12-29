@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       verified: "पुष्टि हुई",
       notRegistered: "रजिस्टर में नहीं",
       warning: "चेतावनी",
-      unavailable: "रजिस्टर उपलब्ध नहीं",
+      unavailable: "जाँच उपलब्ध नहीं है",
       notConfigured: "इस देश के लिए उपलब्ध नहीं",
       missingIdentifier: "पहचान नंबर नहीं है",
     },
@@ -89,6 +89,8 @@ export const translations: typeof enTranslations = {
     activeProceedings: "खुली कार्यवाही",
     consultationNumber: "VIES जांच नंबर",
     errorCode: "रजिस्टर का जवाब",
+    unreadableResponse:
+      "रजिस्टर के जवाब को पढ़ा नहीं जा सका। इस संपर्क की फिर से जाँच करें।",
     attribution: "स्रोत और लाइसेंस",
     notConfiguredReason: "जांच क्यों नहीं चली",
     yes: "हां",
