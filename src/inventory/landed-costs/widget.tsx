@@ -1,13 +1,15 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { RecordTable } from "next-vibe/ui/components/record-table";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { ListItem } from "next-vibe/ui/components/list-item";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  formatDocDate,
+  formatMoney,
+  formatQuantity,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetLocale,
@@ -15,193 +17,147 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
+import type { JSX, ReactNode } from "react";
 
+import { BookingStatus } from "./booking-status";
 import type definition from "./definition";
 
-export function LandedCostsWidget({
-  field,
+export function LandedCostsControls({
+  children,
 }: {
-  field: (typeof definition.GET)["fields"];
+  children: ReactNode;
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
-  const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
-  const c = field.children;
-  const companyId = form?.watch("companyId");
-  const currency = data?.currency ?? "EUR";
-  const money = (amount: string): string =>
-    formatMoney(amount, currency, intlLocale);
-
-  const openAllocate = (prefill: { receipt?: string; lots?: string }): void => {
-    void (async (): Promise<void> => {
-      const def = await import("./allocate/definition");
-      push(def.default.POST, {
-        data: { companyId, preview: true, ...prefill },
-      });
-    })();
+  const allocate = (lotId?: string): void => {
+    void import("./allocate/definition").then(({ default: endpoint }) =>
+      push(endpoint.POST, {
+        data: {
+          companyId: form.getValues("companyId"),
+          lots: lotId,
+          preview: true,
+        },
+      }),
+    );
   };
-
-  const bookedPill = (row: {
-    journalEntryId: string | null;
-    skipReason: string | null;
-  }): JSX.Element => (
-    <StatusPill
-      status={row.journalEntryId ? "booked" : "skipped"}
-      label={
-        row.journalEntryId
-          ? t("list.booked")
-          : (row.skipReason ?? t("list.notBooked"))
-      }
-      variant={row.journalEntryId ? "success" : "warning"}
-    />
-  );
-
   return (
-    <AdminForm
-      width="wide"
-      title={t("list.title")}
-      description={t("list.description")}
-      primaryAction={
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{ text: "list.show" }}
-        />
-      }
-      secondaryActions={
-        data?.canManage ? (
-          <Button size="sm" onClick={(): void => openAllocate({})}>
-            {t("list.add")}
-          </Button>
-        ) : undefined
-      }
-      result={
-        data ? (
-          <Div className="flex flex-col gap-4">
-            {data.rows.length === 0 ? (
-              <ResultBanner
-                variant="info"
-                title={t("list.empty")}
-                message={t("list.emptyMessage")}
-              />
-            ) : (
-              <RecordTable
-                label={t("fields.allocations")}
-                compact={
-                  <DetailGrid columns={1}>
-                    {data.rows.map((row) => (
-                      <DetailField
-                        key={row.id}
-                        label={`${row.allocationDate} · ${row.reference}`}
-                        value={`${money(row.amount)} · ${t(row.method)}`}
-                      />
-                    ))}
-                  </DetailGrid>
-                }
-                columns={[
-                  { id: "date", label: t("fields.date") },
-                  { id: "reference", label: t("fields.reference") },
-                  { id: "supplier", label: t("fields.supplier") },
-                  { id: "method", label: t("fields.method") },
-                  { id: "lots", label: t("fields.lotCount"), numeric: true },
-                  { id: "amount", label: t("fields.amount"), numeric: true },
-                  {
-                    id: "inventory",
-                    label: t("fields.inventoryAmount"),
-                    numeric: true,
-                  },
-                  { id: "cogs", label: t("fields.cogsAmount"), numeric: true },
-                  { id: "booked", label: t("fields.journalEntry") },
-                ]}
-                rows={data.rows.map((row) => ({
-                  id: row.id,
-                  cells: {
-                    date: row.allocationDate,
-                    reference: row.reference,
-                    supplier: row.supplierName ?? "-",
-                    method: t(row.method),
-                    lots: String(row.lots),
-                    amount: money(row.amount),
-                    inventory: money(row.inventoryAmount),
-                    cogs: money(row.cogsAmount),
-                    booked: bookedPill(row),
-                  },
-                }))}
-              />
-            )}
-            {data.lots.length > 0 ? (
-              <RecordTable
-                label={t("fields.lots")}
-                compact={
-                  <DetailGrid columns={1}>
-                    {data.lots.map((row) => (
-                      <DetailField
-                        key={row.lotId}
-                        label={`${row.lotNumber} · ${row.productName}`}
-                        value={`${row.onHandQty} · ${row.unitCost ?? "-"} · +${money(row.landedSoFar)}`}
-                      />
-                    ))}
-                  </DetailGrid>
-                }
-                columns={[
-                  { id: "lot", label: t("fields.lotNumber") },
-                  { id: "product", label: t("fields.product") },
-                  { id: "warehouse", label: t("fields.warehouse") },
-                  { id: "received", label: t("fields.receivedAt") },
-                  { id: "receipt", label: t("fields.receipt") },
-                  { id: "qty", label: t("fields.onHand"), numeric: true },
-                  { id: "unit", label: t("fields.unitCost"), numeric: true },
-                  {
-                    id: "landed",
-                    label: t("fields.landedSoFar"),
-                    numeric: true,
-                  },
-                  { id: "action", label: "" },
-                ]}
-                rows={data.lots.map((lot) => ({
-                  id: lot.lotId,
-                  cells: {
-                    lot: lot.lotNumber,
-                    product: lot.productName,
-                    warehouse: lot.warehouseName,
-                    received: lot.receivedAt,
-                    receipt: lot.sourceReference ?? "-",
-                    qty: `${lot.onHandQty} / ${lot.receivedQty}`,
-                    unit: lot.unitCost ?? "-",
-                    landed: money(lot.landedSoFar),
-                    action: data.canManage ? (
+    <CollectionButtons
+      allowed={data?.canManage}
+      main={{ label: t("list.add"), onClick: () => allocate() }}
+      renderCell={(field, value) => {
+        if (field === "journalEntryId") {
+          return <BookingStatus booked={typeof value === "string"} />;
+        }
+        if (field === "allocationDate" && typeof value === "string") {
+          return formatDocDate(value, locale);
+        }
+        return undefined;
+      }}
+      header={
+        data && data.lots.length > 0 ? (
+          <SectionGroup
+            title={t("list.eligibleLots")}
+            collapsible
+            defaultOpen={false}
+            className="mb-3"
+          >
+            <Div className="grid gap-2 @2xl:grid-cols-2">
+              {data.lots.map((lot) => (
+                <ListItem
+                  key={lot.lotId}
+                  title={lot.productName}
+                  wrapTitle
+                  meta={
+                    <>
+                      <Span>
+                        {[
+                          lot.lotNumber,
+                          lot.warehouseName,
+                          lot.sourceReference,
+                          formatDocDate(lot.receivedAt, locale),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </Span>
+                      <Span>
+                        {t("fields.onHand")}{" "}
+                        {formatQuantity(lot.onHandQty, locale)} /{" "}
+                        {formatQuantity(lot.receivedQty, locale)}
+                      </Span>
+                      {lot.unitCost !== null && (
+                        <Span>
+                          {t("fields.unitCost")}{" "}
+                          {formatQuantity(Number(lot.unitCost), locale)}{" "}
+                          {data.currency}
+                        </Span>
+                      )}
+                      <Span>
+                        {t("fields.landedSoFar")}{" "}
+                        {formatMoney(lot.landedSoFar, data.currency, locale)}
+                      </Span>
+                    </>
+                  }
+                  actions={
+                    data.canManage && (
                       <Button
                         size="sm"
+                        type="button"
                         variant="outline"
-                        onClick={(): void =>
-                          openAllocate(
-                            lot.sourceReference
-                              ? { receipt: lot.sourceReference }
-                              : { lots: lot.lotNumber },
-                          )
-                        }
+                        aria-label={`${t("list.addCost")}: ${lot.lotNumber}`}
+                        onClick={() => allocate(lot.lotId)}
                       >
                         {t("list.addCost")}
                       </Button>
-                    ) : null,
-                  },
-                }))}
-              />
-            ) : null}
-          </Div>
+                    )
+                  }
+                />
+              ))}
+            </Div>
+          </SectionGroup>
         ) : undefined
       }
     >
-      <AdminFormSection title={t("list.titleShort")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-      </AdminFormSection>
-    </AdminForm>
+      {children}
+    </CollectionButtons>
+  );
+}
+
+export function LandedCostsWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const { push } = useWidgetNavigation();
+  return (
+    <CollectionResult
+      title={t("list.title")}
+      description={t("list.description")}
+      empty={t("list.empty")}
+      emptyHint={t("list.emptyMessage")}
+      rows={(data?.rows ?? []).map((row) => {
+        const badges = <BookingStatus booked={Boolean(row.journalEntryId)} />;
+        return {
+          id: row.id,
+          title: row.reference,
+          facts: [
+            formatDocDate(row.allocationDate, locale),
+            row.supplierName,
+            t(row.method),
+          ],
+          meta: formatMoney(row.amount, row.currency, locale),
+          badges,
+          onClick: () => {
+            void import("./[landedCostId]/definition").then(
+              ({ default: endpoint }) =>
+                push(endpoint.GET, { urlPathParams: { landedCostId: row.id } }),
+            );
+          },
+        };
+      })}
+    />
   );
 }

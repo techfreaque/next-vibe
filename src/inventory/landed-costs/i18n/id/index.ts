@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "biaya perolehan",
   },
   list: {
+    page: "Halaman",
+    pageSize: "Catatan per halaman",
+    search: "Cari berdasarkan referensi atau pemasok",
+    eligibleLots: "Batch yang dapat diberi biaya tambahan",
     title: "Biaya perolehan tambahan",
     titleShort: "Biaya perolehan",
     description:
-      "Ongkos kirim, bea masuk, dan biaya pembelian lain yang ditambahkan ke barang yang sudah diterima. Unit yang masih ada di gudang mendapat harga pokok per unit lebih tinggi, unit yang sudah terjual masuk ke harga pokok penjualan.",
+      "Alokasikan ongkos angkut, bea masuk, dan biaya penanganan ke barang yang diterima, lalu tinjau alokasi sebelumnya.",
     success: "Biaya perolehan dimuat",
-    show: "Lihat",
     add: "Tambah ongkos kirim atau bea",
     addCost: "Tambah biaya",
     empty: "Belum ada biaya perolehan",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Belum dijurnal",
   },
   allocate: {
+    openAllocation: "Buka alokasi biaya",
+    retry: "Coba lagi",
+    noMatchingLots: "Tidak ada batch yang cocok dengan pencarian.",
     title: "Tambahkan ongkos kirim atau bea ke persediaan",
     titleShort: "Tambah biaya perolehan",
     description:
       "Ongkir, bea, atau penanganan membuat stok lebih mahal. Pilih barang yang terkait.",
     success: "Biaya perolehan disimpan",
-    submit: "Hitung",
     done: "{{reference}} ditambahkan ke persediaan",
     previewTitle: "Belum dibukukan. Periksa pembagiannya.",
     summary:

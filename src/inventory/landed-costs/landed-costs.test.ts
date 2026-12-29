@@ -347,6 +347,46 @@ describe("landed cost allocation on the ledger", () => {
     expect(lines.rows).toHaveLength(2);
   });
 
+  it("opens the posted allocation from its searchable list row", async () => {
+    const { LandedCostsRepository } = await import("./repository");
+    const list = await LandedCostsRepository.list(
+      { companyId: company, search: "freight gmbh", page: 2, pageSize: 1 },
+      viewer,
+      logger,
+      locale,
+    );
+    expect(list.success).toBe(true);
+    if (!list.success) {
+      return;
+    }
+    expect(list.data.total).toBe(1);
+    expect(list.data.appliedPage).toBe(1);
+    expect(list.data.appliedPageSize).toBe(1);
+    expect(list.data.canManage).toBe(false);
+    const [row] = list.data.rows;
+    expect(row?.reference).toBe("FR-77");
+    if (!row) {
+      return;
+    }
+    const record = await LandedCostsRepository.get(
+      row.id,
+      viewer,
+      logger,
+      locale,
+    );
+    expect(record.success).toBe(true);
+    if (record.success) {
+      expect(record.data).toMatchObject({
+        journalEntryId: row.journalEntryId,
+        counterAccountName: expect.stringContaining("518"),
+        amount: "200.00",
+        inventoryAmount: "140.00",
+        cogsAmount: "60.00",
+      });
+      expect(record.data.lines).toHaveLength(2);
+    }
+  });
+
   it("stops a second allocation beyond the bill's net amount", async () => {
     const { LandedCostAllocateRepository } =
       await import("./allocate/repository");

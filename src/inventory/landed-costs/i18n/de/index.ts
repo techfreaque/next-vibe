@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "bezugsnebenkosten",
   },
   list: {
+    page: "Seite",
+    pageSize: "Einträge pro Seite",
+    search: "Nach Referenz oder Lieferant suchen",
+    eligibleLots: "Chargen für die Kostenumlage",
     title: "Bezugsnebenkosten",
     titleShort: "Bezugsnebenkosten",
     description:
-      "Fracht, Zoll und andere Anschaffungsnebenkosten auf eingegangene Ware umlegen. Bestand auf Lager bekommt einen höheren Stückpreis, bereits verkaufte Einheiten gehen in den Wareneinsatz.",
+      "Legen Sie Fracht, Zoll und Umschlagkosten auf Wareneingänge um und prüfen Sie frühere Umlagen.",
     success: "Bezugsnebenkosten geladen",
-    show: "Anzeigen",
     add: "Fracht oder Zoll umlegen",
     addCost: "Kosten hinzufügen",
     empty: "Noch keine Bezugsnebenkosten",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Nicht gebucht",
   },
   allocate: {
+    openAllocation: "Kostenumlage öffnen",
+    retry: "Erneut versuchen",
+    noMatchingLots: "Keine Chargen entsprechen Ihrer Suche.",
     title: "Fracht oder Zoll auf den Bestand umlegen",
     titleShort: "Nebenkosten umlegen",
     description:
       "Fracht, Zoll oder Umschlag verteuern Ihre Ware. Wählen Sie, zu welcher Ware die Kosten gehören.",
     success: "Bezugsnebenkosten gespeichert",
-    submit: "Berechnen",
     done: "{{reference}} auf den Bestand umgelegt",
     previewTitle: "Noch nicht gebucht. Prüfen Sie die Aufteilung.",
     summary:

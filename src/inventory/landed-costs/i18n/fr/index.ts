@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "frais d'approche",
   },
   list: {
+    page: "Page",
+    pageSize: "Enregistrements par page",
+    search: "Rechercher par référence ou fournisseur",
+    eligibleLots: "Lots auxquels imputer des frais",
     title: "Frais d'approche",
     titleShort: "Frais d'approche",
     description:
-      "Transport, droits de douane et autres frais d'achat ajoutés au stock reçu. Les unités encore en stock prennent un coût unitaire plus élevé, celles déjà vendues passent en coût des ventes.",
+      "Répartissez les frais de transport, de douane et de manutention sur les marchandises reçues et consultez les répartitions précédentes.",
     success: "Frais d'approche chargés",
-    show: "Afficher",
     add: "Ajouter transport ou douane",
     addCost: "Ajouter un frais",
     empty: "Aucun frais d'approche pour l'instant",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Non comptabilisé",
   },
   allocate: {
+    openAllocation: "Ouvrir la répartition",
+    retry: "Réessayer",
+    noMatchingLots: "Aucun lot ne correspond à la recherche.",
     title: "Ajouter transport ou douane au stock",
     titleShort: "Ajouter des frais d'approche",
     description:
       "Le transport, la douane ou la manutention augmentent le coût de votre stock. Choisissez les articles concernés.",
     success: "Frais d'approche enregistrés",
-    submit: "Calculer",
     done: "{{reference}} ajouté au stock",
     previewTitle: "Pas encore comptabilisé. Vérifiez la répartition.",
     summary:

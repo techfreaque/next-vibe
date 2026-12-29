@@ -13,12 +13,15 @@ export const translations: typeof enTranslations = {
     landedCost: "oneri accessori",
   },
   list: {
+    page: "Pagina",
+    pageSize: "Record per pagina",
+    search: "Cerca per riferimento o fornitore",
+    eligibleLots: "Lotti a cui attribuire i costi",
     title: "Oneri accessori di acquisto",
     titleShort: "Oneri accessori",
     description:
-      "Trasporto, dazi doganali e altri oneri di acquisto caricati sulla merce ricevuta. Le unità ancora a magazzino salgono di costo unitario, quelle già vendute finiscono nel costo del venduto.",
+      "Ripartisci i costi di trasporto, dogana e movimentazione sulla merce ricevuta e consulta le ripartizioni precedenti.",
     success: "Oneri accessori caricati",
-    show: "Mostra",
     add: "Aggiungi trasporto o dazi",
     addCost: "Aggiungi costo",
     empty: "Ancora nessun onere accessorio",
@@ -28,12 +31,14 @@ export const translations: typeof enTranslations = {
     notBooked: "Non registrato",
   },
   allocate: {
+    openAllocation: "Apri la ripartizione",
+    retry: "Riprova",
+    noMatchingLots: "Nessun lotto corrisponde alla ricerca.",
     title: "Carica trasporto o dazi sul magazzino",
     titleShort: "Aggiungi onere accessorio",
     description:
       "Trasporto, dogana o movimentazione rendono la merce più cara. Scelga a quale merce si riferiscono.",
     success: "Onere accessorio salvato",
-    submit: "Calcola",
     done: "{{reference}} caricato sul magazzino",
     previewTitle: "Non ancora registrato. Controlli la ripartizione.",
     summary:

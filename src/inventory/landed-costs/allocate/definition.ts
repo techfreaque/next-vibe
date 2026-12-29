@@ -2,6 +2,7 @@
  * Add a freight, duty or other purchase cost onto received lots.
  */
 
+import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
@@ -20,8 +21,8 @@ import {
   EXAMPLE_COMPANY_ID,
   EXAMPLE_ENTRY_ID,
   EXAMPLE_LANDED_ID,
-  EXAMPLE_LOT_ID,
   landedCostErrorTypes,
+  landedCostLineExample,
   landedCostLineSchema,
   landedCostRoles,
 } from "../definition-shared";
@@ -135,11 +136,13 @@ const { POST } = createEndpoint({
       }),
       date: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.DATE,
         label: "fields.date" as const,
         description: "fields.dateHint" as const,
         placeholder: "fields.datePlaceholder" as const,
-        schema: z.iso.date().optional(),
+        schema: dateSchema
+          .refine((date) => Number.isFinite(date.getTime()))
+          .optional(),
       }),
       note: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -233,21 +236,7 @@ const { POST } = createEndpoint({
         counterAccountName: "504 Freight in",
         journalEntryId: EXAMPLE_ENTRY_ID,
         skipReason: null,
-        lines: [
-          {
-            lotId: EXAMPLE_LOT_ID,
-            lotNumber: "LOT-2026-001",
-            productName: "Office chair",
-            receivedQty: 40,
-            onHandQty: 30,
-            basis: 2000,
-            amount: "120.00",
-            inventoryAmount: "90.00",
-            cogsAmount: "30.00",
-            unitCostBefore: "50.0000",
-            unitCostAfter: "53.0000",
-          },
-        ],
+        lines: [landedCostLineExample],
       },
     },
   },

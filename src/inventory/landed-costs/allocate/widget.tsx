@@ -1,15 +1,15 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -18,6 +18,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -29,6 +30,7 @@ import type { JSX } from "react";
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
+import { AllocationLines } from "../allocation-lines";
 import { LandedCostMethod } from "../enum";
 import type definition from "./definition";
 import { LotChoice } from "./lot-choice";
@@ -40,18 +42,22 @@ export function LandedCostAllocateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const { push } = useWidgetNavigation();
   const c = field.children;
   const form = useWidgetForm<typeof definition.POST>();
   const interactive = useWidgetIsInteractive() && Boolean(form);
   const toolCompanyId = useToolCompanyId();
   const companyId = form?.watch("companyId") ?? toolCompanyId;
   const money = (amount: string): string =>
-    formatMoney(amount, data?.currency ?? "EUR", intlLocale);
+    formatMoney(amount, data?.currency ?? "EUR", locale);
+
+  const landedCostId = data?.landedCostId;
 
   return (
     <AdminForm
       width="wide"
+      saved={Boolean(landedCostId)}
       title={t("allocate.title")}
       description={t("allocate.description")}
       primaryAction={
@@ -79,7 +85,23 @@ export function LandedCostAllocateWidget({
                   account: data.counterAccountName,
                 })
               }
-            />
+            >
+              {landedCostId && (
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    void import("../[landedCostId]/definition").then(
+                      ({ default: endpoint }) =>
+                        push(endpoint.GET, { urlPathParams: { landedCostId } }),
+                    );
+                  }}
+                >
+                  {t("allocate.openAllocation")}
+                </Button>
+              )}
+            </ResultBanner>
             <DetailGrid columns={3}>
               <DetailField
                 label={t("fields.amount")}
@@ -94,61 +116,29 @@ export function LandedCostAllocateWidget({
                 value={money(data.cogsAmount)}
               />
             </DetailGrid>
-            <RecordTable
-              label={t("fields.lots")}
-              compact={
-                <DetailGrid columns={1}>
-                  {data.lines.map((row) => (
-                    <DetailField
-                      key={row.lotId}
-                      label={`${row.lotNumber} · ${row.productName}`}
-                      value={`${money(row.amount)} (${t("fields.inventoryAmount")} ${money(row.inventoryAmount)}, ${t("fields.cogsAmount")} ${money(row.cogsAmount)})`}
-                    />
-                  ))}
-                </DetailGrid>
-              }
-              columns={[
-                { id: "lot", label: t("fields.lotNumber") },
-                { id: "product", label: t("fields.product") },
-                { id: "qty", label: t("fields.onHand"), numeric: true },
-                { id: "basis", label: t("fields.basis"), numeric: true },
-                { id: "amount", label: t("fields.amount"), numeric: true },
-                {
-                  id: "inventory",
-                  label: t("fields.inventoryAmount"),
-                  numeric: true,
-                },
-                { id: "cogs", label: t("fields.cogsAmount"), numeric: true },
-                {
-                  id: "unit",
-                  label: t("fields.unitCostChange"),
-                  numeric: true,
-                },
-              ]}
-              rows={data.lines.map((line) => ({
-                id: line.lotId,
-                cells: {
-                  lot: line.lotNumber,
-                  product: line.productName,
-                  qty: `${line.onHandQty} / ${line.receivedQty}`,
-                  basis: String(line.basis),
-                  amount: money(line.amount),
-                  inventory: money(line.inventoryAmount),
-                  cogs: money(line.cogsAmount),
-                  unit:
-                    line.unitCostBefore && line.unitCostAfter
-                      ? `${money(line.unitCostBefore)} → ${money(line.unitCostAfter)}`
-                      : "-",
-                },
-              }))}
-            />
+            <AllocationLines lines={data.lines} currency={data.currency} />
           </Div>
         ) : undefined
       }
     >
       <AdminFormSection title={t("allocate.sourceSection")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <EntityPickerFieldWidget fieldName="billId" field={c.billId} />
+        <EntityPickerFieldWidget
+          fieldName="companyId"
+          field={c.companyId}
+          onValueChange={() => {
+            form?.setValue("billId", undefined, { shouldDirty: true });
+            form?.setValue("counterAccountId", undefined, {
+              shouldDirty: true,
+            });
+            form?.setValue("lots", undefined, { shouldDirty: true });
+            form?.setValue("receipt", undefined, { shouldDirty: true });
+          }}
+        />
+        <EntityPickerFieldWidget
+          fieldName="billId"
+          field={c.billId}
+          listData={{ companyId }}
+        />
         <NumberFieldWidget
           fieldName="amount"
           presentation="money"
@@ -159,9 +149,10 @@ export function LandedCostAllocateWidget({
       <AdminFormSection title={t("allocate.lotsSection")} columns={2}>
         {interactive ? (
           <LotChoice
-            // Another company has other goods: start with nothing ticked.
+            // Reset the picker search when changing company.
             key={companyId}
             companyId={companyId}
+            value={form.watch("lots")}
             byWeight={form.watch("method") === LandedCostMethod.WEIGHT}
             onChange={(lots) =>
               form.setValue("lots", lots || undefined, { shouldDirty: true })
@@ -177,7 +168,7 @@ export function LandedCostAllocateWidget({
           fieldName="counterAccountId"
           field={c.counterAccountId}
         />
-        <TextFieldWidget fieldName="date" field={c.date} />
+        <DateFieldWidget fieldName="date" field={c.date} utcCalendarDay />
         <TextFieldWidget fieldName="reference" field={c.reference} />
         <TextareaFieldWidget fieldName="note" field={c.note} />
       </AdminFormMore>
