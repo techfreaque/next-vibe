@@ -111,7 +111,7 @@ export const category: CategoryDefinition = {
         "en-US": "Hours logged this week, yours, or still to invoice.",
         "en-GLOBAL": "Hours logged this week, yours, or still to invoice.",
         "de-DE":
-          "Erfasste Stunden dieser Woche, Ihre eigenen oder noch abzurechnende.",
+          "Erfasste Stunden dieser Woche, deine eigenen oder noch abzurechnende.",
         "pl-PL":
           "Godziny z tego tygodnia, twoje własne lub jeszcze do zafakturowania.",
         "fr-FR":
