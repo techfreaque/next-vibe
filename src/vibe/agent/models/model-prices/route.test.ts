@@ -67,6 +67,7 @@ const models = {
   "vibe/agent/media/video-generation/models.ts": `export enum VideoGenModelId {\n${mediaEnum}}\n`,
   "vibe/agent/media/text-to-speech/models.ts": "",
   "vibe/agent/media/speech-to-text/models.ts": "",
+  "vibe/agent/ai-stream/providers/openrouter/verified-endpoints.ts": "",
   "vibe/agent/ai-stream/vision-models.generated.ts":
     "export enum ImageVisionModelId {}\n",
   "products/repository-client.ts":

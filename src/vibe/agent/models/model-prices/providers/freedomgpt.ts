@@ -30,24 +30,25 @@ interface FreedomGptApiModel {
   id: string;
   model: string;
   name: string;
-  firstMessageCost: number;
+  /** Absent on models that are not paid per message. */
+  firstMessageCost?: number | null;
   enabled: boolean;
   architecture?: {
-    modality?: string;
-  };
+    modality?: string | null;
+  } | null;
 }
 
 const freedomGptApiModelSchema: z.ZodType<FreedomGptApiModel> = z.object({
   id: z.string(),
   model: z.string(),
   name: z.string(),
-  firstMessageCost: z.number(),
+  firstMessageCost: z.number().nullish(),
   enabled: z.boolean(),
   architecture: z
     .object({
-      modality: z.string().optional(),
+      modality: z.string().nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 export class FreedomGptPriceFetcher extends PriceFetcher {
@@ -130,6 +131,15 @@ export class FreedomGptPriceFetcher extends PriceFetcher {
           continue;
         }
 
+        if (typeof apiModel.firstMessageCost !== "number") {
+          failures.push({
+            modelId: providerConfig.id,
+            provider: ApiProvider.FREEDOMGPT,
+            reason: `Model "${providerConfig.providerModel}" has no price per message in the FreedomGPT API`,
+          });
+          continue;
+        }
+
         // Convert FreedomGPT credits to USD, then to our credits
         const usdPerInference =
           apiModel.firstMessageCost * FREEDOMGPT_CREDIT_USD;
@@ -149,7 +159,7 @@ export class FreedomGptPriceFetcher extends PriceFetcher {
           ([_, value]) => value === providerConfig.id,
         );
         if (enumEntry) {
-          const modality = apiModel.architecture?.modality;
+          const modality = apiModel.architecture?.modality ?? undefined;
           const inputs = parseModality(modality, "input");
           const outputs = parseModality(modality, "output");
 
