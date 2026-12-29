@@ -25,8 +25,8 @@
  * records whether the replacement produced usable output.
  *
  * `continueBrokenAnswer` covers the other half: a stream that breaks after it
- * started (`answer-interrupted`) continues at the next route the same way,
- * for every provider without a mid-stream failover of its own.
+ * started (`answer-interrupted`) continues at the next route the same way, for
+ * every model without a mid-stream failover of its own.
  */
 
 import "server-only";
@@ -43,15 +43,18 @@ import { isAbortError } from "@ai-sdk/provider-utils";
 import { z } from "zod";
 
 import { extractHeaderRequestId } from "../../../media/shared/provider-job-id";
+import { promptOwesNoAnswer } from "../../repository/loop/helpers";
 import { isStreamAbort } from "../../repository/run-state/constants";
 import {
   ATTEMPT_REPLACED_MARKER_KEY,
   ROUTE_FAILOVER_RULE,
+  UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../openrouter/replacement-attempts";
 import {
   hasStreamFailureReceipt,
   markProviderFailureLogged,
 } from "../wire/provider-failure-receipt";
+import { UPSTREAM_COMPLETION_MISSING } from "../wire/tool-call-delta-buffer";
 import { readNanoGptStreamReceiptId } from "../wire/upstream-cost";
 import { parseContentPolicyRefusal } from "../wire/upstream-error";
 import { endedRouteCode } from "./ended-route-code";
@@ -528,6 +531,8 @@ export interface RouteRefusalOutcome {
 export interface ContentRefusalFailoverTarget {
   readonly model: LanguageModelV4;
   readonly maxOutputTokens?: number;
+  /** No other host serves the model: the one that broke off is asked again. */
+  readonly sameRoute?: boolean;
   /**
    * Runs once when the next route takes the request: before its request for
    * a refused HTTP answer, after its stream started for a refusal sent as the
@@ -756,9 +761,10 @@ export function withContentRefusalFailover(
    */
   classifyPart?: (part: LanguageModelV4StreamPart) => RouteRefusalKind | null,
   /**
-   * A stream the provider breaks off (an error event, a failed read) goes on
-   * at the next route, replacing what it had shown. Needs a caller that reads
-   * the replace marker, so only requests with `includeRawChunks`.
+   * A stream the provider breaks off (an error event, a failed read, no
+   * finish event) goes on at the next route, replacing what it had shown.
+   * Needs a caller that reads the replace marker, so only requests with
+   * `includeRawChunks`.
    */
   continueBrokenAnswer = false,
 ): LanguageModelV4 {
@@ -1003,6 +1009,7 @@ export function withContentRefusalFailover(
     let cancelled = false;
     let final = false;
     let failureLogged = false;
+    let failureSent = false;
     let responseId: string | null = null;
     let outputChars = 0;
 
@@ -1049,7 +1056,10 @@ export function withContentRefusalFailover(
     /** The next route's stream, or undefined when the failure stands. */
     const openNext = async (
       cause: Error,
-    ): Promise<LanguageModelV4StreamResult | undefined> => {
+    ): Promise<
+      | { stream: LanguageModelV4StreamResult["stream"]; rule: string }
+      | undefined
+    > => {
       failedOver = true;
       const error = failureLogged ? markProviderFailureLogged(cause) : cause;
       const refusal = {
@@ -1092,8 +1102,10 @@ export function withContentRefusalFailover(
       servingOutputLimit = next.maxOutputTokens;
       setReplacementHeaders(started.value);
       return {
-        ...started.value,
         stream: observeAlternateStream(started.value, refusal),
+        rule: next.sameRoute
+          ? UPSTREAM_BODY_READ_RETRY_RULE
+          : ROUTE_FAILOVER_RULE,
       };
     };
 
@@ -1123,8 +1135,16 @@ export function withContentRefusalFailover(
             controller.enqueue(part);
             return;
           }
-          const broken =
-            "failure" in read
+          // The adapter invents this finish when the body ends without one.
+          const unfinished =
+            !final &&
+            part?.type === "finish" &&
+            part.finishReason.unified === "other" &&
+            part.finishReason.raw === undefined &&
+            !(outputChars === 0 && promptOwesNoAnswer(options.prompt));
+          const broken = unfinished
+            ? new Error(UPSTREAM_COMPLETION_MISSING)
+            : "failure" in read
               ? read.failure
               : part?.type === "error" &&
                   classifyRouteRefusalPart(part) !== "content-policy"
@@ -1151,7 +1171,7 @@ export function withContentRefusalFailover(
                 rawValue: {
                   choices: [],
                   [ATTEMPT_REPLACED_MARKER_KEY]: {
-                    rule: ROUTE_FAILOVER_RULE,
+                    rule: next.rule,
                     host: primary.provider,
                   },
                 },
@@ -1164,6 +1184,14 @@ export function withContentRefusalFailover(
             return;
           }
           if (part !== null) {
+            if (unfinished && !failureSent && !options.abortSignal?.aborted) {
+              // Half an answer must not pass for a whole one.
+              controller.enqueue({
+                type: "error",
+                error: new Error(UPSTREAM_COMPLETION_MISSING),
+              });
+            }
+            failureSent ||= part.type === "error";
             note(part);
             controller.enqueue(part);
             return;

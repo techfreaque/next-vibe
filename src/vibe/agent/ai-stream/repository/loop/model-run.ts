@@ -20,7 +20,6 @@ import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
-import { ApiProvider } from "../../../models/models";
 import { type ChatModelOption } from "../../models";
 import { ATTEMPT_REPLACE_HEADER } from "../../providers/openrouter/replacement-attempts";
 import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
@@ -30,6 +29,7 @@ import {
   liveExecuteToolOutput,
   toolOutputForModel,
 } from "../context/tool-output";
+import { continuesBrokenAnswers } from "../model-choice/route-refusal-failover";
 import {
   chatReasoningEffort,
   conciseReasoningEffort,
@@ -127,21 +127,15 @@ export function cachedSystemInstructions(
 }
 
 /**
- * OpenRouter: an attempt whose body failed is replaced on another host
- * mid-step; NanoGPT / OpenUncensored: a busy or malformed-tool-call attempt is
- * re-sent once. Either in-band marker arrives as a `raw` part. UncensoredAI:
- * an attempt closed mid-answer is re-sent once (raw chunks also let
- * `readRawStreamResponseId` capture the SSE completion id).
+ * A broken attempt is replaced in the middle of the step. The marker for it
+ * arrives as a `raw` part, and the header tells the wire layer that this
+ * consumer takes back what it has shown.
  */
-function replacementParamsFor({ apiProvider }: ChatModelOption): {
+function replacementParamsFor(route: ChatModelOption): {
   includeRawChunks?: boolean;
   headers?: Record<string, string>;
 } {
-  return apiProvider === ApiProvider.OPENROUTER ||
-    apiProvider === ApiProvider.NANO_GPT ||
-    apiProvider === ApiProvider.OPENUNCENSORED ||
-    apiProvider === ApiProvider.GAB_AI ||
-    apiProvider === ApiProvider.UNCENSORED_AI
+  return continuesBrokenAnswers(route)
     ? {
         includeRawChunks: true,
         headers: { [ATTEMPT_REPLACE_HEADER]: "1" },

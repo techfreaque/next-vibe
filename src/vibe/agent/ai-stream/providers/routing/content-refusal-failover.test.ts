@@ -1053,6 +1053,11 @@ describe("an answer its provider breaks off", () => {
       code: "stream_inactivity_timeout",
     },
   };
+  /** What the adapter reports when the body ends without a finish reason. */
+  const unfinished: LanguageModelV4StreamPart = {
+    ...finish,
+    finishReason: { unified: "other", raw: undefined },
+  };
   const half: LanguageModelV4StreamPart[] = [
     { type: "stream-start", warnings: [] },
     { type: "reasoning-start", id: "r" },
@@ -1138,6 +1143,7 @@ describe("an answer its provider breaks off", () => {
   }[] = [
     { name: "an error event", parts: [...half, timedOut] },
     { name: "a dead connection", parts: half, failure: new Error("ECONNRESET") },
+    { name: "an end without a finish event", parts: [...half, unfinished] },
   ];
   it.each(breaks)("goes on at the next route after $name", async ({ parts, failure }) => {
     const outcomes: RouteRefusalOutcome[] = [];
@@ -1235,6 +1241,13 @@ describe("an answer its provider breaks off", () => {
       "next-route-failed",
     ]);
     expect(served).toEqual([]);
+  });
+
+  it("does not pass half an answer off as a whole one", async () => {
+    const got = await read(
+      wrapped(playing("first", [...half, unfinished]), undefined),
+    );
+    expect(got.map((part) => part.type).slice(-2)).toEqual(["error", "finish"]);
   });
 
   it("passes on a second failure and starts no third route", async () => {

@@ -747,6 +747,11 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
     return this.failover?.take(operation, uncharged, shownPrice) ?? [];
   }
 
+  /** The wire layer has a next route for a broken stream. */
+  get hasRouteFailover(): boolean {
+    return this.failover !== undefined;
+  }
+
   /** Failover requests started so far (never reset by take). */
   get routeFailoversStarted(): number {
     return this.failover?.started ?? 0;
@@ -778,6 +783,12 @@ export function nanoGptRouteFailoverCredits(
   return model instanceof NanoGptChatModel
     ? model.routeFailoverCredits(operation, uncharged, shownPrice)
     : 0;
+}
+
+export function nanoGptHasRouteFailover(
+  model: string | { provider: string },
+): boolean {
+  return model instanceof NanoGptChatModel && model.hasRouteFailover;
 }
 
 /** Failover requests a NanoGPT model started so far (0 for any other model). */
@@ -1956,10 +1967,11 @@ export function createNanoGPT(
           // A clean empty close after the answer and a silent rename is the
           // complete answer: the outcome (and the retry rows) say recovered.
           owesNoAnswer,
-          // A replaceable chat with a configured alternate can recover from
-          // EOF before finish, even if the gateway already sent answer text.
+          // Without an alternate, recover from bare EOF and still accept a lone DONE.
           requiresTerminalEvent:
-            failover !== undefined && replaceVisibleRequested && !owesNoAnswer,
+            replaceVisibleRequested &&
+            !owesNoAnswer &&
+            (failover ? true : "finish-or-done"),
           retry: {
             replaceVisible: replaceVisibleRequested,
             signal: init?.signal,

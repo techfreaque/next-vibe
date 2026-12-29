@@ -837,8 +837,8 @@ export interface ToolCallBufferOptions {
   readonly provider: string;
   /** Requested model, available even when the stream fails before metadata. */
   readonly providerModel?: string;
-  /** The provider promises a finish reason or SSE [DONE] before EOF. */
-  readonly requiresTerminalEvent?: boolean;
+  /** A bare EOF is incomplete. With "finish-or-done", a lone [DONE] is valid. */
+  readonly requiresTerminalEvent?: boolean | "finish-or-done";
   /** Serving host from a provider-specific response header. */
   readonly responseHost?: string;
   readonly providerRequestId?: string;
@@ -1202,7 +1202,7 @@ async function* transformEvents(
     readProgress.bodyBytes += bytes;
   };
   let activeBody = first;
-  let requiresTerminalEvent = opts.requiresTerminalEvent === true;
+  let requiresTerminalEvent = opts.requiresTerminalEvent ?? false;
   let source = readSseEvents(activeBody, signal, countBytes);
 
   function resetReplacedOutput(): void {
@@ -1407,26 +1407,37 @@ async function* transformEvents(
     if (retried) {
       return "attempt-already-retried";
     }
+    // One replacement per answer: what follows is billed to the next route.
+    if (failedOver) {
+      return "already-failed-over";
+    }
     return visibleForwarded && !opts.retry.replaceVisible
       ? "cannot-replace-forwarded-output"
       : null;
   }
 
+  function bodyRetryBlockedBy(): string | null {
+    return (
+      noRetryReason() ??
+      (opts.retry?.bodyReadBeforeFirstByteOnly && readProgress.bodyBytes > 0
+        ? "response-bytes-received"
+        : null)
+    );
+  }
+
   /**
-   * `answerReplaceable`: the failure is one the retry would also replace
-   * forwarded answer text for (a malformed tool call or busy retry), so the
-   * failover may replace it too, through the same replace marker, when the
-   * consumer understands it (`retry.replaceVisible`).
+   * The rule for a broken attempt: the model's next host takes it, and only
+   * without one the same host is asked again. Shown text is no obstacle when
+   * the consumer can take it back (`retry.replaceVisible`).
    */
-  const failoverBlockedBy = (answerReplaceable = false): string | null =>
+  const failoverBlockedBy = (): string | null =>
     !opts.failover
       ? "no-failover-route"
       : failedOver
         ? "already-failed-over"
         : opts.retry?.signal?.aborted || signal.aborted
           ? "request-aborted"
-          : answerForwarded &&
-              !(answerReplaceable && opts.retry?.replaceVisible === true)
+          : answerForwarded && opts.retry?.replaceVisible !== true
             ? "answer-text-forwarded"
             : toolCallsForwarded
               ? "tool-call-forwarded"
@@ -1449,8 +1460,7 @@ async function* transformEvents(
       | "malformed-tool-call"
       | "upstream-timeout"
       | "billing-uncertain"
-      | "busy-first-attempt"
-      | "busy-on-retry"
+      | "busy"
       | "empty-after-retries"
       | "empty-final-step",
     failedAt: number,
@@ -1476,15 +1486,13 @@ async function* transformEvents(
           ? `[${opts.provider}] Upstream returned an empty response after its retries: failing over to the next route`
           : kind === "empty-final-step"
             ? `[${opts.provider}] Final step after tool results returned no answer: failing over to the next route`
-            : kind === "busy-on-retry"
-              ? `[${opts.provider}] Upstream reported busy on both attempts: failing over to the next route`
-              : kind === "busy-first-attempt"
-                ? `[${opts.provider}] Upstream unavailable on the first attempt: failing over to the next route`
-                : kind === "upstream-timeout"
-                  ? `[${opts.provider}] Upstream timed out: failing over to the next route`
-                  : kind === "billing-uncertain"
-                    ? `[${opts.provider}] Upstream closed the request without settling it: failing over to the next route`
-                    : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+            : kind === "busy"
+              ? `[${opts.provider}] Upstream reported busy: failing over to the next route`
+              : kind === "upstream-timeout"
+                ? `[${opts.provider}] Upstream timed out: failing over to the next route`
+                : kind === "billing-uncertain"
+                  ? `[${opts.provider}] Upstream closed the request without settling it: failing over to the next route`
+                  : `[${opts.provider}] Stream dropped: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -1574,7 +1582,9 @@ async function* transformEvents(
     responseHost = failover.route;
     // OpenUncensored can send [DONE] when its router closes without a
     // model finish. Keep that guard when NanoGPT switches to it mid-stream.
-    requiresTerminalEvent ||= failover.route.startsWith("openuncensored:");
+    if (failover.route.startsWith("openuncensored:")) {
+      requiresTerminalEvent = true;
+    }
     providerRequestId = readResponseRequestId(response);
     providerEdgeId = readResponseEdgeId(response);
     providerResponseDate = readProviderResponseDate(response.headers);
@@ -1603,6 +1613,41 @@ async function* transformEvents(
     // and response headers still name the first route.
     yield sseData({ choices: [], nano_gpt_route_failover: failover.route });
     return "started";
+  }
+
+  async function* acceptResentBody(
+    response: Response,
+    body: ReadableStream<Uint8Array>,
+    rule: string,
+  ): AsyncGenerator<string> {
+    await source.return(undefined);
+    if (pending.size > 0) {
+      yield* preview(null);
+    }
+    pending = new Map();
+    lastIndex = null;
+    responseHost = opts.readResponseHost?.(response);
+    providerRequestId = readResponseRequestId(response);
+    providerEdgeId = readResponseEdgeId(response);
+    providerResponseDate = readProviderResponseDate(response.headers);
+    host = null;
+    activeBody = body;
+    source = readSseEvents(activeBody, signal, countBytes);
+    openedAt = performance.now();
+    readProgress = newReadProgress(readProgress.attempt + 1);
+    textMarkers = newTextArgMarkers();
+    textMarkerTail = "";
+    if (visibleForwarded) {
+      yield sseData({
+        choices: [],
+        [ATTEMPT_REPLACED_MARKER_KEY]: {
+          rule,
+          host: firstFailure?.host ?? opts.provider,
+        },
+      });
+    }
+    resetReplacedOutput();
+    yield* exposeActiveReceipt();
   }
 
   function absorb(delta: ToolCallDelta): PendingCall {
@@ -1851,11 +1896,7 @@ async function* transformEvents(
             : null);
         const failedAt = performance.now();
         const bodyReadCause = describeProviderTransportError(next);
-        const retryBlockedBy =
-          noRetryReason() ??
-          (retry?.bodyReadBeforeFirstByteOnly && readProgress.bodyBytes > 0
-            ? "response-bytes-received"
-            : null);
+        const retryBlockedBy = bodyRetryBlockedBy();
         const canRetry =
           retry !== undefined &&
           retryBlockedBy === null &&
@@ -1905,20 +1946,7 @@ async function* transformEvents(
                 : Math.round(failedAt - readProgress.lastEventAt),
           });
         }
-        // The re-send's socket closed too: the next route takes the request
-        // and its answer replaces the retry's, as for busy on both attempts.
-        // Prod 2026-12-19 (oMan7v4V, XcM528ik): a NanoGPT DeepSeek summary
-        // lost its connection at 472 s and again at 898 s on the re-send;
-        // the compaction failed and stopped the turn while the model had an
-        // OpenUncensored route.
-        // A route that cannot resend after receiving response bytes can
-        // still replace incomplete text through the alternate, just as on
-        // EOF. A forwarded tool call or finish boundary still blocks it.
-        const failoverBlocked = upstreamFailure
-          ? failoverBlockedBy(
-              retried || retryBlockedBy === "response-bytes-received",
-            )
-          : null;
+        const failoverBlocked = upstreamFailure ? failoverBlockedBy() : null;
         const canFailOver = upstreamFailure && failoverBlocked === null;
         // Only a failure nobody on our side caused counts as an upstream
         // event; the snapshot says who else failed on this node meanwhile.
@@ -2037,53 +2065,14 @@ async function* transformEvents(
           if (response instanceof Response) {
             void response.body?.cancel().catch(() => undefined);
           }
-          // The re-send could not even start: the next route takes the
-          // request, as when the re-send's own socket closes. Prod
-          // 2026-12-19 17:37 (uQsFM4cc): NanoGPT terra reset after 905
-          // answer chars, the re-send got HTTP 502, and the turn failed
-          // although the model had an AI/ML API route.
-          if (upstreamFailure && failoverBlockedBy(true) === null) {
-            const outcome = yield* failOver(
-              "body-terminated",
-              performance.now(),
-            );
-            if (outcome === "aborted") {
-              return;
-            }
-            if (outcome === "started") {
-              continue;
-            }
-          }
           await Promise.reject(next);
           return;
         }
-        if (pending.size > 0) {
-          yield* preview(null);
-        }
-        pending = new Map();
-        lastIndex = null;
-        responseHost = opts.readResponseHost?.(response);
-        providerRequestId = readResponseRequestId(response);
-        providerEdgeId = readResponseEdgeId(response);
-        providerResponseDate = readProviderResponseDate(response.headers);
-        host = null;
-        activeBody = response.body;
-        source = readSseEvents(activeBody, signal, countBytes);
-        openedAt = performance.now();
-        readProgress = newReadProgress(readProgress.attempt + 1);
-        textMarkers = newTextArgMarkers();
-        textMarkerTail = "";
-        if (visibleForwarded) {
-          yield sseData({
-            choices: [],
-            [ATTEMPT_REPLACED_MARKER_KEY]: {
-              rule: UPSTREAM_BODY_READ_RETRY_RULE,
-              host: firstFailure.host ?? opts.provider,
-            },
-          });
-        }
-        resetReplacedOutput();
-        yield* exposeActiveReceipt();
+        yield* acceptResentBody(
+          response,
+          response.body,
+          UPSTREAM_BODY_READ_RETRY_RULE,
+        );
         continue;
       }
       const event = next.done ? null : parseEvent(next.value);
@@ -2091,7 +2080,7 @@ async function* transformEvents(
       if (
         event === null ||
         (event.done &&
-          requiresTerminalEvent &&
+          requiresTerminalEvent === true &&
           !readProgress.finishBoundary &&
           !reportedError)
       ) {
@@ -2106,7 +2095,10 @@ async function* transformEvents(
           // A clean transport close is still a failed attempt when its
           // completion event is missing. Honor the same replacement opt-in
           // as an abruptly closed body.
-          const blockedBy = failoverBlockedBy(true);
+          const failoverBlocked = failoverBlockedBy();
+          const retry = opts.retry;
+          const retryBlocked = bodyRetryBlockedBy();
+          const canRetry = retry !== undefined && retryBlocked === null;
           if (!failedOver) {
             opts.onUpstreamStall?.({
               kind: "eof-before-finish",
@@ -2123,7 +2115,10 @@ async function* transformEvents(
               providerRequestId,
               upstreamFailureKind: "eof-before-finish",
               attemptElapsedMs,
-              retryBlockedBy: blockedBy,
+              retrying: canRetry && failoverBlocked !== null,
+              retryBlockedBy: retryBlocked,
+              failingOver: failoverBlocked === null,
+              failoverBlockedBy: failoverBlocked,
               streamFailureEvidence: {
                 providerEdgeId,
                 parsedEvents: readProgress.parsedEvents,
@@ -2133,15 +2128,53 @@ async function* transformEvents(
                 doneMarker: event?.done ?? false,
               },
             },
-            blockedBy === null,
+            failoverBlocked === null || canRetry,
           );
-          if (blockedBy === null) {
+          if (failoverBlocked === null) {
             const outcome = yield* failOver("eof-before-finish", failedAt);
             if (outcome === "aborted") {
               return;
             }
             if (outcome === "started") {
               continue;
+            }
+          }
+          if (canRetry) {
+            retried = true;
+            firstFailure = {
+              kind: "eof-before-finish",
+              host: responseHost ?? host,
+              elapsedMs: attemptElapsedMs,
+              providerRequestId,
+            };
+            const retryStartedAt = performance.now();
+            const response = await retry
+              .resend(host)
+              .catch((error: Error) => error);
+            if (signal.aborted || retry.signal?.aborted) {
+              if (response instanceof Response) {
+                void response.body?.cancel().catch(() => undefined);
+              }
+              return;
+            }
+            if (
+              response instanceof Response &&
+              response.ok &&
+              response.body &&
+              response.headers
+                .get("content-type")
+                ?.includes("text/event-stream")
+            ) {
+              yield* acceptResentBody(
+                response,
+                response.body,
+                UPSTREAM_BODY_READ_RETRY_RULE,
+              );
+              continue;
+            }
+            reportRetryOpenFailure(response, retryStartedAt);
+            if (response instanceof Response) {
+              void response.body?.cancel().catch(() => undefined);
             }
           }
         }
@@ -2152,6 +2185,18 @@ async function* transformEvents(
       readProgress.lastEventAt = wireEventAt;
       if (event.done) {
         yield* flush("done");
+        if (
+          requiresTerminalEvent === "finish-or-done" &&
+          !readProgress.finishBoundary &&
+          !reportedError
+        ) {
+          // Without a finish reason the layers above take the answer for cut.
+          const reason = toolCallsForwarded ? "tool_calls" : "stop";
+          readProgress.finishBoundary = finishBoundary(reason);
+          yield sseData({
+            choices: [{ index: 0, delta: {}, finish_reason: reason }],
+          });
+        }
         responseCompleted = true;
         yield event.raw;
         // [DONE] closes the completion. Reading again ties delivery to the
@@ -2433,7 +2478,7 @@ async function* transformEvents(
         // question asked again by the person was answered.
         const askSilentRouteAgain =
           billingUncertain &&
-          failoverBlockedBy(true) !== null &&
+          failoverBlockedBy() !== null &&
           readProgress.answerChars === 0 &&
           readProgress.reasoningChars === 0 &&
           readProgress.toolInputEvents === 0;
@@ -2445,11 +2490,8 @@ async function* transformEvents(
             interrupted ||
             askSilentRouteAgain) &&
           retryBlockedBy === null;
-        // The supplier timed out after the stream opened. If another route
-        // can take over, let it answer instead of repeating the stalled route.
         const upstreamTimedOut =
           busy && UPSTREAM_TIMEOUT_PATTERN.test(errorMessage);
-        const timeoutFailover = opts.provider === "NanoGPT" && upstreamTimedOut;
         const nanoGptAssemblyFailure =
           opts.provider === "NanoGPT" &&
           (codedMalformedToolCall ||
@@ -2457,33 +2499,6 @@ async function* transformEvents(
               /final tool call was malformed and was not executed/i.test(
                 errorMessage,
               )));
-        // The busy retry answered busy as well: the route served nothing for
-        // the whole request (prod 2026-12-07 22:34-22:49, MYvOOF/XujqRx:
-        // NanoGPT YetaLabs Kimi K3.1 Pro abliterated answered "service
-        // temporarily unavailable" after ~55 s on both attempts of six
-        // consecutive requests while the model had four more routes). Only
-        // repeated busy responses use this route-stall signal.
-        const busyOnRetry = busy && !upstreamTimedOut && retried;
-        // A terminal service-unavailable frame can arrive after a partial
-        // answer and a buffered tool call. Repeating that request on the same
-        // route cost another 121 seconds before the alternate answered.
-        const reportedBusyStatus =
-          explicitUpstreamHttpStatus(errorMessage) ?? chunk.error?.["status"];
-        const busyOnFirstAttempt =
-          opts.provider === "NanoGPT" &&
-          busy &&
-          !retried &&
-          !upstreamTimedOut &&
-          (reportedBusyStatus === undefined ||
-            reportedBusyStatus === 502 ||
-            reportedBusyStatus === 503) &&
-          ((hasReceipt &&
-            readProgress.toolInputEvents > 0 &&
-            !/rate.?limit|\b429\b|retry.after|try again after/i.test(
-              `${typeof code === "string" ? code : ""} ${errorMessage}`,
-            )) ||
-            ((code === undefined || code === null) &&
-              /\bservice temporarily unavailable\b/i.test(errorMessage)));
         // A second malformed reply or NanoGPT's explicit assembly failure
         // can take the alternate, including after a transport retry.
         const malformedOnRetry =
@@ -2499,60 +2514,33 @@ async function* transformEvents(
           !reportedError &&
           !toolCallsForwarded &&
           readProgress.finishBoundary === null;
-        if (
-          !failedOver &&
-          (interrupted ||
-            upstreamTimedOut ||
-            billingUncertain ||
-            busyOnRetry ||
-            malformedOnRetry ||
-            malformedBeforeOutput)
-        ) {
+        const failoverEligible =
+          interrupted || malformed || busy || billingUncertain;
+        const failoverBlocked = failoverEligible ? failoverBlockedBy() : null;
+        const canFailOver =
+          !terminalErrorFinish && failoverEligible && failoverBlocked === null;
+        const stall = interrupted
+          ? "interrupted"
+          : upstreamTimedOut
+            ? "upstream-timeout"
+            : billingUncertain
+              ? "billing-uncertain"
+              : malformedOnRetry
+                ? "malformed-on-retry"
+                : malformedBeforeOutput
+                  ? "malformed-before-output"
+                  : busy && retried
+                    ? "busy-on-retry"
+                    : busy && canFailOver
+                      ? "busy-failover"
+                      : null;
+        if (!failedOver && stall !== null) {
           opts.onUpstreamStall?.({
-            kind: interrupted
-              ? "interrupted"
-              : upstreamTimedOut
-                ? "upstream-timeout"
-                : billingUncertain
-                  ? "billing-uncertain"
-                  : malformedOnRetry
-                    ? "malformed-on-retry"
-                    : malformedBeforeOutput
-                      ? "malformed-before-output"
-                      : "busy-on-retry",
+            kind: stall,
             providerRequestId: providerRequestId ?? null,
             attemptElapsedMs: Math.round(performance.now() - openedAt),
           });
         }
-        // Prod 2026-12-12..14 (NanoGPT GLM 5.3 Uncensored, 99 rows): both
-        // attempts ended in "the final tool call was malformed". The model's
-        // next route gets the request instead of an error bubble; forwarded
-        // answer text is replaced exactly like the retry would.
-        // Prod 2026-12-15 06:26 (ZA-rjoFRh9cyi_lK, NanoGPT GPT-6.1 Terra):
-        // the busy retry answered 166 chars, then "Service temporarily
-        // unavailable" again; the turn ended in a busy bubble while the model
-        // had an AI/ML API route. Busy on both attempts goes to the next
-        // route; its answer text replaces the retry's like the retry
-        // replaced the first attempt's.
-        const malformedFailover = malformedBeforeOutput || malformedOnRetry;
-        const failoverEligible =
-          interrupted ||
-          malformedFailover ||
-          busyOnRetry ||
-          busyOnFirstAttempt ||
-          timeoutFailover ||
-          billingUncertain;
-        const failoverBlocked = failoverEligible
-          ? failoverBlockedBy(
-              malformedFailover ||
-                busyOnRetry ||
-                busyOnFirstAttempt ||
-                timeoutFailover ||
-                billingUncertain,
-            )
-          : null;
-        const canFailOver =
-          !terminalErrorFinish && failoverEligible && failoverBlocked === null;
         const tellModel: (() => Promise<Response>) | undefined =
           malformedOnRetry &&
           nanoGptAssemblyFailure &&
@@ -2669,26 +2657,17 @@ async function* transformEvents(
         }
         if (canFailOver) {
           const outcome = yield* failOver(
-            malformedFailover
+            malformed
               ? "malformed-tool-call"
-              : busyOnRetry
-                ? "busy-on-retry"
-                : busyOnFirstAttempt
-                  ? "busy-first-attempt"
-                  : timeoutFailover
-                    ? "upstream-timeout"
-                    : billingUncertain
-                      ? "billing-uncertain"
-                      : "interrupted",
+              : upstreamTimedOut
+                ? "upstream-timeout"
+                : busy
+                  ? "busy"
+                  : billingUncertain
+                    ? "billing-uncertain"
+                    : "interrupted",
             performance.now(),
-            (malformedFailover ||
-              busyOnRetry ||
-              busyOnFirstAttempt ||
-              timeoutFailover ||
-              billingUncertain) &&
-              hasReceipt
-              ? chunk
-              : undefined,
+            !interrupted && hasReceipt ? chunk : undefined,
           );
           if (outcome === "aborted") {
             return;
@@ -2730,65 +2709,21 @@ async function* transformEvents(
             return;
           }
           if (response instanceof Response && response.ok && response.body) {
-            if (pending.size > 0) {
-              yield* preview(null);
-            }
-            pending = new Map();
-            lastIndex = null;
-            await source.return(undefined);
-            responseHost = opts.readResponseHost?.(response);
-            providerRequestId = readResponseRequestId(response);
-            providerEdgeId = readResponseEdgeId(response);
-            providerResponseDate = readProviderResponseDate(response.headers);
-            host = null;
-            activeBody = response.body;
-            source = readSseEvents(activeBody, signal, countBytes);
-            openedAt = performance.now();
-            readProgress = newReadProgress(readProgress.attempt + 1);
-            textMarkers = newTextArgMarkers();
-            textMarkerTail = "";
-            if (visibleForwarded) {
-              yield sseData({
-                choices: [],
-                [ATTEMPT_REPLACED_MARKER_KEY]: {
-                  rule: malformed
-                    ? MALFORMED_TOOL_CALL_RETRY_RULE
-                    : interrupted
-                      ? UPSTREAM_BODY_READ_RETRY_RULE
-                      : PROVIDER_BUSY_RETRY_RULE,
-                  host: firstFailure.host ?? opts.provider,
-                },
-              });
-            }
-            resetReplacedOutput();
-            yield* exposeActiveReceipt();
+            yield* acceptResentBody(
+              response,
+              response.body,
+              malformed
+                ? MALFORMED_TOOL_CALL_RETRY_RULE
+                : interrupted
+                  ? UPSTREAM_BODY_READ_RETRY_RULE
+                  : PROVIDER_BUSY_RETRY_RULE,
+            );
             continue;
           }
           if (response instanceof Response) {
             void response.body?.cancel().catch(() => undefined);
           }
           reportRetryOpenFailure(response, retryStartedAt);
-          // The re-send could not start: the next route takes the request.
-          const failoverKind = malformed
-            ? "malformed-tool-call"
-            : busy
-              ? "busy-on-retry"
-              : interrupted
-                ? "interrupted"
-                : null;
-          if (failoverKind !== null && failoverBlockedBy(true) === null) {
-            const outcome = yield* failOver(
-              failoverKind,
-              performance.now(),
-              failoverKind !== "interrupted" && hasReceipt ? chunk : undefined,
-            );
-            if (outcome === "aborted") {
-              return;
-            }
-            if (outcome === "started") {
-              continue;
-            }
-          }
         }
         // The SDK never executes a call after an error part; partial calls
         // the error interrupted are dropped with it.

@@ -1702,10 +1702,9 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
-  it("fails over when the re-send after a socket reset cannot start", async () => {
+  it("asks the same host again when the next route cannot start", async () => {
     // Prod 2026-12-19 17:37 (uQsFM4cc): NanoGPT terra reset after 905 answer
-    // chars, the re-send got HTTP 502, and the turn failed with an AI/ML API
-    // route available.
+    // chars; whichever host cannot take over, the other one still may.
     const error = mock<typeof logger.error>(() => undefined);
     let sent = false;
     const original = new Response(
@@ -1721,8 +1720,8 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       }),
       { status: 200, headers: { "content-type": "text/event-stream" } },
     );
-    const resend = mock(async () => new Response("Bad Gateway", { status: 502 }));
-    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+    const start = mock(async () => new Response("Bad Gateway", { status: 502 }));
+    const resend = mock(async () => sse([text("Replacement."), finish("stop")]));
 
     const body = await withBufferedToolCalls(original, {
       provider: "NanoGPT",
@@ -1735,11 +1734,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(resend).toHaveBeenCalledTimes(1);
     expect(start).toHaveBeenCalledTimes(1);
     expect(body).toContain("Replacement.");
-    expect(body).toContain('"rule":"route-failover"');
-    expect(error).toHaveBeenCalledWith(
-      "[NanoGPT] Mid-stream retry could not start",
-      expect.objectContaining({ status: 502 }),
-    );
+    expect(body).toContain('"rule":"upstream-body-read"');
     expect(error).toHaveBeenCalledWith(
       "[NanoGPT] Upstream response body read failed",
       expect.objectContaining({ recovered: true }),
@@ -1773,6 +1768,43 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(body).toContain("Replacement.");
     expect(body).not.toContain("stream_truncated");
   });
+
+  it.each([true, false])(
+    "resends a truncated answer once without an alternate (replacement finishes: %s)",
+    async (finishes) => {
+      const error = mock<typeof logger.error>(() => undefined);
+      const resend = mock(async () =>
+        sse([text("Replacement."), ...(finishes ? [finish("stop")] : [])]),
+      );
+      const result = await withBufferedToolCalls(sse([text("Partial.")]), {
+        provider: "NanoGPT",
+        providerModel: "fixture-model",
+        logger: { ...logger, error },
+        retry: { resend, replaceVisible: true },
+        requiresTerminalEvent: "finish-or-done",
+      }).text();
+
+      expect(resend).toHaveBeenCalledTimes(1);
+      expect(result).toContain("Partial.");
+      expect(result.indexOf("Partial.")).toBeLessThan(
+        result.indexOf('"rule":"upstream-body-read"'),
+      );
+      expect(result.indexOf('"rule":"upstream-body-read"')).toBeLessThan(
+        result.indexOf("Replacement."),
+      );
+      expect(
+        result.includes("Upstream connection closed before the completion event"),
+      ).toBe(!finishes);
+      expect(error).toHaveBeenCalledTimes(finishes ? 1 : 2);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] Upstream stream ended before the completion event",
+        expect.objectContaining({
+          recovered: finishes,
+          occurrenceEvidence: expect.objectContaining({ answerChars: 8 }),
+        }),
+      );
+    },
+  );
 
   it("records an early DONE before an answer even when a failover completes", async () => {
     const error = mock<typeof logger.error>(() => undefined);
@@ -1846,40 +1878,22 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     },
   );
 
-  it.each([
-    {
-      firstError: { message: "Malformed tool call" },
-      firstFailureKind: "malformed-tool-call",
-      failoverLog: "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route",
-    },
-    {
-      firstError: {
-        code: "stream_truncated",
-        message: "Service temporarily unavailable. Please try again later.",
-      },
-      firstFailureKind: "busy",
-      failoverLog: "[NanoGPT] Failing over to the next route after a busy attempt and a malformed tool call",
-    },
-  ])("fails a malformed retry over after a $firstFailureKind first attempt", async ({
-    firstError,
-    firstFailureKind,
-    failoverLog,
-  }) => {
-    // Prod 2026-12-12..14 (NanoGPT GLM 5.3 Uncensored): the retry answered
-    // text, then reported the malformed call again.
+  it("moves a malformed answer straight to the next route", async () => {
+    // Prod 2026-12-12..14 (NanoGPT GLM 5.3 Uncensored): the answer began,
+    // then the host reported a malformed call.
     const error = mock<typeof logger.error>(() => undefined);
     const info = mock<typeof logger.info>(() => undefined);
-    const replacement = sse([
+    const broken = sse([
       text("Partial."),
       data({
         error: { code: "malformed_tool_call", message: "Malformed tool call" },
         x_nanogpt_pricing: { costUsd: 0.0004, currency: "USD" },
       }),
     ]);
-    const resend = mock(async () => replacement);
+    const resend = mock(async () => sse([text("Same host."), finish("stop")]));
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
 
-    const body = await withBufferedToolCalls(sse([data({ error: firstError })]), {
+    const body = await withBufferedToolCalls(broken, {
       provider: "NanoGPT",
       providerModel: "z-ai/glm-5.3-uncensored",
       exposeReceiptId: true,
@@ -1888,7 +1902,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       failover: { route: "openuncensored:glm-5.3-uncensored", start },
     }).text();
 
-    expect(resend).toHaveBeenCalledTimes(1);
+    expect(resend).not.toHaveBeenCalled();
     expect(start).toHaveBeenCalledTimes(1);
     const events = body
       .split("\n\n")
@@ -1907,21 +1921,20 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(body.indexOf("Replacement.")).toBeGreaterThan(body.indexOf("nano_gpt_route_failover"));
     expect(body).not.toContain('"Malformed tool call"');
     expect(info).toHaveBeenCalledWith(
-      failoverLog,
+      "[NanoGPT] Failing over after a malformed tool call before forwarding a tool call",
       expect.objectContaining({
         stallKind: "malformed-tool-call",
         failoverRoute: "openuncensored:glm-5.3-uncensored",
         answerForwarded: true,
       }),
     );
-    expect(error).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenLastCalledWith(
       "[NanoGPT] Upstream reported a malformed tool call",
       expect.objectContaining({
         recovered: true,
-        alreadyRetried: true,
+        alreadyRetried: false,
         failingOver: true,
-        firstFailure: expect.objectContaining({ kind: firstFailureKind }),
       }),
     );
   });
@@ -2287,16 +2300,12 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       error: { code: "malformed_tool_call", message: "Malformed tool call" },
       usage: { prompt_tokens: 104, completion_tokens: 3 },
     });
-    const resend = mock(async () => {
-      const response = sse([text("Partial."), malformedEvent]);
-      response.headers.set("date", "Thu, 17 Dec 2026 03:43:21 GMT");
-      return response;
-    });
+    const broken = sse([text("Partial."), malformedEvent]);
+    broken.headers.set("date", "Thu, 17 Dec 2026 03:43:21 GMT");
+    const resend = mock(async () => sse([text("Same host."), finish("stop")]));
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
 
-    const body = await withBufferedToolCalls(sse([
-      data({ error: { message: "Malformed tool call" } }),
-    ]), {
+    const body = await withBufferedToolCalls(broken, {
       provider: "NanoGPT",
       providerModel: "z-ai/glm-5.3-uncensored",
       logger: { ...logger, error },
@@ -2304,7 +2313,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       failover: { route: "openuncensored:glm-5.3-uncensored", start },
     }).text();
 
-    expect(resend).toHaveBeenCalledTimes(1);
+    expect(resend).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
     expect(body).toContain("Malformed tool call");
     expect(body).not.toContain("Replacement.");
@@ -2843,15 +2852,7 @@ it.each([true, false])("passes a multiline NanoGPT malformed-call frame through 
 
 it("lets the alternate finish when only a discarded attempt had emitted answer text", async () => {
   const error = mock<typeof logger.error>(() => undefined);
-  const resend = mock(async () =>
-    sse([
-      data({
-        id: "retry_attempt",
-        choices: [{ index: 0, delta: { reasoning: "Thinking." } }],
-      }),
-      data({ error: { message: "Upstream connection closed unexpectedly" } }),
-    ]),
-  );
+  const resend = mock(async () => sse([text("Same host."), finish("stop")]));
   const start = mock(async () =>
     sse([
       toolDelta(0, '{"q":"test"}', { id: "alternate_call", name: "search" }).replace(
@@ -2872,50 +2873,50 @@ it("lets the alternate finish when only a discarded attempt had emitted answer t
   );
 
   const reply = await response.text();
-  expect(resend).toHaveBeenCalledTimes(1);
+  expect(resend).not.toHaveBeenCalled();
   expect(start).toHaveBeenCalledTimes(1);
   expect(reply).toContain('"id":"alternate_attempt","object":"chat.completion.chunk"');
   expect(reply).toContain('"id":"alternate_call"');
 });
 
-it("fails over an explicit malformed call after retrying an interrupted stream", async () => {
-  const resend = mock(async () =>
-    sse([
-      toolDelta(0, '{"q":', { id: "incomplete", name: "search" }),
-      data({ error: { code: "malformed_tool_call" } }),
-    ]),
+it("does not go back to the first host once the next route has started", async () => {
+  // The first host's bill is closed by then: another answer from it would be
+  // booked to the next route.
+  const resend = mock(async () => sse([text("Same host."), finish("stop")]));
+  const start = mock(async () =>
+    sse([text("Alternate."), data({ error: { message: "Upstream connection closed unexpectedly" } })]),
   );
-  const start = mock(async () => sse([text("Alternate."), finish("stop")]));
-  const error = mock<typeof logger.error>(() => undefined);
-  const interrupted = new Response(
-    new ReadableStream<Uint8Array>({
-      start(controller): void {
-        controller.enqueue(encoder.encode(text("Partial.")));
-      },
-      pull(controller): void {
-        controller.error(new TypeError("Socket reset"));
-      },
-    }),
-    { headers: { "content-type": "text/event-stream" } },
-  );
-  const response = withBufferedToolCalls(interrupted, {
-    provider: "NanoGPT",
-    logger: { ...logger, error },
-    retry: { resend, replaceVisible: true },
-    failover: { route: "openuncensored:glm-5.3-uncensored", start },
-  });
-  const reply = await response.text();
-  expect(reply).toContain("Alternate.");
-  expect(reply).not.toContain('"tool_calls"');
-  expect(resend).toHaveBeenCalledTimes(1);
+  const reply = await withBufferedToolCalls(
+    sse([text("Partial."), data({ error: { message: "Malformed tool call" } })]),
+    {
+      provider: "NanoGPT",
+      logger: { ...logger, error: () => undefined },
+      retry: { resend, replaceVisible: true },
+      failover: { route: "openuncensored:glm-5.3-uncensored", start },
+    },
+  ).text();
   expect(start).toHaveBeenCalledTimes(1);
-  expect(error).toHaveBeenCalledWith(
-    "[NanoGPT] Upstream reported a malformed tool call",
-    expect.objectContaining({ recovered: true }),
-  );
+  expect(resend).not.toHaveBeenCalled();
+  expect(reply).toContain("Upstream connection closed unexpectedly");
 });
 
-describe("socket closed on the first request and its re-send", () => {
+it("gives an answer that ends with DONE alone a finish reason", async () => {
+  const resend = mock(async () => sse([text("Same host."), finish("stop")]));
+  const reply = await withBufferedToolCalls(
+    sse([text("Whole answer."), "data: [DONE]\n\n"]),
+    {
+      provider: "NanoGPT",
+      logger,
+      retry: { resend, replaceVisible: true },
+      requiresTerminalEvent: "finish-or-done",
+    },
+  ).text();
+  expect(resend).not.toHaveBeenCalled();
+  expect(reply).toContain('"finish_reason":"stop"');
+  expect(reply.indexOf('"finish_reason":"stop"')).toBeLessThan(reply.indexOf("[DONE]"));
+});
+
+describe("socket closed in the middle of an answer", () => {
   const brokenAfter = (content: string, id = "initial-reset"): Response => {
     let sent = false;
     return new Response(
@@ -2943,7 +2944,7 @@ describe("socket closed on the first request and its re-send", () => {
 
   it("moves a replaceable answer to the next route", async () => {
     // Prod 2026-12-19 oMan7v4V / XcM528ik: a NanoGPT summary lost its
-    // socket at 472 s and on the re-send at 898 s; compaction failed.
+    // socket at 472 s and again at 898 s on the same host.
     const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => brokenAfter("Second half", "resend-reset"));
     const replacement = sse([text("Replacement."), finish("stop")]);
@@ -2956,13 +2957,12 @@ describe("socket closed on the first request and its re-send", () => {
       retry: { resend, replaceVisible: true },
       failover: { route: "openuncensored:deepseek-v4.1-flash-1214-uncensored", start },
     }).text();
-    expect(resend).toHaveBeenCalledTimes(1);
+    expect(resend).not.toHaveBeenCalled();
     expect(start).toHaveBeenCalledTimes(1);
     expect(body).toContain("Replacement.");
-    expect(error).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledTimes(1);
     for (const [providerAttempt, providerRequestId] of [
       [1, "initial-reset"],
-      [2, "resend-reset"],
     ]) {
       expect(error).toHaveBeenCalledWith(
         "[NanoGPT] Upstream response body read failed",
@@ -2984,7 +2984,7 @@ describe("socket closed on the first request and its re-send", () => {
             recovered: true,
           }),
           replacementReceipt: expect.objectContaining({
-            attempt: 3,
+            attempt: 2,
             providerRequestId: "alternate-complete",
             terminal: { kind: "completed" },
           }),

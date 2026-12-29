@@ -40,6 +40,8 @@ import {
 import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
 import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import { classifyComputeCheapRouteRefusal } from "../../providers/compute-cheap";
+import { nanoGptHasRouteFailover } from "../../providers/nano-gpt/nano-gpt";
+import { openUncensoredHasRouteFailover } from "../../providers/openuncensored/openuncensored";
 import {
   classifyGabRouteRefusalPart,
   classifyRouteRefusal,
@@ -75,6 +77,7 @@ import {
 } from "../context/token-budget";
 import { upstreamHttpAttempt } from "../errors/error-utils";
 import { promptOwesNoAnswer } from "../loop/helpers";
+import { recordsOwnAttempts } from "../loop/provider-cut";
 import { isStreamAbort } from "../run-state/constants";
 import type { TurnTiming } from "../timing/turn-timing";
 import { ProviderFactory } from "./infra";
@@ -566,6 +569,29 @@ export function logRouteRefusalOutcome(
   );
 }
 
+/** Runs that work through whole turns: asking again would repeat their work. */
+const RUNS_WHOLE_TURNS: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.CLAUDE_CODE,
+  ApiProvider.NATIVE_AGENT,
+  ApiProvider.UNBOTTLED,
+]);
+
+/** Whether a broken answer of this route may be asked for again. */
+export function continuesBrokenAnswers(
+  route: Pick<ChatModelOption, "apiProvider">,
+): boolean {
+  return !RUNS_WHOLE_TURNS.has(route.apiProvider);
+}
+
+/** Providers whose wire layer has already asked the same host again. */
+const RESENDS_ITSELF: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.OPENROUTER,
+  ApiProvider.NANO_GPT,
+  ApiProvider.OPENUNCENSORED,
+  ApiProvider.GAB_AI,
+  ApiProvider.UNCENSORED_AI,
+]);
+
 /** Routes whose refusals go through `withRouteRefusalFailover`. */
 export function hasRouteRefusalFailover(
   route: Pick<ChatModelOption, "apiProvider">,
@@ -606,13 +632,11 @@ export function withRouteRefusalFailover(
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
 ): LanguageModelV4 {
   const handlesOtherRefusals = hasRouteRefusalFailover(refused);
+  const continuesOnItsOwn =
+    nanoGptHasRouteFailover(routeModel) ||
+    openUncensoredHasRouteFailover(routeModel);
   let nextRoute: ChatModelOption | undefined;
   let promptOwedNoAnswer = false;
-  // NanoGPT and OpenUncensored continue a broken stream in their own wire
-  // layer, which bills each attempt (route-failover.ts).
-  const continuesOnItsOwn =
-    refused.apiProvider === ApiProvider.NANO_GPT ||
-    refused.apiProvider === ApiProvider.OPENUNCENSORED;
   return withContentRefusalFailover(
     routeModel,
     async (kind, options, error) => {
@@ -634,15 +658,22 @@ export function withRouteRefusalFailover(
         }
       }
       promptOwedNoAnswer = promptOwesNoAnswer(options.prompt);
-      return resolveRouteRefusalFailover(
+      const next = await resolveRouteRefusalFailover(
         refused,
         kind,
         context,
-        (next, provider) => {
-          nextRoute = next;
-          onServing(next, provider);
+        (route, provider) => {
+          nextRoute = route;
+          onServing(route, provider);
         },
         options,
+      );
+      return (
+        next ??
+        (kind === "answer-interrupted" &&
+        !RESENDS_ITSELF.has(refused.apiProvider)
+          ? { model: routeModel, sameRoute: true, onFailover: () => undefined }
+          : undefined)
       );
     },
     (outcome) => {
@@ -684,14 +715,13 @@ export function withRouteRefusalFailover(
       : refused.apiProvider === ApiProvider.GAB_AI
         ? classifyGabRouteRefusalPart
         : undefined,
-    handlesOtherRefusals && !continuesOnItsOwn,
+    continuesBrokenAnswers(refused) && !continuesOnItsOwn,
   );
 }
 
 /**
  * The next route's answer is what the turn bills. The provider that broke off
  * may charge for what it had sent, so that attempt is stored as absorbed cost.
- * Venice's client records its own attempts without a reported cost.
  */
 function recordReplacedAnswerCost(
   refused: ChatModelOption,
@@ -701,7 +731,10 @@ function recordReplacedAnswerCost(
   if (
     outcome.brokenAnswer === undefined ||
     outcome.replacementStream === undefined ||
-    refused.apiProvider === ApiProvider.VENICE_AI
+    // OpenUncensored books its attempts when it is charged, and the turn is
+    // charged by the next route now.
+    (recordsOwnAttempts(refused.apiProvider) &&
+      refused.apiProvider !== ApiProvider.OPENUNCENSORED)
   ) {
     return;
   }

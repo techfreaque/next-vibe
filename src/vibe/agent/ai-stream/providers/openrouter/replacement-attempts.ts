@@ -67,6 +67,23 @@ export const PROVIDER_BUSY_RETRY_RULE = "provider-busy";
  */
 export const ROUTE_FAILOVER_RULE = "route-failover";
 
+/** Our own header: read by the wire layers, never sent to a provider. */
+export function withoutReplaceHeader(
+  fetchImpl: typeof globalThis.fetch,
+): typeof globalThis.fetch {
+  return Object.assign(
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const headers = new Headers(init?.headers);
+      if (!headers.has(ATTEMPT_REPLACE_HEADER)) {
+        return fetchImpl(input, init);
+      }
+      headers.delete(ATTEMPT_REPLACE_HEADER);
+      return fetchImpl(input, { ...init, headers });
+    },
+    { preconnect: fetchImpl.preconnect },
+  );
+}
+
 export type FetchFn = (
   url: string | Request | URL,
   init?: RequestInit,

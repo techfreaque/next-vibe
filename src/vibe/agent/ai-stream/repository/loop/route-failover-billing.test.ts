@@ -19,18 +19,23 @@ import * as accountAccess from "next-vibe/identity/auth/account-access";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { ThreadStreamingState } from "../../../chat/enum";
+import * as envAvailability from "../../../availability/env-availability";
 import { OPENUNCENSORED_BASE_URL } from "../../../models/model-prices/providers/openuncensored";
 import { ApiProvider, calculateCreditCost, upstreamCostToCredits } from "../../../models/models";
-import { ChatModelId, chatModelOptionsPool } from "../../models";
+import { ChatModelId, type ChatModelOption, chatModelOptionsPool } from "../../models";
+import * as recorder from "../../provider-costs/recorder";
 import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
 import { clearRouteStalls } from "../../providers/routing/route-stall-breaker";
+import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation } from "../../stream/i18n";
+import { ProviderFactory } from "../model-choice/infra";
 import * as stream from "../run-state/stream";
 import { StreamLoop } from "./loop";
 
@@ -88,12 +93,19 @@ const OU_BODY = `${sse(
   },
 )}data: [DONE]\n\n`;
 
-it("bills the request a NanoGPT turn failed over to OpenUncensored as its own row", async () => {
-  if (!OU_ROUTE || !NANO_ROUTE) {
-    expect.unreachable(
-      "GLM 5.3 Uncensored needs an OpenUncensored and a NanoGPT route",
-    );
-  }
+/** One turn of the real loop on `route`: its charge rows and what it answered. */
+async function runTurn(
+  route: ChatModelOption,
+  createProvider: (
+    logger: EndpointLogger,
+  ) => ConstructorParameters<typeof StreamLoop>[0]["provider"],
+): Promise<{
+  rows: Parameters<
+    stream.ToolExecutionContextImpl["dbWriter"]["deductAndEmitCredits"]
+  >[0][];
+  answer: string | null;
+  errorMessages: number;
+}> {
   const logger = createEndpointLogger(false, locale);
   spyOn(accountAccess, "isAgentAccessSuspended").mockResolvedValue(false);
   spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -140,44 +152,21 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
   );
   spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
   spyOn(CreditRepository, "shrinkCreditHold").mockResolvedValue(undefined);
-  spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
+  const errorMessages = spyOn(
+    ctx.dbWriter,
+    "emitErrorMessage",
+  ).mockResolvedValue(undefined);
   const deduction = spyOn(
     ctx.dbWriter,
     "deductAndEmitCredits",
   ).mockResolvedValue(undefined);
 
-  let ouRequests = 0;
-  const handler = (input: RequestInfo | URL): Promise<Response> => {
-    if (String(input) === `${OPENUNCENSORED_BASE_URL}/chat/completions`) {
-      ouRequests += 1;
-      return Promise.resolve(
-        new Response(OU_BODY, {
-          headers: {
-            "content-type": "text/event-stream",
-            "x-request-id": "ou_failover_fixture",
-          },
-        }),
-      );
-    }
-    return Promise.resolve(
-      new Response(NANO_ATTEMPT, {
-        headers: { "content-type": "text/event-stream" },
-      }),
-    );
-  };
-  const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
-  // Same wiring as ProviderFactory (repository/model-choice/infra.ts).
-  const provider = createNanoGPT(logger, fetchImpl, undefined, NANO_ROUTE.id, {
-    providerModel: NANO_ROUTE.providerModel,
-    route: OU_ROUTE,
-    send: createOpenUncensored(logger, fetchImpl, undefined, OU_ROUTE, fetchImpl)
-      .chatCompletionRequest,
-  });
-  const model = ChatModelId.GLM_5_3_UNCENSORED;
+  const model = route.id;
+  const provider = createProvider(logger);
   const loop = new StreamLoop({
     provider,
-    modelConfig: NANO_ROUTE,
-    shownPrice: NANO_ROUTE,
+    modelConfig: route,
+    shownPrice: route,
     messages: [{ role: "user", content: "Answer me." }],
     streamAbortController: stream.AbortControllerSetup.setupAbortController(),
     systemPrompt: "",
@@ -207,15 +196,55 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
       isIncognito: true,
       userId: undefined,
       user,
-      providerModel: provider.chat(NANO_ROUTE.providerModel),
+      providerModel: provider.chat(route.providerModel),
       t,
     },
   });
 
   await loop.run();
+  return {
+    rows: deduction.mock.calls.map(([params]) => params),
+    answer: ctx.answerContent,
+    errorMessages: errorMessages.mock.calls.length,
+  };
+}
+
+it("bills the request a NanoGPT turn failed over to OpenUncensored as its own row", async () => {
+  if (!OU_ROUTE || !NANO_ROUTE) {
+    expect.unreachable(
+      "GLM 5.3 Uncensored needs an OpenUncensored and a NanoGPT route",
+    );
+  }
+  let ouRequests = 0;
+  const handler = (input: RequestInfo | URL): Promise<Response> => {
+    if (String(input) === `${OPENUNCENSORED_BASE_URL}/chat/completions`) {
+      ouRequests += 1;
+      return Promise.resolve(
+        new Response(OU_BODY, {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-request-id": "ou_failover_fixture",
+          },
+        }),
+      );
+    }
+    return Promise.resolve(
+      new Response(NANO_ATTEMPT, {
+        headers: { "content-type": "text/event-stream" },
+      }),
+    );
+  };
+  const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
+  // Same wiring as ProviderFactory (repository/model-choice/infra.ts).
+  const { rows } = await runTurn(NANO_ROUTE, (logger) => createNanoGPT(logger, fetchImpl, undefined, NANO_ROUTE.id, {
+    providerModel: NANO_ROUTE.providerModel,
+    route: OU_ROUTE,
+    send: createOpenUncensored(logger, fetchImpl, undefined, OU_ROUTE, fetchImpl)
+      .chatCompletionRequest,
+  }));
+
 
   expect(ouRequests).toBe(1);
-  const rows = deduction.mock.calls.map(([params]) => params);
   const failoverRows = rows.filter(
     (row) =>
       row.type === "model" && row.apiProvider === ApiProvider.OPENUNCENSORED,
@@ -240,3 +269,71 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
     ApiProvider.NANO_GPT,
   );
 }, 20_000);
+
+/** Prod 2026-12-25 4thcmuSS6kglWsLX: Venice broke off after 378 characters. */
+const VENICE_BROKEN = sse(
+  { id: "venice_broken", choices: [{ index: 0, delta: { content: "Half an ans" } }] },
+  { error: { message: "The stream was inactive for too long", code: "stream_inactivity_timeout" } },
+);
+const WHOLE = `${sse(
+  { id: "whole", choices: [{ index: 0, delta: { content: "Whole answer" } }] },
+  { id: "whole", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+  { id: "whole", choices: [], usage: { prompt_tokens: 40, completion_tokens: 12, total_tokens: 52 } },
+)}data: [DONE]\n\n`;
+
+function answering(bodies: string[]): typeof fetch & { calls: () => number } {
+  let calls = 0;
+  return Object.assign(
+    (): Promise<Response> => {
+      const body = bodies[Math.min(calls, bodies.length - 1)];
+      calls += 1;
+      return Promise.resolve(
+        new Response(body, { headers: { "content-type": "text/event-stream" } }),
+      );
+    },
+    { preconnect: fetch.preconnect, calls: () => calls },
+  );
+}
+
+// The loop asked only five providers for raw chunks, so the shared layer never
+// saw a broken answer of the others. Only a whole turn shows that.
+it.each([true, false])(
+  "a turn whose Venice answer breaks off ends with one whole answer, paid once (another host: %s)",
+  async (anotherHost) => {
+    const route = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.GEMMA_4_UNCENSORED &&
+        option.apiProvider === ApiProvider.VENICE_AI,
+    );
+    if (!route) {
+      expect.unreachable("Gemma 4 Uncensored needs a Venice route");
+    }
+    const available = await envAvailability.getEnvAvailability();
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...available,
+      ...Object.fromEntries(Object.keys(available).map((key) => [key, false])),
+      veniceAI: true,
+      openUncensored: anotherHost,
+    });
+    spyOn(recorder, "recordAbsorbedProviderCharge").mockResolvedValue(undefined);
+    const next = answering([WHOLE]);
+    spyOn(ProviderFactory, "getProviderForModel").mockImplementation(() =>
+      createNanoGPT(createEndpointLogger(false, locale), next),
+    );
+    const venice = answering([VENICE_BROKEN, WHOLE]);
+    const { rows, answer, errorMessages } = await runTurn(route, (logger) =>
+      createVeniceAI(logger, venice),
+    );
+
+    expect(venice.calls()).toBe(anotherHost ? 1 : 2);
+    expect(next.calls()).toBe(anotherHost ? 1 : 0);
+    expect(answer).toBe("Whole answer");
+    expect(errorMessages).toBe(0);
+    const paid = rows.filter((row) => row.type === "model" && row.amount > 0);
+    expect(paid).toHaveLength(1);
+    expect(paid[0]).toMatchObject({
+      apiProvider: anotherHost ? ApiProvider.OPENUNCENSORED : ApiProvider.VENICE_AI,
+    });
+  },
+  20_000,
+);

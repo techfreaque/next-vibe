@@ -44,6 +44,7 @@ import {
 import {
   ATTEMPT_REPLACE_HEADER,
   fetchWithReplacement,
+  withoutReplaceHeader,
 } from "../../providers/openrouter/replacement-attempts";
 import {
   applyClientCache,
@@ -168,7 +169,11 @@ export class ProviderFactory {
     const rawFetchImpl = withProviderRequestBudget(
       withProviderFailureDetail(
         withCancelledBeforeHeadersEstimate(
-          media.fetch(createFixtureFetch(toolExecutionContext, logger)),
+          media.fetch(
+            withoutReplaceHeader(
+              createFixtureFetch(toolExecutionContext, logger),
+            ),
+          ),
           [modelOption, failoverRoute],
           logger,
           {

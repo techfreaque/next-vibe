@@ -1495,6 +1495,29 @@ export async function processStreamingResponseWithToolCalls(
 
   let activeReader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   let cancelled = false;
+  const logIncompleteStream = (
+    evidence: Record<string, LoggerMetadata>,
+    recovered: boolean,
+    replacementRequestId: string | null = null,
+  ): void => {
+    logger.error(
+      `[${providerName}] Upstream stream ended before the completion event`,
+      {
+        ...evidence,
+        recovered,
+        occurrenceEvidence: {
+          model: evidence["model"],
+          providerRequestId: evidence["providerRequestId"],
+          proxyRequestId: evidence["proxyRequestId"],
+          answerChars: evidence["forwardedChars"],
+          upstreamFailureKind: evidence["upstreamFailureKind"],
+          replacementRequestId,
+          recovered,
+        },
+      },
+    );
+  };
+
   const stream = new ReadableStream({
     cancel(reason): void {
       cancelled = true;
@@ -1546,6 +1569,10 @@ export async function processStreamingResponseWithToolCalls(
         model: requestedModel ?? model,
         providerModel: model || undefined,
         responseHost: URL.parse(activeResponse.url)?.hostname,
+        providerRequestId: readStreamTraceId(baseId),
+        proxyRequestId:
+          readStreamTraceId(activeResponse.headers.get("sb-request-id")) ??
+          readStreamTraceId(activeResponse.headers.get("x-request-id")),
         upstreamFailureKind: upstreamErrorReceived
           ? "wire-error"
           : "missing-finish",
@@ -2290,10 +2317,7 @@ export async function processStreamingResponseWithToolCalls(
                 bufferedTailChars,
                 closedAt,
               });
-              logger.error(
-                `[${providerName}] Upstream stream ended before the completion event`,
-                evidence,
-              );
+              logIncompleteStream(evidence, recoveredTextOnly);
               if (signalIncomplete) {
                 // Preserve genuine usage frames even when the vendor never
                 // sends a finish. Put the logged receipt on the SDK's raw
@@ -2385,12 +2409,11 @@ export async function processStreamingResponseWithToolCalls(
             );
           }
           if (firstIncomplete) {
-            logger.error(
-              `[${providerName}] Upstream stream ended before the completion event`,
-              {
-                ...firstIncomplete,
-                ...replacementOutcome,
-              },
+            logIncompleteStream(
+              { ...firstIncomplete, ...replacementOutcome },
+              replacementOutcome.recovered,
+              replacementOutcome.replacementReceipt.responseId ??
+                replacementOutcome.replacementReceipt.proxyRequestId,
             );
           }
         }

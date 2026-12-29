@@ -223,6 +223,12 @@ export async function takeOpenUncensoredCharge(
     : null;
 }
 
+export function openUncensoredHasRouteFailover(
+  model: string | { provider: string },
+): boolean {
+  return model instanceof OpenUncensoredChatModel && model.hasRouteFailover;
+}
+
 /**
  * Price a hold and output cap at the tariff that the next request will pin,
  * or, for a call the router places itself, at the costliest serving host.
@@ -466,6 +472,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     private readonly recordAbsorbedCharge?: AbsorbedChargeRecorder,
   ) {
     super(modelId, config);
+  }
+
+  /** The wire layer has a next route for a broken stream. */
+  get hasRouteFailover(): boolean {
+    return this.failover !== undefined;
   }
 
   /** Credits of the failover requests finished so far, not yet settled. */
@@ -2460,7 +2471,7 @@ export function createOpenUncensored(
           owesNoAnswer,
           retry: {
             replaceVisible: replaceVisibleRequested,
-            bodyReadBeforeFirstByteOnly: true,
+            bodyReadBeforeFirstByteOnly: !replaceVisibleRequested,
             signal: init?.signal,
             resend: () =>
               request("mid-stream-retry").then((resent) =>

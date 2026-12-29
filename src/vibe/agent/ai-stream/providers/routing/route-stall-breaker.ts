@@ -66,6 +66,8 @@ export interface RouteStallEvidence {
     // The busy retry of a busy attempt answered busy again (prod 2026-12-07
     // 22:34-22:49): the route served nothing for the whole request.
     | "busy-on-retry"
+    // A busy attempt whose request the next route took.
+    | "busy-failover"
     // The re-send of a malformed-tool-call attempt was malformed as well
     // (prod 2026-12-09 14:12): the host could not serve a usable call.
     | "malformed-on-retry"

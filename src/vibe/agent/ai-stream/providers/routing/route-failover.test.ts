@@ -53,7 +53,7 @@ const NANO_ROUTE = chatModelOptionsPool.find(
 const NANO_COST_USD = 0.0021;
 const OU_API_ERROR = "[OpenUncensored] API Error";
 const DROP_LOG =
-  "[OpenUncensored] Stream dropped before any answer: failing over to the next route";
+  "[OpenUncensored] Stream dropped: failing over to the next route";
 
 it("settles a NanoGPT quote at its token tariff when OpenUncensored serves the fallback", async () => {
   expect(OU_ROUTE).toBeDefined();
@@ -535,14 +535,14 @@ describe("OpenUncensored mid-stream route failover", () => {
  * answer text went out; the turn ended in an error bubble although the model
  * has an OpenUncensored route. That request now continues there.
  */
-describe("NanoGPT mid-stream route failover (malformed tool call on both attempts)", () => {
+describe("NanoGPT mid-stream route failover (malformed tool call)", () => {
   const NANO_FAILED_COST_USD = 0.0004;
   const OU_COST_USD = 0.0017;
   const MALFORMED =
     "Partial response received, but the final tool call was malformed and was not executed.";
   const MALFORMED_LOG = "[NanoGPT] Upstream reported a malformed tool call";
   const FAILOVER_LOG =
-    "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route";
+    "[NanoGPT] Failing over after a malformed tool call before forwarding a tool call";
 
   /** `answer` null = reasoning only; undefined = nothing before the error. */
   function nanoAttempt(
@@ -728,7 +728,6 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
 
   it("continues on OpenUncensored, replaces the forwarded answer and bills each provider", async () => {
     const harness = nanoSetup([
-      nanoAttempt(null, false, undefined, "Malformed tool call"),
       nanoAttempt("Partial", true),
     ]);
     const result = streamText({
@@ -756,13 +755,12 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     }
 
     expect(errors).toBe(0);
-    expect(harness.nanoRequests()).toBe(2);
+    expect(harness.nanoRequests()).toBe(1);
     expect(harness.ouBodies()).toHaveLength(1);
     expect(JSON.parse(harness.ouBodies()[0] ?? "{}").model).toBe(OU_ROUTE?.providerModel);
-    // The retry replaced attempt 1's reasoning; the failover replaces the
-    // forwarded "Partial" with the next route's answer.
-    expect(markers).toHaveLength(2);
-    expect(markers[1]).toContain(ROUTE_FAILOVER_RULE);
+    // The next route's answer replaces the forwarded "Partial".
+    expect(markers).toHaveLength(1);
+    expect(markers[0]).toContain(ROUTE_FAILOVER_RULE);
     expect(textAfterMarker).toBe("Full answer");
 
     const failoverRoute = `${ApiProvider.OPENUNCENSORED}:${OU_ROUTE?.providerModel}`;
@@ -771,15 +769,14 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
       failoverRoute,
       answerForwarded: true,
     });
-    // Both malformed attempts stay error rows, recovered by the failover.
+    // The malformed attempt stays an error row, recovered by the failover.
     const rows = harness.errorCalls(MALFORMED_LOG);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(1);
     for (const row of rows) {
       expect(row).toMatchObject({ recovered: true });
     }
-    expect(rows[1]).toMatchObject({
-      alreadyRetried: true,
-      retryBlockedBy: "attempt-already-retried",
+    expect(rows[0]).toMatchObject({
+      alreadyRetried: false,
       failingOver: true,
       failoverBlockedBy: null,
     });
@@ -815,7 +812,6 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
 
   it("never fails over after answer text when the consumer cannot replace it", async () => {
     const harness = nanoSetup([
-      nanoAttempt(undefined, false, undefined, "Malformed tool call"),
       nanoAttempt("Partial", true),
     ]);
     const result = await drain(
@@ -823,15 +819,15 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     );
 
     expect(result.errors).toBe(1);
-    expect(harness.nanoRequests()).toBe(2);
+    expect(harness.nanoRequests()).toBe(1);
     expect(harness.ouBodies()).toHaveLength(0);
     expect(harness.infoCall(FAILOVER_LOG)).toBeUndefined();
     const rows = harness.errorCalls(MALFORMED_LOG);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(1);
     for (const row of rows) {
       expect(row).toMatchObject({ recovered: false });
     }
-    expect(rows[1]).toMatchObject({
+    expect(rows[0]).toMatchObject({
       failingOver: false,
       failoverBlockedBy: "answer-text-forwarded",
     });
@@ -852,7 +848,7 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
   });
 });
 
-describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
+describe("NanoGPT mid-stream route failover (busy)", () => {
   // Prod 2026-12-15 06:26 (ZA-rjoFRh9cyi_lK, GPT-6.1 Terra): NanoGPT answered
   // "Service temporarily unavailable" mid-answer, the busy retry streamed
   // 166 chars and answered busy again; the turn ended in a busy bubble while
@@ -870,7 +866,7 @@ describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
   const AIML_COST_USD = 0.0031;
   const BUSY_LOG = "[NanoGPT] Upstream reported busy mid-stream";
   const FAILOVER_LOG =
-    "[NanoGPT] Upstream reported busy on both attempts: failing over to the next route";
+    "[NanoGPT] Upstream reported busy: failing over to the next route";
 
   function busyAttempt(answer: string): string {
     return sse(
@@ -957,23 +953,23 @@ describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
     }
 
     expect(errors).toBe(0);
-    expect(nanoRequests).toBe(2);
+    expect(nanoRequests).toBe(1);
     expect(aimlBodies).toHaveLength(1);
     expect(JSON.parse(aimlBodies[0] ?? "{}").model).toBe(TERRA_AIML.providerModel);
-    // The busy retry replaced "First try"; the failover replaces "Second try".
-    expect(markers).toHaveLength(2);
-    expect(markers[1]).toContain(ROUTE_FAILOVER_RULE);
+    // The next route's answer replaces "First try".
+    expect(markers).toHaveLength(1);
+    expect(markers[0]).toContain(ROUTE_FAILOVER_RULE);
     expect(textAfterMarker).toBe("Full answer");
 
     const failoverRoute = `${ApiProvider.AIMLAPI}:${TERRA_AIML.providerModel}`;
     expect(
       info.mock.calls.find(([logged]) => logged === FAILOVER_LOG)?.[1],
-    ).toMatchObject({ stallKind: "busy-on-retry", failoverRoute, answerForwarded: true });
-    // Both busy attempts stay error rows, recovered by the failover.
+    ).toMatchObject({ stallKind: "busy", failoverRoute, answerForwarded: true });
+    // The busy attempt stays an error row, recovered by the failover.
     const rows = error.mock.calls.flatMap(([logged, metadata]) =>
       logged === BUSY_LOG && metadata !== undefined ? [metadata] : [],
     );
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(1);
     for (const row of rows) {
       expect(row).toMatchObject({
         recovered: true,
@@ -984,8 +980,8 @@ describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
         },
       });
     }
-    expect(rows[1]).toMatchObject({
-      alreadyRetried: true,
+    expect(rows[0]).toMatchObject({
+      alreadyRetried: false,
       failingOver: true,
       failoverBlockedBy: null,
     });
@@ -1075,7 +1071,7 @@ describe("NanoGPT failover to Venice Claude 5.5", () => {
       expect(await result.reasoningText).toBe("Thinking it through");
       expect(await result.warnings).toEqual([]);
       expect(requests.map(({ model: providerModel }) => providerModel)).toEqual([
-        nano.providerModel, nano.providerModel, venice.providerModel,
+        nano.providerModel, venice.providerModel,
       ]);
       for (const request of requests) {
         expect(JSON.parse(request.body)).toMatchObject({
