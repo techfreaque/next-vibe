@@ -119,7 +119,7 @@ export const category: CategoryDefinition = {
         "it-IT":
           "Ore registrate questa settimana, le sue o quelle ancora da fatturare.",
         "es-ES":
-          "Horas registradas esta semana, las suyas o las pendientes de facturar.",
+          "Consulta las horas de esta semana, tus horas o las que quedan por facturar.",
         "sk-SK":
           "Hodiny zapísané tento týždeň, vaše vlastné alebo ešte nevyfakturované.",
         "hi-IN": "इस हफ्ते के घंटे, आपके अपने, या जिनका बिल अभी बनना है।",

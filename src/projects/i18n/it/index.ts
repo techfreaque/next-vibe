@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
     entryEmployee: {
       empty: "Io",
       description:
-        "Chi ha lavorato. Se vuoto, Lei. Titolari e amministratori possono registrare ore per chiunque.",
+        "Chi ha lavorato. Se lasci il campo vuoto, le ore vengono registrate a tuo nome. Titolari e amministratori possono registrare le ore per chiunque.",
     },
     entryDate: {
       label: "Data",
@@ -345,7 +345,7 @@ export const translations: typeof enTranslations = {
     taxRate: {
       label: "Aliquota IVA",
       description:
-        "In decimali, 0.19 per il 19 %. Se vuoto, si applica l'aliquota ordinaria del Suo paese, oppure 0 per i regimi esenti da IVA come il forfettario.",
+        "In decimali, 0.19 per il 19 %. Se lasci il campo vuoto, si applica l’aliquota ordinaria del tuo paese, oppure 0 per i regimi esenti da IVA come il forfettario.",
       placeholder: "0.19",
     },
     milestoneAmount: {
@@ -419,20 +419,20 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Controlli i dati",
+      title: "Controlla i dati",
       description: "Alcuni campi mancano o non sono validi.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Impossibile raggiungere il server. Riprovi.",
+      description: "Il server non è raggiungibile. Riprova.",
     },
     unauthorized: {
-      title: "Acceda prima",
-      description: "Acceda per lavorare con i progetti.",
+      title: "Accedi prima",
+      description: "Accedi per lavorare sui progetti.",
     },
     forbidden: {
       title: "Operazione non consentita",
-      description: "Il Suo ruolo in questa azienda non lo consente.",
+      description: "Il tuo ruolo in questa azienda non consente questa azione.",
     },
     notFound: {
       title: "Non trovato",
@@ -441,11 +441,11 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "Qualcosa non ha funzionato da parte nostra. Riprovi.",
+      description: "C’è stato un problema da parte nostra. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa è andato storto. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -456,22 +456,22 @@ export const translations: typeof enTranslations = {
       description:
         "L'elemento è stato modificato o è in conflitto con un altro.",
     },
-    nameRequired: "Inserisca un nome.",
-    titleRequired: "Inserisca un titolo.",
+    nameRequired: "Inserisci un nome.",
+    titleRequired: "Inserisci un titolo.",
     invalidDates: "La data di fine è precedente alla data di inizio.",
-    unknownPartner: "Scelga un contatto di questa azienda.",
-    unknownEmployee: "Scelga un dipendente di questa azienda.",
-    unknownProject: "Scelga un progetto di questa azienda.",
-    unknownTask: "Scelga un'attività di questo progetto.",
+    unknownPartner: "Scegli un contatto di questa azienda.",
+    unknownEmployee: "Scegli una persona di questa azienda.",
+    unknownProject: "Scegli un progetto di questa azienda.",
+    unknownTask: "Scegli un’attività di questo progetto.",
     unknownParentTask:
       "L'attività principale deve appartenere allo stesso progetto.",
     taskCycle:
       "Un'attività non può stare sotto sé stessa o sotto una delle sue sotto-attività.",
     duplicateCode: "Il codice {{code}} è già usato da {{name}}.",
     hoursToInvoice:
-      "{{hours}} ore fatturabili non sono ancora state fatturate. Le fatturi o le segni come non fatturabili prima di procedere.",
+      "Restano {{hours}} ore da fatturare. Fatturale o segnale come non fatturabili prima di continuare.",
     noLinkedEmployee:
-      "Il Suo account non è collegato a un dipendente. Chieda a un amministratore di collegarlo in Dipendenti, oppure scelga il dipendente.",
+      "Il tuo account non è collegato a un dipendente. Chiedi a un amministratore di collegarlo nella sezione Dipendenti, oppure scegli il dipendente.",
     employeeInactive: "{{name}} è archiviato.",
     rateManagersOnly:
       "Solo titolari, amministratori e il responsabile del progetto possono impostare una tariffa oraria sulle ore. Lascia il campo vuoto per usare la tariffa del progetto.",
@@ -479,29 +479,29 @@ export const translations: typeof enTranslations = {
     dayFull:
       "Il {{date}} ha già {{logged}} ore registrate. Ne restano al massimo {{left}} per la giornata.",
     entryInvoiced:
-      "Queste ore sono nella fattura {{invoice}}. Annulli quella fattura per modificarle.",
-    noPartner: "Imposti prima un cliente sul progetto.",
+      "Queste ore sono nella fattura {{invoice}}. Annulla la fattura per poterle modificare.",
+    noPartner: "Assegna prima un cliente al progetto.",
     notBillable: "Questo progetto non è fatturabile.",
     fixedPriceUseMilestone:
-      "Questo è un progetto a corpo. Fatturi uno stato di avanzamento invece delle ore.",
+      "Questo è un progetto a corpo. Fattura uno stato di avanzamento al posto delle ore.",
     milestoneNeedsFixedPrice:
-      "Gli stati di avanzamento valgono per i progetti a corpo. Fatturi invece le ore registrate.",
-    milestoneRequired:
-      "Inserisca lo stato di avanzamento e il relativo importo.",
+      "Gli stati di avanzamento valgono per i progetti a corpo. In questo caso, fattura le ore registrate.",
+    milestoneRequired: "Inserisci lo stato di avanzamento e il suo importo.",
     nothingToInvoice: "Non restano ore fatturabili da fatturare.",
     selectionNotBillable:
       "Alcune ore selezionate sono già fatturate, non fatturabili o di un altro progetto.",
-    noRate: "Imposti prima una tariffa oraria sul progetto o sulle ore.",
+    noRate:
+      "Imposta prima una tariffa oraria per il progetto o per le ore registrate.",
     alreadyInvoiced:
-      "Qualcun altro ha fatturato alcune di queste ore nello stesso momento. La Sua bozza è stata annullata. Ricarichi la pagina e riprovi.",
+      "Qualcun altro ha fatturato alcune di queste ore nello stesso momento. La tua bozza è stata annullata. Ricarica la pagina e riprova.",
   },
   projectCreate: {
     title: "Nuovo progetto",
     titleShort: "Nuovo progetto",
-    description: "Apra un progetto per un cliente e scelga come fatturarlo.",
+    description: "Apri un progetto per un cliente e scegli come fatturarlo.",
     success: {
       title: "Progetto creato",
-      description: "Aggiunga le attività e inizi a registrare le ore.",
+      description: "Aggiungi le attività e inizia a registrare le ore.",
     },
   },
   projectList: {
@@ -527,7 +527,8 @@ export const translations: typeof enTranslations = {
   projectUpdate: {
     title: "Modifica progetto",
     titleShort: "Modifica progetto",
-    description: "Cambi cliente, project manager, fatturazione, budget o date.",
+    description:
+      "Cambia il cliente, il responsabile del progetto, la fatturazione, il budget o le date.",
     success: {
       title: "Progetto salvato",
       description: "Le modifiche sono state salvate.",
@@ -537,25 +538,25 @@ export const translations: typeof enTranslations = {
     title: "Chiudi progetto",
     titleShort: "Chiudi progetto",
     description:
-      "Segni un progetto come concluso o annullato. Le ore ancora da fatturare vanno fatturate prima.",
+      "Segna il progetto come concluso o annullato. Prima fattura le ore ancora in sospeso.",
     success: {
       title: "Progetto chiuso",
       description: "Non è più possibile registrarvi ore.",
     },
     widget: {
       consequence:
-        "Nessuno può registrare ore su un progetto chiuso. Può riaprirlo modificandone lo stato.",
+        "Finché il progetto è chiuso, nessuno può registrare ore. Per riaprirlo, cambia il suo stato.",
     },
   },
   projectInvoice: {
     title: "Fattura progetto",
     titleShort: "Fattura",
     description:
-      "Trasformi le ore fatturabili in un'unica bozza di fattura per il cliente, oppure fatturi uno stato di avanzamento a corpo.",
+      "Riunisci le ore fatturabili in una sola bozza di fattura per il cliente, oppure fattura uno stato di avanzamento a corpo.",
     success: {
       title: "Bozza di fattura creata",
       description:
-        "Controlli la bozza, poi la invii. Annullandola, le ore tornano fatturabili.",
+        "Controlla la bozza e inviala. Se la annulli, puoi fatturare di nuovo le ore.",
     },
     widget: {
       hoursHint:
@@ -568,7 +569,7 @@ export const translations: typeof enTranslations = {
     title: "Commenta l'attività",
     titleShort: "Commenta",
     description:
-      "Aggiunge un commento alla cronologia dell'attività. Scegliendo una fase la sposta nello stesso passaggio.",
+      "Aggiungi un commento alla cronologia dell’attività. Se scegli un’altra fase, l’attività si sposta nello stesso passaggio.",
     success: {
       title: "Commento pubblicato",
       description: "Il commento è nella cronologia dell'attività.",
@@ -577,7 +578,7 @@ export const translations: typeof enTranslations = {
   taskCreate: {
     title: "Nuova attività",
     titleShort: "Nuova attività",
-    description: "Aggiunga un'attività a un progetto.",
+    description: "Aggiungi un’attività a un progetto.",
     success: {
       title: "Attività creata",
       description: "Compare sulla bacheca del progetto.",
@@ -587,7 +588,7 @@ export const translations: typeof enTranslations = {
     title: "Attività",
     titleShort: "Attività",
     description:
-      "Le attività per fase su una bacheca, su un calendario per scadenza, o solo le Sue.",
+      "Guarda le attività per fase sulla bacheca, per scadenza sul calendario, oppure filtra solo le tue.",
     success: {
       title: "Attività caricate",
       description: "L'elenco delle attività è aggiornato.",
@@ -608,7 +609,8 @@ export const translations: typeof enTranslations = {
       "Usa la data e l’ora dell’ultimo aggiornamento per rifiutare modifiche basate su una versione precedente.",
     title: "Modifica attività",
     titleShort: "Modifica attività",
-    description: "Cambi titolo, assegnatario, scadenza o ore previste.",
+    description:
+      "Cambia il titolo, la persona assegnata, la scadenza o le ore previste.",
     success: {
       title: "Attività salvata",
       description: "Le modifiche sono state salvate.",
@@ -618,7 +620,7 @@ export const translations: typeof enTranslations = {
     title: "Sposta attività",
     titleShort: "Sposta",
     description:
-      "Sposti un'attività in un'altra fase della bacheca. Fatto registra quando è stata completata.",
+      "Sposta un’attività in un’altra fase della bacheca. Quando la segni come completata, viene registrata la data di chiusura.",
     success: {
       title: "Attività spostata",
       description: "La bacheca è aggiornata.",
@@ -627,7 +629,7 @@ export const translations: typeof enTranslations = {
   timesheetCreate: {
     title: "Registra ore",
     titleShort: "Registra ore",
-    description: "Registri le ore lavorate su un progetto.",
+    description: "Registra le ore lavorate su un progetto.",
     success: {
       title: "Ore registrate",
       description: "Contano per il budget e la fatturazione del progetto.",
@@ -637,7 +639,7 @@ export const translations: typeof enTranslations = {
     title: "Fogli ore",
     titleShort: "Fogli ore",
     description:
-      "Ore registrate per progetto e dipendente: questa settimana, le Sue, o quelle ancora da fatturare.",
+      "Consulta le ore per progetto e dipendente. Filtra quelle di questa settimana, le tue o quelle da fatturare.",
     success: {
       title: "Ore caricate",
       description: "Il foglio ore è aggiornato.",
@@ -647,7 +649,7 @@ export const translations: typeof enTranslations = {
     title: "Correggi ore",
     titleShort: "Correggi ore",
     description:
-      "Corregga data, ore o descrizione. Le ore fatturate sono bloccate.",
+      "Correggi la data, le ore o la descrizione. Le ore fatturate sono bloccate.",
     success: {
       title: "Ore corrette",
       description: "La modifica è stata salvata.",
@@ -657,7 +659,7 @@ export const translations: typeof enTranslations = {
     title: "Elimina ore",
     titleShort: "Elimina ore",
     description:
-      "Rimuova ore registrate per errore. Le ore fatturate sono bloccate.",
+      "Elimina le ore registrate per errore. Le ore fatturate sono bloccate.",
     success: {
       title: "Ore eliminate",
       description: "Non contano più per il progetto.",
@@ -741,6 +743,6 @@ export const translations: typeof enTranslations = {
     emptyTasks: "Nessuna attività qui",
     emptyTasksHint: "Ogni attività è associata a un progetto.",
     emptyTimesheets: "Nessuna ora registrata",
-    emptyTimesheetsHint: "Registri ore su un progetto o cambi periodo.",
+    emptyTimesheetsHint: "Registra le ore su un progetto o cambia periodo.",
   },
 };
