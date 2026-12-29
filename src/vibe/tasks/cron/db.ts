@@ -203,7 +203,7 @@ export const cronTaskExecutions = pgTable("cron_task_executions", {
   // Instance context
   /** IANA timezone of the server that executed this task (e.g. "Europe/Vienna") */
   serverTimezone: text("server_timezone"),
-  /** Instance ID that executed this task (e.g. "hermes") */
+  /** Executing HA node or standalone instance ID, when known. */
   executedByInstance: text("executed_by_instance"),
 
   // Metadata

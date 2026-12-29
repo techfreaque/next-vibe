@@ -33,6 +33,7 @@ import { identityEnv } from "../../identity/env";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { isDrainRequested } from "../../platforms/web/drain";
+import { realtimeEnv } from "../../realtime/server/env";
 import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../background-agent/constants";
 import { splitTaskArgs } from "../cron/arg-splitter";
 import { createCronExecution } from "../cron/create-execution";
@@ -267,6 +268,8 @@ export class PulseHealthRepository {
         await RemoteConnectionRepository.resolveSystemInstanceId(
           adminAuthResult?.success ? adminAuthResult.data.id : undefined,
         );
+      // HA nodes share the application instance ID, so history uses the executing node.
+      const executedByInstance = realtimeEnv.HA_NODE ?? instanceId;
       let backgroundInstanceId: string | undefined;
 
       // All tasks live in the DB (system tasks have no userId, user tasks have one)
@@ -318,6 +321,7 @@ export class PulseHealthRepository {
                 adminUser,
                 runResults,
                 triggeredBy,
+                executedByInstance,
                 logger,
               ).catch((error: Error) => {
                 logger.error("Pulse: failed to finalize a claimed task", {
@@ -649,6 +653,7 @@ export class PulseHealthRepository {
       tasksFailed: string[];
     },
     triggeredBy: string,
+    executedByInstance: string,
     logger: EndpointLogger,
   ): Promise<void> {
     const dbTask = claimed.row;
@@ -766,6 +771,7 @@ export class PulseHealthRepository {
             claimFilter,
             cronUser,
             triggeredBy,
+            executedByInstance,
             tTask,
             logger,
           );
@@ -1052,6 +1058,7 @@ export class PulseHealthRepository {
                 retryAttempt: attempt,
                 parentExecutionId: firstExecutionId,
                 triggeredBy,
+                executedByInstance,
               },
               tTask,
               logger,
@@ -1337,6 +1344,7 @@ export class PulseHealthRepository {
     claimFilter: SQL | undefined,
     cronUser: JwtPrivatePayloadType,
     triggeredBy: string,
+    executedByInstance: string,
     tTask: TasksT,
     logger: EndpointLogger,
   ): Promise<void> {
@@ -1355,6 +1363,7 @@ export class PulseHealthRepository {
         config: dbTask.taskInput,
         result: { outcome: NOTHING_NEW },
         triggeredBy,
+        executedByInstance,
       },
       tTask,
       logger,

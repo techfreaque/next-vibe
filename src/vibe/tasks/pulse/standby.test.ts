@@ -1,5 +1,5 @@
 import { expect, it, mock, spyOn, test } from "bun:test";
-import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { inArray, like, sql } from "drizzle-orm";
 
 import { defaultLocale } from "../../core/i18n/core/config";
 import { success } from "../../core/route/response.schema";
@@ -168,6 +168,7 @@ if (NODE) {
           {
             env: {
               ...process.env,
+              HA_NODE: node === "main" ? "s1" : "s2",
               VIBE_TEST_STANDBY_NODE: node,
               VIBE_TEST_STANDBY_RUN: RUN,
             },
@@ -227,20 +228,33 @@ if (NODE) {
         // Both nodes won claims, so the rounds were real races.
         expect(wins.main).toBeGreaterThan(0);
         expect(wins.standby).toBeGreaterThan(0);
-        // The history names the node that stepped in, run by run.
-        const [covered] = await db
-          .select({ n: sql<number>`count(*)::int` })
+        const history = await db
+          .select({
+            node: cronTaskExecutions.executedByInstance,
+            trigger: cronTaskExecutions.triggeredBy,
+            n: sql<number>`count(*)::int`,
+          })
           .from(cronTaskExecutions)
-          .where(
-            and(
-              like(cronTaskExecutions.taskId, `${PREFIX}%`),
-              eq(cronTaskExecutions.triggeredBy, STANDBY_TRIGGER),
-            ),
+          .where(like(cronTaskExecutions.taskId, `${PREFIX}%`))
+          .groupBy(
+            cronTaskExecutions.executedByInstance,
+            cronTaskExecutions.triggeredBy,
           );
         const { rows } = await db.execute<{ n: number }>(
           sql`SELECT count(*)::int AS n FROM standby_proof_runs WHERE run = ${RUN} AND node = 'standby'`,
         );
-        expect(covered?.n).toBe(rows[0]?.n);
+        const standbyRuns = rows[0]?.n ?? 0;
+        expect(history).toHaveLength(2);
+        expect(history).toContainEqual({
+          node: "s2",
+          trigger: STANDBY_TRIGGER,
+          n: standbyRuns,
+        });
+        expect(history).toContainEqual({
+          node: "s1",
+          trigger: "pulse",
+          n: ROUNDS * TASKS - standbyRuns,
+        });
       } finally {
         for (const child of children) {
           child.kill();
