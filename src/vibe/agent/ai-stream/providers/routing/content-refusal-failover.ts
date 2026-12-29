@@ -948,15 +948,28 @@ export function withContentRefusalFailover(
       if (failedOver || serving !== primary) {
         return result;
       }
+      const replaceBrokenAnswer =
+        continueBrokenAnswer && options.includeRawChunks === true;
+      if (!classifyPart && !replaceBrokenAnswer) {
+        return result;
+      }
+      // The SDK retains this response object through step settlement. Once
+      // another route serves the step, the original headers name its refusal.
+      const response = { ...result.response };
+      const setReplacementHeaders = (
+        replacement: LanguageModelV4StreamResult,
+      ): void => {
+        response.headers = replacement.response?.headers;
+      };
       const stream = classifyPart
-        ? watchStreamStart(result, options, classifyPart)
+        ? watchStreamStart(result, options, classifyPart, setReplacementHeaders)
         : result.stream;
       return {
         ...result,
-        stream:
-          continueBrokenAnswer && options.includeRawChunks === true
-            ? watchBrokenAnswer(stream, result, options)
-            : stream,
+        response,
+        stream: replaceBrokenAnswer
+          ? watchBrokenAnswer(stream, result, options, setReplacementHeaders)
+          : stream,
       };
     },
   };
@@ -978,6 +991,7 @@ export function withContentRefusalFailover(
     stream: ReadableStream<LanguageModelV4StreamPart>,
     result: LanguageModelV4StreamResult,
     options: LanguageModelV4CallOptions,
+    setReplacementHeaders: (replacement: LanguageModelV4StreamResult) => void,
   ): ReadableStream<LanguageModelV4StreamPart> {
     const startedAt = new Date();
     const openBlocks = new Map<
@@ -1076,6 +1090,7 @@ export function withContentRefusalFailover(
       next.onFailover();
       serving = next.model;
       servingOutputLimit = next.maxOutputTokens;
+      setReplacementHeaders(started.value);
       return {
         ...started.value,
         stream: observeAlternateStream(started.value, refusal),
@@ -1175,6 +1190,7 @@ export function withContentRefusalFailover(
     classifyStartPart: (
       part: LanguageModelV4StreamPart,
     ) => RouteRefusalKind | null,
+    setReplacementHeaders: (replacement: LanguageModelV4StreamResult) => void,
   ): ReadableStream<LanguageModelV4StreamPart> {
     let active = result.stream.getReader();
     let watching = true;
@@ -1249,6 +1265,7 @@ export function withContentRefusalFailover(
             next.onFailover();
             serving = next.model;
             servingOutputLimit = next.maxOutputTokens;
+            setReplacementHeaders(started.value);
           }
           if (!started.ok) {
             onOutcome?.({

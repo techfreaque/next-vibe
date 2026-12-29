@@ -626,6 +626,50 @@ describe("in-stream route refusal failover", () => {
     expect(next.calls).toBe(2);
   });
 
+  it.each([
+    { name: "with a receipt", headers: { "x-request-id": "aiml-request" } },
+    { name: "without a receipt", headers: undefined },
+  ])(
+    "keeps original headers off the replacement $name",
+    async ({ headers }) => {
+      const originalHeaders = { "x-generation-id": "nano-refusal" };
+      const original = partsModel("nano", inStreamRefusal, originalHeaders);
+      const replacement = partsModel(
+        "aiml",
+        [
+          { type: "stream-start", warnings: [] },
+          {
+            ...finish,
+            finishReason: { unified: "content-filter", raw: "content_filter" },
+          },
+        ],
+        headers,
+      );
+      const outcomes: RouteRefusalOutcome[] = [];
+      const result = streamText({
+        model: withContentRefusalFailover(
+          original,
+          async () => ({ model: replacement, onFailover: () => undefined }),
+          (outcome) => outcomes.push(outcome),
+          undefined,
+          classifyRouteRefusalPart,
+        ),
+        prompt: "Hello",
+        maxRetries: 0,
+      });
+
+      await result.consumeStream();
+      expect(await result.finishReason).toBe("content-filter");
+      expect((await result.response).headers).toEqual(headers);
+      expect(outcomes).toMatchObject([
+        {
+          refusedStream: { requestId: "nano-refusal" },
+          replacementStream: { requestId: headers?.["x-request-id"] ?? null },
+        },
+      ]);
+    },
+  );
+
   it("fails over a content filter that follows only blank text or reasoning blocks (prod 12-18 vwhz, qdOq)", async () => {
     const contentFilter = {
       ...finish,
@@ -1126,8 +1170,8 @@ describe("an answer its provider breaks off", () => {
     const replaced = new ReplacedAttempts();
     const result = streamText({
       model: wrapped(
-        playing("first", [...half, timedOut]),
-        playing("next", whole),
+        partsModel("first", [...half, timedOut], { "x-request-id": "first" }),
+        partsModel("next", whole, { "x-request-id": "next" }),
       ),
       prompt: "Hello",
       maxRetries: 0,
@@ -1140,7 +1184,9 @@ describe("an answer its provider breaks off", () => {
     }
     expect(types).not.toContain("error");
     expect(replaced.keptText(await result.text)).toBe("The whole answer");
-    const messages = replaced.apply((await result.response).messages);
+    const response = await result.response;
+    expect(response.headers).toEqual({ "x-request-id": "next" });
+    const messages = replaced.apply(response.messages);
     expect(messages).toHaveLength(1);
     expect(messages[0]?.content).toMatchObject([
       { type: "text", text: "The whole answer" },
