@@ -34,6 +34,7 @@ export async function enqueueBackgroundSchedule(
   instanceId: string,
   now: Date,
   logger: EndpointLogger,
+  shouldSkipClaim?: () => boolean,
 ): Promise<"enqueued" | "coalesced" | "skipped" | "invalid"> {
   return await db.transaction(async (tx) => {
     const [row] = await tx
@@ -71,6 +72,9 @@ export async function enqueueBackgroundSchedule(
       );
     if (!main) {
       return "invalid";
+    }
+    if (shouldSkipClaim?.()) {
+      return "skipped";
     }
 
     const [delivery] = await tx

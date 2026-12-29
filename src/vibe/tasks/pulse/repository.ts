@@ -428,6 +428,7 @@ export class PulseHealthRepository {
                 backgroundInstanceId,
                 now,
                 logger,
+                shouldSkipClaims,
               );
               if (status === "invalid") {
                 tasksFailed.push(dbTask.id);
@@ -573,7 +574,7 @@ export class PulseHealthRepository {
             import("../background-agent/deliveries"),
             import("../background-agent/jobs"),
           ]);
-          if (options.drainSignal?.aborted !== true) {
+          if (!isDraining()) {
             // A provider or local job can outlive this pulse. Its persisted claim
             // fences other workers, and subsequent pulses drive pending retries.
             const delivery = deliveries
@@ -581,6 +582,8 @@ export class PulseHealthRepository {
                 backgroundInstanceId,
                 options.systemLocale,
                 logger,
+                undefined,
+                isDraining,
               )
               .catch((error: Error) => {
                 logger.error(
@@ -589,7 +592,12 @@ export class PulseHealthRepository {
                 );
               });
             const job = jobs
-              .runNextBackgroundJob(backgroundInstanceId, logger)
+              .runNextBackgroundJob(
+                backgroundInstanceId,
+                logger,
+                undefined,
+                isDraining,
+              )
               .catch((error: Error) => {
                 logger.error(
                   "Pulse: background agent job worker failed",

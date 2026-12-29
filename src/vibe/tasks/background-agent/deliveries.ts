@@ -56,7 +56,10 @@ function activeSchedule(
 
 /** Transactionally take one idle thread and materialize an occurrence under a
  * stable ID. A crash before commit changes neither the thread nor the queue. */
-async function claimNextDelivery(instanceId: string): Promise<DeliveryClaim> {
+async function claimNextDelivery(
+  instanceId: string,
+  shouldSkipClaim?: () => boolean,
+): Promise<DeliveryClaim> {
   return await db.transaction<DeliveryClaim>(async (tx) => {
     const [candidate] = await tx
       .select({
@@ -156,6 +159,9 @@ async function claimNextDelivery(instanceId: string): Promise<DeliveryClaim> {
       }
     }
 
+    if (shouldSkipClaim?.()) {
+      return null;
+    }
     const attemptId = crypto.randomUUID();
     const runId = `${BACKGROUND_AGENT_RUN_PREFIX}${attemptId}`;
     const now = new Date();
@@ -217,8 +223,9 @@ export async function runNextBackgroundDelivery(
   systemLocale: CountryLanguage,
   logger: EndpointLogger,
   revive = reviveBackgroundAgent,
+  shouldSkipClaim?: () => boolean,
 ): Promise<boolean> {
-  const claim = await claimNextDelivery(instanceId);
+  const claim = await claimNextDelivery(instanceId, shouldSkipClaim);
   if (!claim || "recovered" in claim) {
     return Boolean(claim);
   }

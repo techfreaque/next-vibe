@@ -311,6 +311,25 @@ test("coalesces repeated busy ticks and fences owners, instances, retries and de
   expect(
     await enqueueBackgroundSchedule(scheduleId, "foreign-test", tick, logger),
   ).toBe("skipped");
+  const [beforeDrain] = await db
+    .select({ lastExecutedAt: cronTasks.lastExecutedAt })
+    .from(cronTasks)
+    .where(eq(cronTasks.id, scheduleId));
+  expect(
+    await enqueueBackgroundSchedule(
+      scheduleId,
+      instanceId,
+      tick,
+      logger,
+      () => true,
+    ),
+  ).toBe("skipped");
+  const [unclaimedSchedule] = await db
+    .select({ lastExecutedAt: cronTasks.lastExecutedAt })
+    .from(cronTasks)
+    .where(eq(cronTasks.id, scheduleId));
+  expect(unclaimedSchedule).toEqual(beforeDrain);
+  expect(await db.select().from(backgroundAgentDeliveries)).toHaveLength(0);
   expect(
     (
       await Promise.all([
@@ -332,6 +351,17 @@ test("coalesces repeated busy ticks and fences owners, instances, retries and de
   expect(await db.select().from(cronTaskExecutions)).toHaveLength(3);
 
   // The other owner keeps progressing while the first owner's thread is busy.
+  const reviveDuringDrain = mock(finishTurn);
+  expect(
+    await runNextBackgroundDelivery(
+      instanceId,
+      defaultLocale,
+      logger,
+      reviveDuringDrain,
+      () => true,
+    ),
+  ).toBe(false);
+  expect(reviveDuringDrain).not.toHaveBeenCalled();
   expect(
     await runNextBackgroundDelivery(
       instanceId,
@@ -551,6 +581,12 @@ test("settles a detached fixed test-runner job once and wakes only its main", as
     ).toBe(false);
   }
   expect(await runNextBackgroundJob("foreign-test", logger)).toBe(false);
+
+  const executeDuringDrain = mock(runRegisteredBackgroundJob);
+  expect(
+    await runNextBackgroundJob(instanceId, logger, executeDuringDrain, () => true),
+  ).toBe(false);
+  expect(executeDuringDrain).not.toHaveBeenCalled();
 
   const started = Promise.withResolvers<void>();
   const finish = Promise.withResolvers<void>();

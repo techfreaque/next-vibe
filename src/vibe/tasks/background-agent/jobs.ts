@@ -112,6 +112,7 @@ export async function runNextBackgroundJob(
   instanceId: string,
   logger: EndpointLogger,
   execute = runRegisteredBackgroundJob,
+  shouldSkipClaim?: () => boolean,
 ): Promise<boolean> {
   const now = new Date();
   const staleBefore = new Date(
@@ -144,7 +145,7 @@ export async function runNextBackgroundJob(
       .orderBy(asc(backgroundAgentJobs.createdAt), asc(backgroundAgentJobs.id))
       .limit(1)
       .for("update", { of: backgroundAgentJobs, skipLocked: true });
-    if (!candidate) {
+    if (!candidate || shouldSkipClaim?.()) {
       return null;
     }
     await tx
