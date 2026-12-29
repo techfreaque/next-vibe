@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Scegli un movimento bancario da abbinare",
     pickLineHint: "Apri i movimenti bancari e scegli una riga da riconciliare.",
     search: "Cerca",
-    searchPlaceholder: "Nome, descrizione, riferimento o importo",
+    searchPlaceholder: "Nome, testo, riferimento o importo",
     noMatchedLines: "Nessun movimento riconciliato in questo estratto conto",
     noSearchResults: "Nessun movimento corrisponde alla ricerca",
     downloadPage: "Scarica questa pagina in CSV",

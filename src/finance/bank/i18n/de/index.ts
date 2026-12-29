@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Bankzeile zur Zuordnung wählen",
     pickLineHint: "Öffne die Bankumsätze und wähle einen offenen Umsatz aus.",
     search: "Suchen",
-    searchPlaceholder: "Name, Buchungstext, Referenz oder Betrag",
+    searchPlaceholder: "Name, Text, Referenz oder Betrag",
     noMatchedLines: "Keine zugeordneten Umsätze in diesem Auszug",
     noSearchResults: "Keine Bankumsätze für diese Suche",
     downloadPage: "Diese Seite als CSV herunterladen",

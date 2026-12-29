@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
     pickLineHint:
       "Abre los movimientos bancarios y elige una línea pendiente de conciliar.",
     search: "Buscar",
-    searchPlaceholder: "Nombre, concepto, referencia o importe",
+    searchPlaceholder: "Nombre, texto, referencia o importe",
     noMatchedLines: "No hay movimientos conciliados en este extracto",
     noSearchResults: "Ningún movimiento coincide con la búsqueda",
     downloadPage: "Descargar esta página en CSV",
