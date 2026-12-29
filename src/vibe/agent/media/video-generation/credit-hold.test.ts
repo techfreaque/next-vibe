@@ -222,7 +222,8 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       recordJob,
     );
     expect(failed.success).toBe(false);
-    expect(recordJob).toHaveBeenCalledWith("provider-failed-job");
+    // Recovery needs the provider as well as its job ID.
+    expect(recordJob).toHaveBeenCalledWith("provider-failed-job", ApiProvider.MODELSLAB);
     expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
       tool: "generate_video",
       attempts: [
