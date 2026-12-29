@@ -116,18 +116,17 @@ describe("Error log filters and System health on Atlas", () => {
         await warning.waitFor({ timeout: 60_000 });
         await server.waitFor();
         await page
-          .getByText(t("widget.kpi.unresolvedInScope"), { exact: true })
+          .locator('[data-sense-block="unresolvedInView"]')
+          .getByText(t("widget.kpi.unresolvedInScope"))
           .waitFor();
         expect(
           await page
             .getByText(t("widget.chart.emptyFiltered"), { exact: true })
             .count(),
         ).toBe(0);
-        expect(
-          await page
-            .getByText(t("widget.chart.endpointTitle"), { exact: true })
-            .count(),
-        ).toBe(0);
+        expect(await page.locator('[data-sense-block="byEndpoint"]').count()).toBe(
+          0,
+        );
         const button = page.getByRole("button", {
           name: t("widget.filter.more"),
           exact: true,
