@@ -103,14 +103,19 @@ export function DirectDebitMandateWidget({
     >
       {current && !mandate ? (
         <DetailGrid columns={3}>
-          <DetailField
-            label={t("fields.iban")}
-            value={groupedIban(current.iban)}
-          />
-          <DetailField
-            label={t("fields.reference")}
-            value={current.reference}
-          />
+          {/* A change has both as fields below. */}
+          {revoking ? (
+            <>
+              <DetailField
+                label={t("fields.iban")}
+                value={groupedIban(current.iban)}
+              />
+              <DetailField
+                label={t("fields.reference")}
+                value={current.reference}
+              />
+            </>
+          ) : null}
           <DetailField label={t("fields.scheme")} value={t(current.scheme)} />
         </DetailGrid>
       ) : null}
