@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
       "Die Summe der Positionen weicht vom erfassten Rechnungsbetrag ab. Prüfe den Originalbeleg, bevor du die Rechnung bearbeitest oder freigibst.",
     removeAction: "Entfernen",
     removeLine: "{{description}} entfernen",
-    grossTotal: "Bruttobetrag",
+    grossTotal: "Rechnungsbetrag mit Steuer",
     taxPending:
       "Der Steuerbetrag des Lieferanten ist noch ungeklärt. Bestätige ihn anhand des Belegs, bevor du die Rechnung als eingegangen markierst oder buchst.",
     confirmSupplierTax: "Lieferantensteuer bestätigen",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     unitPrice: "Einzelpreis",
     tax: "Umsatzsteuer",
     total: "Gesamt",
-    subtotal: "Netto",
+    subtotal: "Betrag ohne Steuer",
     approveBill: "Rechnung freigeben",
     payBill: "Zahlung erfassen",
     addLine: "Position hinzufügen",

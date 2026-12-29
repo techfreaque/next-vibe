@@ -38,7 +38,7 @@ const CreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VendorCreditCreateWidget })),
 );
 
-const { POST } = createEndpoint({
+const { POST: createCredit } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["payment", "vendor-credit", "create"],
@@ -261,6 +261,15 @@ const { POST } = createEndpoint({
     },
   },
 });
+
+const POST: typeof createCredit = {
+  ...createCredit,
+  formSchema: createCredit.formSchema.refine(
+    (data) =>
+      Boolean(data.originalBillId || data.vendorId || data.supplierName),
+    { path: ["supplierName"], message: "errors.supplierRequired" },
+  ),
+};
 
 export type VendorCreditCreateRequestOutput = typeof POST.types.RequestOutput;
 export type VendorCreditCreateResponseOutput = typeof POST.types.ResponseOutput;

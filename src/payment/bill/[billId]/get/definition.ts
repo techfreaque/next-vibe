@@ -360,6 +360,12 @@ const { GET } = createEndpoint({
           })
           .optional(),
       }),
+      creditableAmount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.amountCredited",
+        hidden: true,
+        schema: z.number().optional(),
+      }),
       creditNotes: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.creditNotes",

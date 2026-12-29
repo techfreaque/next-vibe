@@ -230,7 +230,8 @@ export function VendorCreditCreateWidget({
   );
   const total = Math.round(rawTotal * 100) / 100;
   const creditable = bill
-    ? Math.max(0, Math.round((bill.total - bill.amountCredited) * 100) / 100)
+    ? (bill.creditableAmount ??
+      Math.max(0, Math.round((bill.total - bill.amountCredited) * 100) / 100))
     : 0;
   const switchMode = (next: CreditMode): void => {
     setChosenMode(next);
@@ -379,7 +380,7 @@ export function VendorCreditCreateWidget({
         <Div className="flex flex-col gap-4">
           <Div className="flex flex-wrap gap-2">
             {CREDIT_MODES.filter(
-              (option) => option !== "full" || bill.amountCredited === 0,
+              (option) => option !== "full" || creditable === bill.total,
             ).map((option) => (
               <Button
                 key={option}

@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  picker: { chartDefault: "Akun umum" },
+  picker: { chartDefault: "Untuk pembayaran tanpa rekening tersendiri" },
   get: {
     title: "Bagan akun",
     titleShort: "Akun",

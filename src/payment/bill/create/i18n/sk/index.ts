@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
   dueDate: {
     label: "Dátum splatnosti",
     description: "Dátum splatnosti",
-    placeholder: "Vyberte dátum splatnosti",
+    placeholder: "Vybrať dátum",
   },
   currency: {
     code: "{{code}}",

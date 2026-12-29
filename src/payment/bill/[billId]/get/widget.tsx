@@ -37,7 +37,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { BillArchiveLink } from "@/finance/document-archive/widget";
+import { useBillArchiveActions } from "@/finance/document-archive/widget";
 import { BillOriginalPreview } from "@/finance/document-archive/widget-parts";
 import { refreshBillDocuments } from "@/finance/document-cache";
 import { DocumentLineItems } from "@/finance/document-line-items";
@@ -90,6 +90,7 @@ export function BillGetWidget({
   field: (typeof definition.GET)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
+  const archiveActions = useBillArchiveActions(data?.companyId, data?.id);
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
@@ -403,10 +404,24 @@ export function BillGetWidget({
   ];
   const canManage = isInteractive && data.canManage;
   const canShowSupplierOpen =
-    isInteractive && data.status === BillStatus.PAID && supplierOpen > 0;
+    isInteractive &&
+    ((data.status === BillStatus.PAID && supplierOpen > 0) ||
+      (canManage && data.status === BillStatus.APPROVED && owesMore));
   const underReview =
     data.status === BillStatus.DRAFT || data.status === BillStatus.RECEIVED;
   const moreActions: AdminRecordAction[] = [
+    ...(canManage ? archiveActions : []),
+    ...(canManage &&
+    (data.status === BillStatus.APPROVED ||
+      (data.status === BillStatus.PAID && data.creditNotes.length > 0))
+      ? [
+          {
+            key: "credit",
+            label: creditT("bill.createCreditNote"),
+            onClick: handleCreateCreditNote,
+          },
+        ]
+      : []),
     ...(canShowSupplierOpen
       ? [
           {
@@ -519,12 +534,6 @@ export function BillGetWidget({
                   }
                 : undefined
         }
-        actions={
-          isInteractive &&
-          data.canManage && (
-            <BillArchiveLink companyId={data.companyId} billId={data.id} />
-          )
-        }
         inlineAction={
           data.original &&
           isInteractive && (
@@ -602,27 +611,7 @@ export function BillGetWidget({
                   onClick: handleAddLine,
                 },
               ]
-            : canManage &&
-                (data.status === BillStatus.APPROVED ||
-                  (data.status === BillStatus.PAID &&
-                    data.creditNotes.length > 0))
-              ? [
-                  {
-                    key: "credit",
-                    label: creditT("bill.createCreditNote"),
-                    onClick: handleCreateCreditNote,
-                  },
-                  ...(owesMore
-                    ? [
-                        {
-                          key: "supplier-open",
-                          label: t("widget.showSupplierOpen"),
-                          onClick: handleShowSupplierOpen,
-                        },
-                      ]
-                    : []),
-                ]
-              : undefined
+            : undefined
         }
         facts={[
           {

@@ -47,6 +47,7 @@ import {
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { BillStatus } from "@/payment/enum";
 import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
+import { readBillCreditHeadroom } from "@/payment/vendor-credit/shared";
 import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
 import { reviewVendorTierPrices } from "@/purchasing/vendor-price/shared";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -649,6 +650,15 @@ export class BillGetRepository {
             }
           : undefined,
         creditNotes: creditRows,
+        creditableAmount:
+          canManage && settles
+            ? unitsToAmount(
+                Math.max(
+                  0,
+                  await readBillCreditHeadroom(db, bill.companyId, bill.id),
+                ),
+              )
+            : undefined,
         createdAt: bill.createdAt,
         updatedAt: bill.updatedAt,
         lines: lines.map((l) => ({

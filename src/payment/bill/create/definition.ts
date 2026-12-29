@@ -28,7 +28,7 @@ const BillCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.BillCreateWidget })),
 );
 
-const { POST } = createEndpoint({
+const { POST: createBill } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["payment", "bill", "create"],
@@ -331,6 +331,14 @@ const { POST } = createEndpoint({
     },
   },
 });
+
+const POST: typeof createBill = {
+  ...createBill,
+  formSchema: createBill.formSchema.refine(
+    (data) => Boolean(data.vendorId || data.supplierName),
+    { path: ["supplierName"], message: "post.widget.supplierMissing" },
+  ),
+};
 
 export type BillCreateRequestInput = typeof POST.types.RequestInput;
 export type BillCreateRequestOutput = typeof POST.types.RequestOutput;

@@ -492,6 +492,9 @@ describe("supplier credit notes", () => {
     const reference = { id: billId, currency: "EUR" };
     const amounts = async (): Promise<ReturnType<typeof billCreditAmounts>> =>
       billCreditAmounts(reference, await readBillCreditNotes([billId, firstBill]));
+    const { readBillCreditHeadroom } = await import("./shared");
+    const { db } = await import("next-vibe/database");
+    expect(await readBillCreditHeadroom(db, companyId, billId)).toBe(595_000);
     const before = await amounts();
     expect(before).toEqual({ costCreditUnits: 595_000, refundedUnits: 0 });
 
@@ -503,6 +506,7 @@ describe("supplier credit notes", () => {
       logger,
     );
     expect(refund).toMatchObject({ success: true, data: { note: { remaining: 0 } } });
+    expect(await readBillCreditHeadroom(db, companyId, billId)).toBe(595_000);
     const after = await amounts();
     expect(after).toEqual({ costCreditUnits: 595_000, refundedUnits: 595_000 });
     const writeOffs = await readBillWriteOffUnits([billId, firstBill]);

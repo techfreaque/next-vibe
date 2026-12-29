@@ -1,5 +1,7 @@
 export const translations = {
-  picker: { chartDefault: "General account" },
+  picker: {
+    chartDefault: "For payments you don't track in a separate account",
+  },
   get: {
     title: "Chart of accounts",
     titleShort: "Accounts",

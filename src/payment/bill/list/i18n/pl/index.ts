@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     dateTo: "Data faktury do",
     unpaid: "Niezapłacone",
     needsReview: "Do sprawdzenia",
-    dueWeek: "Termin w ciągu 7 dni",
+    dueWeek: "Termin do 7 dni",
   },
   tags: {
     payment: "płatność",

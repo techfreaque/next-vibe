@@ -351,8 +351,9 @@ export const translations: typeof enTranslations = {
     description:
       "Buche die Gutschrift, damit deine Kosten und die abziehbare Umsatzsteuer stimmen.",
     success: {
-      title: "Gutschrift gebucht",
-      description: "Die Gutschrift steht jetzt in deiner Buchhaltung.",
+      title: "Gutschrift bestätigt",
+      description:
+        "Die Gutschrift ist erfasst. Öffne sie, um zu sehen, was noch übrig ist.",
     },
     widget: {
       consequence:

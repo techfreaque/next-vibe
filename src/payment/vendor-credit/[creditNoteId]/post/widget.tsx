@@ -3,6 +3,7 @@
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   useWidgetForm,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -17,6 +18,7 @@ import type definition from "./definition";
 export function VendorCreditPostWidget(_props: {
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
+  const navigation = useWidgetNavigation();
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const creditNoteId =
@@ -45,8 +47,30 @@ export function VendorCreditPostWidget(_props: {
         />
       }
       done={data?.note !== undefined}
+      alreadyDone={(note) => note.status === VendorCreditStatus.POSTED}
       doneTitle={t("post.success.title")}
-      doneMessage={t("post.success.description")}
+      doneMessage={(note) =>
+        t(
+          note.originalBillOpen === 0 && note.remaining > 0
+            ? "get.widget.billSettled"
+            : "post.success.description",
+        )
+      }
+      doneAction={(note) =>
+        note.canWrite && note.originalBillOpen === 0 && note.remaining > 0
+          ? {
+              label: t("get.widget.moneyReturned"),
+              onClick: () => {
+                void import("../refund/definition").then(
+                  ({ default: refund }) =>
+                    navigation.replace(refund.POST, {
+                      urlPathParams: { creditNoteId: note.id },
+                    }),
+                );
+              },
+            }
+          : undefined
+      }
     >
       {(note) =>
         note.hasStockedLines ? (

@@ -555,11 +555,20 @@ export async function insertLines(
     })
     .from(vendorCreditNoteLines)
     .where(eq(vendorCreditNoteLines.creditNoteId, note.id));
+  let remaining = note.originalBillId
+    ? await readBillCreditHeadroom(tx, note.companyId, note.originalBillId)
+    : null;
   let sortOrder = (last?.sortOrder ?? -1) + 1;
   for (const input of inputs) {
     const prepared = await prepareLine(tx, note, input);
     if ("error" in prepared) {
       return prepared.error;
+    }
+    if (remaining !== null) {
+      remaining -= decimalToUnits(prepared.line.lineTotal ?? null);
+      if (remaining < 0) {
+        return "errors.billLimit";
+      }
     }
     await tx
       .insert(vendorCreditNoteLines)
@@ -569,39 +578,35 @@ export async function insertLines(
   return null;
 }
 
-/** All credits of a bill together, free lines included, stay within its total. */
-export async function overBilledError(
+/** Remaining value on the original bill, including draft and confirmed credits. */
+export async function readBillCreditHeadroom(
   tx: Pick<typeof db, "select">,
-  note: Pick<VendorCreditNote, "companyId" | "originalBillId">,
-): Promise<VendorCreditTranslationKey | null> {
-  if (!note.originalBillId) {
-    return null;
-  }
+  companyId: string,
+  billId: string,
+): Promise<number> {
   const [bill] = await tx
     .select({
       total: paymentBills.total,
       credited: sql<string>`coalesce(sum(${vendorCreditNoteLines.lineTotal}), 0)`,
     })
     .from(paymentBills)
-    .innerJoin(
+    .leftJoin(
       vendorCreditNotes,
-      eq(vendorCreditNotes.originalBillId, paymentBills.id),
+      and(
+        eq(vendorCreditNotes.originalBillId, paymentBills.id),
+        eq(vendorCreditNotes.companyId, paymentBills.companyId),
+        ne(vendorCreditNotes.status, VendorCreditStatus.VOIDED),
+      ),
     )
-    .innerJoin(
+    .leftJoin(
       vendorCreditNoteLines,
       eq(vendorCreditNoteLines.creditNoteId, vendorCreditNotes.id),
     )
     .where(
-      and(
-        eq(paymentBills.id, note.originalBillId),
-        eq(vendorCreditNotes.companyId, note.companyId),
-        ne(vendorCreditNotes.status, VendorCreditStatus.VOIDED),
-      ),
+      and(eq(paymentBills.id, billId), eq(paymentBills.companyId, companyId)),
     )
     .groupBy(paymentBills.id);
-  return bill && decimalToUnits(bill.credited) > decimalToUnits(bill.total)
-    ? "errors.billLimit"
-    : null;
+  return bill ? decimalToUnits(bill.total) - decimalToUnits(bill.credited) : 0;
 }
 
 /** Lines of a bill with what is still creditable (for "credit everything left"). */

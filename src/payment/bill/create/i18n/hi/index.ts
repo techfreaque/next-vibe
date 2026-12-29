@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
   dueDate: {
     label: "देय तारीख",
     description: "भुगतान की देय तारीख",
-    placeholder: "देय तारीख चुनें",
+    placeholder: "तारीख चुनें",
   },
   currency: {
     code: "{{code}}",

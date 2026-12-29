@@ -39,7 +39,7 @@ export const translations = {
     dateTo: "Bill date through",
     unpaid: "Unpaid",
     needsReview: "Needs review",
-    dueWeek: "Due in the next 7 days",
+    dueWeek: "Due in 7 days",
   },
   tags: {
     payment: "payment",

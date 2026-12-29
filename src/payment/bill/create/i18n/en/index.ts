@@ -164,7 +164,7 @@ export const translations = {
   dueDate: {
     label: "Due date",
     description: "Payment due date",
-    placeholder: "Choose due date",
+    placeholder: "Pick a date",
   },
   currency: {
     code: "{{code}}",

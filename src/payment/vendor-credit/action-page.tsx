@@ -65,7 +65,9 @@ export function VendorCreditActionPage({
   allowed,
   blockedMessage,
   primaryAction,
-  done,
+  done: submitted,
+  alreadyDone,
+  doneAction,
   doneTitle,
   doneMessage,
   children,
@@ -78,8 +80,12 @@ export function VendorCreditActionPage({
   blockedMessage: string;
   primaryAction: ReactNode;
   done: boolean;
+  alreadyDone?: (note: VendorCreditGetResponseOutput) => boolean;
+  doneAction?: (
+    note: VendorCreditGetResponseOutput,
+  ) => { label: string; onClick: () => void } | undefined;
   doneTitle: string;
-  doneMessage: string;
+  doneMessage: string | ((note: VendorCreditGetResponseOutput) => string);
   children?: (note: VendorCreditGetResponseOutput) => ReactNode;
 }): JSX.Element {
   const navigation = useWidgetNavigation();
@@ -102,7 +108,14 @@ export function VendorCreditActionPage({
     }
   };
   const status = note ? vendorCreditStatus(note.status, t) : null;
+  const done = submitted || Boolean(note && alreadyDone?.(note));
   const isAllowed = note ? allowed(note) : true;
+  const next = done && note ? doneAction?.(note) : undefined;
+  const noteButton = (
+    <Button type="button" onClick={openNote}>
+      {t("create.widget.openNote")}
+    </Button>
+  );
   const explanation =
     typeof consequence === "function" ? note && consequence(note) : consequence;
 
@@ -122,12 +135,18 @@ export function VendorCreditActionPage({
         </Button>
       }
       primaryAction={
-        done || !isAllowed ? (
-          <Button type="button" onClick={openNote}>
-            {t("create.widget.openNote")}
-          </Button>
-        ) : (
+        done ? (
+          next ? (
+            <Button type="button" onClick={next.onClick}>
+              {next.label}
+            </Button>
+          ) : (
+            noteButton
+          )
+        ) : isAllowed ? (
           primaryAction
+        ) : (
+          noteButton
         )
       }
     >
@@ -172,7 +191,11 @@ export function VendorCreditActionPage({
         <ResultBanner
           variant="success"
           title={doneTitle}
-          message={doneMessage}
+          message={
+            typeof doneMessage === "function"
+              ? note && doneMessage(note)
+              : doneMessage
+          }
         />
       ) : !isAllowed ? (
         <ResultBanner

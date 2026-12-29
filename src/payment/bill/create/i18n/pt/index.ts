@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
   dueDate: {
     label: "Data de vencimento",
     description: "Data limite para o pagamento",
-    placeholder: "Escolha a data de vencimento",
+    placeholder: "Escolher data",
   },
   currency: {
     code: "{{code}}",

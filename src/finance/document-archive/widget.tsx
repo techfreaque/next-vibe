@@ -1,12 +1,12 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
+import type { AdminRecordAction } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import {
   formatDocDate,
   formatMoney,
@@ -34,41 +34,32 @@ import { scopedTranslation } from "./i18n";
 import { MAX_ORIGINAL_BYTES, ORIGINAL_ACCEPT } from "./limits";
 import { ArchiveBackButton } from "./widget-parts";
 
-export function BillArchiveLink({
-  companyId,
-  billId,
-}: {
-  companyId: string;
-  billId: string;
-}): JSX.Element {
+export function useBillArchiveActions(
+  companyId: string | undefined,
+  billId: string | undefined,
+): AdminRecordAction[] {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   const navigation = useWidgetNavigation();
-  return (
-    <Div className="flex flex-wrap gap-2">
-      {supportsTextFileDownload && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            navigation.push(definition.POST, { data: { companyId, billId } })
-          }
-        >
-          {t("attachBillFile")}
-        </Button>
-      )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() =>
-          navigation.push(definition.GET, { data: { companyId, billId } })
-        }
-      >
-        {t("list.title")}
-      </Button>
-    </Div>
-  );
+  if (!companyId || !billId) {
+    return [];
+  }
+  const data = { companyId, billId };
+  return [
+    ...(supportsTextFileDownload
+      ? [
+          {
+            key: "attach-bill-file",
+            label: t("attachBillFile"),
+            onClick: () => navigation.push(definition.POST, { data }),
+          },
+        ]
+      : []),
+    {
+      key: "bill-archive",
+      label: t("list.title"),
+      onClick: () => navigation.push(definition.GET, { data }),
+    },
+  ];
 }
 
 export function ArchiveListControls({

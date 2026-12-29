@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     dateTo: "Tanggal tagihan sampai",
     unpaid: "Belum dibayar",
     needsReview: "Perlu diperiksa",
-    dueWeek: "Jatuh tempo dalam 7 hari",
+    dueWeek: "Jatuh tempo 7 hari",
   },
   tags: {
     payment: "pembayaran",

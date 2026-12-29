@@ -28,6 +28,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { isAdminAdvancedField } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-field-schema";
 import { AdminAdvancedFields } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-fields";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
@@ -65,7 +66,7 @@ export function BillCreateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const { canGoBack, pop, push } = useWidgetNavigation();
+  const { canGoBack, pop, push, replace } = useWidgetNavigation();
   const adminTool = useContext(AdminRecordContext) !== null;
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
@@ -220,9 +221,11 @@ export function BillCreateWidget({
     void (async (): Promise<void> => {
       const { default: getDefinition } =
         await import("../[billId]/get/definition");
-      push(getDefinition.GET, { urlPathParams: { billId } });
+      replace(getDefinition.GET, { urlPathParams: { billId } });
     })();
   };
+  useOpenSaved(data?.id, viewBill);
+
   const addAnother = (selectedCompanyId: string): void => {
     void (async (): Promise<void> => {
       const { default: createDefinition } = await import("./definition");

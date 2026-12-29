@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  picker: { chartDefault: "Conto generico" },
+  picker: { chartDefault: "Per i pagamenti senza un conto dedicato" },
   get: {
     title: "Piano dei conti",
     titleShort: "Conti",

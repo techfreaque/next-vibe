@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
   dueDate: {
     label: "Fälligkeitsdatum",
     description: "Zahlungsfrist",
-    placeholder: "Fälligkeitsdatum auswählen",
+    placeholder: "Datum wählen",
   },
   currency: {
     code: "{{code}}",

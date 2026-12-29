@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     dateTo: "इस तारीख तक",
     unpaid: "भुगतान बाकी",
     needsReview: "जाँच बाकी है",
-    dueWeek: "अगले 7 दिनों में देय",
+    dueWeek: "7 दिन में देय",
   },
   tags: {
     payment: "पेमेंट",
