@@ -1,6 +1,5 @@
 "use client";
 
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { toast } from "next-vibe/ui/hooks/use-toast";
@@ -14,7 +13,7 @@ import {
 import type { JSX } from "react";
 
 import { scopedTranslation } from "../../i18n";
-import downloadDefinition from "../[attachmentId]/download/definition";
+import { attachmentPath } from "./attachment-path";
 
 export function useCopyAttachmentAddress():
   | ((attachmentId: string) => Promise<void>)
@@ -24,18 +23,15 @@ export function useCopyAttachmentAddress():
   const platform = useWidgetPlatform();
   const { t } = scopedTranslation.scopedT(locale);
 
-  const alias = downloadDefinition.GET.aliases?.[0];
-  if (
-    !alias ||
-    (platform !== Platform.NEXT_PAGE && platform !== Platform.ELECTRON)
-  ) {
+  if (platform !== Platform.NEXT_PAGE && platform !== Platform.ELECTRON) {
     return undefined;
   }
 
   return async (attachmentId): Promise<void> => {
-    const address = adminToolUrl(getCurrentOrigin(), locale, alias, {
-      attachmentId,
-    });
+    const address = new URL(
+      attachmentPath(locale, attachmentId),
+      getCurrentOrigin(),
+    ).href;
     const copied = await copyToClipboard(address, logger);
     if (copied) {
       toast({ title: t("filing.copied"), description: t("filing.afterCopy") });
