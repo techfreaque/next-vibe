@@ -72,6 +72,17 @@ describe("allocation math", () => {
     });
   });
 
+  it("breaks exact decimal remainders by input order", () => {
+    const shares = allocateLandedCost(67, [
+      { lotId: "a", basis: 0.1, receivedQty: 1.2, onHandQty: 0.6 },
+      { lotId: "b", basis: 0.3, receivedQty: 4, onHandQty: 3 },
+    ]);
+    expect(shares).toEqual([
+      { lotId: "a", cents: 17, inventoryCents: 9, cogsCents: 8 },
+      { lotId: "b", cents: 50, inventoryCents: 38, cogsCents: 12 },
+    ]);
+  });
+
   it("returns nothing for a zero basis or amount", () => {
     expect(
       allocateLandedCost(100, [
@@ -219,6 +230,36 @@ describe("landed cost allocation on the ledger", () => {
     expect(result.data.counterAccountName).toContain("518");
     const stored = await pg.query(`SELECT 1 FROM inventory_landed_costs`);
     expect(stored.rows).toHaveLength(0);
+  });
+
+  it("rounds a half cent and allocates only to the selected lot on a shared receipt", async () => {
+    const { LandedCostAllocateRepository } =
+      await import("./allocate/repository");
+    const result = await LandedCostAllocateRepository.allocate(
+      {
+        companyId: company,
+        billId: bill,
+        amount: 1.005,
+        method: LandedCostMethod.VALUE,
+        lots: lotA,
+        preview: true,
+      },
+      owner,
+      logger,
+      locale,
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.total).toBe("1.01");
+      expect(result.data.inventoryAmount).toBe("0.40");
+      expect(result.data.cogsAmount).toBe("0.61");
+      expect(result.data.lines).toHaveLength(1);
+      expect(result.data.lines[0]).toMatchObject({
+        lotId: lotA,
+        unitCostBefore: "50.0000",
+        unitCostAfter: "50.1000",
+      });
+    }
   });
 
   it("refuses booking for a viewer", async () => {

@@ -52,6 +52,7 @@ import {
   type AllocationInput,
   centsToAmount,
   parseLotRefs,
+  toCents,
 } from "./allocation";
 import { inventoryLandedCostLines, inventoryLandedCosts } from "./db";
 import type { LandedCostLineOut } from "./definition-shared";
@@ -99,10 +100,6 @@ const BOOKED_BILL_STATUSES = [
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function toCents(amount: number | string): number {
-  return Math.round(Number(amount) * 100);
-}
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -379,8 +376,9 @@ export async function allocateLandedCostInTx(
     const before = unitCostOf(lot);
     const after =
       before !== null && lot.remainingQty > 0
-        ? Math.round((before + share.cents / 100 / lot.initialQty) * 10_000) /
-          10_000
+        ? Math.round(
+            (before + share.inventoryCents / 100 / lot.remainingQty) * 10_000,
+          ) / 10_000
         : before;
     inventoryCents += share.inventoryCents;
     cogsCents += share.cogsCents;
@@ -501,7 +499,11 @@ export async function allocateLandedCostInTx(
     }
   }
 
-  // 8. Lot and moving-average unit costs.
+  // 8. Lot and moving-average unit costs. Round once per stock level.
+  const stockShares = new Map<
+    string,
+    { warehouseId: string; productId: string; cents: number }
+  >();
   for (const [index, share] of shares.entries()) {
     const lot = lots[index];
     const line = lines[index];
@@ -509,7 +511,7 @@ export async function allocateLandedCostInTx(
       continue;
     }
     if (line.unitCostAfter !== null && lot.remainingQty > 0) {
-      const perUnitCents = Math.round(share.cents / lot.initialQty);
+      const perUnitCents = Math.round(share.inventoryCents / lot.remainingQty);
       await tx
         .update(inventoryCostLots)
         .set({
@@ -522,20 +524,26 @@ export async function allocateLandedCostInTx(
         .where(eq(inventoryCostLots.id, lot.id));
     }
     if (share.inventoryCents > 0) {
-      await tx
-        .update(stockLevels)
-        .set({
-          unitCost: sql`round(((${stockLevels.quantityOnHand} * coalesce(${stockLevels.unitCost}, 0)) + ${share.inventoryCents / 100}::numeric) / ${stockLevels.quantityOnHand}, 4)`,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(stockLevels.warehouseId, lot.warehouseId),
-            eq(stockLevels.productId, lot.productId),
-            sql`${stockLevels.quantityOnHand} > 0`,
-          ),
-        );
+      const { warehouseId, productId } = lot;
+      const key = `${warehouseId}/${productId}`;
+      const cents = (stockShares.get(key)?.cents ?? 0) + share.inventoryCents;
+      stockShares.set(key, { warehouseId, productId, cents });
     }
+  }
+  for (const { warehouseId, productId, cents } of stockShares.values()) {
+    await tx
+      .update(stockLevels)
+      .set({
+        unitCost: sql`round(((${stockLevels.quantityOnHand} * coalesce(${stockLevels.unitCost}, 0)) + ${centsToAmount(cents)}::numeric) / ${stockLevels.quantityOnHand}, 4)`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(stockLevels.warehouseId, warehouseId),
+          eq(stockLevels.productId, productId),
+          sql`${stockLevels.quantityOnHand} > 0`,
+        ),
+      );
   }
 
   await tx.insert(inventoryLandedCosts).values({
