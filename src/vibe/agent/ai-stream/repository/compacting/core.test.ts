@@ -27,6 +27,7 @@ import {
   isProviderFailureLogged,
   markProviderRequestFailureLogged,
 } from "../../providers/wire/provider-failure-receipt";
+import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/wire/streaming-tool-call-processor";
 import { AbortReason, StreamAbortError } from "../run-state/constants";
 import { ProviderFactory } from "../model-choice/infra";
 import { worstCaseInputCredits } from "../billing/input-cost-gate";
@@ -1205,6 +1206,11 @@ it("sends the route's own output maximum, never the expected summary size, and l
     CreditRepository,
     "deductCreditsForModelUsage",
   ).mockResolvedValue(success({ deducted: 1, charged: 1 }));
+  const responseShape = {
+    requestedMaxOutputTokens: modelConfig.maxOutputTokens ?? null,
+    reportedOutputTokens: SUMMARY_BUDGET_FLOOR_TOKENS,
+    wireFinishReason: "length",
+  };
   const providerModel = new MockLanguageModelV4({
     doStream: async (): Promise<LanguageModelV4StreamResult> => ({
       stream: new ReadableStream<LanguageModelV4StreamPart>({
@@ -1220,6 +1226,7 @@ it("sends the route's own output maximum, never the expected summary size, and l
           controller.enqueue({
             type: "finish",
             finishReason: { unified: "length", raw: "length" },
+            providerMetadata: { [RESPONSE_SHAPE_METADATA_KEY]: responseShape },
             usage: {
               inputTokens: {
                 total: 1000,
@@ -1269,6 +1276,7 @@ it("sends the route's own output maximum, never the expected summary size, and l
       "[Compacting] Summary reached its output budget",
       expect.objectContaining({
         outputLimit: modelConfig.maxOutputTokens,
+        responseShape,
         summaryChars: "The user is building firmware for a sensor board".length,
       }),
     );

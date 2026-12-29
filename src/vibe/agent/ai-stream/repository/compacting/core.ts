@@ -61,6 +61,7 @@ import {
   markProviderFailureLogged,
 } from "../../providers/wire/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
+import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/wire/streaming-tool-call-processor";
 import { readNanoGptStreamReceiptId } from "../../providers/wire/upstream-cost";
 import { worstCaseInputCredits } from "../billing/input-cost-gate";
 import {
@@ -1768,6 +1769,7 @@ async function runSummary(
             threadId,
             compactingMessageId,
             outputLimit: compactingOutputLimit,
+            responseShape: metadata?.[RESPONSE_SHAPE_METADATA_KEY] ?? null,
             outputTokens,
             reasoningTokens:
               usageData.outputTokenDetails?.reasoningTokens ?? null,
