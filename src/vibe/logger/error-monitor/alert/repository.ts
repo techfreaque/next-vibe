@@ -40,6 +40,7 @@ import {
   SEARCH_SOURCES,
   searchSourceDimension,
   type SearchSourceResult,
+  UNINTERRUPTED_RECOVERY_KEYS,
 } from "../../outcome-dimension";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
@@ -301,7 +302,9 @@ export async function checkOperationalOutcomeAlert(
       closedHour.getTime() - BASELINE_HOURS * OUTCOME_HOUR_MS,
     );
     const { hour, outcome, occurrences } = operationalOutcomeHourly;
-    const groups = await db
+    // The total also counts pages that reopened on purpose. Those come off it,
+    // so the alert compares recoveries after an interruption.
+    const counts = await db
       .select({
         outcome,
         latest:
@@ -316,6 +319,21 @@ export async function checkOperationalOutcomeAlert(
       .from(operationalOutcomeHourly)
       .where(and(gte(hour, baselineStart), lte(hour, closedHour)))
       .groupBy(outcome);
+    const reopenedOnPurpose = counts.filter((row) =>
+      UNINTERRUPTED_RECOVERY_KEYS.has(row.outcome),
+    );
+    const groups = counts.map((row) =>
+      row.outcome === OperationalOutcome.WS_REPLAY_RESTORED
+        ? reopenedOnPurpose.reduce(
+            (rest, { latest, baseline }) => ({
+              ...rest,
+              latest: rest.latest - latest,
+              baseline: rest.baseline - baseline,
+            }),
+            row,
+          )
+        : row,
+    );
     const spikes = groups.filter(({ outcome: name, latest, baseline }) => {
       const floor = OUTCOME_HOURLY_FLOORS.get(name);
       return (

@@ -4,7 +4,7 @@
  * breakdown is part of the name: `<outcome> [busy: ai-stream+media-playing]`.
  *
  * Only outcomes listed here take a breakdown, and only from a fixed enum,
- * deduplicated and in enum order: at most 2^4 = 16 keys per outcome. Anything
+ * deduplicated and in enum order for busy reasons. Anything
  * else is dropped on the client and rejected again on the server. Refused API
  * callers are counted by client family and reason. Cookie loss also has a
  * bounded request purpose so telemetry can be counted separately.
@@ -75,6 +75,16 @@ const REFUSED_REASONS = [
   "no-page-evidence",
 ] as const;
 type RefusedReason = (typeof REFUSED_REASONS)[number];
+
+const REALTIME_RECOVERY_PREFIX = "recovery: ";
+/** A transport switch, an identity change or a return to a parked page. */
+const RECOVERY_WITHOUT_INTERRUPTION = "no recorded interruption";
+const REALTIME_RECOVERY_CAUSES = [
+  "planned restart",
+  "interrupted connection",
+  RECOVERY_WITHOUT_INTERRUPTION,
+] as const;
+const REALTIME_RECOVERY_TRANSPORTS = ["websocket", "event-stream"] as const;
 
 /** The part of an HTTP caller description the breakdown reads. */
 export interface RefusedCaller {
@@ -169,9 +179,25 @@ export function outcomeDimensionForSample(
   outcome: OperationalOutcomeName,
   sample: LoggerMetadata,
 ): string | undefined {
+  if (sample === null || typeof sample !== "object") {
+    return undefined;
+  }
+  if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
+    const transport =
+      "realtimeTransport" in sample ? sample.realtimeTransport : undefined;
+    if (transport !== "websocket" && transport !== "event-stream") {
+      return undefined;
+    }
+    const cause =
+      "plannedRestart" in sample && sample.plannedRestart === true
+        ? "planned restart"
+        : "reconnectHandshakeMs" in sample &&
+            typeof sample.reconnectHandshakeMs === "number"
+          ? "interrupted connection"
+          : RECOVERY_WITHOUT_INTERRUPTION;
+    return `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`;
+  }
   if (
-    sample === null ||
-    typeof sample !== "object" ||
     !(OUTCOME_DIMENSION_KEY in sample) ||
     typeof sample[OUTCOME_DIMENSION_KEY] !== "string"
   ) {
@@ -296,6 +322,16 @@ export function dimensionedOutcomeKey(
   outcome: OperationalOutcomeName,
   dimension: string,
 ): DimensionedOutcomeKey | null {
+  if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
+    return REALTIME_RECOVERY_CAUSES.some((cause) =>
+      REALTIME_RECOVERY_TRANSPORTS.some(
+        (transport) =>
+          dimension === `${REALTIME_RECOVERY_PREFIX}${cause}, ${transport}`,
+      ),
+    )
+      ? `${outcome} [${dimension}]`
+      : null;
+  }
   if (countsRefusedCaller(outcome)) {
     return isRefusedDimension(
       dimension,
@@ -318,6 +354,17 @@ export function dimensionedOutcomeKey(
   const canonical = canonicalBusyDimension(dimension);
   return canonical === null ? null : `${outcome} [${canonical}]`;
 }
+
+/**
+ * Recoveries that followed no interruption: the pages reopened on purpose.
+ * An alert about lost connections leaves them out.
+ */
+export const UNINTERRUPTED_RECOVERY_KEYS: ReadonlySet<string> = new Set(
+  REALTIME_RECOVERY_TRANSPORTS.map(
+    (transport): DimensionedOutcomeKey =>
+      `${OperationalOutcome.WS_REPLAY_RESTORED} [${REALTIME_RECOVERY_PREFIX}${RECOVERY_WITHOUT_INTERRUPTION}, ${transport}]`,
+  ),
+);
 
 /**
  * A key a client sent: accepted only when it is exactly what

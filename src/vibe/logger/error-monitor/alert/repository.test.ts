@@ -25,6 +25,7 @@ import {
 } from "../../operational-outcomes";
 import {
   dimensionedOutcomeKey,
+  outcomeDimensionForSample,
   searchSourceDimension,
   type SearchSourceResult,
 } from "../../outcome-dimension";
@@ -330,6 +331,54 @@ it("counts completed recoveries across concurrent writes and alerts for one clos
   );
   await checkErrorLogAlert(1, logger, startedAt);
   expect(sendEmail).toHaveBeenCalledTimes(2);
+});
+
+it("alerts for realtime recoveries after an interruption, not for pages that reopened on purpose", async () => {
+  const hour = 60 * 60 * 1_000;
+  const outcome = OperationalOutcome.WS_REPLAY_RESTORED;
+  const count = async (
+    sample: { reconnectHandshakeMs?: number; realtimeTransport: string },
+    occurrences: number,
+  ): Promise<void> => {
+    const key = dimensionedOutcomeKey(
+      outcome,
+      outcomeDimensionForSample(outcome, sample) ?? "",
+    );
+    expect(key).not.toBeNull();
+    await recordOperationalOutcome(
+      outcome,
+      occurrences,
+      startedAt.getTime() - hour,
+    );
+    await recordOperationalOutcome(
+      key ?? outcome,
+      occurrences,
+      startedAt.getTime() - hour,
+    );
+  };
+  await recordOperationalOutcome(
+    outcome,
+    24 * 10,
+    startedAt.getTime() - 3 * hour,
+  );
+  await count({ realtimeTransport: "websocket" }, 300);
+  await count({ realtimeTransport: "event-stream" }, 100);
+  await count(
+    { reconnectHandshakeMs: 200, realtimeTransport: "websocket" },
+    40,
+  );
+  await checkOperationalOutcomeAlert(logger, startedAt);
+  expect(sendEmail).not.toHaveBeenCalled();
+
+  await count(
+    { reconnectHandshakeMs: 200, realtimeTransport: "event-stream" },
+    20,
+  );
+  await checkOperationalOutcomeAlert(logger, startedAt);
+  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(sendEmail.mock.calls[0]?.[0].text).toContain(
+    `${outcome}  60 (previous 24-hour mean 10.0)`,
+  );
 });
 
 it("does not alert for a typical completed hour or a spike in the in-progress hour", async () => {

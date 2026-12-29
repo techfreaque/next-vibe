@@ -106,7 +106,7 @@ describe("outcome dimension", () => {
     ).toBeNull();
   });
 
-  it("keeps the key space bounded at 16 per outcome", () => {
+  it("keeps the busy key space bounded at 16 per outcome", () => {
     const keys = new Set<string>();
     for (let mask = 0; mask < 1 << PAGE_BUSY_REASONS.length; mask++) {
       const reasons = PAGE_BUSY_REASONS.filter((_, i) => mask & (1 << i));
@@ -115,6 +115,40 @@ describe("outcome dimension", () => {
       keys.add(key ?? "");
     }
     expect(keys.size).toBe(16);
+  });
+
+  it("counts subscription recovery separately by recorded interruption and replacement transport", () => {
+    const outcome = OperationalOutcome.WS_REPLAY_RESTORED;
+    for (const [sample, cause, transport] of [
+      [
+        { plannedRestart: true, reconnectHandshakeMs: 200, realtimeTransport: "websocket" },
+        "planned restart",
+        "websocket",
+      ],
+      [
+        { plannedRestart: false, reconnectHandshakeMs: 500, realtimeTransport: "event-stream" },
+        "interrupted connection",
+        "event-stream",
+      ],
+      [
+        { realtimeTransport: "websocket" },
+        "no recorded interruption",
+        "websocket",
+      ],
+    ] as const) {
+      const dimension = outcomeDimensionForSample(outcome, sample);
+      expect(dimension).toBe(`recovery: ${cause}, ${transport}`);
+      const key = dimensionedOutcomeKey(outcome, dimension ?? "");
+      expect(key).toBe(`${outcome} [${dimension}]`);
+      expect(parseDimensionedOutcome(key ?? "", isClientOperationalOutcome)).toBe(key);
+    }
+    expect(outcomeDimensionForSample(outcome, { realtimeTransport: "/private" })).toBeUndefined();
+    expect(
+      parseDimensionedOutcome(
+        `${outcome} [recovery: unknown, websocket]`,
+        isClientOperationalOutcome,
+      ),
+    ).toBeNull();
   });
 
   it("counts a search source by result and takes no other name", () => {
