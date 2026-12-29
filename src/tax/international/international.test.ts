@@ -188,21 +188,17 @@ describe("withholding math", () => {
 });
 
 function withholdingMigrationSql(): string {
-  for (const sqlText of readTestMigrations()) {
-    if (sqlText.includes('CREATE TABLE "tax_withholding_records"')) {
-      return sqlText
-        .split("--> statement-breakpoint")
-        .filter((statement) => statement.includes("tax_withholding_records"))
-        .join(";\n");
-    }
-  }
-  return "";
+  return readTestMigrations()
+    .flatMap((sqlText) => sqlText.split("--> statement-breakpoint"))
+    .filter((statement) => statement.includes("tax_withholding_records"))
+    .join(";\n");
 }
 
 let OssReturnRepository: (typeof import("./oss/repository"))["OssReturnRepository"];
 let WithholdingCreateRepository: (typeof import("./withholding/create/repository"))["WithholdingCreateRepository"];
 let WithholdingListRepository: (typeof import("./withholding/list/repository"))["WithholdingListRepository"];
 let WithholdingRecordRepository: (typeof import("./withholding/[recordId]/repository"))["WithholdingRecordRepository"];
+let WithholdingReverseRepository: (typeof import("./withholding/[recordId]/reverse/repository"))["WithholdingReverseRepository"];
 let WithholdingRemitRepository: (typeof import("./withholding/[recordId]/remit/repository"))["WithholdingRemitRepository"];
 
 const legal = (
@@ -333,6 +329,8 @@ beforeAll(async () => {
     await import("./withholding/list/repository"));
   ({ WithholdingRecordRepository } =
     await import("./withholding/[recordId]/repository"));
+  ({ WithholdingReverseRepository } =
+    await import("./withholding/[recordId]/reverse/repository"));
   ({ WithholdingRemitRepository } =
     await import("./withholding/[recordId]/remit/repository"));
 });
@@ -515,5 +513,133 @@ describe("withholding register", () => {
       defaultLocale,
     );
     expect(twice.success).toBe(false);
+  });
+
+  const register = async (): Promise<
+    Extract<
+      Awaited<ReturnType<typeof WithholdingListRepository.list>>,
+      { success: true }
+    >["data"]
+  > => {
+    const result = await WithholdingListRepository.list(
+      { companyId: companySk },
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    if (!result.success) {
+      // oxlint-disable-next-line oxlint-plugin-restricted/restricted-syntax -- test helper
+      throw new Error(result.message);
+    }
+    return result.data;
+  };
+  const wrongPayment = {
+    companyId: companySk,
+    direction: WithholdingDirection.WITHHELD,
+    payeeName: "Wrong Payee",
+    counterpartyCountry: "US",
+    incomeType: WithholdingIncomeType.ROYALTIES,
+    paymentDate: new Date("2026-05-04"),
+    gross: 200,
+    treatyRatePercent: 10,
+    certificateRef: "Form 6166",
+    exempt: false,
+    nonCooperative: false,
+  };
+
+  it("cancels an open entry once, keeps it visible and out of the totals", async () => {
+    const before = await register();
+    const wrong = await WithholdingCreateRepository.create(
+      wrongPayment,
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(wrong.success).toBe(true);
+    const id = wrong.success ? wrong.data.record.id : "";
+    const reverse = (
+      userId: string,
+    ): ReturnType<typeof WithholdingReverseRepository.reverse> =>
+      WithholdingReverseRepository.reverse(
+        { reason: "Entered twice" },
+        { recordId: id },
+        userId,
+        logger,
+        defaultLocale,
+      );
+    expect((await reverse(viewer)).success).toBe(false);
+    const done = await reverse(accountant);
+    expect(done.success && done.data.record.status).toBe(
+      WithholdingStatus.CANCELLED,
+    );
+    expect(done.success && done.data.record.reversalReason).toBe(
+      "Entered twice",
+    );
+    const again = await reverse(accountant);
+    expect(!again.success && again.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    const after = await register();
+    expect(after.toRemit).toEqual(before.toRemit);
+    expect(after.records.length).toBe(before.records.length + 1);
+  });
+
+  it("corrects a paid entry: it stays as filed and only the difference is open", async () => {
+    const before = await register();
+    const correction = {
+      ...wrongPayment,
+      payeeName: "Example Media LLC",
+      gross: 1200,
+      correctsRecordId: recordId,
+    };
+    const noReason = await WithholdingCreateRepository.create(
+      correction,
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(noReason.success).toBe(false);
+    const corrected = await WithholdingCreateRepository.create(
+      { ...correction, correctionReason: "Gross was 1,200" },
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(corrected.success && corrected.data.record.correctsRecordId).toBe(
+      recordId,
+    );
+    const after = await register();
+    expect(before.toRemit).toEqual([]);
+    expect(after.toRemit).toEqual([{ currency: "EUR", amountCents: 2000 }]);
+    expect(after.remitted).toEqual(before.remitted);
+
+    const original = await WithholdingRecordRepository.get(
+      recordId,
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    expect(original.success).toBe(true);
+    if (!original.success) {
+      return;
+    }
+    expect(original.data.record.status).toBe(WithholdingStatus.REMITTED);
+    expect(original.data.correctedRecordId).toBe(
+      corrected.success ? corrected.data.record.id : null,
+    );
+    const counter = await WithholdingRecordRepository.get(
+      original.data.counterRecordId ?? "",
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    expect(counter.success && counter.data.record.withheldCents).toBe(-10_000);
+
+    const twice = await WithholdingCreateRepository.create(
+      { ...correction, correctionReason: "Again" },
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(!twice.success && twice.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    expect((await register()).records.length).toBe(after.records.length);
   });
 });

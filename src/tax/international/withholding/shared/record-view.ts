@@ -1,24 +1,11 @@
-import type { TaxWithholdingRecord } from "../../db";
+import type { z } from "zod";
 
-export function toRecordView(row: TaxWithholdingRecord): {
-  id: string;
-  direction: TaxWithholdingRecord["direction"];
-  payeeName: string;
-  counterpartyCountry: string;
-  incomeType: TaxWithholdingRecord["incomeType"];
-  paymentDate: string;
-  currency: string;
-  grossCents: number;
-  basis: TaxWithholdingRecord["basis"];
-  appliedRatePpm: number;
-  withheldCents: number;
-  netCents: number;
-  certificateRef: string | null;
-  dueDate: string | null;
-  status: TaxWithholdingRecord["status"];
-  settledOn: string | null;
-  settlementRef: string | null;
-} {
+import type { TaxWithholdingRecord } from "../../db";
+import type { withholdingRecordSchema } from "./record-fields";
+
+export function toRecordView(
+  row: TaxWithholdingRecord,
+): z.infer<typeof withholdingRecordSchema> {
   return {
     id: row.id,
     direction: row.direction,
@@ -37,5 +24,9 @@ export function toRecordView(row: TaxWithholdingRecord): {
     status: row.status,
     settledOn: row.settledOn,
     settlementRef: row.settlementRef,
+    reversedOn: row.reversedOn,
+    reversalReason: row.reversalReason,
+    reversesRecordId: row.reversesRecordId,
+    correctsRecordId: row.correctsRecordId,
   };
 }

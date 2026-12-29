@@ -44,7 +44,9 @@ export function WithholdingCreateWidget({
   const locale = useWidgetLocale();
   const c = field.children;
   const record = data?.record;
-  const direction = useWidgetForm<typeof definition.POST>().watch("direction");
+  const form = useWidgetForm<typeof definition.POST>();
+  const direction = form.watch("direction");
+  const corrects = Boolean(form.watch("correctsRecordId"));
   const { push } = useWidgetNavigation();
   useOpenSaved(record?.id, (recordId) => {
     void import("../[recordId]/definition").then(({ default: endpoint }) =>
@@ -54,8 +56,15 @@ export function WithholdingCreateWidget({
 
   return (
     <AdminForm
-      title={t("withholdingCreate.title")}
-      description={t("withholdingCreate.description")}
+      title={t(
+        corrects ? "withholdingCorrect.title" : "withholdingCreate.title",
+      )}
+      about={corrects ? t("withholdingCorrect.title") : undefined}
+      description={t(
+        corrects
+          ? "withholdingCorrect.description"
+          : "withholdingCreate.description",
+      )}
       notice={
         <ResultBanner
           variant="warning"
@@ -65,7 +74,11 @@ export function WithholdingCreateWidget({
       }
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "withholdingCreate.submit" }}
+          field={{
+            text: corrects
+              ? "withholdingCorrect.submit"
+              : "withholdingCreate.submit",
+          }}
         />
       }
       saved={record !== undefined}
@@ -111,8 +124,22 @@ export function WithholdingCreateWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={t("withholdingCreate.titleShort")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+      <AdminFormSection
+        title={t(
+          corrects
+            ? "withholdingCorrect.title"
+            : "withholdingCreate.titleShort",
+        )}
+        columns={2}
+      >
+        {corrects ? (
+          <TextFieldWidget
+            fieldName="correctionReason"
+            field={c.correctionReason}
+          />
+        ) : (
+          <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+        )}
         <SelectFieldWidget fieldName="direction" field={c.direction} />
         <TextFieldWidget fieldName="payeeName" field={c.payeeName} />
         <CountrySelectFieldWidget

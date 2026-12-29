@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Em aberto",
       remitted: "Recolhido ao fisco",
       credited: "Compensado na nossa declaração",
+      cancelled: "Cancelado",
     },
     exclusion: {
       domestic: "Venda interna",
@@ -92,6 +93,11 @@ export const translations: typeof enTranslations = {
     status: "Status",
     settledOn: "Pago ou compensado em",
     settlementRef: "Referência do pagamento ou da declaração",
+    correctsRecordId: "Lançamento a corrigir",
+    correctsRecordIdHelp: "O lançamento errado que este substitui.",
+    correctionReason: "O que estava errado?",
+    correctionReasonHelp:
+      "Fica junto ao lançamento para que o motivo apareça em uma verificação.",
     year: "Ano",
     records: "Registros",
     toRemit: "A recolher ao fisco",
@@ -132,6 +138,16 @@ export const translations: typeof enTranslations = {
     success: "Registro carregado",
     markPaid: "Marcar como pago",
     markCredited: "Marcar como compensado",
+    markOffset: "Marcar como compensado",
+    correct: "Corrigir",
+    reverse: "Cancelar lançamento",
+    reversedOn: "Cancelado em {{date}}",
+    counterEntry: "Estorno",
+    counterEntryHelp:
+      "Reverte um lançamento já quitado. O fisco deve esse valor a você ou o compensa.",
+    originalEntry: "Abrir o lançamento original",
+    replacedEntry: "Abrir o lançamento substituído",
+    correctedEntry: "Abrir o lançamento corrigido",
   },
   withholdingCreate: {
     title: "Registrar retenção na fonte",
@@ -140,6 +156,20 @@ export const translations: typeof enTranslations = {
       "Informe o pagamento. A alíquota vem das regras do seu país, de um tratado contra a bitributação ou de uma isenção; o imposto e o vencimento são calculados para você.",
     success: "Retenção registrada",
     submit: "Registrar",
+  },
+  withholdingCorrect: {
+    title: "Corrigir o lançamento",
+    description:
+      "Mude o que estava errado e salve. O lançamento antigo continua visível como cancelado. Se o imposto já foi recolhido ou compensado, um estorno o reverte e só a diferença fica em aberto.",
+    submit: "Salvar correção",
+  },
+  withholdingReverse: {
+    title: "Cancelar este lançamento",
+    titleShort: "Cancelar",
+    description:
+      "Se o imposto ainda está em aberto, o lançamento é marcado como cancelado. Se já foi recolhido ou compensado, o lançamento permanece e um estorno reverte o valor. Nada é apagado.",
+    success: "Lançamento cancelado",
+    submit: "Cancelar lançamento",
   },
   withholdingRemit: {
     title: "Marcar como recolhido ou compensado",
@@ -208,5 +238,7 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "As regras de retenção para {{country}} ainda não foram configuradas. Informe a alíquota retida manualmente.",
     alreadySettled: "Este registro já foi quitado.",
+    reasonRequired: "Informe o que estava errado no lançamento antigo.",
+    alreadyReversed: "Este lançamento já foi cancelado ou é um estorno.",
   },
 };

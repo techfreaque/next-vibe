@@ -77,7 +77,9 @@ export class WithholdingListRepository {
         (row) => row.direction === WithholdingDirection.WITHHELD,
       );
       const suffered = rows.filter(
-        (row) => row.direction === WithholdingDirection.SUFFERED,
+        (row) =>
+          row.direction === WithholdingDirection.SUFFERED &&
+          row.status !== WithholdingStatus.CANCELLED,
       );
       return success({
         scopeCompanyId: data.companyId,

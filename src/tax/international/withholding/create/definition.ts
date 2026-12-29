@@ -44,6 +44,10 @@ const { POST } = createEndpoint({
   title: "withholdingCreate.title" as const,
   titleShort: "withholdingCreate.titleShort" as const,
   description: "withholdingCreate.description" as const,
+  dynamicTitle: ({ request }) =>
+    request?.correctsRecordId
+      ? { message: "withholdingCorrect.title" as const }
+      : undefined,
   category: "tax",
   subCategory: "Tax Reports" as const,
   icon: "plus" as const,
@@ -154,6 +158,20 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.UUID,
         label: "fields.sourceDocumentId" as const,
         schema: z.uuid().optional(),
+      }),
+      correctsRecordId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "fields.correctsRecordId" as const,
+        description: "fields.correctsRecordIdHelp" as const,
+        schema: z.uuid().optional(),
+      }),
+      correctionReason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.correctionReason" as const,
+        description: "fields.correctionReasonHelp" as const,
+        schema: z.string().trim().min(3).max(500).optional(),
       }),
 
       record: responseField(scopedTranslation, {

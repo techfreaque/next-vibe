@@ -7,6 +7,7 @@
 
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   check,
   date,
@@ -64,6 +65,19 @@ export const taxWithholdingRecords = pgTable(
       .default(WithholdingStatus.OPEN),
     settledOn: date("settled_on", { mode: "string" }),
     settlementRef: text("settlement_ref"),
+    /** Set once the entry is withdrawn; the entry itself is never deleted. */
+    reversedOn: date("reversed_on", { mode: "string" }),
+    reversalReason: text("reversal_reason"),
+    /** On a counter entry (negative amounts): the settled entry it takes back. */
+    reversesRecordId: uuid("reverses_record_id").references(
+      (): AnyPgColumn => taxWithholdingRecords.id,
+      { onDelete: "restrict" },
+    ),
+    /** On a corrected entry: the wrong one it stands in for. */
+    correctsRecordId: uuid("corrects_record_id").references(
+      (): AnyPgColumn => taxWithholdingRecords.id,
+      { onDelete: "restrict" },
+    ),
     profileId: text("profile_id"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
@@ -77,9 +91,11 @@ export const taxWithholdingRecords = pgTable(
       row.paymentDate,
     ),
     index("tax_withholding_company_status_idx").on(row.companyId, row.status),
+    index("tax_withholding_reverses_idx").on(row.reversesRecordId),
+    index("tax_withholding_corrects_idx").on(row.correctsRecordId),
     check(
       "tax_withholding_amounts",
-      sql`${row.grossCents} > 0 and ${row.withheldCents} >= 0 and ${row.netCents} >= 0 and ${row.withheldCents} + ${row.netCents} = ${row.grossCents}`,
+      sql`((${row.reversesRecordId} is null and ${row.grossCents} > 0 and ${row.withheldCents} >= 0 and ${row.netCents} >= 0) or (${row.reversesRecordId} is not null and ${row.grossCents} < 0 and ${row.withheldCents} <= 0 and ${row.netCents} <= 0)) and ${row.withheldCents} + ${row.netCents} = ${row.grossCents}`,
     ),
     check(
       "tax_withholding_rates",

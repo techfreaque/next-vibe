@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Otwarte",
       remitted: "Wpłacone do urzędu skarbowego",
       credited: "Odliczone w naszym zeznaniu",
+      cancelled: "Anulowane",
     },
     exclusion: {
       domestic: "Sprzedaż krajowa",
@@ -91,6 +92,11 @@ export const translations: typeof enTranslations = {
     status: "Status",
     settledOn: "Zapłacono lub odliczono",
     settlementRef: "Numer przelewu lub zeznania",
+    correctsRecordId: "Wpis do poprawienia",
+    correctsRecordIdHelp: "Błędny wpis, który ten zastępuje.",
+    correctionReason: "Co było nie tak?",
+    correctionReasonHelp:
+      "Zostaje przy wpisie, żeby podczas kontroli było widać powód.",
     year: "Rok",
     records: "Wpisy",
     toRemit: "Do wpłaty do urzędu skarbowego",
@@ -130,6 +136,16 @@ export const translations: typeof enTranslations = {
     success: "Wpis wczytany",
     markPaid: "Oznacz jako zapłacone",
     markCredited: "Oznacz jako odliczone",
+    markOffset: "Oznacz jako rozliczone",
+    correct: "Popraw",
+    reverse: "Anuluj wpis",
+    reversedOn: "Anulowano {{date}}",
+    counterEntry: "Zapis przeciwny",
+    counterEntryHelp:
+      "Cofa wpis, który był już rozliczony. Urząd skarbowy zwróci tę kwotę albo zaliczy ją na poczet innej.",
+    originalEntry: "Otwórz pierwotny wpis",
+    replacedEntry: "Otwórz zastąpiony wpis",
+    correctedEntry: "Otwórz poprawiony wpis",
   },
   withholdingCreate: {
     title: "Dodaj podatek u źródła",
@@ -138,6 +154,20 @@ export const translations: typeof enTranslations = {
       "Wpisz płatność. Stawkę bierzemy z zasad Twojego kraju, umowy o unikaniu podwójnego opodatkowania lub zwolnienia; podatek i termin liczymy za Ciebie.",
     success: "Podatek u źródła zapisany",
     submit: "Zapisz",
+  },
+  withholdingCorrect: {
+    title: "Popraw wpis",
+    description:
+      "Zmień to, co było błędne, i zapisz. Stary wpis pozostaje widoczny jako anulowany. Jeśli podatek był już wpłacony lub odliczony, cofa go zapis przeciwny, a do rozliczenia zostaje tylko różnica.",
+    submit: "Zapisz poprawkę",
+  },
+  withholdingReverse: {
+    title: "Anuluj ten wpis",
+    titleShort: "Anuluj",
+    description:
+      "Jeśli podatek jest jeszcze otwarty, wpis zostaje oznaczony jako anulowany. Jeśli był już wpłacony lub odliczony, wpis zostaje, a zapis przeciwny cofa kwotę. Nic nie jest usuwane.",
+    success: "Wpis anulowany",
+    submit: "Anuluj wpis",
   },
   withholdingRemit: {
     title: "Oznacz jako wpłacone lub odliczone",
@@ -205,5 +235,8 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "Zasady podatku u źródła dla {{country}} nie są jeszcze skonfigurowane. Wpisz pobraną stawkę ręcznie.",
     alreadySettled: "Ten wpis jest już rozliczony.",
+    reasonRequired: "Podaj, co było nie tak w starym wpisie.",
+    alreadyReversed:
+      "Ten wpis jest już anulowany albo sam jest zapisem przeciwnym.",
   },
 };

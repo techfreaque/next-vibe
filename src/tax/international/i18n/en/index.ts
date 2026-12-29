@@ -32,6 +32,7 @@ export const translations = {
       open: "Open",
       remitted: "Paid to the tax office",
       credited: "Credited on our return",
+      cancelled: "Cancelled",
     },
     exclusion: {
       domestic: "Domestic sale",
@@ -88,6 +89,11 @@ export const translations = {
     status: "Status",
     settledOn: "Paid or credited on",
     settlementRef: "Payment or return reference",
+    correctsRecordId: "Entry to correct",
+    correctsRecordIdHelp: "The wrong entry this one replaces.",
+    correctionReason: "What was wrong?",
+    correctionReasonHelp:
+      "Stays with the entry, so anyone checking the books can see why.",
     year: "Year",
     records: "Records",
     toRemit: "Still to pay to the tax office",
@@ -127,6 +133,16 @@ export const translations = {
     success: "Entry loaded",
     markPaid: "Mark as paid",
     markCredited: "Mark as credited",
+    markOffset: "Mark as settled",
+    correct: "Correct",
+    reverse: "Cancel entry",
+    reversedOn: "Cancelled on {{date}}",
+    counterEntry: "Counter entry",
+    counterEntryHelp:
+      "Takes back an entry that was already settled. The tax office owes you this amount or offsets it.",
+    originalEntry: "Open the original entry",
+    replacedEntry: "Open the entry it replaced",
+    correctedEntry: "Open the corrected entry",
   },
   withholdingCreate: {
     title: "Record withholding tax",
@@ -135,6 +151,20 @@ export const translations = {
       "Enter the payment. The rate comes from your country rules, a treaty or an exemption; the tax and the due date are worked out for you.",
     success: "Withholding tax recorded",
     submit: "Record",
+  },
+  withholdingCorrect: {
+    title: "Correct the entry",
+    description:
+      "Change what was wrong and save. The old entry stays visible as cancelled. If its tax was already paid or credited, a counter entry takes it back and only the difference stays open.",
+    submit: "Save correction",
+  },
+  withholdingReverse: {
+    title: "Cancel this entry",
+    titleShort: "Cancel",
+    description:
+      "If the tax is still open, the entry is marked as cancelled. If it was already paid or credited, the entry stays and a counter entry takes the amount back. Nothing is deleted.",
+    success: "Entry cancelled",
+    submit: "Cancel entry",
   },
   withholdingRemit: {
     title: "Mark as paid or credited",
@@ -202,5 +232,7 @@ export const translations = {
     notConfigured:
       "Withholding rules for {{country}} are not set up yet. Enter the rate withheld by hand.",
     alreadySettled: "This record is already settled.",
+    reasonRequired: "Say what was wrong with the old entry.",
+    alreadyReversed: "This entry was already cancelled or is a counter entry.",
   },
 };

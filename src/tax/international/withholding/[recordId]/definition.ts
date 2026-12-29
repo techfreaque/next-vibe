@@ -68,6 +68,22 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      nonCooperative: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.nonCooperative" as const,
+        hidden: true,
+        schema: z.boolean(),
+      }),
+      counterRecordId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "withholdingGet.counterEntry" as const,
+        schema: z.uuid().nullable(),
+      }),
+      correctedRecordId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "withholdingGet.correctedEntry" as const,
+        schema: z.uuid().nullable(),
+      }),
       record: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "withholdingGet.titleShort" as const,
@@ -86,6 +102,9 @@ const { GET } = createEndpoint({
       default: {
         companyId: EXAMPLE_COMPANY_ID,
         canWrite: true,
+        nonCooperative: false,
+        counterRecordId: null,
+        correctedRecordId: null,
         record: EXAMPLE_RECORD,
       },
     },

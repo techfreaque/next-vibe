@@ -25,6 +25,10 @@ export const withholdingRecordSchema = z.object({
   status: z.enum(WithholdingStatusDB),
   settledOn: z.string().nullable(),
   settlementRef: z.string().nullable(),
+  reversedOn: z.string().nullable(),
+  reversalReason: z.string().nullable(),
+  reversesRecordId: z.uuid().nullable(),
+  correctsRecordId: z.uuid().nullable(),
 });
 
 export const EXAMPLE_RECORD = {
@@ -45,4 +49,8 @@ export const EXAMPLE_RECORD = {
   status: "enums.status.open" as const,
   settledOn: null,
   settlementRef: null,
+  reversedOn: null,
+  reversalReason: null,
+  reversesRecordId: null,
+  correctsRecordId: null,
 };

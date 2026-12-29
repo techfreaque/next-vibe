@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "Terbuka",
       remitted: "Sudah disetor ke kantor pajak",
       credited: "Dikreditkan di SPT kami",
+      cancelled: "Dibatalkan",
     },
     exclusion: {
       domestic: "Penjualan dalam negeri",
@@ -92,6 +93,11 @@ export const translations: typeof enTranslations = {
     status: "Status",
     settledOn: "Dibayar atau dikreditkan pada",
     settlementRef: "Referensi pembayaran atau SPT",
+    correctsRecordId: "Catatan yang dikoreksi",
+    correctsRecordIdHelp: "Catatan keliru yang digantikan oleh catatan ini.",
+    correctionReason: "Apa yang salah?",
+    correctionReasonHelp:
+      "Tersimpan bersama catatan, supaya alasannya terlihat saat diperiksa.",
     year: "Tahun",
     records: "Catatan",
     toRemit: "Masih harus disetor ke kantor pajak",
@@ -132,6 +138,16 @@ export const translations: typeof enTranslations = {
     success: "Catatan dimuat",
     markPaid: "Tandai sudah dibayar",
     markCredited: "Tandai sudah dikreditkan",
+    markOffset: "Tandai sudah diperhitungkan",
+    correct: "Koreksi",
+    reverse: "Batalkan catatan",
+    reversedOn: "Dibatalkan pada {{date}}",
+    counterEntry: "Catatan pembalik",
+    counterEntryHelp:
+      "Menarik kembali catatan yang sudah diselesaikan. Kantor pajak mengembalikan jumlah ini atau memperhitungkannya.",
+    originalEntry: "Buka catatan asli",
+    replacedEntry: "Buka catatan yang digantikan",
+    correctedEntry: "Buka catatan hasil koreksi",
   },
   withholdingCreate: {
     title: "Catat pajak potong pungut",
@@ -140,6 +156,20 @@ export const translations: typeof enTranslations = {
       "Isi pembayarannya. Tarif diambil dari aturan negara Anda, P3B atau pembebasan; pajak dan jatuh temponya kami hitung otomatis.",
     success: "Pajak potong pungut tercatat",
     submit: "Catat",
+  },
+  withholdingCorrect: {
+    title: "Koreksi catatan",
+    description:
+      "Ubah yang salah, lalu simpan. Catatan lama tetap terlihat sebagai dibatalkan. Jika pajaknya sudah disetor atau dikreditkan, catatan pembalik menariknya kembali dan hanya selisihnya yang masih terbuka.",
+    submit: "Simpan koreksi",
+  },
+  withholdingReverse: {
+    title: "Batalkan catatan ini",
+    titleShort: "Batalkan",
+    description:
+      "Jika pajaknya belum disetor, catatan ditandai dibatalkan. Jika sudah disetor atau dikreditkan, catatan tetap ada dan catatan pembalik menarik jumlahnya. Tidak ada yang dihapus.",
+    success: "Catatan dibatalkan",
+    submit: "Batalkan catatan",
   },
   withholdingRemit: {
     title: "Tandai sudah disetor atau dikreditkan",
@@ -209,5 +239,8 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "Aturan pajak potong pungut untuk {{country}} belum diatur. Isi tarif yang dipotong secara manual.",
     alreadySettled: "Catatan ini sudah diselesaikan.",
+    reasonRequired: "Tuliskan apa yang salah pada catatan lama.",
+    alreadyReversed:
+      "Catatan ini sudah dibatalkan atau merupakan catatan pembalik.",
   },
 };

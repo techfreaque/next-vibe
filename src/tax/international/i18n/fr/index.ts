@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "En attente",
       remitted: "Versée au fisc",
       credited: "Imputée sur notre déclaration",
+      cancelled: "Annulée",
     },
     exclusion: {
       domestic: "Vente nationale",
@@ -92,6 +93,11 @@ export const translations: typeof enTranslations = {
     status: "Statut",
     settledOn: "Payé ou imputé le",
     settlementRef: "Référence du paiement ou de la déclaration",
+    correctsRecordId: "Écriture à corriger",
+    correctsRecordIdHelp: "L’écriture erronée que celle-ci remplace.",
+    correctionReason: "Qu’est-ce qui était faux ?",
+    correctionReasonHelp:
+      "Reste avec l’écriture, pour que le motif soit visible lors d’un contrôle.",
     year: "Année",
     records: "Écritures",
     toRemit: "Reste à verser au fisc",
@@ -132,6 +138,16 @@ export const translations: typeof enTranslations = {
     success: "Retenue chargée",
     markPaid: "Marquer comme payé",
     markCredited: "Marquer comme imputé",
+    markOffset: "Marquer comme compensée",
+    correct: "Corriger",
+    reverse: "Annuler l’écriture",
+    reversedOn: "Annulée le {{date}}",
+    counterEntry: "Contre-passation",
+    counterEntryHelp:
+      "Annule une écriture déjà réglée. Le fisc vous doit ce montant ou le compense.",
+    originalEntry: "Ouvrir l’écriture d’origine",
+    replacedEntry: "Ouvrir l’écriture remplacée",
+    correctedEntry: "Ouvrir l’écriture corrigée",
   },
   withholdingCreate: {
     title: "Saisir une retenue à la source",
@@ -140,6 +156,20 @@ export const translations: typeof enTranslations = {
       "Indiquez le paiement. Le taux découle des règles de votre pays, d'une convention fiscale ou d'une exonération ; l'impôt et l'échéance sont calculés pour vous.",
     success: "Retenue à la source enregistrée",
     submit: "Enregistrer",
+  },
+  withholdingCorrect: {
+    title: "Corriger l’écriture",
+    description:
+      "Modifiez ce qui était faux, puis enregistrez. L’ancienne écriture reste visible comme annulée. Si son impôt était déjà versé ou imputé, une contre-passation le reprend et seule la différence reste due.",
+    submit: "Enregistrer la correction",
+  },
+  withholdingReverse: {
+    title: "Annuler cette écriture",
+    titleShort: "Annuler",
+    description:
+      "Si l’impôt est encore dû, l’écriture est marquée comme annulée. S’il a déjà été versé ou imputé, l’écriture reste et une contre-passation reprend le montant. Rien n’est supprimé.",
+    success: "Écriture annulée",
+    submit: "Annuler l’écriture",
   },
   withholdingRemit: {
     title: "Marquer comme versée ou imputée",
@@ -211,5 +241,8 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "Les règles de retenue à la source pour {{country}} ne sont pas encore configurées. Saisissez le taux retenu manuellement.",
     alreadySettled: "Cette écriture est déjà réglée.",
+    reasonRequired: "Indiquez ce qui était faux dans l’ancienne écriture.",
+    alreadyReversed:
+      "Cette écriture est déjà annulée ou est elle-même une contre-passation.",
   },
 };

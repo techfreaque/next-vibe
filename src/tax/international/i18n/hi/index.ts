@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       open: "बाकी",
       remitted: "टैक्स ऑफिस में जमा",
       credited: "हमारे रिटर्न में क्रेडिट लिया",
+      cancelled: "रद्द",
     },
     exclusion: {
       domestic: "घरेलू बिक्री",
@@ -90,6 +91,10 @@ export const translations: typeof enTranslations = {
     status: "स्थिति",
     settledOn: "भुगतान या क्रेडिट की तारीख",
     settlementRef: "भुगतान या रिटर्न का रेफ़रेंस",
+    correctsRecordId: "सुधारी जाने वाली प्रविष्टि",
+    correctsRecordIdHelp: "वह गलत प्रविष्टि जिसकी जगह यह लेती है।",
+    correctionReason: "क्या गलत था?",
+    correctionReasonHelp: "प्रविष्टि के साथ रहता है, ताकि जाँच में कारण दिखे।",
     year: "साल",
     records: "रिकॉर्ड",
     toRemit: "टैक्स ऑफिस में अभी जमा करना है",
@@ -127,6 +132,16 @@ export const translations: typeof enTranslations = {
     success: "एंट्री लोड हुई",
     markPaid: "भुगतान हो गया",
     markCredited: "क्रेडिट ले लिया",
+    markOffset: "समायोजित मार्क करें",
+    correct: "सुधारें",
+    reverse: "प्रविष्टि रद्द करें",
+    reversedOn: "{{date}} को रद्द",
+    counterEntry: "उलट प्रविष्टि",
+    counterEntryHelp:
+      "पहले निपटाई जा चुकी प्रविष्टि को वापस लेती है। टैक्स ऑफिस यह रकम लौटाएगा या समायोजित करेगा।",
+    originalEntry: "मूल प्रविष्टि खोलें",
+    replacedEntry: "बदली गई प्रविष्टि खोलें",
+    correctedEntry: "सुधारी गई प्रविष्टि खोलें",
   },
   withholdingCreate: {
     title: "विदहोल्डिंग टैक्स दर्ज करें",
@@ -135,6 +150,20 @@ export const translations: typeof enTranslations = {
       "भुगतान भरें। दर आपके देश के नियमों, टैक्स संधि या छूट से तय होती है; टैक्स और देय तारीख अपने आप निकल आती है।",
     success: "विदहोल्डिंग टैक्स दर्ज हुआ",
     submit: "दर्ज करें",
+  },
+  withholdingCorrect: {
+    title: "प्रविष्टि सुधारें",
+    description:
+      "जो गलत था उसे बदलें और सेव करें। पुरानी प्रविष्टि रद्द के रूप में दिखती रहेगी। अगर उसका टैक्स जमा या क्रेडिट हो चुका था, तो उलट प्रविष्टि उसे वापस लेती है और केवल अंतर बाकी रहता है।",
+    submit: "सुधार सेव करें",
+  },
+  withholdingReverse: {
+    title: "यह प्रविष्टि रद्द करें",
+    titleShort: "रद्द करें",
+    description:
+      "टैक्स अभी बाकी है तो प्रविष्टि रद्द मानी जाएगी। जमा या क्रेडिट हो चुका है तो प्रविष्टि बनी रहेगी और उलट प्रविष्टि रकम वापस लेगी। कुछ भी डिलीट नहीं होता।",
+    success: "प्रविष्टि रद्द हुई",
+    submit: "प्रविष्टि रद्द करें",
   },
   withholdingRemit: {
     title: "जमा या क्रेडिट के रूप में चिह्नित करें",
@@ -199,5 +228,7 @@ export const translations: typeof enTranslations = {
     notConfigured:
       "{{country}} के विदहोल्डिंग नियम अभी सेट नहीं हैं। काटी गई दर हाथ से भरें।",
     alreadySettled: "यह रिकॉर्ड पहले ही निपटाया जा चुका है।",
+    reasonRequired: "बताएँ कि पुरानी प्रविष्टि में क्या गलत था।",
+    alreadyReversed: "यह प्रविष्टि पहले ही रद्द है या खुद एक उलट प्रविष्टि है।",
   },
 };

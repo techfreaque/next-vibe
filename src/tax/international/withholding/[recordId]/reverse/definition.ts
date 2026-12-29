@@ -1,0 +1,99 @@
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  FieldDataType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import {
+  requestField,
+  requestUrlPathParamsField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
+
+import { taxAllowedRoles } from "../../../../allowed-roles";
+import { scopedTranslation } from "../../../i18n";
+import {
+  EXAMPLE_RECORD_ID,
+  intlTaxErrorTypes,
+} from "../../../shared/endpoint-basics";
+import {
+  EXAMPLE_RECORD,
+  withholdingRecordSchema,
+} from "../../shared/record-fields";
+
+const WithholdingReverseWidgetLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.WithholdingReverseWidget })),
+);
+
+const { POST } = createEndpoint({
+  scopedTranslation,
+  method: Methods.POST,
+  path: ["tax", "international", "withholding", "[recordId]", "reverse"],
+  aliases: ["tax-withholding-reverse"],
+  allowedRoles: taxAllowedRoles,
+  title: "withholdingReverse.title" as const,
+  titleShort: "withholdingReverse.titleShort" as const,
+  description: "withholdingReverse.description" as const,
+  category: "tax",
+  subCategory: "Tax Reports" as const,
+  icon: "rotate-ccw" as const,
+  tags: ["tags.tax" as const, "tags.withholding" as const],
+  ui: { kind: "action", scope: "company" },
+  options: { formOptions: { persistForm: false } },
+  fields: customWidgetObject({
+    render: WithholdingReverseWidgetLazy,
+    usage: { request: "data&urlPathParams", response: true },
+    children: {
+      recordId: requestUrlPathParamsField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "fields.records" as const,
+        hidden: true,
+        schema: z.uuid(),
+      }),
+      reason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.correctionReason" as const,
+        description: "fields.correctionReasonHelp" as const,
+        schema: z.string().trim().min(3).max(500),
+      }),
+
+      record: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.records" as const,
+        schema: withholdingRecordSchema,
+      }),
+    },
+  }),
+  errorTypes: intlTaxErrorTypes,
+  successTypes: {
+    title: "withholdingReverse.success" as const,
+    description: "withholdingReverse.description" as const,
+  },
+  examples: {
+    requests: {
+      default: { reason: "Entered twice" },
+    },
+    urlPathParams: { default: { recordId: EXAMPLE_RECORD_ID } },
+    responses: {
+      default: {
+        record: {
+          ...EXAMPLE_RECORD,
+          status: "enums.status.cancelled",
+          reversedOn: "2026-04-02",
+          reversalReason: "Entered twice",
+        },
+      },
+    },
+  },
+});
+
+export type WithholdingReverseRequest = typeof POST.types.RequestOutput;
+export type WithholdingReverseResponse = typeof POST.types.ResponseOutput;
+export type WithholdingReverseUrlParams = typeof POST.types.UrlVariablesOutput;
+
+export default { POST };

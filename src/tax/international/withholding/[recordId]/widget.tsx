@@ -4,6 +4,7 @@ import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -30,7 +31,11 @@ import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-contex
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
-import { WithholdingDirection, WithholdingStatus } from "../../enum";
+import {
+  WithholdingBasis,
+  WithholdingDirection,
+  WithholdingStatus,
+} from "../../enum";
 import type definition from "./definition";
 
 /** One payment with the tax kept back, its due date and what became of it. */
@@ -56,27 +61,85 @@ export function WithholdingRecordWidget(): JSX.Element {
   const money = (cents: number): string =>
     formatMoney(cents / 100, record.currency, locale);
   const open = record.status === WithholdingStatus.OPEN;
-  const buttons =
-    open && data.canWrite && interactive && !responseOnly ? (
-      <Button
-        type="button"
-        size="sm"
-        onClick={() => {
-          void import("./remit/definition").then(({ default: endpoint }) =>
-            push(endpoint.POST, {
-              urlPathParams: { recordId: record.id },
-              popNavigationOnSuccess: 1,
-            }),
-          );
-        }}
-      >
-        {t(
-          record.direction === WithholdingDirection.SUFFERED
-            ? "withholdingGet.markCredited"
-            : "withholdingGet.markPaid",
-        )}
-      </Button>
-    ) : null;
+  const counterEntry = record.reversesRecordId !== null;
+  const canChange = data.canWrite && interactive && !responseOnly;
+  const openRecord = (recordId: string): void => {
+    void import("./definition").then(({ default: endpoint }) =>
+      push(endpoint.GET, { urlPathParams: { recordId } }),
+    );
+  };
+  const settle = (): void => {
+    void import("./remit/definition").then(({ default: endpoint }) =>
+      push(endpoint.POST, {
+        urlPathParams: { recordId: record.id },
+        popNavigationOnSuccess: 1,
+      }),
+    );
+  };
+  const correct = (): void => {
+    const rate = record.appliedRatePpm / 10_000;
+    void import("../create/definition").then(({ default: endpoint }) =>
+      push(endpoint.POST, {
+        data: {
+          companyId: data.companyId,
+          correctsRecordId: record.id,
+          direction: record.direction,
+          payeeName: record.payeeName,
+          counterpartyCountry: record.counterpartyCountry,
+          incomeType: record.incomeType,
+          paymentDate: new Date(record.paymentDate),
+          gross: record.grossCents / 100,
+          currency: record.currency,
+          treatyRatePercent:
+            record.basis === WithholdingBasis.TREATY ? rate : undefined,
+          manualRatePercent:
+            record.basis === WithholdingBasis.MANUAL ? rate : undefined,
+          exempt: record.basis === WithholdingBasis.EXEMPT,
+          nonCooperative: data.nonCooperative,
+          certificateRef: record.certificateRef ?? undefined,
+        },
+      }),
+    );
+  };
+  const reverse = (): void => {
+    void import("./reverse/definition").then(({ default: endpoint }) =>
+      push(endpoint.POST, {
+        urlPathParams: { recordId: record.id },
+        popNavigationOnSuccess: 1,
+      }),
+    );
+  };
+  const buttons = canChange ? (
+    <>
+      {open ? (
+        <Button type="button" size="sm" onClick={settle}>
+          {t(
+            counterEntry
+              ? "withholdingGet.markOffset"
+              : record.direction === WithholdingDirection.SUFFERED
+                ? "withholdingGet.markCredited"
+                : "withholdingGet.markPaid",
+          )}
+        </Button>
+      ) : null}
+      {!counterEntry && !record.reversedOn ? (
+        <>
+          <Button type="button" size="sm" variant="outline" onClick={correct}>
+            {t("withholdingGet.correct")}
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={reverse}>
+            {t("withholdingGet.reverse")}
+          </Button>
+        </>
+      ) : null}
+    </>
+  ) : null;
+  const related = [
+    { label: t("withholdingGet.originalEntry"), id: record.reversesRecordId },
+    { label: t("withholdingGet.replacedEntry"), id: record.correctsRecordId },
+    { label: t("withholdingGet.counterEntry"), id: data.counterRecordId },
+    { label: t("withholdingGet.correctedEntry"), id: data.correctedRecordId },
+  ].filter((entry) => entry.id !== null);
 
   const sheet = (
     <RecordSheet>
@@ -86,12 +149,49 @@ export function WithholdingRecordWidget(): JSX.Element {
         badges={
           <StatusPill
             status={record.status}
-            variant={open ? "warning" : "success"}
+            variant={
+              open
+                ? "warning"
+                : record.status === WithholdingStatus.CANCELLED
+                  ? "cancelled"
+                  : "success"
+            }
             label={t(record.status)}
           />
         }
       />
       <FormAlertWidget field={{}} />
+      {record.reversedOn ? (
+        <ResultBanner
+          variant="warning"
+          title={t("withholdingGet.reversedOn", {
+            date: formatDocDate(record.reversedOn, locale),
+          })}
+          message={record.reversalReason ?? undefined}
+        />
+      ) : null}
+      {counterEntry ? (
+        <ResultBanner
+          variant="info"
+          title={t("withholdingGet.counterEntry")}
+          message={t("withholdingGet.counterEntryHelp")}
+        />
+      ) : null}
+      {related.length > 0 && interactive ? (
+        <Div className="flex flex-wrap gap-2">
+          {related.map(({ id, label }) => (
+            <Button
+              key={label}
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => id && openRecord(id)}
+            >
+              {label}
+            </Button>
+          ))}
+        </Div>
+      ) : null}
       <RecordFieldGroups>
         <RecordFieldGroup
           fields={[
@@ -144,15 +244,13 @@ export function WithholdingRecordWidget(): JSX.Element {
               label: t("fields.certificateRef"),
               value: record.certificateRef,
             },
-            ...(open
+            ...(record.settledOn === null
               ? []
               : [
                   {
                     id: "settledOn",
                     label: t("fields.settledOn"),
-                    value: record.settledOn
-                      ? formatDocDate(record.settledOn, locale)
-                      : null,
+                    value: formatDocDate(record.settledOn, locale),
                   },
                   {
                     id: "settlementRef",

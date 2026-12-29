@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -14,7 +14,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { taxWithholdingRecords } from "../../db";
-import { intlFail, loadIntlTaxCompany } from "../../shared/company";
+import { intlFail } from "../../shared/company";
+import { getWithholdingRules } from "../../shared/country-rules";
+import { INCOME_KEYS } from "../shared/income-keys";
+import { loadWithholdingRecord } from "../shared/load-record";
 import { toRecordView } from "../shared/record-view";
 import type { WithholdingRecordResponse } from "./definition";
 
@@ -25,35 +28,43 @@ export class WithholdingRecordRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<WithholdingRecordResponse>> {
-    const missing = intlFail<WithholdingRecordResponse>(
-      locale,
-      "errors.notFound.description",
-      ErrorResponseTypes.NOT_FOUND,
-    );
     try {
-      const [record] = await db
-        .select()
-        .from(taxWithholdingRecords)
-        .where(eq(taxWithholdingRecords.id, recordId));
-      if (!record) {
-        return missing;
-      }
-      const company = await loadIntlTaxCompany(
+      const found = await loadWithholdingRecord(
+        recordId,
         userId,
-        record.companyId,
         CompanyMemberRole.VIEWER,
         logger,
         locale,
       );
-      if (!company.success) {
-        // A stranger learns nothing about the entry, not even that it exists.
-        return company.errorType === ErrorResponseTypes.FORBIDDEN
-          ? missing
-          : company;
+      if (!found.success) {
+        return found;
       }
+      const { record, company } = found.data;
+      const followUps = await db
+        .select({
+          id: taxWithholdingRecords.id,
+          reversesRecordId: taxWithholdingRecords.reversesRecordId,
+        })
+        .from(taxWithholdingRecords)
+        .where(
+          or(
+            eq(taxWithholdingRecords.reversesRecordId, record.id),
+            eq(taxWithholdingRecords.correctsRecordId, record.id),
+          ),
+        );
+      const rules = getWithholdingRules(company.country);
       return success({
         companyId: record.companyId,
-        canWrite: company.data.canWrite,
+        canWrite: company.canWrite,
+        nonCooperative:
+          record.statutoryRatePpm !== null &&
+          record.statutoryRatePpm === rules?.nonCooperativeRatePpm &&
+          record.statutoryRatePpm !==
+            rules.rates[INCOME_KEYS[record.incomeType]],
+        counterRecordId:
+          followUps.find((row) => row.reversesRecordId)?.id ?? null,
+        correctedRecordId:
+          followUps.find((row) => !row.reversesRecordId)?.id ?? null,
         record: toRecordView(record),
       });
     } catch (error) {

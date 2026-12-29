@@ -65,16 +65,19 @@ export const WithholdingBasisDB = [
   WithholdingBasis.MANUAL,
 ] as const;
 
+/** CANCELLED: a wrong entry that was never paid or credited. A settled one keeps its status and gets a counter entry. */
 export const { enum: WithholdingStatus, options: WithholdingStatusOptions } =
   createEnumOptions(scopedTranslation, {
     OPEN: "enums.status.open",
     REMITTED: "enums.status.remitted",
     CREDITED: "enums.status.credited",
+    CANCELLED: "enums.status.cancelled",
   });
 export const WithholdingStatusDB = [
   WithholdingStatus.OPEN,
   WithholdingStatus.REMITTED,
   WithholdingStatus.CREDITED,
+  WithholdingStatus.CANCELLED,
 ] as const;
 
 export const { enum: OssExclusion, options: OssExclusionOptions } =
