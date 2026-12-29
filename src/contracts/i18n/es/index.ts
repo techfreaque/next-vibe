@@ -41,9 +41,9 @@ export const translations: typeof enTranslations = {
       cancelled: "Anulada",
     },
     expiry: {
-      openEnded: "Indefinido",
+      openEnded: "Sin fecha de fin",
       running: "Vigente",
-      actNow: "Decide ya",
+      actNow: "Requiere decisión",
       noticePassed: "Plazo de preaviso vencido",
       ended: "Finalizado",
     },
@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
     status: "Estado",
     needsAction: "Solo contratos pendientes de decisión",
     needsActionHint:
-      "El plazo de preaviso cae dentro del periodo de aviso o ya ha vencido.",
+      "El plazo para comunicar la baja está a punto de vencer o ya ha vencido.",
     contracts: "Contratos",
     contractNumber: "Número",
     title: "Nombre",
     titlePlaceholder: "p. ej. Hosting y soporte 2027",
     partner: "Cliente o proveedor",
-    partnerHint: "El contacto con quien se firma este contrato.",
+    partnerHint: "El cliente o proveedor con el que firmas el contrato.",
     project: "Proyecto",
     projectHint:
       "Opcional. Sus horas, costes y facturas se imputan a este contrato.",
@@ -90,21 +90,22 @@ export const translations: typeof enTranslations = {
     noticeDays: "Preaviso (días)",
     noticeDaysHint:
       "Con cuántos días de antelación al fin hay que comunicar la rescisión.",
-    noticeDeadline: "Fin del plazo de preaviso",
+    noticeDeadline: "Fecha límite de preaviso",
     reminderDays: "Avisarme (días antes del plazo)",
     reminderDaysHint:
-      "Propietarios y administradores reciben un aviso tantos días antes de que venza el plazo de preaviso.",
+      "Los propietarios y administradores recibirán el aviso con esta antelación.",
     autoRenew: "Prórroga automática",
     autoRenewHint:
       "Si nadie lo rescinde a tiempo, el contrato se prorroga otro periodo.",
     renewalMonths: "Duración de la prórroga (meses)",
     currency: "Moneda",
-    currencyHint: "Vacío = moneda de la empresa.",
+    currencyHint: "Si lo dejas en blanco, se usa la moneda de tu empresa.",
     totalValue: "Importe del contrato",
-    totalValueHint: "Total pactado para toda la vigencia, si lo hay.",
+    totalValueHint:
+      "Importe total pactado para toda la vigencia del contrato, si procede.",
     tolerance: "Margen de tolerancia de precio (%)",
     toleranceHint:
-      "Los precios facturados que se desvían del pactado dentro de este margen no se marcan.",
+      "Solo se señalan los precios facturados que se desvían del precio pactado más allá de este margen.",
     terms: "Condiciones",
     termsHint:
       "Cláusulas clave: alcance, niveles de servicio, condiciones de pago.",
@@ -126,11 +127,11 @@ export const translations: typeof enTranslations = {
     action: "Acción",
     newEndDate: "Nueva fecha de fin",
     newEndDateHint:
-      "Vacío = fecha de fin actual más la duración de la prórroga.",
+      "Si lo dejas en blanco, la prórroga se añade a la fecha de fin actual.",
     effectiveDate: "Finaliza el",
-    effectiveDateHint: "Vacío = hoy.",
+    effectiveDateHint: "Si lo dejas en blanco, el contrato termina hoy.",
     note: "Nota",
-    noteHint: "El motivo. Obligatorio al rescindir.",
+    noteHint: "Indica el motivo si vas a rescindir el contrato.",
     taxRate: "Tipo de IVA (%)",
     taxRateHint: "Vacío = tipo general de tu país.",
     invoice: "Factura",
@@ -159,11 +160,11 @@ export const translations: typeof enTranslations = {
     title: "Nuevo contrato",
     titleShort: "Nuevo contrato",
     description:
-      "Registra con quién es, cuánto dura y qué se ha pactado. Queda como borrador hasta que un propietario o administrador lo firme.",
+      "Indica con quién firmas el contrato, cuánto dura y qué habéis pactado. Quedará en borrador hasta que lo firme un propietario o administrador.",
     success: "Borrador de contrato creado",
     submit: "Guardar borrador",
     next: "Ábrelo para firmarlo y activarlo.",
-    who: "Con quién y qué",
+    who: "Partes y objeto del contrato",
     term: "Vigencia y preaviso",
     money: "Importe y condiciones",
     addPrice: "Añadir precio",
@@ -174,7 +175,7 @@ export const translations: typeof enTranslations = {
     title: "Contrato",
     titleShort: "Contrato",
     description:
-      "Condiciones, precios pactados, hitos, facturas vinculadas y lo que ha dejado el contrato.",
+      "Consulta las condiciones, los precios pactados, los hitos, las facturas vinculadas y la rentabilidad del contrato.",
     success: "Contrato cargado",
     signed: "Firmado",
     renewsEvery: "Cada {{months}} meses",
@@ -183,8 +184,9 @@ export const translations: typeof enTranslations = {
       "Si no lo rescindes antes de esa fecha, se prorroga otro periodo.",
     endWarning: "Decide antes del vencimiento si lo renuevas.",
     noPricesHint:
-      "Añade precios en Cambiar condiciones para que las facturas se comparen con ellos.",
-    noMilestonesHint: "Añade entregables o pagos parciales para seguirlos.",
+      "Introduce los precios pactados en «Cambiar condiciones» para comprobar si coinciden con los de las facturas.",
+    noMilestonesHint:
+      "Añade las entregas y los pagos parciales que quieras seguir.",
     noDocumentsHint:
       "Vincula las facturas emitidas y recibidas de este contrato para ver su beneficio.",
     overdue: "vencido",
@@ -198,7 +200,7 @@ export const translations: typeof enTranslations = {
     title: "Firmar, renovar o rescindir",
     titleShort: "Estado del contrato",
     description:
-      "Al firmar, el contrato entra en vigor. Al renovar, se amplía la fecha de fin. Al rescindir, termina con un motivo.",
+      "Firma el contrato para activarlo, amplía su vigencia al renovarlo o indica el motivo de la rescisión.",
     success: "Contrato actualizado",
     submit: "Aplicar",
   },
@@ -210,13 +212,13 @@ export const translations: typeof enTranslations = {
     success: "Condiciones guardadas",
     submit: "Guardar condiciones",
     pricesHint:
-      "La lista sustituye todos los precios pactados. Quita una fila para eliminar ese precio.",
+      "Esta lista sustituye todos los precios pactados. Para retirar un precio, elimina su línea.",
     noteHint: "Qué ha cambiado y por qué, p. ej. actualización según IPC.",
   },
   milestoneAdd: {
     title: "Añadir hito",
     titleShort: "Añadir hito",
-    description: "Un entregable o un pago parcial, con importe opcional.",
+    description: "Una entrega o un pago parcial. Puedes indicar un importe.",
     success: "Hito añadido",
     submit: "Añadir hito",
   },
@@ -226,7 +228,7 @@ export const translations: typeof enTranslations = {
     description:
       "Márcalo como cumplido, factúralo, cancélalo o reábrelo. Al facturarlo se crea un borrador de factura para el cliente.",
     actionHint:
-      "Crear factura funciona en contratos con cliente que tengan importe. En contratos con proveedor, vincula su factura.",
+      "Si el hito tiene importe y el contrato es con un cliente, puedes crear una factura. Si el contrato es con un proveedor, vincula su factura.",
     success: "Hito actualizado",
     submit: "Aplicar",
     invoiceNumber: "Borrador de factura",
@@ -236,13 +238,13 @@ export const translations: typeof enTranslations = {
     title: "Vincular factura",
     titleShort: "Vincular factura",
     description:
-      "Los documentos vinculados suman a los ingresos y costes del contrato y se comparan con sus precios.",
+      "Las facturas vinculadas se tienen en cuenta al calcular los ingresos y costes del contrato y al comprobar los precios pactados.",
     success: "Vínculos actualizados",
     submit: "Guardar",
     invoiceHint: "Una factura emitida al cliente de este contrato.",
     billHint:
       "Una factura de proveedor. En un contrato con cliente cuenta como coste directo.",
-    milestoneHint: "Opcional: el hito que factura este documento.",
+    milestoneHint: "Si la factura corresponde a un hito, selecciónalo aquí.",
     unlink: "Quitar vínculo",
     linkedCount: "Documentos vinculados",
   },
@@ -268,7 +270,7 @@ export const translations: typeof enTranslations = {
     title: "Control de precios pactados",
     titleShort: "Control de precios",
     description:
-      "Líneas de factura cuyo precio no coincide con el contrato. Revisa los documentos vinculados y el resto de documentos del interlocutor dentro de la vigencia.",
+      "Detecta las líneas de factura con precios distintos a los pactados. Revisa las facturas vinculadas y las demás facturas del cliente o proveedor durante la vigencia del contrato.",
     success: "Precios revisados",
     overpaid: "Proveedores por encima del contrato",
     underbilled: "Clientes por debajo del contrato",
@@ -276,7 +278,7 @@ export const translations: typeof enTranslations = {
     empty: "Sin diferencias de precio",
     emptyMessage: "Todas las líneas revisadas coinciden con el precio pactado.",
     auditHint:
-      "La revisión de Contabilidad también las muestra, para que cada una se revise y se cierre con una nota.",
+      "También puedes revisar estas diferencias en Contabilidad y cerrar cada una con una nota.",
     document: "Documento",
     date: "Fecha",
     deviation: "Diferencia",
@@ -369,9 +371,9 @@ export const translations: typeof enTranslations = {
     alreadyEnded: "Este contrato ya ha finalizado.",
     reasonRequired: "Indica por qué termina el contrato.",
     vendorMilestoneBill:
-      "Los hitos del proveedor los factura el proveedor. Vincula su factura en su lugar.",
+      "Vincula la factura de proveedor que corresponda a este hito.",
     invoiceNeedsActive: "Firma el contrato antes de facturar hitos.",
-    milestoneNeedsAmount: "Ponle un importe al hito antes de facturarlo.",
+    milestoneNeedsAmount: "Indica el importe del hito antes de facturarlo.",
     currencyNotInvoiceable: "No se pueden emitir facturas en esta moneda.",
     milestoneNotOpen: "Este hito ya está facturado o cancelado.",
     milestoneInvoiced:
@@ -379,7 +381,7 @@ export const translations: typeof enTranslations = {
     pickOneDocument:
       "Elige una factura emitida o una factura de proveedor, no ambas.",
     invoiceOnVendorContract:
-      "Las facturas emitidas van en contratos con clientes. Aquí vincula una factura de proveedor.",
+      "Para este contrato, vincula una factura de proveedor. Las facturas emitidas se vinculan a contratos con clientes.",
     documentNotFound: "Este documento no pertenece a la empresa.",
     otherPartner: "Este documento es de otro cliente o proveedor.",
     linkedElsewhere: "Este documento ya está vinculado a otro contrato.",
