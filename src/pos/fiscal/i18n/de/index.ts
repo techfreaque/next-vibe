@@ -20,14 +20,14 @@ export const translations: typeof enTranslations = {
   },
   block: {
     ekasaRequired:
-      "Nach slowakischem Recht muss jeder Bar- und Kartenverkauf in eKasa registriert werden. Verbinden Sie unter den Fiskaleinstellungen der Kasse eine zertifizierte eKasa-Kasse, bevor Sie verkaufen.",
+      "Nach slowakischem Recht musst du jeden Bar- und Kartenverkauf in eKasa registrieren. Verbinde vor dem ersten Verkauf eine zertifizierte eKasa-Kasse in den Fiskaleinstellungen.",
   },
   title: "Fiskalbelege",
   description:
-    "Prüfen Sie, ob Ihr Land Online-Fiskalbelege vorschreibt und welche Kasse Ihre Verkäufe registriert.",
+    "Prüfe, ob dein Land elektronische Fiskalbelege verlangt und welche Kasse deine Verkäufe registriert.",
   saveTitle: "Fiskalkasse",
   saveDescription:
-    "Verbinden Sie die Kasse, die Ihre Kassenverkäufe bei der Finanzverwaltung registriert.",
+    "Verbinde die Kasse, die deine Verkäufe bei der Finanzverwaltung registriert.",
   company: "Unternehmen",
   adapter: "Anbieter",
   adapterPlaceholder: "Anbieter wählen",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     "Letzter Gültigkeitstag des Kassenzertifikats. Danach sind Verkäufe gesperrt.",
   credentialRef: "Verweis auf Zugangsdaten",
   credentialRefDescription:
-    "Name des hinterlegten Schlüssels oder Zertifikats. Fügen Sie hier nie einen privaten Schlüssel oder ein Passwort ein.",
+    "Name des hinterlegten Schlüssels oder Zertifikats. Trage hier nie einen privaten Schlüssel oder ein Passwort ein.",
   offlineDeadlineHours: "Nachsendefrist offline (Stunden)",
   offlineDeadlineHoursDescription:
     "Offline ausgestellte Belege müssen innerhalb dieser Frist bei der Finanzverwaltung eingehen.",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Für das Land dieses Unternehmens ist in unserer Bibliothek kein Online-Fiskalsystem hinterlegt. Kassenverkäufe laufen wie gewohnt.",
     blockedTitle: "Kassenverkäufe sind gesperrt",
     blockedMessage:
-      "Verbinden und aktivieren Sie eine zertifizierte eKasa-Kasse. Bis dahin kann die Kasse keine Verkäufe abschließen.",
+      "Verbinde und aktiviere eine zertifizierte eKasa-Kasse. Erst dann kannst du Verkäufe abschließen.",
     readyTitle: "Verkäufe werden registriert",
     readyMessage:
       "Abgeschlossene Verkäufe werden eingereiht und über die verbundene Kasse registriert.",
@@ -106,12 +106,12 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Prüfen Sie die Kassendaten",
+      title: "Prüfe die Kassendaten",
       description: "Einige Angaben fehlen oder sind ungültig.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Fiskalbelege zu verwalten.",
+      description: "Melde dich an, um Fiskalbelege zu verwalten.",
     },
     forbidden: {
       title: "Kein Zugriff",
@@ -121,33 +121,33 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "Unternehmen nicht gefunden",
       description:
-        "Das Unternehmen existiert nicht oder Sie sind kein Mitglied.",
+        "Das Unternehmen existiert nicht oder du bist kein Mitglied.",
     },
     conflict: {
       title: "Einstellungen geändert",
-      description: "Laden Sie die Seite neu und versuchen Sie es erneut.",
+      description: "Lade die Seite neu und versuch es noch einmal.",
     },
     server: {
       title: "Fiskaleinstellungen nicht verfügbar",
-      description: "Versuchen Sie es gleich noch einmal.",
+      description: "Versuch es gleich noch einmal.",
     },
     network: {
       title: "Keine Verbindung",
-      description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      description: "Prüfe deine Verbindung und versuch es noch einmal.",
     },
     unknown: {
       title: "Etwas ist schiefgelaufen",
-      description: "Versuchen Sie es gleich noch einmal.",
+      description: "Versuch es gleich noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     deviceKindUnsupported:
       "Dieser Anbieter unterstützt den gewählten Kassentyp nicht.",
     adapterUnknown: "Diesen Anbieter gibt es nicht.",
     sandboxProduction:
-      "Die Sandbox ist im Produktivbetrieb nicht zulässig. Wählen Sie einen zertifizierten Anbieter.",
+      "Im laufenden Betrieb ist die Testumgebung nicht zulässig. Wähle einen zertifizierten Anbieter.",
   },
   success: {
     title: "Fiskaleinstellungen geladen",

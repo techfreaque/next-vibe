@@ -30,8 +30,7 @@ export const category: CategoryDefinition = {
   description: {
     "en-US": "Open a till, record sales and close the shift.",
     "en-GLOBAL": "Open a till, record sales and close the shift.",
-    "de-DE":
-      "Öffnen Sie die Kasse, erfassen Sie Verkäufe und schließen Sie die Schicht ab.",
+    "de-DE": "Öffne die Kasse, erfasse Verkäufe und schließe die Schicht ab.",
     "pl-PL": "Otwórz kasę, zarejestruj sprzedaż i zamknij zmianę.",
     "fr-FR":
       "Ouvrez une caisse, enregistrez les ventes et clôturez le service.",
@@ -82,7 +81,7 @@ export const category: CategoryDefinition = {
       "products-catalog-list": {
         "en-US": "The products your tills can sell.",
         "en-GLOBAL": "The products your tills can sell.",
-        "de-DE": "Die Produkte, die Ihre Kassen verkaufen können.",
+        "de-DE": "Die Produkte, die du an deinen Kassen verkaufen kannst.",
         "pl-PL": "Produkty, które mogą sprzedawać twoje kasy.",
         "fr-FR": "Les produits que vos caisses peuvent vendre.",
         "it-IT": "I prodotti che le sue casse possono vendere.",

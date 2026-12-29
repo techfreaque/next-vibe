@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     orderStatus: {
       open: "Aperto",
       completed: "Completato",
-      voided: "Voi stessi",
+      voided: "Annullato",
     },
     paymentMethod: {
       cash: "Contanti",

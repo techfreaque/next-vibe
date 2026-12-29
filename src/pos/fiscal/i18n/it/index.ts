@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     "Colleghi il registratore che trasmette le vendite della cassa all'amministrazione fiscale.",
   company: "Azienda",
   adapter: "Fornitore",
-  adapterPlaceholder: "Scelga un fornitore",
+  adapterPlaceholder: "Scegli un fornitore",
   adapterDescription:
     "Solo i fornitori certificati registrano vendite reali. La sandbox serve ai test e non sblocca mai la vendita.",
   deviceKind: "Tipo di registratore",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     queueHint: "Scontrini non ancora confermati dall'amministrazione fiscale.",
     disclaimer: "Forniamo strumenti, non consulenza fiscale.",
     pickCompany: {
-      title: "Scelga un'azienda",
+      title: "Scegli un'azienda",
       message: "Le regole fiscali dipendono dal paese dell'azienda.",
     },
     savedTitle: "Registratore salvato",
@@ -125,19 +125,19 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Impostazioni modificate",
-      description: "Ricarichi la pagina e riprovi.",
+      description: "Ricarica la pagina e riprova.",
     },
     server: {
       title: "Impostazioni fiscali non disponibili",
-      description: "Riprovi tra un momento.",
+      description: "Riprova tra poco.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Controlli la connessione e riprovi.",
+      description: "Controlla la connessione e riprova.",
     },
     unknown: {
       title: "Qualcosa è andato storto",
-      description: "Riprovi tra un momento.",
+      description: "Riprova tra poco.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       "Questo fornitore non supporta il tipo di registratore scelto.",
     adapterUnknown: "Questo fornitore non esiste.",
     sandboxProduction:
-      "La sandbox non è ammessa in produzione. Scelga un fornitore certificato.",
+      "L'ambiente di prova non è ammesso in produzione. Scegli un fornitore certificato.",
   },
   success: {
     title: "Impostazioni fiscali caricate",

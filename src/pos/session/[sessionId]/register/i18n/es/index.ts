@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Sin conexión",
-        description: "Compruebe su conexión e inténtelo de nuevo.",
+        description: "Revisa tu conexión y vuelve a intentarlo.",
       },
       notFound: {
         title: "Turno no encontrado",

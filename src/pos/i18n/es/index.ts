@@ -680,12 +680,12 @@ export const translations: typeof enTranslations = {
         addAnother: "Añadir otro artículo",
         searchProduct: "Búsqueda de productos catálogo",
         searchPlaceholder: "Nombre o SKU...",
-        orManual: "O introduzca manualmente",
+        orManual: "O introduce los datos a mano",
         selectedProduct: "Producto seleccionado",
         clearProduct: "Limpiar",
         searchButton: "Buscar",
         noProductResults:
-          "No hay coincidencias. ingrese manualmente a continuación.",
+          "No hay coincidencias. Introduce los datos del artículo abajo.",
       },
       orderId: {
         label: "Orden ID",
@@ -991,7 +991,7 @@ export const translations: typeof enTranslations = {
         viewJournalEntry: "Ver asiento contable",
         voidedStamp: "ANULADO",
         completedReadOnly: "Esta orden se completa y no puede ser modificada.",
-        select: "Seleccione el orden",
+        select: "Elige el pedido",
       },
       orderId: { label: "Orden ID", description: "Orden para recuperar" },
       errors: {
@@ -1096,8 +1096,9 @@ export const translations: typeof enTranslations = {
         emptyHint: "Las ventas cobradas en caja aparecen aquí con su ticket.",
         back: "Atrás",
         backToTerminals: "Volver a las terminales",
-        selectSession: "Seleccione una sesión",
-        selectSessionHint: "Ingrese una sesión ID para ver sus órdenes.",
+        selectSession: "Elige una sesión de caja",
+        selectSessionHint:
+          "Introduce el ID de la sesión de caja para ver sus pedidos.",
         sessionTotal: "Período de sesiones total",
         filterAll: "Todos",
         loading: "Carga de pedidos...",

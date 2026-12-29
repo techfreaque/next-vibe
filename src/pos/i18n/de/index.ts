@@ -46,27 +46,26 @@ export const translations: typeof enTranslations = {
   workflow: {
     amountDue: "Offener Betrag",
     ledgerCurrencyMismatch:
-      "Diese Bestellung verwendet eine andere Währung als die Buchhaltung. Verwenden Sie vor der Zahlung ein Terminal oder eine Bestellung in der Buchhaltungswährung.",
+      "Die Währung dieser Bestellung weicht von der Buchhaltungswährung ab. Wähle vor dem Bezahlen ein Terminal oder eine Bestellung in der Buchhaltungswährung.",
     postingUnavailable:
-      "Der Verkauf konnte nicht gebucht werden. Prüfen Sie Firmenwährung, offene Buchungsperiode und Konten.",
+      "Der Verkauf konnte nicht gebucht werden. Prüfe die Firmenwährung, die offene Buchungsperiode und die Konten.",
     cashCurrencyMismatch:
-      "Barzahlungen müssen in der Kassenwährung erfolgen. Wählen Sie für diese Bestellung eine andere Zahlungsart.",
-    tenderMinorUnits: "Geben Sie Bargeld und Zahlungen in ganzen Cent an.",
+      "Du kannst nur in der Kassenwährung bar bezahlen. Wähle für diese Bestellung eine andere Zahlungsart.",
+    tenderMinorUnits: "Gib Bargeld und Zahlungen in ganzen Cent an.",
     legacyTenderReview:
-      "Für diese Bestellung wurde bereits eine Zahlung mit Bruchteilen eines Cents erfasst. Prüfen Sie die Zahlung vor dem nächsten Einzug.",
+      "Eine Zahlung zu dieser Bestellung enthält bereits Bruchteile eines Cents. Prüfe sie, bevor du die nächste Zahlung einziehst.",
     legacyTenderRecorded:
       "Die ursprünglichen Beträge dieser Bestellung haben vier Nachkommastellen.",
     legacyPostingReview:
-      "Die erfassten Beträge mit Bruchteilen eines Cents können nicht gebucht werden. Prüfen Sie die ursprüngliche Zahlung vor dem Verkaufsabschluss.",
+      "Beträge mit Bruchteilen eines Cents lassen sich nicht buchen. Prüfe die ursprüngliche Zahlung, bevor du den Verkauf abschließt.",
     viewReceipt: "Beleg anzeigen",
     openDrawer: "Kasse öffnen",
     warehouse: "Verkaufslager",
     noWarehouse: "Kein Lager zugewiesen",
-    chooseCompanyFirst: "Wählen Sie zuerst eine Firma.",
-    warehouseInstruction:
-      "Wählen Sie ein aktives Lager der ausgewählten Firma.",
+    chooseCompanyFirst: "Wähle zuerst eine Firma.",
+    warehouseInstruction: "Wähle ein aktives Lager der ausgewählten Firma.",
     stockUnavailable:
-      "Im Kassenlager fehlt verfügbarer Bestand. Prüfen Sie die Mengen vor dem Verkaufsabschluss.",
+      "Im Kassenlager ist zu wenig auf Lager. Prüfe die Mengen, bevor du den Verkauf abschließt.",
   },
   shared: {
     currency: "Währung",
@@ -284,7 +283,7 @@ export const translations: typeof enTranslations = {
       "Eine stillgelegte Kasse kann niemand mehr öffnen. Ihre Verkäufe und Schichten bleiben erhalten.",
     save: "Kasse speichern",
     saved: "Kasse gespeichert",
-    openShift: "Schließen Sie zuerst die offene Schicht dieser Kasse.",
+    openShift: "Schließe zuerst die offene Schicht dieser Kasse.",
     switchedOff: "Diese Kasse ist stillgelegt.",
     notSaved: "Kasse nicht gespeichert",
     adminsOnly: "Nur Administratoren des Unternehmens können Kassen ändern.",
@@ -297,7 +296,7 @@ export const translations: typeof enTranslations = {
     salesTotal: "Umsatz",
     difference: "Kassendifferenz",
     empty: "Noch keine Schichten",
-    emptyHint: "Öffnen Sie eine Kasse, dann erscheint die Schicht hier.",
+    emptyHint: "Öffne eine Kasse. Dann siehst du die Schicht hier.",
   },
 
   sessionOpen: {
@@ -404,7 +403,7 @@ export const translations: typeof enTranslations = {
         openedAt: "Geöffnet um",
         orderCount: "Bestellungen: {{count}}",
         sessionRevenue: "Umsatz",
-        floatHint: "Zählen Sie alle Scheine und Münzen in der Kasse.",
+        floatHint: "Zähle alle Scheine und Münzen in der Kasse.",
         reconciliation: "Tagesabschluss",
         sessionReady: "Schicht",
         active: "Aktiv",
@@ -421,7 +420,7 @@ export const translations: typeof enTranslations = {
         over: "{{amount}} zu viel",
         short: "{{amount}} zu wenig",
         openSaleBlocks:
-          "An dieser Kasse ist noch ein Verkauf offen. Schließen Sie ihn in der Kasse ab oder stornieren Sie ihn, dann die Kasse schließen.",
+          "An dieser Kasse ist noch ein Verkauf offen. Schließe den Verkauf ab oder storniere ihn, bevor du die Kasse schließt.",
         noOpenTills: "Alle Kassen sind geschlossen",
         backToPos: "Zurück zur Kasse",
       },
@@ -441,11 +440,11 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um eine Schicht zu schließen",
+          description: "Melde dich an, um eine Schicht zu schließen",
         },
         forbidden: {
           title: "Zugriff verweigert",
-          description: "Sie können nur Ihre eigene Schicht schließen",
+          description: "Du kannst nur deine eigene Schicht schließen",
         },
         conflict: {
           title: "Schicht bereits geschlossen",
@@ -469,7 +468,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -595,7 +594,7 @@ export const translations: typeof enTranslations = {
         chooseTill: "Kasse wählen",
         noTillTitle: "Keine Kasse ist geöffnet",
         noTillBody:
-          "Öffnen Sie zuerst eine Kasse. Jede Bestellung gehört zu ihrer Schicht.",
+          "Öffne zuerst eine Kasse. Jede Bestellung gehört zu ihrer Schicht.",
         goToTills: "Zu den Kassen",
       },
       sessionId: {
@@ -618,7 +617,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Bestellungen zu erstellen",
+          description: "Melde dich an, um Bestellungen zu erstellen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -647,7 +646,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -682,8 +681,7 @@ export const translations: typeof enTranslations = {
         selectedProduct: "Ausgewähltes Produkt",
         clearProduct: "Löschen",
         searchButton: "Suchen",
-        noProductResults:
-          "Keine Treffer. Geben Sie die Artikeldaten unten ein.",
+        noProductResults: "Keine Treffer. Gib die Artikeldaten unten ein.",
       },
       orderId: {
         label: "Bestellungs-ID",
@@ -721,7 +719,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Artikel hinzuzufügen",
+          description: "Melde dich an, um Artikel hinzuzufügen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -750,7 +748,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -794,7 +792,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Artikel zu entfernen",
+          description: "Melde dich an, um Artikel zu entfernen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -823,7 +821,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -862,7 +860,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Bestellungen abzuschließen",
+          description: "Melde dich an, um Bestellungen abzuschließen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -890,7 +888,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -928,7 +926,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Bestellungen zu stornieren",
+          description: "Melde dich an, um Bestellungen zu stornieren",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -956,7 +954,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {
@@ -986,7 +984,7 @@ export const translations: typeof enTranslations = {
         fullyPaid: "Vollständig bezahlt",
         qtyTimesPrice: "×",
         loading: "Auftrag wird geladen...",
-        noItems: "Fügen Sie den ersten Artikel hinzu.",
+        noItems: "Füge den ersten Artikel hinzu.",
         viewJournalEntry: "Buchungssatz ansehen",
         voidedStamp: "STORNIERT",
         completedReadOnly:
@@ -1319,7 +1317,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Zahlungen hinzuzufügen",
+          description: "Melde dich an, um Zahlungen hinzuzufügen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -1348,7 +1346,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast deine Änderungen noch nicht gespeichert",
         },
       },
       success: {

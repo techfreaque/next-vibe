@@ -50,21 +50,19 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Cassa modificata",
-        description:
-          "La cassa è stata modificata altrove. Ricarichi e riprovi.",
+        description: "La cassa è stata modificata altrove. Ricarica e riprova.",
       },
       server: {
         title: "Impossibile caricare la cassa",
-        description:
-          "Qualcosa non ha funzionato da parte nostra. Riprovi tra poco.",
+        description: "Si è verificato un problema. Riprova tra poco.",
       },
       unknown: {
         title: "Impossibile caricare la cassa",
-        description: "Si è verificato un errore imprevisto. Riprovi.",
+        description: "Si è verificato un errore imprevisto. Riprova.",
       },
       network: {
         title: "Nessuna connessione",
-        description: "Controlli la connessione e riprovi.",
+        description: "Controlla la connessione e riprova.",
       },
       notFound: {
         title: "Turno non trovato",

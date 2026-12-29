@@ -38,16 +38,16 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Ungültige Kassenschicht",
-        description: "Öffnen Sie die Kasse über das POS-Dashboard.",
+        description: "Öffne die Kasse in der Kassenübersicht.",
       },
       unauthorized: {
         title: "Anmeldung erforderlich",
-        description: "Melden Sie sich an, um die Kasse zu nutzen.",
+        description: "Melde dich an, um die Kasse zu nutzen.",
       },
       forbidden: {
         title: "Kein Zugriff auf diese Kasse",
         description:
-          "Sie sind kein Mitglied des Unternehmens, dem diese Kasse gehört.",
+          "Du bist kein Mitglied des Unternehmens, dem diese Kasse gehört.",
       },
       conflict: {
         title: "Kasse wurde geändert",
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Kasse konnte nicht geladen werden",
         description:
-          "Auf unserer Seite ist etwas schiefgelaufen. Versuchen Sie es gleich noch einmal.",
+          "Bei uns ist etwas schiefgelaufen. Versuch es gleich noch einmal.",
       },
       unknown: {
         title: "Kasse konnte nicht geladen werden",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Keine Verbindung",
-        description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+        description: "Prüfe deine Verbindung und versuch es noch einmal.",
       },
       notFound: {
         title: "Kassenschicht nicht gefunden",
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
         description:
-          "Schließen Sie den aktuellen Verkauf zuerst ab oder verwerfen Sie ihn.",
+          "Schließe den aktuellen Verkauf zuerst ab oder verwirf ihn.",
       },
     },
     success: {
@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
         "Der Warenkorb wird geleert. Der Verkauf bleibt als storniert in der Historie.",
       confirm: "Verkauf stornieren",
       cancel: "Verkauf behalten",
-      blocked: "Zahlung erfasst. Entfernen Sie die Zahlung vor dem Storno.",
+      blocked: "Die Zahlung ist erfasst. Entferne sie vor dem Storno.",
     },
     receipt: {
       title: "Verkauf abgeschlossen",
@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
     closed: {
       title: "Diese Kasse ist geschlossen",
       message:
-        "Öffnen Sie im POS-Dashboard eine neue Schicht, um wieder zu verkaufen.",
+        "Öffne eine neue Schicht in der Kassenübersicht, um wieder zu verkaufen.",
       backToPos: "Zurück zur Kasse",
       sales: "Verkäufe dieser Schicht",
     },

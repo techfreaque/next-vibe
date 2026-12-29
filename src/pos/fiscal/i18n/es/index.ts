@@ -24,13 +24,13 @@ export const translations: typeof enTranslations = {
   },
   title: "Tiques fiscales",
   description:
-    "Compruebe si su país exige tiques fiscales en línea y qué caja registra sus ventas.",
+    "Comprueba si tu país exige tiques fiscales en línea y qué caja registra tus ventas.",
   saveTitle: "Caja fiscal",
   saveDescription:
     "Conecte la caja que registra sus ventas ante la administración tributaria.",
   company: "Empresa",
   adapter: "Proveedor",
-  adapterPlaceholder: "Elija un proveedor",
+  adapterPlaceholder: "Elige un proveedor",
   adapterDescription:
     "Solo los proveedores certificados registran ventas reales. El sandbox es para pruebas y nunca desbloquea la venta.",
   deviceKind: "Tipo de caja",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     queueHint: "Tiques que la administración tributaria aún no ha confirmado.",
     disclaimer: "Ofrecemos herramientas, no asesoramiento fiscal.",
     pickCompany: {
-      title: "Elija una empresa",
+      title: "Elige una empresa",
       message: "Las reglas fiscales dependen del país de la empresa.",
     },
     savedTitle: "Caja guardada",
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
     },
     notFound: {
       title: "Empresa no encontrada",
-      description: "La empresa no existe o usted no es miembro.",
+      description: "La empresa no existe o no eres miembro.",
     },
     conflict: {
       title: "Los ajustes han cambiado",
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     deviceKindUnsupported: "Este proveedor no admite el tipo de caja elegido.",
     adapterUnknown: "Este proveedor no existe.",
     sandboxProduction:
-      "El sandbox no se permite en producción. Elija un proveedor certificado.",
+      "En producción no se permite el entorno de pruebas. Elige un proveedor certificado.",
   },
   success: {
     title: "Ajustes fiscales cargados",
