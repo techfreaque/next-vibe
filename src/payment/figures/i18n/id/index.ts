@@ -54,6 +54,18 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "Tagihan pemasok terbaru",
       },
+      customersOverLimit: {
+        label: "Pelanggan melebihi batas",
+        description: "Berutang lebih dari batas kredit yang ditetapkan",
+      },
+      lateInstalments: {
+        label: "Cicilan terlambat",
+        description: "Cicilan rencana pembayaran aktif yang lewat tanggal",
+      },
+      lateFeesToApprove: {
+        label: "Denda menunggu persetujuan",
+        description: "Dihitung untuk faktur lewat tempo dan belum diputuskan",
+      },
     },
     documents: {
       one: "1 dokumen",

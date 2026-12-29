@@ -53,6 +53,18 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "Ultime fatture dei fornitori",
       },
+      customersOverLimit: {
+        label: "Clienti oltre il limite",
+        description: "Devono più del limite di credito impostato",
+      },
+      lateInstalments: {
+        label: "Rate scadute",
+        description: "Rate di piani attivi oltre la data",
+      },
+      lateFeesToApprove: {
+        label: "Penali di mora da approvare",
+        description: "Calcolate su fatture scadute e ancora da decidere",
+      },
     },
     documents: {
       one: "1 documento",

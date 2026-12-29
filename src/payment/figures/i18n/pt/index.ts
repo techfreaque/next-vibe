@@ -53,6 +53,18 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "Contas de fornecedores mais recentes",
       },
+      customersOverLimit: {
+        label: "Clientes acima do limite",
+        description: "Devem mais do que o limite de crédito definido",
+      },
+      lateInstalments: {
+        label: "Parcelas em atraso",
+        description: "Parcelas de planos ativos com data vencida",
+      },
+      lateFeesToApprove: {
+        label: "Multas por atraso a aprovar",
+        description: "Calculadas para faturas vencidas e ainda sem decisão",
+      },
     },
     documents: {
       one: "1 documento",

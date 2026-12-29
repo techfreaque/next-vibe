@@ -59,6 +59,7 @@ import {
   InvoiceDisplayStatus,
 } from "../invoice/list/display-status";
 import { scopedTranslation as invoiceListTranslation } from "../invoice/list/i18n";
+import { CREDIT_CONTROL_FIGURES, readCreditControl } from "./credit-control";
 import type {
   PaymentFiguresRequestOutput,
   PaymentFiguresResponseOutput,
@@ -138,6 +139,7 @@ export class PaymentFiguresRepository {
         recentInvoices,
         recentQuotes,
         recentBills,
+        creditControl,
       ] = await Promise.all([
         wants("openInvoices", "overdueInvoices") ? readReceivables(scope) : {},
         wants("unpaidBills") ? readUnpaidBills(scope) : undefined,
@@ -149,7 +151,13 @@ export class PaymentFiguresRepository {
         wants("recentInvoices") ? readRecentInvoices(scope) : undefined,
         wants("recentQuotes") ? readRecentQuotes(scope) : undefined,
         wants("recentBills") ? readRecentBills(scope) : undefined,
+        wants(...CREDIT_CONTROL_FIGURES)
+          ? readCreditControl(data.figures, companyId, userId, logger, locale)
+          : success({}),
       ]);
+      if (!creditControl.success) {
+        return creditControl;
+      }
       return success({
         ...receivables,
         unpaidBills,
@@ -161,6 +169,7 @@ export class PaymentFiguresRepository {
         recentInvoices,
         recentQuotes,
         recentBills,
+        ...creditControl.data,
       });
     } catch (error) {
       logger.error("Failed to read billing figures", parseError(error));

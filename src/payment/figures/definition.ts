@@ -94,6 +94,18 @@ const { GET } = createEndpoint({
       recentBills: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.recentBills.label",
       }),
+      customersOverLimit: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.customersOverLimit.label",
+        description: "get.figures.customersOverLimit.description",
+      }),
+      lateInstalments: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.lateInstalments.label",
+        description: "get.figures.lateInstalments.description",
+      }),
+      lateFeesToApprove: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.lateFeesToApprove.label",
+        description: "get.figures.lateFeesToApprove.description",
+      }),
     },
   }),
 

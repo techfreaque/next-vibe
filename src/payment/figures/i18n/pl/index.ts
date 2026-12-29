@@ -53,6 +53,18 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "Najnowsze faktury od dostawców",
       },
+      customersOverLimit: {
+        label: "Klienci ponad limitem",
+        description: "Są winni więcej, niż pozwala ustawiony limit",
+      },
+      lateInstalments: {
+        label: "Zaległe raty",
+        description: "Raty z trwających planów spłat po terminie",
+      },
+      lateFeesToApprove: {
+        label: "Opłaty za zwłokę do zatwierdzenia",
+        description: "Naliczone za zaległe faktury, bez decyzji",
+      },
     },
     documents: {
       one: "1 dokument",

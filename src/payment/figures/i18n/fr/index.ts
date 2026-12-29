@@ -54,6 +54,18 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "Dernières factures fournisseurs",
       },
+      customersOverLimit: {
+        label: "Clients au-dessus de leur plafond",
+        description: "Doivent plus que le plafond de crédit fixé",
+      },
+      lateInstalments: {
+        label: "Échéances en retard",
+        description: "Échéances dépassées des plans de paiement en cours",
+      },
+      lateFeesToApprove: {
+        label: "Pénalités de retard à valider",
+        description: "Calculées sur des factures échues, décision en attente",
+      },
     },
     documents: {
       one: "1 document",

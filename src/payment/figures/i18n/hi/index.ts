@@ -53,6 +53,18 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "सप्लायर के नए बिल",
       },
+      customersOverLimit: {
+        label: "सीमा पार कर चुके ग्राहक",
+        description: "तय क्रेडिट सीमा से ज़्यादा बकाया",
+      },
+      lateInstalments: {
+        label: "देर से चल रही किस्तें",
+        description: "चालू भुगतान योजनाओं की वे किस्तें जिनकी तारीख निकल गई",
+      },
+      lateFeesToApprove: {
+        label: "मंज़ूरी के लिए विलंब शुल्क",
+        description: "बकाया बिलों पर गिना गया, फ़ैसला बाकी",
+      },
     },
     documents: {
       one: "1 दस्तावेज़",

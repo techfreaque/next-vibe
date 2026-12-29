@@ -54,6 +54,19 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "Neueste Eingangsrechnungen",
       },
+      customersOverLimit: {
+        label: "Kunden über ihrem Limit",
+        description: "Schulden mehr als das Kreditlimit, das Sie gesetzt haben",
+      },
+      lateInstalments: {
+        label: "Überfällige Raten",
+        description: "Raten laufender Ratenzahlungen, deren Termin vorbei ist",
+      },
+      lateFeesToApprove: {
+        label: "Verzugskosten zur Freigabe",
+        description:
+          "Für überfällige Rechnungen berechnet und noch nicht entschieden",
+      },
     },
     documents: {
       one: "1 Beleg",

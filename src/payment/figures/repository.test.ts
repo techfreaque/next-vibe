@@ -86,7 +86,21 @@ it("keeps amounts separated by currency and excludes bills already paid or still
     const logger = createEndpointLogger(false, defaultLocale);
     const response = await PaymentFiguresRepository.read(
       userId,
-      { companyId },
+      {
+        companyId,
+        // Credit control has its own test with its own tables.
+        figures: [
+          "openInvoices",
+          "overdueInvoices",
+          "unpaidBills",
+          "billsToPay",
+          "draftInvoices",
+          "billsReceived",
+          "billsSettled",
+          "recentBills",
+          "recentInvoices",
+        ],
+      },
       logger,
       defaultLocale,
     );

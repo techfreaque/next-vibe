@@ -53,6 +53,18 @@ export const translations: typeof enTranslations = {
       recentBills: {
         label: "Najnovšie prijaté faktúry",
       },
+      customersOverLimit: {
+        label: "Zákazníci nad limitom",
+        description: "Dlhujú viac, ako dovoľuje nastavený limit",
+      },
+      lateInstalments: {
+        label: "Splátky po splatnosti",
+        description: "Splátky z prebiehajúcich plánov po termíne",
+      },
+      lateFeesToApprove: {
+        label: "Poplatky za omeškanie na schválenie",
+        description: "Vypočítané k faktúram po splatnosti, bez rozhodnutia",
+      },
     },
     documents: {
       one: "1 doklad",

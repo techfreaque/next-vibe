@@ -51,6 +51,18 @@ export const translations = {
       recentBills: {
         label: "Latest bills",
       },
+      customersOverLimit: {
+        label: "Customers over their limit",
+        description: "Owe more than the credit limit you set for them",
+      },
+      lateInstalments: {
+        label: "Late instalments",
+        description: "Instalments of running payment plans past their date",
+      },
+      lateFeesToApprove: {
+        label: "Late fees to approve",
+        description: "Calculated for overdue invoices and not decided yet",
+      },
     },
     documents: {
       one: "1 document",
