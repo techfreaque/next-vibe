@@ -10049,7 +10049,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     labels: {
       "en-US": "Support",
       "en-GLOBAL": "Support",
-      "de-DE": "Support",
+      "de-DE": "Kundenhilfe",
       "pl-PL": "Pomoc",
       "fr-FR": "Assistance",
       "it-IT": "Assistenza",
@@ -10073,7 +10073,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Tickets",
           "en-GLOBAL": "Tickets",
-          "de-DE": "Tickets",
+          "de-DE": "Anfragen",
           "pl-PL": "Zgłoszenia",
           "fr-FR": "Tickets",
           "it-IT": "Ticket",
@@ -10090,7 +10090,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "My support tickets",
               "en-GLOBAL": "My support tickets",
-              "de-DE": "Meine Supportanfragen",
+              "de-DE": "Meine Anfragen",
               "pl-PL": "Moje zgłoszenia",
               "fr-FR": "Mes demandes d'assistance",
               "it-IT": "Le mie richieste di assistenza",

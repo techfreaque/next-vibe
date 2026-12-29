@@ -8738,7 +8738,7 @@ const chunk0: EndpointMeta[] = [
     icon: "message-square",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets", "Fehlermeldungen", "Funktionswünsche"],
+    tags: ["Kundenanfragen", "Fehlermeldungen", "Funktionswünsche"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
       responses: {
@@ -8796,7 +8796,7 @@ const chunk0: EndpointMeta[] = [
     icon: "send",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets"],
+    tags: ["Kundenanfragen"],
     requiresConfirmation: true,
     examples: {
       inputs: {
@@ -8834,7 +8834,7 @@ const chunk0: EndpointMeta[] = [
     icon: "check-circle",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets"],
+    tags: ["Kundenanfragen"],
     requiresConfirmation: true,
     examples: {
       inputs: { default: { ticketId: "T-42" } },
@@ -8855,14 +8855,14 @@ const chunk0: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
     ui: { kind: "record", recordOf: "support-ticket", scope: "platform" },
-    title: "Support-Ticket (Support-Ansicht)",
-    titleShort: "Ticket",
+    title: "Kundenanfrage",
+    titleShort: "Anfrage",
     description:
-      "Ein Ticket aus Sicht des Supports: Kundendaten, gesamter Verlauf und interne Notizen.",
+      "Lies die Anfrage, antworte dem Kunden oder halte eine interne Notiz fest.",
     icon: "message-square",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets", "Support-Warteschlange"],
+    tags: ["Kundenanfragen", "Offene Kundenanfragen"],
     examples: {
       inputs: { default: { ticketId: "T-42" } },
       responses: {
@@ -8951,13 +8951,14 @@ const chunk0: EndpointMeta[] = [
     path: ["contact", "tickets", "admin", "[ticketId]"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
-    title: "Support-Ticket bearbeiten",
-    titleShort: "Ticket bearbeiten",
-    description: "Status, Priorität oder Kategorie eines Tickets ändern.",
+    title: "Kundenanfrage bearbeiten",
+    titleShort: "Anfrage bearbeiten",
+    description:
+      "Ändere den Bearbeitungsstand, die Dringlichkeit oder das Thema.",
     icon: "pencil",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets", "Support-Warteschlange"],
+    tags: ["Kundenanfragen", "Offene Kundenanfragen"],
     examples: {
       inputs: {
         default: {
@@ -9014,14 +9015,14 @@ const chunk0: EndpointMeta[] = [
     path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
-    title: "Auf ein Support-Ticket antworten (Support)",
+    title: "Kundenanfrage beantworten",
     titleShort: "Antworten",
     description:
-      "Ein Kundenticket beantworten: Die Antwort wird im Ticket gespeichert und dem Kunden mit einem Link dorthin gemailt. Art 'Interne Notiz' für eine interne Notiz, 'E-Mail des Kunden', um eine Mail des Kunden abzulegen. Die Mail geht aus dem Support-Postfach raus, die Antwort des Kunden landet also wieder beim Support. Mit diesem Tool beantwortet der Support Tickets.",
+      "Schreib dem Kunden, speichere eine interne Notiz oder lege eine E-Mail des Kunden zur Anfrage ab.",
     icon: "send",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets", "Support-Warteschlange"],
+    tags: ["Kundenanfragen", "Offene Kundenanfragen"],
     requiresConfirmation: true,
     examples: {
       inputs: {
@@ -9068,7 +9069,7 @@ const chunk0: EndpointMeta[] = [
         title: "title",
         presentation: {
           reference: "requesterName",
-          priority: ["ticketRef", "waitingSince", "status", "lastActivityAt"],
+          priority: ["waitingSince", "status"],
         },
         columns: [
           "title",
@@ -9101,7 +9102,7 @@ const chunk0: EndpointMeta[] = [
             title: "admin.list.presets.needsReply",
             request: { needsReply: true },
             count: "needsReplyCount",
-            preserveFilters: true,
+            default: true,
           },
           {
             id: "mine",
@@ -9135,33 +9136,24 @@ const chunk0: EndpointMeta[] = [
             request: { category: ["enums.category.featureRequest"] },
           },
         ],
+        empty: { title: "admin.list.empty" },
         open: {
           method: "GET",
           path: ["contact", "tickets", "admin", "[ticketId]"],
           bind: { urlPathParams: { ticketId: "ticketRef" } },
         },
-        actions: [
-          {
-            method: "POST",
-            path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
-            bind: { urlPathParams: { ticketId: "ticketRef" } },
-            ask: ["body"],
-            placement: "button",
-            when: { field: "waitingOnSupport", in: [true] },
-          },
-        ],
       },
       recordOf: "support-ticket",
       scope: "platform",
     },
-    title: "Support-Warteschlange",
-    titleShort: "Support-Warteschlange",
+    title: "Kundenanfragen",
+    titleShort: "Kundenanfragen",
     description:
-      "Alle Support-Tickets aus dem Kontaktformular und dem Kontakt-Tool der KI. Nach Status, Kategorie und Priorität filtern; Ticket öffnen, um zu antworten.",
+      "Hier findest du Kundenanfragen. Öffne eine Anfrage, um zu antworten.",
     icon: "inbox",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets", "Support-Warteschlange"],
+    tags: ["Kundenanfragen", "Offene Kundenanfragen"],
     examples: {
       inputs: {
         default: { paginationInfo: { page: 1, limit: 50 } },
@@ -9243,7 +9235,7 @@ const chunk0: EndpointMeta[] = [
     icon: "check-circle",
     category: "devTools",
     subCategory: "tasksCron",
-    tags: ["Support-Warteschlange"],
+    tags: ["Offene Kundenanfragen"],
     examples: {
       inputs: { default: { dryRun: false } },
       responses: { default: { resolved: 4, due: 4 } },
@@ -9345,7 +9337,7 @@ const chunk0: EndpointMeta[] = [
     icon: "help-circle",
     category: "support",
     subCategory: "appMenuTickets",
-    tags: ["Support-Tickets", "Fehlermeldungen", "Funktionswünsche"],
+    tags: ["Kundenanfragen", "Fehlermeldungen", "Funktionswünsche"],
     examples: {
       inputs: {
         default: { paginationInfo: { page: 1, limit: 20 } },
@@ -9396,7 +9388,7 @@ const chunk0: EndpointMeta[] = [
     icon: "inbox",
     category: "devTools",
     subCategory: "tasksCron",
-    tags: ["Support-Warteschlange"],
+    tags: ["Offene Kundenanfragen"],
     examples: {
       inputs: { default: { dryRun: false, limit: 25 } },
       responses: {
@@ -9422,7 +9414,7 @@ const chunk0: EndpointMeta[] = [
     icon: "mail",
     category: "devTools",
     subCategory: "tasksCron",
-    tags: ["Support-Warteschlange"],
+    tags: ["Offene Kundenanfragen"],
     examples: {
       inputs: {
         default: { dryRun: false, days: 2 },
@@ -31540,7 +31532,7 @@ const chunk2: EndpointMeta[] = [
     title: "Rechnung freigeben",
     titleShort: "Rechnung freigeben",
     description:
-      "Ändert den Status einer Eingangsrechnung im Entwurf oder mit Status Erhalten.",
+      "Prüfe die Rechnung des Lieferanten und gib sie zur Zahlung frei.",
     icon: "check-circle",
     category: "payments",
     subCategory: "Transactions",
@@ -39324,8 +39316,8 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Gutschrift buchen",
-    titleShort: "Buchen",
+    title: "Gutschrift bestätigen",
+    titleShort: "Gutschrift bestätigen",
     description:
       "Buche die Gutschrift, damit deine Kosten und die abziehbare Umsatzsteuer stimmen.",
     icon: "check-circle",
@@ -39367,7 +39359,7 @@ const chunk3: EndpointMeta[] = [
       recordOf: "vendor-credit-note",
       scope: "company",
     },
-    title: "Erstattung des Lieferanten erfassen",
+    title: "Rückzahlung des Lieferanten erfassen",
     titleShort: "Erstattung",
     description: "Der Lieferant hat dir das restliche Guthaben ausgezahlt.",
     icon: "banknote",
@@ -39550,8 +39542,7 @@ const chunk3: EndpointMeta[] = [
     uiHints: { companyInput: true },
     title: "Neue Lieferantengutschrift",
     titleShort: "Neue Gutschrift",
-    description:
-      "Gutschrift eines Lieferanten erfassen: zu einer Rechnung oder als freien Bonus.",
+    description: "Erfasse, welchen Betrag dir dein Lieferant gutschreibt.",
     icon: "receipt",
     category: "payments",
     subCategory: "Transactions",
@@ -42678,14 +42669,14 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "In Rechnung umwandeln",
-    titleShort: "In Rechnung umwandeln",
+    title: "Lieferantenrechnung vorbereiten",
+    titleShort: "Lieferantenrechnung vorbereiten",
     description:
       "Erstellt eine Eingangsrechnung für alles, was eingegangen und noch nicht berechnet ist. Erst die Freigabe bucht die Verbindlichkeit.",
     icon: "receipt",
     category: "purchasing",
     subCategory: "Purchasing: Orders",
-    tags: ["Einkauf", "Bestellung", "In Rechnung umwandeln"],
+    tags: ["Einkauf", "Bestellung", "Lieferantenrechnung vorbereiten"],
     examples: {
       inputs: { default: { poId: "789e1234-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -42773,8 +42764,8 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Waren annehmen",
-    titleShort: "Waren empfangen",
+    title: "Lieferung eintragen",
+    titleShort: "Lieferung eintragen",
     description:
       "Wareneingang für eine Bestellung erfassen. Erstellt Lagerbuchungen.",
     icon: "package",
@@ -43029,24 +43020,36 @@ const chunk4: EndpointMeta[] = [
         presentation: {
           heading: "vendorName",
           reference: "poNumber",
-          priority: ["expectedDeliveryDate", "status", "total"],
+          priority: [
+            "outstandingValue",
+            "expectedDeliveryDate",
+            "status",
+            "total",
+          ],
         },
         columns: [
           "poNumber",
           "vendorName",
           "expectedDeliveryDate",
+          "outstandingValue",
           "total",
           "status",
           "createdAt",
         ],
-        filters: ["search", "status", "overdue", "readyToBill"],
+        filters: ["search", "status", "outstanding", "overdue", "readyToBill"],
         paging: { kind: "complete", max: 2000 },
         group: { field: "status", counts: "statusCounts", filter: "status" },
         calendar: { basis: "date", field: "expectedDeliveryDate" },
         sums: [{ field: "total", currency: "currency", total: "totals" }],
+        money: [{ field: "outstandingValue", currency: "currency" }],
         company: { request: "companyId", response: "selectedCompanyId" },
-        savable: ["status", "overdue", "readyToBill"],
+        savable: ["status", "outstanding", "overdue", "readyToBill"],
         presets: [
+          {
+            id: "outstanding",
+            title: "deliveryProgress.openDeliveries",
+            request: { outstanding: true },
+          },
           {
             id: "late",
             title: "orderList.get.lateDeliveries",

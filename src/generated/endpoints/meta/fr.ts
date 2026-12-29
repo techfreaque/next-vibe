@@ -9080,7 +9080,7 @@ const chunk0: EndpointMeta[] = [
         title: "title",
         presentation: {
           reference: "requesterName",
-          priority: ["ticketRef", "waitingSince", "status", "lastActivityAt"],
+          priority: ["waitingSince", "status"],
         },
         columns: [
           "title",
@@ -9113,7 +9113,7 @@ const chunk0: EndpointMeta[] = [
             title: "admin.list.presets.needsReply",
             request: { needsReply: true },
             count: "needsReplyCount",
-            preserveFilters: true,
+            default: true,
           },
           {
             id: "mine",
@@ -9147,21 +9147,12 @@ const chunk0: EndpointMeta[] = [
             request: { category: ["enums.category.featureRequest"] },
           },
         ],
+        empty: { title: "admin.list.empty" },
         open: {
           method: "GET",
           path: ["contact", "tickets", "admin", "[ticketId]"],
           bind: { urlPathParams: { ticketId: "ticketRef" } },
         },
-        actions: [
-          {
-            method: "POST",
-            path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
-            bind: { urlPathParams: { ticketId: "ticketRef" } },
-            ask: ["body"],
-            placement: "button",
-            when: { field: "waitingOnSupport", in: [true] },
-          },
-        ],
       },
       recordOf: "support-ticket",
       scope: "platform",
@@ -31601,7 +31592,7 @@ const chunk2: EndpointMeta[] = [
     title: "Valider la facture",
     titleShort: "Valider la facture",
     description:
-      "Met à jour le statut d’une facture fournisseur en brouillon ou reçue.",
+      "Vérifie la facture du fournisseur et valide-la pour le paiement.",
     icon: "check-circle",
     category: "payments",
     subCategory: "Transactions",
@@ -43107,24 +43098,36 @@ const chunk4: EndpointMeta[] = [
         presentation: {
           heading: "vendorName",
           reference: "poNumber",
-          priority: ["expectedDeliveryDate", "status", "total"],
+          priority: [
+            "outstandingValue",
+            "expectedDeliveryDate",
+            "status",
+            "total",
+          ],
         },
         columns: [
           "poNumber",
           "vendorName",
           "expectedDeliveryDate",
+          "outstandingValue",
           "total",
           "status",
           "createdAt",
         ],
-        filters: ["search", "status", "overdue", "readyToBill"],
+        filters: ["search", "status", "outstanding", "overdue", "readyToBill"],
         paging: { kind: "complete", max: 2000 },
         group: { field: "status", counts: "statusCounts", filter: "status" },
         calendar: { basis: "date", field: "expectedDeliveryDate" },
         sums: [{ field: "total", currency: "currency", total: "totals" }],
+        money: [{ field: "outstandingValue", currency: "currency" }],
         company: { request: "companyId", response: "selectedCompanyId" },
-        savable: ["status", "overdue", "readyToBill"],
+        savable: ["status", "outstanding", "overdue", "readyToBill"],
         presets: [
+          {
+            id: "outstanding",
+            title: "deliveryProgress.openDeliveries",
+            request: { outstanding: true },
+          },
           {
             id: "late",
             title: "orderList.get.lateDeliveries",
