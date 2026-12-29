@@ -86,7 +86,6 @@ import {
   type RunMeter,
   turnRequestType,
 } from "../billing/run-meter";
-import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { nameStepMedia } from "../context/step-media-names";
 import { toolResultCharLimit } from "../context/tool-result-bound";
 import { abortInterruptionMessage } from "../errors/abort-message";
@@ -133,6 +132,7 @@ import {
   trackActiveLoop,
 } from "./active-loops";
 import { reportMissingFileLinks } from "./answer-file-links";
+import { advanceChainTip } from "./chain-tip";
 import { ConsumedSteps } from "./consumed-steps";
 import { consumerEndLoopStops, endLoopVerdict } from "./end-loop";
 import {
@@ -165,15 +165,7 @@ import type {
 } from "./state";
 import { StepBudget } from "./step-budget";
 import { onFinishStep, prepareStep, sanitizeStepMessages } from "./steps";
-import {
-  advanceTip,
-  ensureAssistantMessage,
-  onReasoningDelta,
-  onReasoningEnd,
-  onReasoningStart,
-  onTextDelta,
-  type ReasoningProviderMetadata,
-} from "./text-parts";
+import { AnswerText } from "./text-parts";
 import { ToolInputPreviews } from "./tool-input-previews";
 import {
   afterToolStep,
@@ -197,10 +189,12 @@ export class StreamLoop implements StreamLoopState {
       this.meter,
       this.replacedAttempts,
     );
+    this.text = new AnswerText(p);
     this.toolInputPreviews = new ToolInputPreviews(p);
   }
 
   private readonly route: TurnRoute;
+  private readonly text: AnswerText;
   private readonly budget: StepBudget;
   private readonly modelRuns: ModelRuns;
   readonly meter: RunMeter;
@@ -250,16 +244,6 @@ export class StreamLoop implements StreamLoopState {
   /** Tool calls cut off at the output limit (./truncated-tool-calls.ts). */
   readonly truncatedToolCalls = new TruncatedToolCalls();
 
-  /**
-   * Assistant state at the current step's start, restored when an
-   * OpenRouter attempt is replaced by its retry.
-   */
-  private stepStart: { content: string; messageId: string | null } = {
-    content: "",
-    messageId: null,
-  };
-  /** The provider's text part started this step (its reasoning is closed). */
-  private stepSawText = false;
   private stepFailoverRoute: string | undefined;
   private inferenceRefusal: ErrorResponseType | undefined;
 
@@ -1505,24 +1489,18 @@ export class StreamLoop implements StreamLoopState {
     }
     if (part.type === "start-step") {
       this.receivedStreamFailureReceipt = false;
-      this.stepStart = {
-        content: ctx.currentAssistantContent,
-        messageId: ctx.currentAssistantMessageId,
-      };
-      this.stepSawText = false;
+      this.text.startStep();
       this.stepFailoverRoute = undefined;
       ctx.stepStreamedOutputChars = 0;
     } else if (part.type === "text-start" || part.type === "text-delta") {
-      this.stepSawText = true;
+      this.text.providerTextStarted();
     }
 
-    // A text block ended: release a held-back partial "<think" as content.
-    // Any other non-text part ends the text run: also close an inline block
-    // that the model never closed, before the part is handled.
+    // Any other non-text part ends the text run, before the part is handled.
     if (part.type === "text-end") {
-      await this.applyInlineThinkEvents(ctx.inlineThink.flushBuffer());
+      await this.text.endBlock();
     } else if (part.type !== "text-delta" && part.type !== "text-start") {
-      await this.applyInlineThinkEvents(ctx.inlineThink.flush());
+      await this.text.endRun();
     }
 
     if (
@@ -1576,23 +1554,22 @@ export class StreamLoop implements StreamLoopState {
       if (ctx.stepHasToolsAwaitingConfirmation) {
         return { shouldAbort: false };
       }
-      // Inline <think>…</think> in answer text becomes reasoning, for any model.
-      await this.applyInlineThinkEvents(ctx.inlineThink.push(part.text));
+      await this.text.push(part.text);
       return { shouldAbort: streamAbortController.signal.aborted };
     }
 
     if (part.type === "reasoning-start") {
-      await this.handleReasoningStart();
+      await this.text.reasoningStart();
       return { shouldAbort: false };
     }
 
     if (part.type === "reasoning-delta") {
-      this.handleReasoningDelta(part.text, part.providerMetadata);
+      this.text.reasoningDelta(part.text, part.providerMetadata);
       return { shouldAbort: false };
     }
 
     if (part.type === "reasoning-end") {
-      this.handleReasoningEnd();
+      this.text.reasoningEnd();
       return { shouldAbort: false };
     }
 
@@ -1987,18 +1964,14 @@ export class StreamLoop implements StreamLoopState {
     }
   }
 
-  /** See loop/text-parts.ts (advanceTip) for the full contract. */
+  /** Whether to advance at all is the caller's rule (see the tool results). */
   advanceTip(messageId: string | null): void {
-    return advanceTip(this, messageId);
+    advanceChainTip(this.p.ctx, messageId);
   }
 
   /**
-   * A provider attempt failed after text was shown and the retry on another
-   * host follows. Drop what the
-   * attempt added to the assistant message and show the step-start content
-   * again; the retry's parts then stream in on top. Provider reasoning that
-   * was still open stays open (the retry continues it without a new
-   * reasoning-start); after text started the provider drops retry reasoning.
+   * A provider attempt failed and the retry on another host follows: forget
+   * the attempt and take back the text it had shown.
    */
   private onProviderRetry(rule: string): void {
     this.toolInputPreviews.discard();
@@ -2015,25 +1988,10 @@ export class StreamLoop implements StreamLoopState {
     ctx.stepStreamedOutputChars = 0;
     ctx.dbWriter.stepAttempt++;
     const messageId = ctx.currentAssistantMessageId;
-    if (!messageId) {
+    const keptChars = this.text.restoreStepStart();
+    if (keptChars === null) {
       return;
     }
-    const sameMessage = this.stepStart.messageId === messageId;
-    const base = sameMessage ? this.stepStart.content : "";
-    const providerReasoningOpen = ctx.isInReasoningBlock && !this.stepSawText;
-    this.stepSawText = false;
-    if (base === "") {
-      ctx.stepHasAnswerText = false;
-      if (ctx.tokenStepCount === 0) {
-        ctx.turnHasAnswerText = false;
-      }
-    }
-    ctx.currentAssistantContent = providerReasoningOpen
-      ? `${base}<think>`
-      : base;
-    ctx.isInReasoningBlock = providerReasoningOpen;
-    ctx.lastEstimatedTokenEmitLength = 0;
-    ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
     logger.info(
       rule === UPSTREAM_BODY_READ_RETRY_RULE
         ? "[AI Stream] Interrupted provider attempt replaced by retry"
@@ -2046,137 +2004,9 @@ export class StreamLoop implements StreamLoopState {
               : "[AI Stream] Provider attempt replaced by retry",
       {
         messageId,
-        keptChars: ctx.currentAssistantContent.length,
+        keptChars,
       },
     );
-  }
-
-  /** Dispatch the events the inline <think> splitter resolved. */
-  private async applyInlineThinkEvents(
-    events: InlineThinkEvent[],
-  ): Promise<void> {
-    for (const event of events) {
-      if (event.type === "text") {
-        await this.handleTextDelta(event.text);
-      } else if (event.type === "reasoning-start") {
-        await this.handleReasoningStart();
-      } else if (event.type === "reasoning-delta") {
-        this.handleReasoningDelta(event.text);
-      } else {
-        this.handleReasoningEnd();
-      }
-    }
-  }
-
-  /** Answer text: create/extend the assistant message, track TTFT and the
-   *  estimated token counter. */
-  private async handleTextDelta(textContent: string): Promise<void> {
-    const { ctx } = this.p;
-    const result = await this.onTextDelta(textContent);
-    ctx.currentAssistantMessageId = result.currentAssistantMessageId;
-    ctx.currentAssistantContent = result.currentAssistantContent;
-    if (result.currentAssistantMessageId) {
-      ctx.lastAssistantMessageId = result.currentAssistantMessageId;
-    }
-
-    if (result.wasCreated) {
-      this.advanceTip(result.currentAssistantMessageId);
-      // Reset estimated token counter for the new message
-      ctx.lastEstimatedTokenEmitLength = 0;
-    }
-
-    // Emit estimated token count every ~200 chars of accumulated content.
-    // SSE-only, no DB write. Corrected by real counts from onStepFinish.
-    if (ctx.currentAssistantMessageId) {
-      const contentLength = ctx.currentAssistantContent.length;
-      if (contentLength - ctx.lastEstimatedTokenEmitLength >= 200) {
-        ctx.lastEstimatedTokenEmitLength = contentLength;
-        ctx.dbWriter.emitEstimatedTokens(
-          ctx.currentAssistantMessageId,
-          contentLength,
-          ctx.estimatedInputTokens || undefined,
-        );
-      }
-    }
-  }
-
-  /** Open a reasoning block (provider reasoning-start or inline <think>). */
-  private async handleReasoningStart(): Promise<void> {
-    const { ctx, ttsHandler } = this.p;
-    if (ctx.isInReasoningBlock) {
-      // Already open (e.g. inline <think> inside provider reasoning): one block.
-      return;
-    }
-    ctx.isInReasoningBlock = true;
-    const result = await this.onReasoningStart();
-    ctx.currentAssistantMessageId = result.currentAssistantMessageId;
-    ctx.currentAssistantContent = result.currentAssistantContent;
-    if (result.currentAssistantMessageId) {
-      ctx.lastAssistantMessageId = result.currentAssistantMessageId;
-    }
-
-    if (result.wasCreated) {
-      this.advanceTip(result.currentAssistantMessageId);
-      // Notify TTS handler of the new message ID so subsequent text-deltas
-      // can be processed. Reasoning content is inside <think> tags and will
-      // be automatically skipped by ttsHandler.addDelta(), but the messageId
-      // must be set so text-deltas that follow reasoning are not silently dropped.
-      if (ttsHandler) {
-        ttsHandler.setMessageId(result.currentAssistantMessageId);
-      }
-    }
-  }
-
-  private handleReasoningDelta(
-    text: string,
-    providerMetadata?: Parameters<StreamLoop["onReasoningDelta"]>[1],
-  ): void {
-    const { ctx } = this.p;
-    ctx.currentAssistantContent = this.onReasoningDelta(text, providerMetadata);
-  }
-
-  /** Close the open reasoning block, if any. */
-  private handleReasoningEnd(): void {
-    const { ctx } = this.p;
-    if (ctx.isInReasoningBlock) {
-      ctx.currentAssistantContent = this.onReasoningEnd();
-      ctx.isInReasoningBlock = false;
-    }
-  }
-
-  /** Handle a text-delta part: create the assistant message on first delta,
-   *  then emit SSE + throttled DB updates for subsequent deltas. */
-  private async onTextDelta(textDelta: string): Promise<{
-    currentAssistantMessageId: string;
-    currentAssistantContent: string;
-    wasCreated: boolean;
-  }> {
-    return onTextDelta(this, textDelta);
-  }
-
-  /** Handle a reasoning-start part (o1-style models): open a <think> block,
-   *  creating the assistant message if this is the first content. */
-  private async onReasoningStart(): Promise<{
-    currentAssistantMessageId: string;
-    currentAssistantContent: string;
-    wasCreated: boolean;
-  }> {
-    return onReasoningStart(this);
-  }
-
-  /** Handle a reasoning-delta part: append reasoning text inside the open
-   *  <think> block. Returns the new accumulated content. */
-  private onReasoningDelta(
-    reasoningText: string,
-    providerMetadata?: ReasoningProviderMetadata,
-  ): string {
-    return onReasoningDelta(this, reasoningText, providerMetadata);
-  }
-
-  /** Handle a reasoning-end part: close the <think> block.
-   *  Returns the new accumulated content. */
-  private onReasoningEnd(): string {
-    return onReasoningEnd(this);
   }
 
   /**
@@ -2199,7 +2029,7 @@ export class StreamLoop implements StreamLoopState {
   async ensureAssistantMessage(
     initialParentId: string | null,
   ): Promise<AssistantPrepResult> {
-    return ensureAssistantMessage(this, initialParentId);
+    return this.text.ensureMessage(initialParentId);
   }
 
   /**
