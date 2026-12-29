@@ -20,7 +20,10 @@ import {
 import { agentEnv } from "../../../env";
 import { mediaRefusalProvider } from "../../../models/media-refusal";
 import { ApiProvider } from "../../../models/models";
-import { classifyImageProviderError } from "../../image-generation/provider-error";
+import {
+  classifyImageProviderError,
+  ImageProviderFailureKind,
+} from "../../image-generation/provider-error";
 import {
   isRetryablePollStatus,
   MediaJobPoll,
@@ -668,12 +671,12 @@ export async function generateVideoWithOpenRouter(params: {
     // with the submit response and advance it each poll, so a recorded run replays
     // instantly instead of sleeping the full real interval every attempt.
     let lastResponse: Response = submitRes;
-    const pollStartedAt = Date.now();
     let lastJobStatus: string | null = null;
     let nonJsonPolls = 0;
     const jobPoll = new MediaJobPoll(POLL_INTERVAL_MS);
-    for (let attempt = 0; jobPoll.open; attempt++) {
+    while (jobPoll.open) {
       await jobPoll.wait(lastResponse);
+      const attempt = jobPoll.polls - 1;
 
       const statusRes = await fetchImpl(pollUrl, { method: "GET", headers });
       lastResponse = statusRes;
@@ -772,6 +775,16 @@ export async function generateVideoWithOpenRouter(params: {
             "x-request-id",
             "cf-ray",
           ]) ?? null;
+        const terminalReceipt = {
+          providerModel,
+          providerJobId,
+          pollRequestId,
+          pollHttpStatus: statusRes.status,
+          submitHttpStatus: submitRes.status,
+          status: statusData.status,
+          pollAttempts: jobPoll.polls,
+          elapsedMs: jobPoll.elapsedMs,
+        };
         // Veo names its Responsible AI policy. Grok Imagine can omit the bill
         // from the failed poll even when /generation records the charge.
         const wanInputRefusal =
@@ -803,15 +816,14 @@ export async function generateVideoWithOpenRouter(params: {
           !statusData.unsigned_urls?.length
         ) {
           if (wanInputRefusal || hailuoOutputRefusal) {
-            // Keep the decision and job receipt without the supplier's text.
+            const receipt = {
+              ...terminalReceipt,
+              failureKind: ImageProviderFailureKind.CONTENT_POLICY,
+              policySubject: wanInputRefusal ? "input" : "output",
+            };
             logger.error("[OpenRouter Video] Job terminal failure", {
-              failureKind: "contentPolicy",
-              providerModel,
-              providerJobId,
-              pollRequestId,
-              pollHttpStatus: statusRes.status,
-              submitHttpStatus: submitRes.status,
-              status: statusData.status,
+              ...receipt,
+              occurrenceEvidence: receipt,
             });
           }
           // Hailuo's failed job path did not debit the wallet. OpenRouter's
@@ -879,12 +891,16 @@ export async function generateVideoWithOpenRouter(params: {
         const remoteImages = submittedImageUrls.filter((url) =>
           /^https?:\/\//i.test(url),
         );
-        logger.error("[OpenRouter Video] Job terminal failure", {
-          status: statusData.status,
-          pollHttpStatus: statusRes.status,
-          submitHttpStatus: submitRes.status,
-          error: loggedReason,
+        const receipt = {
+          ...terminalReceipt,
           referenceDownloadStatus: referenceDownloadBlocked ? 403 : null,
+          failureKind: referenceDownloadBlocked
+            ? "reference-download-blocked"
+            : classifyImageProviderError(reason ?? statusData.status),
+        };
+        logger.error("[OpenRouter Video] Job terminal failure", {
+          ...receipt,
+          error: loggedReason,
           providerErrorCode:
             statusData.error && typeof statusData.error === "object"
               ? (statusData.error.code ?? null)
@@ -892,8 +908,6 @@ export async function generateVideoWithOpenRouter(params: {
           hasProviderError:
             statusData.error !== undefined && statusData.error !== null,
           hasProviderMessage: Boolean(reason?.trim()),
-          providerJobId,
-          pollRequestId,
           submittedSettings,
           submittedMedia: {
             frameCount: frameReferences?.length ?? 0,
@@ -909,15 +923,8 @@ export async function generateVideoWithOpenRouter(params: {
             costReported: typeof statusData.usage?.cost === "number",
             outputUrlCount: statusData.unsigned_urls?.length ?? 0,
           },
-          failureKind: referenceDownloadBlocked
-            ? "reference-download-blocked"
-            : classifyImageProviderError(reason ?? statusData.status),
-          // Which upstream model failed and after how long (outage vs. a
-          // model-specific rejection); the user is not charged on this path.
-          providerModel,
           jobId,
-          pollAttempts: attempt + 1,
-          elapsedMs: Date.now() - pollStartedAt,
+          occurrenceEvidence: receipt,
         });
         const blockedImage =
           submittedImageUrls.length === 1 && remoteImages[0]
@@ -953,7 +960,7 @@ export async function generateVideoWithOpenRouter(params: {
         lastPollHttpStatus: lastResponse.status,
         pollAttempts: jobPoll.polls,
         nonJsonPolls,
-        elapsedMs: Date.now() - pollStartedAt,
+        elapsedMs: jobPoll.elapsedMs,
         lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
       },
     );

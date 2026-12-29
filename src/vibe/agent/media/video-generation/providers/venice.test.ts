@@ -505,6 +505,28 @@ describe("generateVideoWithVenice", () => {
     },
   );
 
+  test("keeps a consent response distinct from a render failure", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ queue_id: "fixture-consent-job" }),
+      json({ error: "Consent required", credits_refunded: true }, 409),
+    ]);
+    using error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const result = await generateVideoWithVenice({
+      ...baseParams,
+      logger,
+      fetchImpl,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toContain("wants a consent confirmation");
+    }
+    expect(calls).toHaveLength(2);
+    expect(error).toHaveBeenCalledWith(
+      "[Venice Video] Retrieve failed",
+      expect.objectContaining({ providerFailureKind: "http-error" }),
+    );
+  });
+
   test("ends a completed job that supplied neither inline video nor a download URL", async () => {
     const { fetchImpl, calls } = scriptedFetch([
       json({ model: baseParams.providerModel, queue_id: "q-no-output" }),

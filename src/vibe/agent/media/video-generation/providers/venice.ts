@@ -562,10 +562,9 @@ export async function generateVideoWithVenice(params: {
         // upstream refund failed. A bare 503 or 429 can still be capacity.
         const providerError = parseVeniceError(retrieveText);
         const providerRefund = providerError?.credits_refunded;
-        if (
-          providerRefund === undefined &&
-          (retrieveRes.status === 503 || retrieveRes.status === 429)
-        ) {
+        const capacityStatus =
+          retrieveRes.status === 503 || retrieveRes.status === 429;
+        if (providerRefund === undefined && capacityStatus) {
           pollEvidence.busyPolls++;
           logger.warn("[Venice Video] Busy while polling, retrying", {
             attempt,
@@ -586,8 +585,10 @@ export async function generateVideoWithVenice(params: {
         // and even when Venice could not issue the refund.
         const failedRender =
           providerRefund !== undefined &&
-          (retrieveRes.status !== 422 ||
-            (typeof providerError?.error === "string" && !explicitRefusal));
+          !explicitRefusal &&
+          (capacityStatus ||
+            (retrieveRes.status === 422 &&
+              typeof providerError?.error === "string"));
         const pollReceipt = jobPoll.receipt(retrieveRes);
         const providerRequestId =
           pollReceipt.providerRequestId ??

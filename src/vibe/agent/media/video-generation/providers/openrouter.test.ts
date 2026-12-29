@@ -566,6 +566,14 @@ it("classifies Wan Green net check input refusals as policyRefused", async () =>
       providerModel: "alibaba/wan-3.0",
       providerJobId: "fixture-wan-greennet",
       pollRequestId: "fixture-poll-greennet",
+      occurrenceEvidence: expect.objectContaining({
+        failureKind: "contentPolicy",
+        policySubject: "input",
+        providerJobId: "fixture-wan-greennet",
+        pollRequestId: "fixture-poll-greennet",
+        pollHttpStatus: 200,
+        status: "failed",
+      }),
     }),
   );
 });
@@ -611,6 +619,11 @@ it("names an external frame the serving model could not download", async () => {
     expect.objectContaining({
       failureKind: "reference-download-blocked",
       referenceDownloadStatus: 403,
+      occurrenceEvidence: expect.objectContaining({
+        failureKind: "reference-download-blocked",
+        referenceDownloadStatus: 403,
+        pollHttpStatus: 200,
+      }),
       submittedMedia: expect.objectContaining({
         remoteImageCount: 1,
         inlineImageCount: 0,
