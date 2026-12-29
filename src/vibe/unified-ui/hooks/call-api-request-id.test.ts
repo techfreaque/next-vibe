@@ -40,6 +40,7 @@ import {
   CSRF_TOKEN_HEADER_NAME,
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
+import engagementDefinition from "@/leads/events/definition";
 import trackingDefinition from "@/leads/tracking/definition";
 import notificationCountDefinition from "@/notifications/unread-count/definition";
 import logoutDefinition from "@/user/private/logout/definition";
@@ -731,6 +732,68 @@ describe("request id propagation", () => {
       }
     },
   );
+
+  it("does not resend an engagement when its app receipt arrived before the body was lost", async () => {
+    const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "visible",
+    );
+    const online = spyOn(media, "isOnline").mockReturnValue(true);
+    const rows: LogRow[] = [];
+    const before = sentHeaders.length;
+
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        engagementDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        { engagementType: EngagementTypes.CREDIT_WALL },
+        undefined,
+        (id) => {
+          const body = new ReadableStream<Uint8Array>({
+            start(controller): void {
+              controller.error(new TypeError("Failed to fetch"));
+            },
+          });
+          queuedResponses.push(
+            new Response(body, {
+              status: 200,
+              headers: {
+                "content-type": "application/json",
+                [REQUEST_ID_HEADER_NAME]: id,
+              },
+            }),
+          );
+        },
+        { retryIdempotentTransport: true },
+      );
+
+      expect(sentHeaders.length - before).toBe(1);
+      expect(result).toMatchObject({
+        success: false,
+        lostResponseAdmitted: true,
+      });
+      expect(rows.filter((row) => row.level === "error")).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+        }),
+      );
+    } finally {
+      visibility.mockRestore();
+      online.mockRestore();
+      queuedResponses.length = 0;
+    }
+  });
 
   it("reports an edge upload rejection with the request body size", async () => {
     const { callApi } = await import("./call-api");

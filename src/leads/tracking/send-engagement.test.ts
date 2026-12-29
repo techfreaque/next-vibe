@@ -17,7 +17,7 @@ interface MutationCall {
 }
 
 const calls: MutationCall[] = [];
-let outcome: "success" | "reported" | "unreported" = "success";
+let outcome: "success" | "admitted" | "reported" | "unreported" = "success";
 
 void mock.module("next-vibe/unified-ui/hooks/mutation-executor", () => ({
   executeMutation: (call: MutationCall) => {
@@ -26,6 +26,9 @@ void mock.module("next-vibe/unified-ui/hooks/mutation-executor", () => ({
     call.onRequestId?.("req-2");
     if (outcome === "success") {
       return Promise.resolve({ success: true, data: {} });
+    }
+    if (outcome === "admitted") {
+      return Promise.resolve({ success: false, lostResponseAdmitted: true });
     }
     if (outcome === "reported") {
       call.options?.onTransportFailureReported?.("req-2");
@@ -68,9 +71,11 @@ describe("sendEngagement (prod rfFJ34gJCiF60BGP)", () => {
     expect(second?.requestData.metadata?.customData?.["clientRequestId"]).not.toBe(firstId);
   });
 
-  it("returns nothing to report when callApi already reported the final attempt", async () => {
+  it("returns nothing to report for a confirmed write or an already reported failure", async () => {
     const { sendEngagement } = await import("./send-engagement");
     const requestData = { engagementType: EngagementTypes.CREDIT_WALL };
+    outcome = "admitted";
+    expect(await sendEngagement({ requestData, user, locale: "en-GLOBAL", logger })).toBeNull();
     outcome = "reported";
     expect(await sendEngagement({ requestData, user, locale: "en-GLOBAL", logger })).toBeNull();
     outcome = "unreported";

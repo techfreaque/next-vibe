@@ -2746,6 +2746,30 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
         isBrowserNetworkLossMessage(diag.thrown.message));
+    const truncatedKeepaliveTelemetryJson =
+      isTelemetryBeacon &&
+      diag.keepalive === true &&
+      diag.thrown?.name === "SyntaxError" &&
+      typeof diag.bodyReadEvidence?.["declaredLengthBytes"] === "number" &&
+      diag.bodyReadEvidence["declaredLengthBytes"] > 0;
+    // A telemetry beacon whose 2xx headers came back from our app (its own
+    // request id echoed) was stored; only the body read broke (prod
+    // nkHEF5Wk 2026-12-10: iOS delivered the 200 from S2 after an 18 s
+    // suspension, then "Load failed" on the 38-byte body; prod
+    // LX8qW_ATghWJ4lTK 2026-12-13: iOS Safari Brave delivered HTTP 200 with
+    // echoed requestId and 38 declared bytes on a keepalive web-vitals POST,
+    // then threw SyntaxError reading the truncated keepalive body).
+    if (
+      isTelemetryBeacon &&
+      (interruptedResponse || truncatedKeepaliveTelemetryJson) &&
+      diag.phase === "response-body" &&
+      diag.status !== undefined &&
+      diag.status >= 200 &&
+      diag.status < 300 &&
+      diag.responseRequestId === requestId
+    ) {
+      diag.lostResponseAdmitted = true;
+    }
     // A write can be safe to resend and still have finished on the server.
     // Give the caller's receipt lookup the original request id before a
     // transport retry can replace it.
@@ -3175,30 +3199,6 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         continue;
       }
     }
-    const truncatedKeepaliveTelemetryJson =
-      isTelemetryBeacon &&
-      diag.keepalive === true &&
-      diag.thrown?.name === "SyntaxError" &&
-      typeof diag.bodyReadEvidence?.["declaredLengthBytes"] === "number" &&
-      diag.bodyReadEvidence["declaredLengthBytes"] > 0;
-    // A telemetry beacon whose 2xx headers came back from our app (its own
-    // request id echoed) was stored; only the body read broke (prod
-    // nkHEF5Wk 2026-12-10: iOS delivered the 200 from S2 after an 18 s
-    // suspension, then "Load failed" on the 38-byte body; prod
-    // LX8qW_ATghWJ4lTK 2026-12-13: iOS Safari Brave delivered HTTP 200 with
-    // echoed requestId and 38 declared bytes on a keepalive web-vitals POST,
-    // then threw SyntaxError reading the truncated keepalive body).
-    if (
-      isTelemetryBeacon &&
-      (interruptedResponse || truncatedKeepaliveTelemetryJson) &&
-      diag.phase === "response-body" &&
-      diag.status !== undefined &&
-      diag.status >= 200 &&
-      diag.status < 300 &&
-      diag.responseRequestId === requestId
-    ) {
-      diag.lostResponseAdmitted = true;
-    }
     // A complete 4xx answer on the retry after an unanswered fetch failure
     // (e.g. confirmLostWrite's 404, prod GE0uyTcfWZPsgp-Z 12-20 04:37Z) means
     // the retry recovered the transport and our server answered cleanly. Keep
@@ -3254,11 +3254,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     if (readKey !== null && !lostBeforeResponse && !lostReadBody) {
       settleLostRead(readKey, { recovered: false, requestId });
     }
-    // The caller proved the server stored this write (confirmLostWrite).
-    const admitted =
-      confirmLostWrite && diag.lostWriteConfirmation?.outcome === "confirmed"
-        ? { lostResponseAdmitted: true as const }
-        : {};
+    // The app receipt or the caller’s lookup proved the write was stored.
+    const admitted = diag.lostResponseAdmitted
+      ? { lostResponseAdmitted: true as const }
+      : {};
     // The network lost it before any response: mark it so a query hook
     // refetches on reconnect instead of keeping the failure for staleTime.
     if (lostBeforeResponse) {
