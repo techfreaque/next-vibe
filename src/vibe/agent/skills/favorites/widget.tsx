@@ -480,7 +480,7 @@ const VariantRow = React.memo(function VariantRow({
       <Div
         data-favorite-row={item.id}
         className={cn(
-          "group/row relative flex min-h-11 items-center gap-1 rounded-lg pr-1 transition-colors",
+          "group/row relative flex min-h-11 items-center rounded-lg pr-1 transition-colors",
           isActive ? "bg-primary/[0.08]" : "hover:bg-accent",
           isDragging && "z-[999] opacity-60 shadow-lg",
         )}
@@ -504,7 +504,7 @@ const VariantRow = React.memo(function VariantRow({
             aria-current={isActive ? "true" : undefined}
             onClick={() => !isActive && void handleSelectFavorite(item)}
             className={cn(
-              "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left font-normal whitespace-normal hover:bg-transparent",
+              "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg py-1.5 pl-2 pr-0 text-left font-normal whitespace-normal hover:bg-transparent",
               isActive && "cursor-default",
             )}
           >
@@ -538,14 +538,12 @@ const VariantRow = React.memo(function VariantRow({
           </Button>
         </Div>
 
-        <Div className="flex w-5 shrink-0 justify-center">
-          {isActive && (
-            <Check
-              className="h-4 w-4 text-primary"
-              aria-label={t("get.actions.active")}
-            />
-          )}
-        </Div>
+        {isActive && (
+          <Check
+            className="h-4 w-4 shrink-0 text-primary"
+            aria-label={t("get.actions.active")}
+          />
+        )}
 
         {!isPickerMode && (
           <Div className="shrink-0">
