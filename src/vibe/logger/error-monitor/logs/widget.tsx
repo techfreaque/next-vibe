@@ -21,6 +21,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Filter } from "next-vibe/ui/components/icons/Filter";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
+import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Pre } from "next-vibe/ui/components/pre";
 import {
@@ -341,6 +342,7 @@ function ErrorLogRow({
   saveDirectoryHistory: () => void;
 }): JSX.Element {
   const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
   const noteId = useId();
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const [noteFailed, setNoteFailed] = useState(false);
@@ -363,172 +365,193 @@ function ErrorLogRow({
     .replace(/^\//u, "");
   const hasDetails = Boolean(log.stackTrace) || (log.metadata?.length ?? 0) > 0;
 
+  const message = log.message.replace(CLIENT_PREFIX, "");
+  const toggleDetails = (): void => setExpanded((open) => !open);
+  const badges = (
+    <>
+      <StatusPill
+        status={
+          log.level === "warn"
+            ? t("widget.severity.warning")
+            : t("widget.severity.error")
+        }
+        variant={log.level === "warn" ? "warning" : "danger"}
+      />
+      <StatusPill
+        status={
+          log.source === "client"
+            ? t("widget.source.client")
+            : t("widget.source.server")
+        }
+        variant="muted"
+      />
+      {isNew && <StatusPill status={t("widget.series.new")} variant="info" />}
+      {log.resolved && (
+        <StatusPill status={t("widget.status.resolved")} variant="success" />
+      )}
+    </>
+  );
+  const endpointLabel = log.endpoint && (
+    <Span className="min-w-0 basis-full font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
+      {log.endpoint}
+    </Span>
+  );
+  const facts = (
+    <>
+      <Span className="font-semibold text-foreground">
+        {t("widget.list.hitsPeriod", {
+          count: log.windowOccurrences.toLocaleString(stableIntlLocale(locale)),
+        })}
+        {sep}
+      </Span>
+      <Span>
+        {t("widget.list.hitsTotal", {
+          count: log.occurrences.toLocaleString(stableIntlLocale(locale)),
+        })}
+        {sep}
+      </Span>
+      {log.affectedUsers === 0 && log.affectedLeads === 0 ? (
+        <Span>
+          {t("widget.list.noSession")}
+          {sep}
+        </Span>
+      ) : (
+        <>
+          <Span>
+            {t("widget.list.users", { count: log.affectedUsers })}
+            {sep}
+          </Span>
+          <Span>
+            {t("widget.list.leads", { count: log.affectedLeads })}
+            {sep}
+          </Span>
+        </>
+      )}
+      <Span title={date(log.createdAt)}>
+        {t("widget.list.lastSeen", {
+          date: relativeTime(log.createdAt, locale),
+        })}
+        {sep}
+      </Span>
+      <Span title={date(log.firstSeen)}>
+        {t("widget.list.firstSeen", {
+          date: shortDate(log.firstSeen, locale),
+        })}
+      </Span>
+      {failed && (
+        <Span className="text-destructive">
+          {t("widget.list.resolveFailed")}
+        </Span>
+      )}
+    </>
+  );
+
   return (
     <Div
       className={cn(
-        "flex min-w-0 flex-col gap-2 border-b px-1 py-3 last:border-b-0",
+        "flex min-w-0 flex-col rounded-lg border bg-card",
         log.resolved && "opacity-70",
       )}
     >
-      <Div className="flex min-w-0 items-start gap-3">
-        <Div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <StatusPill
-              status={
-                log.level === "warn"
-                  ? t("widget.severity.warning")
-                  : t("widget.severity.error")
-              }
-              variant={log.level === "warn" ? "warning" : "danger"}
-            />
-            <StatusPill
-              status={
-                log.source === "client"
-                  ? t("widget.source.client")
-                  : t("widget.source.server")
-              }
-              variant="muted"
-            />
-            {isNew && (
-              <StatusPill status={t("widget.series.new")} variant="info" />
-            )}
-            {log.resolved && (
-              <StatusPill
-                status={t("widget.status.resolved")}
-                variant="success"
-              />
-            )}
-            {log.endpoint && (
-              <Span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
-                {log.endpoint}
-              </Span>
-            )}
+      {sep ? (
+        <Div className="flex min-w-0 flex-col gap-1">
+          <Div className="flex flex-wrap gap-1.5">
+            {badges}
+            {endpointLabel}
           </Div>
-          <Span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">
-            {log.message.replace(CLIENT_PREFIX, "")}
-          </Span>
-          <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
-            <Span className="font-semibold text-foreground">
-              {t("widget.list.hitsPeriod", {
-                count: log.windowOccurrences.toLocaleString(
-                  stableIntlLocale(locale),
-                ),
-              })}
-              {sep}
-            </Span>
-            <Span>
-              {t("widget.list.hitsTotal", {
-                count: log.occurrences.toLocaleString(stableIntlLocale(locale)),
-              })}
-              {sep}
-            </Span>
-            {log.affectedUsers === 0 && log.affectedLeads === 0 ? (
-              <Span>
-                {t("widget.list.noSession")}
-                {sep}
-              </Span>
-            ) : (
-              <>
-                <Span>
-                  {t("widget.list.users", { count: log.affectedUsers })}
-                  {sep}
-                </Span>
-                <Span>
-                  {t("widget.list.leads", { count: log.affectedLeads })}
-                  {sep}
-                </Span>
-              </>
-            )}
-            <Span title={date(log.createdAt)}>
-              {t("widget.list.lastSeen", {
-                date: relativeTime(log.createdAt, locale),
-              })}
-              {sep}
-            </Span>
-            <Span title={date(log.firstSeen)}>
-              {t("widget.list.firstSeen", {
-                date: shortDate(log.firstSeen, locale),
-              })}
-            </Span>
-            {failed && (
-              <Span className="text-destructive">
-                {t("widget.list.resolveFailed")}
-              </Span>
-            )}
-            {isInteractive && (
-              <Div className="ml-auto flex shrink-0 items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 px-2.5 text-xs"
-                  disabled={pending}
-                  onClick={onToggleResolved}
-                >
-                  {pending
-                    ? t("widget.list.resolving")
-                    : grouped && log.similar > 0
-                      ? t(
-                          log.resolved
-                            ? "widget.list.reopenGroup"
-                            : "widget.list.resolveGroup",
-                          { count: log.similar + 1 },
-                        )
-                      : log.resolved
-                        ? t("widget.action.reopen")
-                        : t("widget.action.resolve")}
-                </Button>
-                {log.similar > 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-2.5 text-xs"
-                    onClick={onSimilar}
-                  >
-                    {grouped
-                      ? t("widget.list.viewGroup", { count: log.similar + 1 })
-                      : t("widget.list.similar", { count: log.similar })}
-                  </Button>
-                )}
-                {!isFocused && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-2.5 text-xs"
-                    onClick={onFocus}
-                  >
-                    {t("widget.list.focus")}
-                  </Button>
-                )}
-                {!isFocused && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-2.5 text-xs"
-                    aria-expanded={showDetails}
-                    onClick={() => setExpanded(!expanded)}
-                  >
-                    {expanded ? t("widget.list.close") : t("widget.list.open")}
-                  </Button>
-                )}
-              </Div>
-            )}
+          <Span className="text-sm font-medium">{message}</Span>
+          <Div className="flex flex-wrap text-xs text-muted-foreground">
+            {facts}
           </Div>
         </Div>
-        <Div className="hidden shrink-0 flex-col items-end gap-2 @md:flex">
-          <Span
-            aria-hidden
-            className="font-mono text-xs leading-none tracking-tighter text-destructive/80"
+      ) : (
+        <ListItem
+          title={message}
+          wrapTitle
+          badges={badges}
+          meta={
+            <>
+              {endpointLabel}
+              {facts}
+              <Span
+                aria-hidden
+                className="ml-auto hidden font-mono leading-none tracking-tighter text-destructive/80 @md:inline"
+              >
+                {sparkline(log.spark, 24)}
+              </Span>
+            </>
+          }
+          onClick={isInteractive && !isFocused ? toggleDetails : undefined}
+          className="rounded-lg border-0 [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        />
+      )}
+      {isInteractive && (
+        <Div className="flex min-w-0 flex-wrap items-center gap-1 border-t px-3 py-1 @md:justify-end">
+          {!isFocused && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-h-9 min-w-0 text-start whitespace-normal"
+              aria-expanded={showDetails}
+              aria-controls={detailsId}
+              onClick={toggleDetails}
+            >
+              {expanded ? t("widget.list.close") : t("widget.list.open")}
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-9 min-w-0 text-start whitespace-normal"
+            disabled={pending}
+            onClick={onToggleResolved}
           >
-            {sparkline(log.spark, 24)}
-          </Span>
+            {pending
+              ? t("widget.list.resolving")
+              : grouped && log.similar > 0
+                ? t(
+                    log.resolved
+                      ? "widget.list.reopenGroup"
+                      : "widget.list.resolveGroup",
+                    { count: log.similar + 1 },
+                  )
+                : log.resolved
+                  ? t("widget.action.reopen")
+                  : t("widget.action.resolve")}
+          </Button>
+          {log.similar > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-9 min-w-0 text-start whitespace-normal"
+              onClick={onSimilar}
+            >
+              {grouped
+                ? t("widget.list.viewGroup", { count: log.similar + 1 })
+                : t("widget.list.similar", { count: log.similar })}
+            </Button>
+          )}
+          {!isFocused && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-9 min-w-0 text-start whitespace-normal"
+              onClick={onFocus}
+            >
+              {t("widget.list.focus")}
+            </Button>
+          )}
         </Div>
-      </Div>
+      )}
       {showDetails && (
-        <Div className="flex min-w-0 flex-col gap-3 rounded-md bg-muted/30 p-3">
+        <Div
+          id={detailsId}
+          className="flex min-w-0 flex-col gap-3 rounded-b-lg border-t bg-muted/30 p-3"
+        >
           {sep && (
             <Span>
               {t("widget.list.cliStatus", {
@@ -1682,7 +1705,7 @@ export function ErrorLogsContainer(): JSX.Element {
                 </Span>
               </Div>
             ) : (
-              <Div className="flex min-w-0 flex-col rounded-lg border bg-card px-3">
+              <Div className="flex min-w-0 flex-col gap-2">
                 {data.logs.map((log) => (
                   <ErrorLogRow
                     key={log.id}
