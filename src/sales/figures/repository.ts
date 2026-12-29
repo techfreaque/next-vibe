@@ -43,6 +43,7 @@ import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { crmOpportunities, crmStages } from "@/crm/db";
@@ -57,6 +58,7 @@ import { salesOrders } from "../db";
 import { SalesInvoiceStatus, SalesOrderStatus } from "../enum";
 import { scopedTranslation as salesTranslation } from "../i18n";
 import { salesByMonth, type SalesMonth } from "../sale/shared/register";
+import { readCommission } from "./commission";
 import type {
   SalesFiguresRequestOutput,
   SalesFiguresResponseOutput,
@@ -140,6 +142,7 @@ export class SalesFiguresRepository {
         draftOrderList,
         orderToInvoiceList,
         latestDocuments,
+        commission,
       ] = await Promise.all([
         wants("openQuotes", "quotedAmount") ? readQuotes(scope) : {},
         wants("ordersToShip", "ordersToInvoice", "confirmedOrders")
@@ -152,7 +155,15 @@ export class SalesFiguresRepository {
           ? readOrderQueue(scope, TO_INVOICE, scope.canInvoice)
           : undefined,
         wants("latestDocuments") ? readLatest(scope) : undefined,
+        // A viewer may not see what others earn.
+        wants("commission", "commissionByPerson") &&
+        role !== CompanyMemberRole.VIEWER
+          ? readCommission(scope, userId, logger)
+          : success({}),
       ]);
+      if (!commission.success) {
+        return commission;
+      }
       return success({
         ...quotes,
         ...orders,
@@ -161,6 +172,7 @@ export class SalesFiguresRepository {
         draftOrderList,
         orderToInvoiceList,
         latestDocuments,
+        ...commission.data,
       });
     } catch (error) {
       logger.error("Failed to read sales figures", parseError(error));

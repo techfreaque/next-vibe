@@ -92,6 +92,14 @@ const { GET } = createEndpoint({
       latestDocuments: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.latestDocuments.label",
       }),
+      commission: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.commission.label",
+        description: "get.figures.commission.description",
+      }),
+      commissionByPerson: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.commissionByPerson.label",
+        description: "get.figures.commissionByPerson.description",
+      }),
     },
   }),
 

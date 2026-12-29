@@ -51,8 +51,17 @@ export const translations: typeof enTranslations = {
       latestDocuments: {
         label: "Najnowsze zamówienia i oferty",
       },
+      commission: {
+        label: "Prowizja",
+        description: "Zarobek handlowców w okresie",
+      },
+      commissionByPerson: {
+        label: "Prowizja według handlowców",
+        description: "Sprzedaż i prowizja każdej osoby w okresie",
+      },
     },
     columns: {
+      salesperson: "Handlowiec",
       number: "Numer",
       kind: "Rodzaj",
       customer: "Klient",

@@ -50,8 +50,17 @@ export const translations: typeof enTranslations = {
       latestDocuments: {
         label: "नए ऑर्डर और कोटेशन",
       },
+      commission: {
+        label: "कमीशन",
+        description: "इस अवधि में विक्रेताओं की कमाई",
+      },
+      commissionByPerson: {
+        label: "हर विक्रेता का कमीशन",
+        description: "इस अवधि में हर व्यक्ति की बिक्री और कमीशन",
+      },
     },
     columns: {
+      salesperson: "विक्रेता",
       number: "नंबर",
       kind: "प्रकार",
       customer: "ग्राहक",

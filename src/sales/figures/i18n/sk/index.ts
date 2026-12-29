@@ -51,8 +51,17 @@ export const translations: typeof enTranslations = {
       latestDocuments: {
         label: "Najnovšie objednávky a ponuky",
       },
+      commission: {
+        label: "Provízia",
+        description: "Zárobok obchodníkov za obdobie",
+      },
+      commissionByPerson: {
+        label: "Provízia podľa obchodníka",
+        description: "Predaj a provízia každej osoby za obdobie",
+      },
     },
     columns: {
+      salesperson: "Obchodník",
       number: "Číslo",
       kind: "Druh",
       customer: "Zákazník",

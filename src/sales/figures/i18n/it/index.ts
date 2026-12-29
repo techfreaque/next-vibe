@@ -51,8 +51,17 @@ export const translations: typeof enTranslations = {
       latestDocuments: {
         label: "Ultimi ordini e preventivi",
       },
+      commission: {
+        label: "Provvigione",
+        description: "Maturata dai venditori nel periodo",
+      },
+      commissionByPerson: {
+        label: "Provvigione per venditore",
+        description: "Vendite e provvigione di ognuno nel periodo",
+      },
     },
     columns: {
+      salesperson: "Venditore",
       number: "Numero",
       kind: "Tipo",
       customer: "Cliente",

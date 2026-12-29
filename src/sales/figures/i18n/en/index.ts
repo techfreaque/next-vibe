@@ -49,8 +49,17 @@ export const translations = {
       latestDocuments: {
         label: "Latest orders and quotes",
       },
+      commission: {
+        label: "Commission",
+        description: "Earned by your salespeople in the period",
+      },
+      commissionByPerson: {
+        label: "Commission per salesperson",
+        description: "Sales and commission of each person in the period",
+      },
     },
     columns: {
+      salesperson: "Salesperson",
       number: "Number",
       kind: "Type",
       customer: "Customer",

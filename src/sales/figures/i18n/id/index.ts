@@ -51,8 +51,17 @@ export const translations: typeof enTranslations = {
       latestDocuments: {
         label: "Pesanan dan penawaran terbaru",
       },
+      commission: {
+        label: "Komisi",
+        description: "Diperoleh tenaga penjual dalam periode ini",
+      },
+      commissionByPerson: {
+        label: "Komisi per tenaga penjual",
+        description: "Penjualan dan komisi tiap orang dalam periode ini",
+      },
     },
     columns: {
+      salesperson: "Tenaga penjual",
       number: "Nomor",
       kind: "Jenis",
       customer: "Pelanggan",

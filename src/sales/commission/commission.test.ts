@@ -230,6 +230,35 @@ describe("commission plans", () => {
 });
 
 describe("commission report", () => {
+  it("gives dashboards the same totals, without sales nobody made", async () => {
+    const { readCommission } = await import("../figures/commission");
+    const { scopedTranslation } = await import("../figures/i18n");
+    const figures = await readCommission(
+      {
+        companyId,
+        currency: "EUR",
+        range: { from: new Date("2026-11-01"), to: new Date("2026-12-01") },
+        locale: defaultLocale,
+        t: scopedTranslation.scopedT(defaultLocale).t,
+      },
+      admin,
+      logger,
+    );
+    if (!figures.success) {
+      expect.unreachable(figures.message);
+    }
+    const { commission, commissionByPerson } = figures.data;
+    expect(commission).toMatchObject({
+      unit: { currency: "EUR" },
+      current: { value: 175 },
+      link: { data: { companyId, from: "2026-11-01", to: "2026-11-30" } },
+    });
+    expect(commissionByPerson?.rows.map(({ cells }) => cells)).toEqual([
+      { name: "Jana", base: 750, commission: 75, currency: "EUR" },
+      { name: "Petr", base: 2000, commission: 100, currency: "EUR" },
+    ]);
+  });
+
   it("attributes, nets credit notes and applies each basis", async () => {
     const { CommissionReportRepository } = await import("./report/repository");
     const report = await CommissionReportRepository.calculate(

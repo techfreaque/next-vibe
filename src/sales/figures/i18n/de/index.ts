@@ -51,8 +51,17 @@ export const translations: typeof enTranslations = {
       latestDocuments: {
         label: "Neueste Aufträge und Angebote",
       },
+      commission: {
+        label: "Provision",
+        description: "Verdienen Ihre Verkäufer im Zeitraum",
+      },
+      commissionByPerson: {
+        label: "Provision je Verkäufer",
+        description: "Umsatz und Provision jeder Person im Zeitraum",
+      },
     },
     columns: {
+      salesperson: "Verkäufer",
       number: "Nummer",
       kind: "Art",
       customer: "Kunde",
