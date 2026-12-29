@@ -6,8 +6,6 @@ import { and, eq, or } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
-import { scopedTranslation as migrationTranslation } from "next-vibe/database/migrate/i18n";
-import { DatabaseMigrationRepository } from "next-vibe/database/migrate/repository";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -65,16 +63,6 @@ export async function remoteReceiptFixture(
   const callingIdentityPath = join(root, "caller-identity");
   const callerIdPath = join(root, "caller-user");
   const callerSchema = z.object({ id: z.uuid(), leadId: z.uuid() });
-  if (phase === "launch" || phase === "peer-charge") {
-    expect(
-      (
-        await DatabaseMigrationRepository.runMigrations(
-          migrationTranslation.scopedT(defaultLocale).t,
-          logger,
-        )
-      ).success,
-    ).toBe(true);
-  }
   const creditsT = creditsTranslation.scopedT(defaultLocale).t;
   if (phase === "peer-charge") {
     const { user: payer } = await createE2EUser(

@@ -75,11 +75,14 @@ export async function buildTestDatabaseSnapshot(): Promise<Blob> {
   }
 }
 
-/** Open an empty app database with its own writable copy of the migrated schema. */
-export async function createTestDatabase(): Promise<PGlite> {
+/**
+ * Open an empty app database with its own writable copy of the migrated schema,
+ * in memory or in `dataDir` when another process opens it later.
+ */
+export async function createTestDatabase(dataDir?: string): Promise<PGlite> {
   const sharedSnapshot = process.env.VIBE_TEST_DATABASE_SNAPSHOT;
   snapshot ??= sharedSnapshot
     ? Promise.resolve(Bun.file(sharedSnapshot))
     : buildTestDatabaseSnapshot();
-  return await PGlite.create({ loadDataDir: await snapshot });
+  return await PGlite.create({ dataDir, loadDataDir: await snapshot });
 }

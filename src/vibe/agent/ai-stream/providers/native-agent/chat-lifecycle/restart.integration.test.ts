@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { expect, it, mock, spyOn } from "bun:test";
+import { afterAll, expect, it, mock, spyOn } from "bun:test";
 import { spawn } from "node:child_process";
 import {
   appendFileSync,
@@ -32,6 +32,10 @@ import {
   TaskCategory,
 } from "next-vibe/tasks/enum";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import {
+  buildTestDatabaseSnapshot,
+  createTestDatabase,
+} from "next-vibe/tooling/testing/testing-suite/test-database";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
@@ -118,9 +122,10 @@ async function child(
   phase: string,
   method: string,
 ): Promise<void> {
-  const pg = new PGlite(
-    join(root, phase.startsWith("peer-") ? "peer-db" : "db"),
-  );
+  const databaseDir = join(root, phase.startsWith("peer-") ? "peer-db" : "db");
+  const pg = existsSync(databaseDir)
+    ? new PGlite(databaseDir)
+    : await createTestDatabase(databaseDir);
   const db = drizzle(pg);
   const database = { ...(await import("next-vibe/database/index")) };
   const client = { ...(await import("next-vibe/database/client")) };
@@ -203,15 +208,6 @@ async function child(
     );
   }
   if (phase === "launch") {
-    const { DatabaseMigrationRepository } =
-      await import("next-vibe/database/migrate/repository");
-    const { scopedTranslation } =
-      await import("next-vibe/database/migrate/i18n");
-    const migrated = await DatabaseMigrationRepository.runMigrations(
-      scopedTranslation.scopedT(defaultLocale).t,
-      logger,
-    );
-    expect(migrated.success).toBe(true);
     await wallet?.installNativeWalletFixtureSchema(pg);
     const { createE2EUser } = await import("../../../../chat/testing/e2e-seed");
     const account = await createE2EUser("native-recovery@example.invalid");
@@ -1227,6 +1223,30 @@ function settleFixture(journal: NativeRunJournal): void {
   );
 }
 
+let snapshotFile: Promise<string> | undefined;
+const snapshotDirs: string[] = [];
+afterAll(async () => {
+  for (const dir of snapshotDirs) {
+    await Bun.spawn(["find", dir, "-depth", "-delete"]).exited;
+  }
+});
+
+/** Every case starts from one migrated schema, built outside its phases. */
+function migratedSnapshot(): Promise<string> {
+  snapshotFile ??= (async (): Promise<string> => {
+    const shared = process.env["VIBE_TEST_DATABASE_SNAPSHOT"];
+    if (shared) {
+      return shared;
+    }
+    const dir = mkdtempSync(join(tmpdir(), "vibe-native-chat-schema-"));
+    snapshotDirs.push(dir);
+    const file = join(dir, "schema.tar");
+    await Bun.write(file, await buildTestDatabaseSnapshot());
+    return file;
+  })();
+  return snapshotFile;
+}
+
 async function runPhase(
   root: string,
   phase: string,
@@ -1241,6 +1261,7 @@ async function runPhase(
     NEXT_PUBLIC_VIBE_MODE: "dev",
     DATABASE_URL: `file:${join(root, "never-shared")}`,
     NATIVE_AGENT_WORKSPACE_ROOT: join(root, "workspace"),
+    VIBE_TEST_DATABASE_SNAPSHOT: await migratedSnapshot(),
     NATIVE_CHAT_RECOVERY_PHASE: phase,
     NATIVE_CHAT_RECOVERY_ROOT: root,
     NATIVE_CHAT_RECOVERY_METHOD: method,
@@ -1270,11 +1291,11 @@ async function runPhase(
   if (stop) {
     try {
       await until(() => exited || existsSync(join(root, phase)));
-      if (exited) {
-        process.stderr.write(diagnostics);
-        expect(existsSync(join(root, phase))).toBe(true);
-      }
+      expect(existsSync(join(root, phase))).toBe(true);
     } finally {
+      if (!existsSync(join(root, phase))) {
+        process.stderr.write(`${method}, phase ${phase}:\n${diagnostics}`);
+      }
       if (!exited) {
         expect(proc.kill("SIGKILL")).toBe(true);
         expect(await result.promise).toBeNull();
