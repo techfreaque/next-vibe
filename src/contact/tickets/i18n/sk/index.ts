@@ -308,11 +308,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      longestReplyTimes: "Najdlhšie čakanie na prvú odpoveď",
       replyTimes: "Čas do prvej odpovede",
       averageReplyTime: "Priemerný čas do prvej odpovede",
       replyTimeScope:
         "Všetky žiadosti o pomoc z tohto obdobia. Počet prvých odpovedí: {{count}}.",
-      otherMessages: "Ďalšie spôsoby odpovede",
+      otherMessages: "Interná poznámka alebo prijatý e-mail",
       previousMessages: "Staršie správy",
       requestDetails: "Podrobnosti žiadosti",
       sendAndWait: "Odošli odpoveď a počkaj",
@@ -324,7 +325,7 @@ export const translations: typeof enTranslations = {
       updateSaved: "Zmena uložená.",
     },
     list: {
-      waitingSince: "Čaká od",
+      waitingSince: "Čas čakania",
       title: "Fronta podpory",
       titleShort: "Fronta podpory",
       description:

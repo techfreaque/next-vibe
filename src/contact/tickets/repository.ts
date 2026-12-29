@@ -136,6 +136,7 @@ import {
   sendTicketReplyMail,
   sendTicketUserMessageMail,
 } from "./notifications";
+import { needsReplyCondition, OPEN_TICKET_STATUSES } from "./queue-predicate";
 import { statusAfterSupportReply } from "./reply-status";
 import { ticketRequesterLocale } from "./requester-locale";
 import { enqueueStaffNotifications } from "./staff-notifications/enqueue";
@@ -146,13 +147,9 @@ type TicketStatus = (typeof ContactStatus)[keyof typeof ContactStatus];
 type TicketCategoryValue = (typeof TicketCategory)[keyof typeof TicketCategory];
 type SubjectValue = (typeof ContactSubject)[keyof typeof ContactSubject];
 
-/** Statuses that still need work from someone. */
-export const OPEN_TICKET_STATUSES: readonly TicketStatus[] = [
-  ContactStatus.NEW,
-  ContactStatus.IN_PROGRESS,
-  ContactStatus.WAITING_FOR_USER,
-];
 /** A user message on a ticket in one of these opens it again. */
+export { OPEN_TICKET_STATUSES } from "./queue-predicate";
+
 const REOPEN_ON_USER_MESSAGE: readonly TicketStatus[] = [
   ContactStatus.WAITING_FOR_USER,
   ContactStatus.RESOLVED,
@@ -488,6 +485,43 @@ function comparableText(text: string): string {
 }
 
 /** Use the current status when a customer and support reply concurrently. */
+type OpeningMessage = {
+  id: string;
+  authorType: typeof TicketAuthorType.USER;
+  authorName: string;
+  body: string;
+  createdAt: Date;
+  emailDelivered: null;
+  sourceMailbox: null;
+};
+
+function withOpeningMessage<
+  Message extends { authorType: string; body: string },
+>(
+  contact: Contact,
+  messages: readonly Message[],
+): (Message | OpeningMessage)[] {
+  const openingIndex = messages.findIndex(
+    (message) =>
+      message.authorType === TicketAuthorType.USER &&
+      message.body === contact.message,
+  );
+  const opening = messages[openingIndex];
+  return [
+    opening ?? {
+      id: contact.id,
+      authorType: TicketAuthorType.USER,
+      authorName: contact.name,
+      body: contact.message,
+      createdAt: contact.createdAt,
+      emailDelivered: null,
+      sourceMailbox: null,
+    },
+    ...messages.slice(0, opening ? openingIndex : 0),
+    ...messages.slice(openingIndex + 1),
+  ];
+}
+
 function statusAfterCustomerReply(): SQL {
   return sql`case
     when ${inArray(contacts.status, REOPEN_ON_USER_MESSAGE)}
@@ -619,7 +653,7 @@ export class SupportTicketRepository {
       const stats = await messageStats([contact.id]);
       return success({
         ticket: toSummary(contact, stats.get(contact.id), t),
-        messages,
+        messages: withOpeningMessage(contact, messages),
       });
     } catch (error) {
       return dbFailure(t, logger, "get own", parseError(error));
@@ -863,41 +897,34 @@ export class SupportTicketRepository {
         const ticketNumber = parseTicketRef(search);
         const pattern = `%${search.replaceAll(/[%_\\]/gu, (c) => `\\${c}`)}%`;
         conditions.push(
-          or(
-            ilike(contacts.name, pattern),
-            ilike(contacts.email, pattern),
-            ilike(contacts.message, pattern),
-            exists(
-              db
-                .select({ id: contactTicketMessages.id })
-                .from(contactTicketMessages)
-                .where(
-                  and(
-                    eq(contactTicketMessages.contactId, contacts.id),
-                    ne(contactTicketMessages.authorType, TicketAuthorType.NOTE),
-                    ilike(contactTicketMessages.body, pattern),
-                  ),
+          ticketNumber !== undefined && /^#?t/iu.test(search)
+            ? eq(contacts.ticketNumber, ticketNumber)
+            : or(
+                ilike(contacts.name, pattern),
+                ilike(contacts.email, pattern),
+                ilike(contacts.message, pattern),
+                exists(
+                  db
+                    .select({ id: contactTicketMessages.id })
+                    .from(contactTicketMessages)
+                    .where(
+                      and(
+                        eq(contactTicketMessages.contactId, contacts.id),
+                        ne(
+                          contactTicketMessages.authorType,
+                          TicketAuthorType.NOTE,
+                        ),
+                        ilike(contactTicketMessages.body, pattern),
+                      ),
+                    ),
                 ),
-            ),
-            ticketNumber === undefined
-              ? undefined
-              : eq(contacts.ticketNumber, ticketNumber),
-          ),
+                ticketNumber === undefined
+                  ? undefined
+                  : eq(contacts.ticketNumber, ticketNumber),
+              ),
         );
       }
       // Legacy tickets may only have their opening message in the contact row.
-      const needsReplyCondition = sql<boolean>`(
-        ${inArray(contacts.status, OPEN_TICKET_STATUSES)}
-        and coalesce((
-          select ${contactTicketMessages.authorType}
-          from ${contactTicketMessages}
-          where ${contactTicketMessages.contactId} = ${contacts.id}
-            and ${contactTicketMessages.authorType} != ${TicketAuthorType.NOTE}
-          order by ${contactTicketMessages.createdAt} desc,
-            (${contactTicketMessages.authorType} = ${TicketAuthorType.USER}) desc
-          limit 1
-        ), ${TicketAuthorType.USER}) = ${TicketAuthorType.USER}
-      )`;
       // Internal notes and reassignment must never reset a customer's wait.
       const lastSupportReply = db
         .select({ date: contactTicketMessages.createdAt })
@@ -925,7 +952,7 @@ export class SupportTicketRepository {
       const where = and(scope, statusFilter, replyFilter);
       const { limit, offset } = pageWindow(data.paginationInfo);
 
-      const [rows, [total], statusCounts, firstReplyTime] = await Promise.all([
+      const [rows, [total], statusCounts, replyTimes] = await Promise.all([
         db
           .select({
             contact: contacts,
@@ -995,7 +1022,8 @@ export class SupportTicketRepository {
           (sum, row) => sum + row.needsReply,
           0,
         ),
-        firstReplyTime,
+        firstReplyTime: replyTimes?.summary,
+        longestReplyTimes: replyTimes?.longest,
         countsByStatus: {
           new: countFor(ContactStatus.NEW),
           inProgress: countFor(ContactStatus.IN_PROGRESS),
@@ -1110,7 +1138,7 @@ export class SupportTicketRepository {
           page: contact.page,
           isGuest: contact.userId === null,
         },
-        messages: messages.map((message) => ({
+        messages: withOpeningMessage(contact, messages).map((message) => ({
           ...message,
           staffNotifications: notifications.filter(
             (row) => row.ticketMessageId === message.id,

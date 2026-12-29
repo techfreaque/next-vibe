@@ -313,11 +313,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      longestReplyTimes: "Waktu tunggu terlama untuk balasan pertama",
       replyTimes: "Waktu hingga balasan pertama",
       averageReplyTime: "Rata-rata waktu hingga balasan pertama",
       replyTimeScope:
         "Semua permintaan dukungan yang dibuka pada periode ini. Balasan pertama yang dihitung: {{count}}.",
-      otherMessages: "Cara lain untuk membalas",
+      otherMessages: "Catatan internal atau email masuk",
       previousMessages: "Pesan sebelumnya",
       requestDetails: "Detail permintaan",
       sendAndWait: "Kirim balasan dan tunggu",
@@ -329,7 +330,7 @@ export const translations: typeof enTranslations = {
       updateSaved: "Perubahan tersimpan.",
     },
     list: {
-      waitingSince: "Menunggu sejak",
+      waitingSince: "Waktu tunggu",
       title: "Antrean dukungan",
       titleShort: "Antrean dukungan",
       description:

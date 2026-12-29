@@ -41,6 +41,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { formatDuration } from "next-vibe/unified-ui/analytics/format";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
@@ -114,8 +115,33 @@ export function SupportQueueControls({
       enabled: showTimes && !embedded && period !== FIRST_REPLY_DEFAULT_PERIOD,
     },
   });
+  const openTicket = (ticketId: string): void => {
+    void import("../[ticketId]/definition").then(({ default: detail }) =>
+      navigation.push(detail.GET, { urlPathParams: { ticketId } }),
+    );
+  };
+  const times =
+    period === FIRST_REPLY_DEFAULT_PERIOD ? value : selectedTime.data;
   return (
     <CollectionSlots
+      wrapPresetTabs
+      renderCell={(column, cell) => {
+        if (
+          column !== "waitingSince" ||
+          (typeof cell !== "string" && !(cell instanceof Date))
+        ) {
+          return undefined;
+        }
+        const since = new Date(cell).getTime();
+        return Number.isFinite(since) ? (
+          <Span>
+            <Span className="@2xl/rw:hidden">
+              {t("admin.list.waitingSince")}{" "}
+            </Span>
+            {formatDuration(Math.max(Date.now() - since, 0), locale)}
+          </Span>
+        ) : undefined;
+      }}
       toolbarLeading={
         !embedded &&
         value?.firstReplyTime && (
@@ -144,15 +170,36 @@ export function SupportQueueControls({
                 onSelect={setPeriod}
               />
             </Div>
-            {period === FIRST_REPLY_DEFAULT_PERIOD ? (
-              <FirstReplyTime result={value?.firstReplyTime} period={period} />
-            ) : selectedTime.isLoading ? (
+            {period !== FIRST_REPLY_DEFAULT_PERIOD && selectedTime.isLoading ? (
               <LoadingBlock message={t("widget.loading")} />
-            ) : selectedTime.data?.firstReplyTime ? (
-              <FirstReplyTime
-                result={selectedTime.data.firstReplyTime}
-                period={period}
-              />
+            ) : times?.firstReplyTime ? (
+              <>
+                <FirstReplyTime result={times.firstReplyTime} period={period} />
+                {times.longestReplyTimes &&
+                  times.longestReplyTimes.rows.length > 0 && (
+                    <BlockResult
+                      locale={locale}
+                      period={period}
+                      onOpen={(link) => {
+                        const ticketId = link.urlPathParams?.ticketId;
+                        if (ticketId) {
+                          openTicket(ticketId);
+                        }
+                      }}
+                      block={{
+                        id: "longestReplyTimes",
+                        source: {
+                          tool: SUPPORT_TICKETS_ADMIN_ALIAS,
+                          figure: "longestReplyTimes",
+                        },
+                        heading: t("admin.workflow.longestReplyTimes"),
+                        display: "table",
+                        width: 12,
+                        result: times.longestReplyTimes,
+                      }}
+                    />
+                  )}
+              </>
             ) : (
               <Span role="alert">{senseT("view.failed")}</Span>
             )}
@@ -173,12 +220,7 @@ export function SupportQueueControls({
             label: t("admin.reply.titleShort"),
             placement: "button",
             showOnPhone: true,
-            run: () => {
-              void import("../[ticketId]/definition").then(
-                ({ default: detail }) =>
-                  navigation.push(detail.GET, { urlPathParams: { ticketId } }),
-              );
-            },
+            run: () => openTicket(ticketId),
           },
         ];
       }}

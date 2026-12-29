@@ -314,11 +314,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      longestReplyTimes: "Am längsten auf die erste Antwort gewartet",
       replyTimes: "Zeit bis zur ersten Antwort",
       averageReplyTime: "Durchschnittliche Zeit bis zur ersten Antwort",
       replyTimeScope:
         "Alle Kundenanfragen aus diesem Zeitraum. Ausgewertete erste Antworten: {{count}}.",
-      otherMessages: "Weitere Schreibmöglichkeiten",
+      otherMessages: "Interne Notiz oder eingegangene E-Mail",
       previousMessages: "Frühere Nachrichten",
       requestDetails: "Angaben zur Anfrage",
       sendAndWait: "Antwort senden und auf Rückmeldung warten",
@@ -330,7 +331,7 @@ export const translations: typeof enTranslations = {
       updateSaved: "Änderung gespeichert.",
     },
     list: {
-      waitingSince: "Wartet seit",
+      waitingSince: "Wartezeit",
       title: "Kundenanfragen",
       titleShort: "Kundenanfragen",
       description:
@@ -362,12 +363,12 @@ export const translations: typeof enTranslations = {
         placeholder: "Alle",
       },
       presets: {
-        mine: "Meine Anfragen",
-        unassigned: "Noch nicht übernommen",
+        mine: "Meine",
+        unassigned: "Ohne Zuständigkeit",
         needsReply: "Warten auf uns",
-        waiting: "Wartet auf Rückmeldung",
+        waiting: "Beim Kunden",
         bugs: "Fehler",
-        features: "Funktionswünsche",
+        features: "Wünsche",
       },
       success: {
         title: "Anfragen geladen",

@@ -909,12 +909,12 @@ describe("support tickets", () => {
       { contactId: outside, authorType: TicketAuthorType.SUPPORT, body: "Older request", createdAt: new Date("2003-01-15T12:20:00.000Z") },
     ]);
 
-    expect(await readFirstReplyTime(t, "last-30-days", now)).toMatchObject({
+    expect((await readFirstReplyTime(t, "last-30-days", now)).summary).toMatchObject({
       kind: "scalar",
       current: { value: 600_000, state: "ready" },
       note: t("admin.workflow.replyTimeScope", { count: 1 }),
     });
-    expect(await readFirstReplyTime(t, "this-month", now)).toMatchObject({
+    expect((await readFirstReplyTime(t, "this-month", now)).summary).toMatchObject({
       current: { value: null, state: "missing" },
       note: t("admin.workflow.replyTimeScope", { count: 0 }),
     });

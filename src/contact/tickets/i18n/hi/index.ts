@@ -304,11 +304,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      longestReplyTimes: "पहले जवाब के लिए सबसे लंबा इंतज़ार",
       replyTimes: "पहले जवाब का समय",
       averageReplyTime: "पहला जवाब देने में लगा औसत समय",
       replyTimeScope:
         "इस अवधि में खोले गए सभी सहायता अनुरोध। गिने गए पहले जवाब: {{count}}।",
-      otherMessages: "जवाब देने के अन्य तरीके",
+      otherMessages: "आंतरिक नोट या प्राप्त ईमेल",
       previousMessages: "पिछले संदेश",
       requestDetails: "अनुरोध की जानकारी",
       sendAndWait: "जवाब भेजकर प्रतीक्षा करें",
@@ -320,7 +321,7 @@ export const translations: typeof enTranslations = {
       updateSaved: "बदलाव सहेज दिया गया।",
     },
     list: {
-      waitingSince: "इस समय से प्रतीक्षा में",
+      waitingSince: "इंतज़ार का समय",
       title: "सपोर्ट क्यू",
       titleShort: "सपोर्ट क्यू",
       description:

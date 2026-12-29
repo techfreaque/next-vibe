@@ -314,11 +314,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      longestReplyTimes: "Attese più lunghe per la prima risposta",
       replyTimes: "Tempi di prima risposta",
       averageReplyTime: "Tempo medio fino alla prima risposta",
       replyTimeScope:
         "Tutte le richieste di assistenza aperte in questo periodo. Prime risposte conteggiate: {{count}}.",
-      otherMessages: "Altri modi per rispondere",
+      otherMessages: "Nota interna o email ricevuta",
       previousMessages: "Messaggi precedenti",
       requestDetails: "Dettagli della richiesta",
       sendAndWait: "Invia la risposta e attendi",
@@ -330,7 +331,7 @@ export const translations: typeof enTranslations = {
       updateSaved: "Modifica salvata.",
     },
     list: {
-      waitingSince: "In attesa dal",
+      waitingSince: "Tempo di attesa",
       title: "Coda di assistenza",
       titleShort: "Coda di assistenza",
       description:

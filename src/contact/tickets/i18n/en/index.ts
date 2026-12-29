@@ -304,11 +304,12 @@ export const translations = {
   },
   admin: {
     workflow: {
+      longestReplyTimes: "Longest waits for a first reply",
       replyTimes: "First reply times",
       averageReplyTime: "Average time to first reply",
       replyTimeScope:
         "All support requests opened in this period. First replies counted: {{count}}.",
-      otherMessages: "Other ways to respond",
+      otherMessages: "Private note or incoming email",
       previousMessages: "Previous messages",
       requestDetails: "Request details",
       sendAndWait: "Send reply and wait",
@@ -320,7 +321,7 @@ export const translations = {
       updateSaved: "Update saved.",
     },
     list: {
-      waitingSince: "Waiting since",
+      waitingSince: "Waiting for",
       title: "Support queue",
       titleShort: "Support queue",
       description:

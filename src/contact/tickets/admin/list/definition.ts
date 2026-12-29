@@ -213,6 +213,9 @@ const fields = customWidgetObject({
     firstReplyTime: senseFigureField(scopedTranslation, "scalar", {
       label: "admin.workflow.averageReplyTime",
     }),
+    longestReplyTimes: senseFigureField(scopedTranslation, "records", {
+      label: "admin.workflow.longestReplyTimes",
+    }),
     paginationInfo: paginationField({ order: 2 }),
   },
 });

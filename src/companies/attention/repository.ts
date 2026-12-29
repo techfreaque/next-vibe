@@ -7,18 +7,7 @@
 
 import "server-only";
 
-import {
-  and,
-  count,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  lt,
-  ne,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, count, eq, gte, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -44,7 +33,7 @@ import { companies, type CompanyMember } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contacts } from "@/contact/db";
-import { ContactStatus } from "@/contact/enum";
+import { needsReplyCondition } from "@/contact/tickets/queue-predicate";
 import { expenseReports } from "@/expenses/db";
 import { ExpenseReportScope, ExpenseReportStatus } from "@/expenses/enum";
 import { bankStatementLines } from "@/finance/bank/db";
@@ -371,16 +360,12 @@ export async function companyCandidates({
 }
 
 async function platformCandidates(now: Date): Promise<Candidate[]> {
-  const ticketStatuses = [ContactStatus.NEW, ContactStatus.IN_PROGRESS];
   const [[errors], [tickets], [canceled]] = await Promise.all([
     db
       .select({ count: count() })
       .from(errorLogs)
       .where(eq(errorLogs.resolved, false)),
-    db
-      .select({ count: count() })
-      .from(contacts)
-      .where(inArray(contacts.status, ticketStatuses)),
+    db.select({ count: count() }).from(contacts).where(needsReplyCondition),
     db
       .select({ count: count() })
       .from(subscriptions)
@@ -397,7 +382,7 @@ async function platformCandidates(now: Date): Promise<Candidate[]> {
       key: "openSupportTickets",
       count: tickets?.count ?? 0,
       alias: "support-tickets-admin",
-      args: { status: ticketStatuses },
+      args: { needsReply: true },
     },
     {
       key: "subscriptionsCanceledToday",
