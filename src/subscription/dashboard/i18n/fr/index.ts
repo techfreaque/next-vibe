@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Vue d'ensemble de l'abonnement",
     titleShort: "Tableau de bord",
-    description: "Votre abonnement en un coup d'œil",
+    description: "Abonnements actifs, en fin de contrat et à l’essai",
+    period: "Période",
     errors: {
       unauthorized: {
         title: "Connexion requise",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Erreur serveur",
         description: "Impossible de charger les données d'abonnement",
-        detail: "Impossible de charger votre abonnement : {{error}}",
       },
       unknown: {
         title: "Erreur inconnue",
@@ -53,15 +53,17 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "{{active}} abonnements actifs sur {{total}}.",
-    platformScope: "Abonnements actuels sur toute la plateforme",
-    selfScope: "Abonnements actuels de votre compte",
-    loading: "Chargement des abonnements",
     renewalDiagnostics: "Renouvellements et échecs de paiement",
-    actions: "Actions rapides",
     mySubscription: "Mon abonnement",
     manage: "Gérer",
-    refresh: "Actualiser",
-    noData: "Aucune donnée d'abonnement disponible",
+  },
+  figures: {
+    title: "Chiffres des abonnements",
+    description:
+      "Abonnements actifs, en résiliation et à l'essai, en chiffres pour les tableaux de bord.",
+    only: "Seulement ces chiffres",
+    byStatus: "Abonnements par statut",
+    status: "Statut",
+    count: "Abonnements",
   },
 };

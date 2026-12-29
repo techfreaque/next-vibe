@@ -45,7 +45,11 @@ import {
 } from "@/subscription/recurring-revenue";
 import { accountSearchSql } from "@/users/account-search-sql";
 
-import { effectiveSubscriptionStatus } from "../effective-status";
+import {
+  effectiveSubscriptionStatus,
+  subscriptionLive,
+  subscriptionSetToEnd,
+} from "../effective-status";
 import {
   exactPrepaidInvoice,
   isImmediatelyEnded,
@@ -193,13 +197,11 @@ export class SubscriptionAdminListRepository {
         : undefined;
 
       // Summary-card drill: renewing within 7 days / set to end
-      const liveSql = sql`${subscriptions.status} in (${SubscriptionStatus.ACTIVE}, ${SubscriptionStatus.TRIALING})`;
-      const endingSql = sql`(${subscriptions.cancelAtPeriodEnd} or ${subscriptions.cancelAt} is not null)`;
       const focusCondition =
         searchFilters?.focus === SubscriptionFocus.ENDING
-          ? sql`${liveSql} and ${endingSql}`
+          ? sql`${subscriptionLive} and ${subscriptionSetToEnd}`
           : searchFilters?.focus === SubscriptionFocus.RENEWING_SOON
-            ? sql`${liveSql} and not ${endingSql} and ${subscriptions.currentPeriodEnd} >= now() and ${subscriptions.currentPeriodEnd} <= now() + interval '7 days'`
+            ? sql`${subscriptionLive} and not ${subscriptionSetToEnd} and ${subscriptions.currentPeriodEnd} >= now() and ${subscriptions.currentPeriodEnd} <= now() + interval '7 days'`
             : searchFilters?.focus === SubscriptionFocus.CANCELED_RECENTLY
               ? sql`${subscriptions.canceledAt} >= now() - interval '7 days'`
               : undefined;

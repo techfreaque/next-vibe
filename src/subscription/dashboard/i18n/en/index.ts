@@ -2,7 +2,8 @@ export const translations = {
   get: {
     title: "Subscription Overview",
     titleShort: "Dashboard",
-    description: "Your subscription at a glance",
+    description: "Active, ending and trial subscriptions",
+    period: "Period",
     errors: {
       unauthorized: {
         title: "Sign In Required",
@@ -19,7 +20,6 @@ export const translations = {
       server: {
         title: "Server Error",
         description: "Unable to load subscription data",
-        detail: "Could not load your subscription: {{error}}",
       },
       unknown: {
         title: "Unknown Error",
@@ -51,15 +51,17 @@ export const translations = {
     },
   },
   widget: {
-    answer: "Active subscriptions: {{active}} of {{total}}.",
-    platformScope: "Current subscriptions across the platform",
-    selfScope: "Current subscriptions on your account",
-    loading: "Loading subscriptions",
     renewalDiagnostics: "Renewals and payment failures",
-    actions: "Quick Actions",
     mySubscription: "My Subscription",
     manage: "Manage",
-    refresh: "Refresh",
-    noData: "No subscription data available",
+  },
+  figures: {
+    title: "Subscription figures",
+    description:
+      "Active, canceling and trial subscriptions, as numbers for dashboards.",
+    only: "Only these figures",
+    byStatus: "Subscriptions by status",
+    status: "Status",
+    count: "Subscriptions",
   },
 };

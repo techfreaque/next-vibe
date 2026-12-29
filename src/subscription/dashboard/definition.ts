@@ -1,33 +1,26 @@
 /**
- * Subscription Dashboard API Endpoint Definition
- * Landing page with KPI counts for the current user's subscription data
+ * Subscriptions of the platform (admin) or of one person: a dashboard whose
+ * blocks everyone can change. The shipped blocks are in ./layout.ts, the
+ * numbers in ../figures.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import { EndpointErrorTypes, Methods } from "next-vibe/core/definition/enums";
 import {
-  EndpointErrorTypes,
-  Methods,
-  WidgetType,
-} from "next-vibe/core/definition/enums";
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
-import { z } from "zod";
 
+import { SUBSCRIPTION_DASHBOARD_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
-
-const SubscriptionDashboardWidgetLazy = lazyWidget(() =>
-  import("./widget").then((m) => ({
-    default: m.SubscriptionDashboardWidget,
-  })),
-);
 
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["subscription", "dashboard"],
-  aliases: ["subscription-dashboard"],
+  aliases: [SUBSCRIPTION_DASHBOARD_ALIAS],
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,
   description: "get.description" as const,
@@ -40,7 +33,6 @@ const { GET } = createEndpoint({
   ui: {
     kind: "dashboard",
     scope: "platform",
-    answer: { steady: "widget.answer" },
   },
   options: {
     formOptions: {
@@ -50,44 +42,9 @@ const { GET } = createEndpoint({
   },
 
   fields: customWidgetObject({
-    render: SubscriptionDashboardWidgetLazy,
-    usage: { response: true } as const,
-    children: {
-      activeCount: responseField(scopedTranslation, {
-        type: WidgetType.STAT,
-        label: "get.response.activeCount" as const,
-        icon: "check",
-        variant: "success",
-        format: "compact",
-        schema: z.number().describe("Number of active subscriptions"),
-      }),
-      cancelingCount: responseField(scopedTranslation, {
-        type: WidgetType.STAT,
-        label: "get.response.cancelingCount" as const,
-        icon: "clock",
-        variant: "warning",
-        format: "compact",
-        schema: z
-          .number()
-          .describe("Subscriptions set to cancel at period end"),
-      }),
-      trialCount: responseField(scopedTranslation, {
-        type: WidgetType.STAT,
-        label: "get.response.trialCount" as const,
-        icon: "activity",
-        variant: "info",
-        format: "compact",
-        schema: z.number().describe("Subscriptions currently in trial"),
-      }),
-      totalCount: responseField(scopedTranslation, {
-        type: WidgetType.STAT,
-        label: "get.response.totalCount" as const,
-        icon: "bar-chart-2",
-        variant: "default",
-        format: "compact",
-        schema: z.number().describe("Total subscriptions"),
-      }),
-    },
+    render: SenseDashboardWidgetLazy,
+    usage: { request: "data", response: true } as const,
+    children: dashboardFields(scopedTranslation, { period: "get.period" }),
   }),
 
   errorTypes: {
@@ -135,21 +92,27 @@ const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
-        activeCount: 1,
-        cancelingCount: 0,
-        trialCount: 0,
-        totalCount: 1,
+        view: {
+          dashboard: SUBSCRIPTION_DASHBOARD_ALIAS,
+          title: "Subscription overview",
+          companyId: null,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
       },
     },
   },
 });
 
-// Extract types
-export type SubscriptionDashboardRequestInput = typeof GET.types.RequestInput;
 export type SubscriptionDashboardRequestOutput = typeof GET.types.RequestOutput;
-export type SubscriptionDashboardResponseInput = typeof GET.types.ResponseInput;
 export type SubscriptionDashboardResponseOutput =
   typeof GET.types.ResponseOutput;
 

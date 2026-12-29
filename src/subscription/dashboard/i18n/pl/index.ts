@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Przegląd subskrypcji",
     titleShort: "Dashboard",
-    description: "Twoja subskrypcja w skrócie",
+    description: "Aktywne, kończące się i próbne subskrypcje",
+    period: "Okres",
     errors: {
       unauthorized: {
         title: "Wymagane logowanie",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Błąd serwera",
         description: "Nie udało się załadować danych subskrypcji",
-        detail: "Nie udało się wczytać Twojej subskrypcji: {{error}}",
       },
       unknown: {
         title: "Nieznany błąd",
@@ -53,15 +53,17 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "Aktywne subskrypcje: {{active}} z {{total}}.",
-    platformScope: "Subskrypcje na całej platformie",
-    selfScope: "Subskrypcje na Twoim koncie",
-    loading: "Wczytywanie subskrypcji",
     renewalDiagnostics: "Odnowienia i nieudane płatności",
-    actions: "Szybkie akcje",
     mySubscription: "Moja subskrypcja",
     manage: "Zarządzaj",
-    refresh: "Odśwież",
-    noData: "Brak danych subskrypcji",
+  },
+  figures: {
+    title: "Liczby subskrypcji",
+    description:
+      "Subskrypcje aktywne, anulowane i próbne jako liczby do pulpitów.",
+    only: "Tylko te liczby",
+    byStatus: "Subskrypcje według statusu",
+    status: "Status",
+    count: "Subskrypcje",
   },
 };

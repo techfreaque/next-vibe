@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Abonnement-Übersicht",
     titleShort: "Dashboard",
-    description: "Dein Abonnement auf einen Blick",
+    description: "Aktive, auslaufende und Test-Abos",
+    period: "Zeitraum",
     errors: {
       unauthorized: {
         title: "Anmeldung erforderlich",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Serverfehler",
         description: "Abonnementdaten konnten nicht geladen werden",
-        detail: "Abonnementdaten nicht abrufbar: {{error}}",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -53,15 +53,16 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "{{active}} von {{total}} Abos sind aktiv.",
-    platformScope: "Aktuelle Abos auf der gesamten Plattform",
-    selfScope: "Aktuelle Abos deines Kontos",
-    loading: "Abos werden geladen",
     renewalDiagnostics: "Verlängerungen und Zahlungsfehler",
-    actions: "Schnellzugriff",
     mySubscription: "Mein Abonnement",
     manage: "Verwalten",
-    refresh: "Aktualisieren",
-    noData: "Keine Abonnementdaten verfügbar",
+  },
+  figures: {
+    title: "Abozahlen",
+    description: "Aktive, gekündigte und Testabos als Zahlen für Übersichten.",
+    only: "Nur diese Zahlen",
+    byStatus: "Abos nach Status",
+    status: "Status",
+    count: "Abos",
   },
 };

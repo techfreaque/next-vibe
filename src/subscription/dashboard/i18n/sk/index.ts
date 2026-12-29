@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Prehľad predplatného",
     titleShort: "Prehľad",
-    description: "Tvoje predplatné na jednom mieste",
+    description: "Aktívne, končiace a skúšobné predplatné",
+    period: "Obdobie",
     errors: {
       unauthorized: {
         title: "Vyžaduje sa prihlásenie",
@@ -21,7 +22,6 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Chyba servera",
         description: "Údaje predplatného sa nepodarilo načítať",
-        detail: "Predplatné sa nepodarilo načítať: {{error}}",
       },
       unknown: {
         title: "Neznáma chyba",
@@ -53,15 +53,17 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    answer: "Aktívne predplatné: {{active}} z {{total}}.",
-    platformScope: "Aktuálne predplatné na celej platforme",
-    selfScope: "Aktuálne predplatné vo vašom účte",
-    loading: "Načítava sa predplatné",
     renewalDiagnostics: "Obnovenia a zlyhané platby",
-    actions: "Rýchle akcie",
     mySubscription: "Moje predplatné",
     manage: "Spravovať",
-    refresh: "Obnoviť",
-    noData: "Údaje predplatného nie sú dostupné",
+  },
+  figures: {
+    title: "Čísla predplatného",
+    description:
+      "Aktívne, rušené a skúšobné predplatné ako čísla pre prehľady.",
+    only: "Len tieto čísla",
+    byStatus: "Predplatné podľa stavu",
+    status: "Stav",
+    count: "Predplatné",
   },
 };
