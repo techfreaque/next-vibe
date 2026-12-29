@@ -1351,3 +1351,38 @@ test("an automated signup wave is counted on its own line", async () => {
   expect(kpis.signups.value).toBe(34);
   expect(kpis.automatedSignups).toEqual({ value: 10, previous: 0 });
 });
+
+test("lead facts find account activity outside the selected lead cohort", async () => {
+  const firstChat = "2026-03-01 10:00:00";
+  const firstPayment = "2026-03-01 11:00:00";
+  const account = id(30001);
+  const earlierLead = id(30002);
+  const selectedLead = id(30003);
+  await pg.query("INSERT INTO users (id) VALUES ($1)", [account]);
+  await pg.query(
+    `INSERT INTO leads (id, created_at, converted_user_id) VALUES
+      ($1, '2026-03-01', $3), ($2, '2026-03-02', $3)`,
+    [earlierLead, selectedLead, account],
+  );
+  await pg.query(
+    `INSERT INTO chat_threads (lead_id, user_id, created_at) VALUES
+      ($1, $2, $3), ($1, $2, '2026-03-01 12:00:00')`,
+    [earlierLead, account, firstChat],
+  );
+  await pg.query(
+    `INSERT INTO payment_transactions (user_id, amount, currency, status, created_at) VALUES
+      ($1, 0, 'USD', $2, '2026-03-01 09:00:00'), ($1, 8, 'USD', $2, $3)`,
+    [account, PaymentStatus.SUCCEEDED, firstPayment],
+  );
+
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { leadFactsSql } = await import("./segment-sql");
+  const { rows } = await db.execute(sql`
+    SELECT first_chat_at::text, lead_first_chat_at::text, first_paid_at::text
+    FROM (${leadFactsSql(sql`l.id = ${selectedLead}`)}) facts
+  `);
+  expect(rows).toEqual([
+    { first_chat_at: firstChat, lead_first_chat_at: null, first_paid_at: firstPayment },
+  ]);
+});

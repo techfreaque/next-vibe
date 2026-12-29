@@ -130,22 +130,22 @@ function burstCandidates(alias: string): SQL {
     AND nullif(btrim(${lead}.metadata->>'referer'), '') IS NULL`;
 }
 
-// Both burst shapes below need 20 leads of one address on one day, and few
-// addresses have them. One pass finds those; the exact checks then run for
-// them only, not for every address of the report.
+// Check the full address and day for the candidate keys, even when the report
+// selects only one lead. The index probe can stop at the qualifying count.
 const browserIdentityBursts = sql`fresh_agents AS MATERIALIZED (
     SELECT l.id, l.ip_address, l.created_at, l.is_bot, l.last_engagement_at,
       date_trunc('day', l.created_at) AS day, a.ua
     FROM lead_agents a JOIN leads l ON l.id = a.id
     WHERE ${burstCandidates("l")}
-  ), fresh_days AS MATERIALIZED (
-    SELECT DISTINCT day FROM fresh_agents
+  ), candidate_addresses AS MATERIALIZED (
+    SELECT DISTINCT ip_address, day FROM fresh_agents WHERE ua LIKE 'Mozilla/5.0 (%'
   ), busy_addresses AS MATERIALIZED (
-    SELECT peer.ip_address, fresh_days.day
-    FROM fresh_days JOIN leads peer ON peer.created_at >= fresh_days.day
-      AND peer.created_at < fresh_days.day + interval '1 day'
-    WHERE peer.ip_address IS NOT NULL
-    GROUP BY 1, 2 HAVING count(*) >= ${BURST_MIN_IDENTITIES}
+    SELECT address.ip_address, address.day FROM candidate_addresses address
+    WHERE EXISTS (
+      SELECT 1 FROM leads peer WHERE peer.ip_address = address.ip_address
+        AND peer.created_at >= address.day AND peer.created_at < address.day + interval '1 day'
+      OFFSET ${BURST_MIN_IDENTITIES - 1}
+    )
   ), browser_burst_keys AS MATERIALIZED (
     SELECT DISTINCT a.ip_address, a.day, a.ua
     FROM fresh_agents a JOIN busy_addresses USING (ip_address, day)
@@ -242,17 +242,9 @@ const arrivalOffsets = sql`(VALUES (interval '0 seconds'), (interval '30 seconds
 // so the clock's minute boundary cannot split a short wave. Read the full
 // indexed time range even if the caller is viewing only one lead.
 const distributedArrivalBursts = sql`
-  arrival_minutes AS MATERIALIZED (
-    SELECT date_trunc('minute', peer.created_at + offsets.shift) - offsets.shift AS start_at
-    FROM fresh_days JOIN leads peer ON peer.created_at >= fresh_days.day - interval '1 minute'
-      AND peer.created_at < fresh_days.day + interval '1 day 1 minute'
-    CROSS JOIN ${arrivalOffsets}
-    GROUP BY fresh_days.day, 1 HAVING count(*) >= ${DISTRIBUTED_MIN_ARRIVALS}
-  ), direct_public_minutes AS MATERIALIZED (
-    SELECT DISTINCT busy.start_at
+  direct_public_minutes AS MATERIALIZED (
+    SELECT DISTINCT date_trunc('minute', l.created_at + offsets.shift) - offsets.shift AS start_at
     FROM fresh_agents l CROSS JOIN ${arrivalOffsets}
-    JOIN (SELECT DISTINCT start_at FROM arrival_minutes) busy
-      ON busy.start_at = date_trunc('minute', l.created_at + offsets.shift) - offsets.shift
     JOIN growth_journeys j ON j.lead_id = l.id
     WHERE ${directPublicArrival("j")}
       AND l.last_engagement_at IS NULL AND NOT l.is_bot
@@ -260,6 +252,12 @@ const distributedArrivalBursts = sql`
     SELECT minute.start_at
     FROM direct_public_minutes minute
     WHERE EXISTS (
+      SELECT 1 FROM leads peer
+      WHERE peer.created_at >= minute.start_at
+        AND peer.created_at < minute.start_at + interval '1 minute'
+        AND peer.is_bot = false AND peer.converted_user_id IS NULL
+      OFFSET ${DISTRIBUTED_MIN_ARRIVALS - 1}
+    ) AND EXISTS (
       SELECT 1
       FROM leads peer JOIN growth_journeys journey ON journey.lead_id = peer.id
       WHERE peer.created_at >= minute.start_at
@@ -348,7 +346,13 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
 /** One row per original lead with every derived dimension and funnel stamp. */
 export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
   return sql`
-    WITH traffic AS MATERIALIZED (${leadTrafficSql(leadCondition)})
+    WITH traffic AS MATERIALIZED (${leadTrafficSql(leadCondition)}),
+    cohort_accounts AS MATERIALIZED (
+      SELECT DISTINCT coalesce(j.user_id, l.converted_user_id) AS user_id
+      FROM traffic JOIN leads l ON l.id = traffic.id
+      LEFT JOIN growth_journeys j ON j.lead_id = l.id
+      WHERE coalesce(j.user_id, l.converted_user_id) IS NOT NULL
+    )
     SELECT l.id, l.created_at, l.geo_country AS country,
       l.country AS locale_country, l.accept_language AS browser_language,
       l.accept_languages AS browser_languages,
@@ -378,16 +382,21 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
     LEFT JOIN users u ON u.id = coalesce(j.user_id, l.converted_user_id)
     LEFT JOIN (
-      SELECT lead_id, min(created_at) AS first_at FROM chat_threads
-      WHERE lead_id IS NOT NULL GROUP BY lead_id
+      SELECT chat.lead_id, min(chat.created_at) AS first_at
+      FROM traffic JOIN chat_threads chat ON chat.lead_id = traffic.id
+      GROUP BY chat.lead_id
     ) lead_chat ON lead_chat.lead_id = l.id
     LEFT JOIN (
-      SELECT user_id, min(created_at) AS first_at FROM chat_threads
-      WHERE user_id IS NOT NULL GROUP BY user_id
+      SELECT chat.user_id, min(chat.created_at) AS first_at
+      FROM cohort_accounts cohort JOIN chat_threads chat ON chat.user_id = cohort.user_id
+      GROUP BY chat.user_id
     ) user_chat ON user_chat.user_id = u.id
     LEFT JOIN (
-      SELECT user_id, min(created_at) AS first_at FROM payment_transactions
-      WHERE status = ${PaymentStatus.SUCCEEDED} AND amount > 0 GROUP BY user_id
+      SELECT payment.user_id, min(payment.created_at) AS first_at
+      FROM cohort_accounts cohort
+      JOIN payment_transactions payment ON payment.user_id = cohort.user_id
+      WHERE payment.status = ${PaymentStatus.SUCCEEDED} AND payment.amount > 0
+      GROUP BY payment.user_id
     ) pay ON pay.user_id = u.id
   `;
 }
