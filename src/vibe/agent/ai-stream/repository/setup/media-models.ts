@@ -10,15 +10,23 @@ import {
   getBestImageGenModel,
   type ImageGenModelSelection,
 } from "../../../media/image-generation/models";
+import { imageGenReferenceSupport } from "../../../media/image-generation/models";
+import { IMAGE_PROMPT_LIMITS } from "../../../media/image-generation/prompt-limits";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
 } from "../../../media/music-generation/models";
+import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
 import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
 import {
   getBestVideoGenModel,
   type VideoGenModelSelection,
 } from "../../../media/video-generation/models";
+import { videoGenModelRequiresImage } from "../../../media/video-generation/models";
+import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
+import { mediaRefusalQuote } from "../../../models/media-refusal";
+import { getModelPrice } from "../../../models/models";
+import type { ChatModelOption } from "../../models";
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import {
   type BridgeContext,
@@ -126,4 +134,115 @@ export function resolveBridgeModelSelections(params: {
     effectiveVideoGenSelection,
     mediaModelSources,
   };
+}
+
+export type TurnMediaModels = ReturnType<typeof resolveBridgeModelSelections>;
+
+/** What the prompt says about the models that make media in this turn. */
+export function describeMediaModels(
+  modelConfig: ChatModelOption,
+  {
+    effectiveImageGenModel,
+    effectiveMusicGenModel,
+    effectiveVideoGenModel,
+    mediaModelSources,
+  }: TurnMediaModels,
+): MediaCapabilitiesParams {
+  return {
+    nativeOutputs: modelConfig.outputs ?? [],
+    imageGenModelName: effectiveImageGenModel?.name ?? null,
+    musicGenModelName: effectiveMusicGenModel?.name ?? null,
+    videoGenModelName: effectiveVideoGenModel?.name ?? null,
+    modelSources: mediaModelSources,
+    imageGenCreditCost: effectiveImageGenModel
+      ? getModelPrice(effectiveImageGenModel)
+      : null,
+    musicGenCreditCost: effectiveMusicGenModel
+      ? getModelPrice(effectiveMusicGenModel)
+      : null,
+    videoGenCreditCost: effectiveVideoGenModel
+      ? getModelPrice(effectiveVideoGenModel)
+      : null,
+    imageGenPromptLimit: effectiveImageGenModel
+      ? IMAGE_PROMPT_LIMITS[effectiveImageGenModel.id]
+      : null,
+    imageGenReference: effectiveImageGenModel
+      ? imageGenReferenceSupport(effectiveImageGenModel)
+      : null,
+    musicGenPromptLimit: effectiveMusicGenModel
+      ? getMusicPromptLimit(effectiveMusicGenModel.id)
+      : null,
+    videoGenPromptLimit: effectiveVideoGenModel
+      ? getVideoPromptLimit(effectiveVideoGenModel.id)
+      : null,
+    imageGenIsSameAsChatModel:
+      !!effectiveImageGenModel && modelConfig.outputs.includes("image"),
+    musicGenIsSameAsChatModel:
+      !!effectiveMusicGenModel && modelConfig.outputs.includes("audio"),
+    videoGenIsSameAsChatModel:
+      !!effectiveVideoGenModel && modelConfig.outputs.includes("video"),
+    videoGenCapabilities: effectiveVideoGenModel
+      ? {
+          requiresImage: videoGenModelRequiresImage(effectiveVideoGenModel.id),
+          supportedDurations: effectiveVideoGenModel.supportedDurations,
+          supportedAspectRatios: effectiveVideoGenModel.supportedAspectRatios,
+          supportedResolutions: effectiveVideoGenModel.supportedResolutions,
+          supportedFrameImages: effectiveVideoGenModel.supportedFrameImages,
+          allowedPassthroughParameters:
+            effectiveVideoGenModel.allowedPassthroughParameters,
+          billedRefusal: mediaRefusalQuote(effectiveVideoGenModel),
+        }
+      : null,
+  };
+}
+
+// Remove media generation tools when:
+// 1. No model is configured for that modality (tool would fail at runtime)
+// 2. The active chat model IS the configured gen model - native output is better,
+//    the tool would just be a slower detour through the same model.
+//    Note: if a different specialized gen model is configured (e.g. Flux when using Gemini),
+//    the tool stays - the user explicitly picked a different model for generation.
+export function withoutUnavailableMediaTools<T extends { toolId: string }>(
+  tools: T[] | null | undefined,
+  chatModelId: string,
+  {
+    effectiveImageGenModel,
+    effectiveMusicGenModel,
+    effectiveVideoGenModel,
+  }: TurnMediaModels,
+): T[] | null | undefined {
+  if (!tools) {
+    return tools;
+  }
+  // Separate enums whose values can match: compared as plain strings.
+  return tools.filter((t) => {
+    if (t.toolId === "generate_image") {
+      if (!effectiveImageGenModel) {
+        return false;
+      }
+      const imageGenIdStr: string = effectiveImageGenModel.id;
+      if (imageGenIdStr === chatModelId) {
+        return false; // active model IS the image gen model - use native output
+      }
+    }
+    if (t.toolId === "generate_music") {
+      if (!effectiveMusicGenModel) {
+        return false;
+      }
+      const musicGenIdStr: string = effectiveMusicGenModel.id;
+      if (musicGenIdStr === chatModelId) {
+        return false; // active model IS the music gen model - use native output
+      }
+    }
+    if (t.toolId === "generate_video") {
+      if (!effectiveVideoGenModel) {
+        return false;
+      }
+      const videoGenIdStr: string = effectiveVideoGenModel.id;
+      if (videoGenIdStr === chatModelId) {
+        return false; // active model IS the video gen model - use native output
+      }
+    }
+    return true;
+  });
 }

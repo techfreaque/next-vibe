@@ -32,62 +32,32 @@ import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { PublicCapRepository } from "@/credits/public-cap/repository";
-import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import {
   DefaultFolderId,
   type EnclosingCall,
   hasSomeoneToAsk,
   makeHeadlessContext,
-  runningTaskId,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
-import {
-  approvedMediaModels,
-  personalMediaModel,
-} from "../../../../execute-tool/repository/picked-media-model";
+import { personalMediaModel } from "../../../../execute-tool/repository/picked-media-model";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../../../logger/page-build-header";
 import { getEnvAvailability } from "../../../availability/env-availability";
-import {
-  chatMessages,
-  type ChatThread,
-  chatThreads,
-  type ToolCall,
-} from "../../../chat/db";
+import { chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { startChatMediaNames } from "../../../chat/storage/chat-media-names";
-import {
-  purgeDeletedThreadFiles,
-  recordThreadDeletion,
-} from "../../../chat/storage/storage-purge/thread-deletion";
-import { rememberMessageDelete } from "../../../chat/threads/[threadId]/messages/[messageId]/repository";
-import {
-  createMessagesGetEmitter,
-  type MessagesWsEmit,
-} from "../../../chat/threads/[threadId]/messages/emitter";
+import { type MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import { ThreadsRepository } from "../../../chat/threads/repository";
-import {
-  type ImageGenModelSelection,
-  imageGenReferenceSupport,
-} from "../../../media/image-generation/models";
-import { IMAGE_PROMPT_LIMITS } from "../../../media/image-generation/prompt-limits";
+import { type ImageGenModelSelection } from "../../../media/image-generation/models";
 import { StudioDefaultsRepository } from "../../../media/media-studio/defaults/repository";
 import { type MusicGenModelSelection } from "../../../media/music-generation/models";
-import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
-import { aimlapiSafetyIdentifier } from "../../../media/shared/aimlapi-safety-identifier";
 import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
-import {
-  videoGenModelRequiresImage,
-  type VideoGenModelSelection,
-} from "../../../media/video-generation/models";
-import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
-import { mediaRefusalQuote } from "../../../models/media-refusal";
-import { getModelPrice } from "../../../models/models";
+import { type VideoGenModelSelection } from "../../../media/video-generation/models";
 import {
   LEGACY_NO_SKILL_SLUG,
   NO_SKILL_ID,
@@ -110,50 +80,41 @@ import {
   usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
 import type { SetupCreditRefusal } from "../billing/credit-validator-handler";
-import { checkInputCost } from "../billing/input-cost-gate";
-import {
-  canFundCompaction,
-  computeOutputCap,
-  initialChatAdmissionCeiling,
-} from "../billing/output-cost-cap";
+import { canFundCompaction } from "../billing/output-cost-cap";
 import { buildMessageContext } from "../context/history";
 import { mediaModelsNote } from "../context/media-models-note";
 import {
   createUserMessageWithAttachments,
   processOperation,
 } from "../intake/messages";
-import { type AcceptedTurn, admitReplacing } from "../intake/turn-admission";
+import { type AcceptedTurn } from "../intake/turn-admission";
 import { ProviderFactory as ProviderFactoryClass } from "../model-choice/infra";
 import {
   type BridgeContext,
   ModalityResolver,
 } from "../model-choice/modality-resolver";
 import { emitStreamFinished } from "../revival/revival";
-import {
-  AbortReason,
-  controlAbort,
-  isStreamAbort,
-} from "../run-state/constants";
-import { LocalStreamRuns } from "../run-state/local-stream-runs";
-import {
-  bindOwnedRunController,
-  registerOwnedRun,
-} from "../run-state/run-heartbeat";
+import { AbortReason, isStreamAbort } from "../run-state/constants";
+import { registerOwnedRun } from "../run-state/run-heartbeat";
 import { AbortControllerSetup, clearStreamingState } from "../run-state/stream";
-import { StreamControl } from "../run-state/stream-control";
 import {
   clearSettledBackgroundHeartbeat,
-  emitStreamingState,
   type ThreadRunClaim,
 } from "../run-state/streaming-state";
 import type { TurnTiming } from "../timing/turn-timing";
+import { ThreadClaim } from "./claim-thread";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
-import { stoppedBeforeListening } from "./early-stop";
 import { wireEscalateToTask } from "./escalation-handler";
-import { resolveBridgeModelSelections } from "./media-models";
+import {
+  describeMediaModels,
+  resolveBridgeModelSelections,
+  withoutUnavailableMediaTools,
+} from "./media-models";
 import { runModelCreditPhase } from "./model-credit-phase";
+import { refuseUnpaidPrompt } from "./prompt-credits";
 import { resolveRemoteFolderPrompt } from "./remote-folder-prompt";
+import { buildToolContext } from "./tool-context";
 import { ToolsSetupHandler } from "./tools-setup-handler";
 
 export interface HeadlessAiStreamResult {
@@ -367,7 +328,7 @@ async function withResolvableSkill(
   return { ...data, skill: NO_SKILL_ID };
 }
 
-interface AiStreamSetupParams {
+export interface AiStreamSetupParams {
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -454,7 +415,7 @@ interface AiStreamSetupParams {
   timing: TurnTiming;
 }
 
-interface SetupStreamRun {
+export interface SetupStreamRun {
   threadId: string;
   runId: string;
   release: () => void;
@@ -699,88 +660,14 @@ async function prepareAiStream(
   );
   const streamRunId = params.claimedRunId ?? crypto.randomUUID();
   const aiMessageId = crypto.randomUUID();
-  let releaseStreamControl: (() => void) | undefined;
-  const activateStream = async (
-    threadId: string,
-    isNew: boolean,
-    place?: Pick<ChatThread, "rootFolderId" | "folderId">,
-  ): Promise<void> => {
-    if (releaseStreamControl) {
-      return;
-    }
-    const control = StreamControl.subscribe(
-      threadId,
-      streamRunId,
-      user,
-      logger,
-    );
-    void control.signal.then(({ source }) => {
-      streamAbortController.abort(controlAbort(source));
-      return undefined;
-    });
-    releaseStreamControl = control.cancel;
-    if (!isIncognito || params.incognitoConfirmation) {
-      const deregister = LocalStreamRuns.register({
-        threadId,
-        runId: streamRunId,
-        rootFolderId: data.rootFolderId,
-        ownerKey: user.isPublic ? user.leadId : user.id,
-        controller: streamAbortController,
-      });
-      releaseStreamControl = (): void => {
-        control.cancel();
-        deregister();
-      };
-      onSetupRun({
-        threadId,
-        runId: streamRunId,
-        release: releaseStreamControl,
-      });
-    }
-    // Only now: whoever sees the answer running can also stop it.
-    params.incognitoConfirmation?.emit("streaming-state-changed", {
-      responseData: { streamingState: ThreadStreamingState.STREAMING },
-    });
-    if (!isIncognito) {
-      // Admission took a free thread and creation a new one. A thread another
-      // run still writes to is taken only now: a confirmed tool call after its
-      // message accepted the answer, a retry after its model and credit checks.
-      const replacedRunId =
-        params.claimedRunId || isNew
-          ? params.replacedRunId
-          : (await admitReplacing(threadId, logger, { runId: streamRunId }))
-              ?.replacedRunId;
-      bindOwnedRunController(streamRunId, streamAbortController);
-      StreamControl.replace(
-        { threadId, runId: streamRunId, replacedRunId },
-        user,
-        logger,
-      );
-      await emitStreamingState({
-        threadId,
-        state: ThreadStreamingState.STREAMING,
-        runId: streamRunId,
-        rootFolderId: place?.rootFolderId,
-        subFolderId: place?.folderId,
-        logger,
-        user,
-        resolvedRelayContext,
-      });
-    }
-    const stopped = await stoppedBeforeListening({
-      user,
-      messageId: data.userMessageId,
-      claim: isIncognito ? undefined : { threadId, runId: streamRunId },
-    });
-    if (stopped) {
-      logger.info("[Cancel] Run was stopped before it listened", {
-        threadId,
-        runId: streamRunId,
-        source: stopped,
-      });
-      streamAbortController.abort(controlAbort(stopped));
-    }
-  };
+  const claim = new ThreadClaim({
+    params,
+    data,
+    isIncognito,
+    runId: streamRunId,
+    controller: streamAbortController,
+    onSetupRun,
+  });
 
   // ── Load favorite ONCE for all downstream resolution. It does not depend on
   // the claim, so both are read together.
@@ -830,7 +717,7 @@ async function prepareAiStream(
         expected: true,
       });
     }
-    await activateStream(data.threadId, false, ownsMain);
+    await claim.activate(data.threadId, false, ownsMain);
   }
 
   const resolvedFavoriteConfig = await turnSlot;
@@ -858,6 +745,13 @@ async function prepareAiStream(
     studioVideoModel: studioModels?.video.model,
   };
 
+  const mediaModels = resolveBridgeModelSelections({
+    bridgeContext,
+    mediaModelOverrides,
+    user,
+    availability,
+    logger,
+  });
   const {
     resolvedTtsSelection,
     effectiveImageGenModel,
@@ -867,13 +761,7 @@ async function prepareAiStream(
     effectiveMusicGenSelection,
     effectiveVideoGenSelection,
     mediaModelSources,
-  } = resolveBridgeModelSelections({
-    bridgeContext,
-    mediaModelOverrides,
-    user,
-    availability,
-    logger,
-  });
+  } = mediaModels;
 
   const resolvedSttSelection =
     ModalityResolver.resolveSttSelection(bridgeContext);
@@ -934,7 +822,7 @@ async function prepareAiStream(
     resolvedRelayContext,
     incognitoEmit: params.incognitoConfirmation?.emit,
     onConfirmationClaimed: async (threadId) => {
-      await activateStream(threadId, false);
+      await claim.activate(threadId, false);
       params.onAccepted?.({ threadId, messageId: aiMessageId });
       // Aborted before the claim existed (the listener had nothing to clear).
       if (settlesOnAbort && streamAbortController.signal.aborted) {
@@ -1262,54 +1150,7 @@ async function prepareAiStream(
       (params.toolsOverride !== undefined &&
         Object.keys(params.toolsOverride).length === 0),
     memoryLimit: resolvedToolConfig.memoryLimit,
-    mediaCapabilities: {
-      nativeOutputs: modelConfig.outputs ?? [],
-      imageGenModelName: effectiveImageGenModel?.name ?? null,
-      musicGenModelName: effectiveMusicGenModel?.name ?? null,
-      videoGenModelName: effectiveVideoGenModel?.name ?? null,
-      modelSources: mediaModelSources,
-      imageGenCreditCost: effectiveImageGenModel
-        ? getModelPrice(effectiveImageGenModel)
-        : null,
-      musicGenCreditCost: effectiveMusicGenModel
-        ? getModelPrice(effectiveMusicGenModel)
-        : null,
-      videoGenCreditCost: effectiveVideoGenModel
-        ? getModelPrice(effectiveVideoGenModel)
-        : null,
-      imageGenPromptLimit: effectiveImageGenModel
-        ? IMAGE_PROMPT_LIMITS[effectiveImageGenModel.id]
-        : null,
-      imageGenReference: effectiveImageGenModel
-        ? imageGenReferenceSupport(effectiveImageGenModel)
-        : null,
-      musicGenPromptLimit: effectiveMusicGenModel
-        ? getMusicPromptLimit(effectiveMusicGenModel.id)
-        : null,
-      videoGenPromptLimit: effectiveVideoGenModel
-        ? getVideoPromptLimit(effectiveVideoGenModel.id)
-        : null,
-      imageGenIsSameAsChatModel:
-        !!effectiveImageGenModel && modelConfig.outputs.includes("image"),
-      musicGenIsSameAsChatModel:
-        !!effectiveMusicGenModel && modelConfig.outputs.includes("audio"),
-      videoGenIsSameAsChatModel:
-        !!effectiveVideoGenModel && modelConfig.outputs.includes("video"),
-      videoGenCapabilities: effectiveVideoGenModel
-        ? {
-            requiresImage: videoGenModelRequiresImage(
-              effectiveVideoGenModel.id,
-            ),
-            supportedDurations: effectiveVideoGenModel.supportedDurations,
-            supportedAspectRatios: effectiveVideoGenModel.supportedAspectRatios,
-            supportedResolutions: effectiveVideoGenModel.supportedResolutions,
-            supportedFrameImages: effectiveVideoGenModel.supportedFrameImages,
-            allowedPassthroughParameters:
-              effectiveVideoGenModel.allowedPassthroughParameters,
-            billedRefusal: mediaRefusalQuote(effectiveVideoGenModel),
-          }
-        : null,
-    },
+    mediaCapabilities: describeMediaModels(modelConfig, mediaModels),
     threadId: threadResult.data.threadId,
     // Incognito threads have no DB row - the client sends the current
     // title/description so the rename prompt fragment can read them.
@@ -1386,96 +1227,20 @@ async function prepareAiStream(
   // CRITICAL: Use same timestamp for metadata AND database to ensure cache stability
   const aiMessageCreatedAt = new Date();
 
-  // Build the rich stream context - passed through to all tool executions
-  const toolExecutionContext: ToolExecutionContext = {
-    // Ownership token for this stream's 'streaming' claim — only the owner
-    // may clear the state later (clearStreamingState guard).
+  const toolExecutionContext = buildToolContext({
+    params,
+    data,
+    isIncognito,
     streamRunId,
-    aimlapiSafetyIdentifier: aimlapiSafetyIdentifier(user),
-    rootFolderId: data.rootFolderId,
-    remoteHttpDispatch: params.inboundRemoteLoad,
     threadId: threadResult.data.threadId,
-    // The browser's stored incognito title, sent with every turn: a
-    // description-only rename keeps it (prod 12-19 5VYJha7Y: the prompt
-    // builder wrote it onto a different context object, so the rename tool
-    // never saw it and refused 20x in 2 h).
-    incognitoThreadTitle: isIncognito
-      ? (data.incognitoThreadTitle ?? undefined)
-      : undefined,
-    // Sub-stream lineage in-context: an incognito sub-stream (image-gen) has no
-    // DB row, so the fixture engine walks the lineage starting from here.
-    parentThreadId: params.parentThreadId,
-    // Browser E2E fixture scope (dev/test only) — every tool/provider call of
-    // this stream records/replays under it.
-    fixtureScopeId: params.fixtureScopeId,
-    // Background task runs: every billed step is recorded against this task
-    // and checked against its per-run budget cap and turn ceilings
-    // (db-writer/credits.ts guardTaskStep). Without it the guard never ran.
-    // Read live: this run may become a background task while it streams.
-    get cronTaskId(): string | undefined {
-      return runningTaskId(params);
-    },
-    enclosingCall: params.enclosingCall,
-    conciseThinking: params.conciseThinking,
-    // Voice mode on/off rides the context so a revival keeps speaking; the
-    // voice itself resolves from the favorite/skill, not from here.
-    voiceEnabled: data.voiceMode?.enabled ?? false,
-    // From the frontend request; threaded to nested tool calls (incl. ai-run)
-    // so they format dates in the user's timezone, never the server's.
-    timezone: data.timezone,
-    confirmationOverrides:
-      resolvedToolConfig.availableTools ??
-      resolvedToolConfig.pinnedTools ??
-      null,
-    availableToolsOverride: params.availableToolsOverride ?? null,
-    pinnedToolsOverride: params.pinnedToolsOverride ?? null,
     aiMessageId,
-    skillId: data.skill,
-    headless: params.headless,
-    // ws-provider receiver loops mirror a LIVE session on the originator —
-    // confirmation gates apply even though the loop runs headless here.
-    // params.relayReceiver covers the receiver's inner headless stream (its
-    // synthetic data carries mode:"local"); the mode check covers direct
-    // non-headless receiver paths.
-    relayReceiver:
-      params.relayReceiver === true ||
-      data.executionContext.mode === "relay" ||
-      data.executionContext.mode === "inference-provider" ||
-      undefined,
-    subAgentDepth: params.subAgentDepth,
-    isRevival: params.isRevival,
-    // favoriteId: from headless override OR favorite config - lets resume-stream reload full context
-    favoriteId:
-      params.favoriteIdOverride ?? resolvedFavoriteConfig?.id ?? undefined,
+    abortSignal: streamAbortController.signal,
+    confirmationSetWaitingForRemote,
+    resolvedToolConfig,
+    favorite: resolvedFavoriteConfig,
     resolvedMediaSelections,
     pickedMediaModels,
-    approvedMediaModels: isIncognito
-      ? approvedMediaModels(
-          (data.messageHistory ?? []).map(({ metadata }) => metadata?.toolCall),
-        )
-      : undefined,
-    currentToolMessageId: undefined,
-    callerToolCallId: undefined,
-    callerCallbackMode: undefined,
-    // pendingToolMessages is wired after toolExecutionContext is created (see index.ts)
-    pendingToolMessages: undefined,
-    duplicateToolCallKeys: undefined,
-    executeClaimCount: undefined,
-    pendingTimeoutMs: undefined,
-    leafMessageId: undefined,
-    // Propagate waitingForRemoteResult from confirmation setup: if a confirmed
-    // execute-tool (queue WAIT) already created a remote task, the main stream
-    // must also abort immediately without creating an AI response. Otherwise the
-    // stream runs an AI turn that creates an assistant message, then the WAIT
-    // revival creates a second one - branch violation.
-    waitingForRemoteResult: confirmationSetWaitingForRemote ? true : undefined,
-    onEscalatedTaskCancel: undefined,
-    pendingEscalatedTaskId: undefined,
-    cancelPendingStreamTimer: undefined,
-    abortSignal: streamAbortController.signal,
-    // escalateToTask is wired after streamAbortController is created (below)
-    escalateToTask: undefined,
-  };
+  });
 
   bindOwnerUsageRun({
     context: toolExecutionContext,
@@ -1581,55 +1346,6 @@ async function prepareAiStream(
     );
   };
 
-  // Remove media generation tools when:
-  // 1. No model is configured for that modality (tool would fail at runtime)
-  // 2. The active chat model IS the configured gen model - native output is better,
-  //    the tool would just be a slower detour through the same model.
-  //    Note: if a different specialized gen model is configured (e.g. Flux when using Gemini),
-  //    the tool stays - the user explicitly picked a different model for generation.
-  const filterUnavailableMediaTools = <T extends { toolId: string }>(
-    tools: T[] | null | undefined,
-  ): T[] | null | undefined => {
-    if (!tools) {
-      return tools;
-    }
-    // Extract chatModelId as plain string for cross-enum comparison.
-    // ImageGenModelId / MusicGenModelId / VideoGenModelId are separate enums whose
-    // LLM-generated values happen to match ChatModelId strings at runtime, but
-    // TypeScript treats them as disjoint. Widening to string is the type-safe way.
-    const chatModelIdStr: string = data.model;
-    return tools.filter((t) => {
-      if (t.toolId === "generate_image") {
-        if (!effectiveImageGenModel) {
-          return false;
-        }
-        const imageGenIdStr: string = effectiveImageGenModel.id;
-        if (imageGenIdStr === chatModelIdStr) {
-          return false; // active model IS the image gen model - use native output
-        }
-      }
-      if (t.toolId === "generate_music") {
-        if (!effectiveMusicGenModel) {
-          return false;
-        }
-        const musicGenIdStr: string = effectiveMusicGenModel.id;
-        if (musicGenIdStr === chatModelIdStr) {
-          return false; // active model IS the music gen model - use native output
-        }
-      }
-      if (t.toolId === "generate_video") {
-        if (!effectiveVideoGenModel) {
-          return false;
-        }
-        const videoGenIdStr: string = effectiveVideoGenModel.id;
-        if (videoGenIdStr === chatModelIdStr) {
-          return false; // active model IS the video gen model - use native output
-        }
-      }
-      return true;
-    });
-  };
-
   // When toolsOverride is provided (API provider mode), skip server-side tool loading
   // entirely and use only the client-provided tools. This ensures zero server tools
   // leak to API consumers.
@@ -1668,11 +1384,15 @@ async function prepareAiStream(
         modelConfig,
         // Tool config cascade: resolvedToolConfig (from favorite/skill) is authoritative.
         // deniedTools are stripped from both sets before reaching the AI SDK.
-        pinnedTools: filterUnavailableMediaTools(
+        pinnedTools: withoutUnavailableMediaTools(
           applyDeniedFilter(resolvedToolConfig.pinnedTools),
+          data.model,
+          mediaModels,
         ),
-        availableTools: filterUnavailableMediaTools(
+        availableTools: withoutUnavailableMediaTools(
           applyDeniedFilter(resolvedToolConfig.availableTools),
+          data.model,
+          mediaModels,
         ),
         deniedToolIds: resolvedToolConfig.deniedToolIds,
         confirmationOverrides: resolvedToolConfig.availableTools,
@@ -1691,133 +1411,26 @@ async function prepareAiStream(
   );
 
   endToolCatalog();
-  // Pre-flight: the wallet must cover the INPUT of this prompt at the most
-  // expensive endpoint the router may pick. The flat check above prices a
-  // fixed 16k-token turn at the cheapest listed price; a huge prompt routed
-  // to a $3/M endpoint cost a 20-credit guest 251.7 credits (2026-11-16).
-  const inputGate = await checkInputCost({
-    model: modelConfig,
+  const unpaid = await refuseUnpaidPrompt({
+    params,
+    data,
+    isIncognito,
+    modelConfig,
     modelCost,
-    balance: creditBalance,
+    creditBalance,
+    walletBalance,
+    dailyLimitMessage,
+    hasFreeTierReservation:
+      modelCreditResult.data.freeTierReservationId !== undefined,
     messages,
     systemPrompt: updatedSystemPrompt,
     tools,
-    compactTrigger: effectiveCompactTrigger,
+    effectiveCompactTrigger,
+    thread: threadResult.data,
+    userMessageId: userMessageResult.data.userMessageId,
   });
-  // Admission also requires the wallet to cover a minimal answer. Once
-  // admitted, chat sends the route's allowed output budget.
-  const outputCap = computeOutputCap({
-    model: modelConfig,
-    modelCost,
-    remainingCredits: creditBalance,
-    inputTokens: inputGate.inputTokens,
-    initialChatRequest: true,
-  });
-  const requiredInputCredits = Math.min(
-    inputGate.inputCredits,
-    initialChatAdmissionCeiling(modelConfig),
-  );
-  const inputAllowed =
-    inputGate.allowed || creditBalance >= requiredInputCredits;
-  if (!inputAllowed || outputCap.kind === "unaffordable") {
-    const gate = inputAllowed ? "minimum-output" : "prompt-input";
-    const requiredCredits =
-      outputCap.kind === "unaffordable"
-        ? Math.max(outputCap.requiredCredits, requiredInputCredits)
-        : requiredInputCredits;
-    params.onCreditRefusal({
-      gate,
-      requiredCredits,
-      spendableCredits: creditBalance,
-    });
-    logger.info("[Setup] Prepared prompt exceeds spendable credits", {
-      gate,
-      refusalDetail: {
-        model: modelConfig.id,
-        inputTokens: inputGate.inputTokens,
-        inputCredits: inputGate.inputCredits,
-        requiredCredits,
-        balance: creditBalance,
-        dailyAllowanceLimited: dailyLimitMessage !== undefined,
-        hadFreeTierReservation:
-          modelCreditResult.data.freeTierReservationId !== undefined,
-      },
-    });
-    // A refused turn leaves nothing behind, like the flat check that runs
-    // before any row is written: drop this request's user message and the
-    // thread it created.
-    if (!isIncognito) {
-      if (threadResult.data.isNew) {
-        // Attachments of this request may already sit in the thread's
-        // namespace: queue them with the delete.
-        const deletedThreadId = threadResult.data.threadId;
-        await db
-          .transaction(async (tx) => {
-            const deleted = await tx
-              .delete(chatThreads)
-              .where(eq(chatThreads.id, deletedThreadId))
-              .returning({ id: chatThreads.id });
-            return recordThreadDeletion(
-              tx,
-              deleted.map((row) => row.id),
-            );
-          })
-          .then((purgeJobId) => purgeDeletedThreadFiles(purgeJobId, logger))
-          .catch((error: Error) => {
-            logger.error("[Setup] Refused turn could not drop its new thread", {
-              threadId: deletedThreadId,
-              error: parseError(error),
-            });
-          });
-      } else if (
-        !hasToolConfirmations &&
-        !params.isQueuedStart &&
-        userMessageResult.data.userMessageId
-      ) {
-        const refusedMessageId = userMessageResult.data.userMessageId;
-        await db
-          .delete(chatMessages)
-          .where(eq(chatMessages.id, refusedMessageId))
-          .then(() => {
-            // A view that read the thread while the row existed (another tab,
-            // a refetch) drops it too instead of keeping a message the
-            // server no longer has.
-            rememberMessageDelete(refusedMessageId, Date.now());
-            createMessagesGetEmitter(logger, user, {
-              threadId: threadResult.data.threadId,
-              rootFolderId: data.rootFolderId,
-            })("message-deleted", {
-              responseData: {
-                messages: [
-                  {
-                    id: refusedMessageId,
-                    threadId: threadResult.data.threadId,
-                  },
-                ],
-              },
-            });
-            return undefined;
-          })
-          .catch((error: Error) => {
-            logger.error(
-              "[AI Stream] Refused turn's user message not removed",
-              {
-                messageId: refusedMessageId,
-                message: parseError(error).message,
-              },
-            );
-          });
-      }
-    }
-    return fail({
-      message:
-        dailyLimitMessage ??
-        aiStreamT("route.errors.insufficientCredits", {
-          cost: formatCreditPrice(requiredCredits, locale),
-          balance: formatCreditAmount(walletBalance, locale),
-        }),
-      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-    });
+  if (unpaid) {
+    return unpaid;
   }
 
   // A native turn is one SDK request with many hidden model requests: the
@@ -1876,7 +1489,7 @@ async function prepareAiStream(
     { once: true },
   );
 
-  await activateStream(threadResult.data.threadId, threadResult.data.isNew);
+  await claim.activate(threadResult.data.threadId, threadResult.data.isNew);
 
   return {
     success: true,
@@ -1933,7 +1546,7 @@ async function prepareAiStream(
       provider,
       nativeMeter,
       streamAbortController,
-      cancelStreamControlSub: releaseStreamControl ?? (() => undefined),
+      cancelStreamControlSub: claim.release,
       effectiveCompactTrigger,
       toolExecutionContext,
       bridgeContext,
