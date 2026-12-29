@@ -97,7 +97,7 @@ export class VisitorFactsRepository {
     const updated = names.filter((name) => name !== "lead_id");
     const { rowCount } = await db.execute(sql`
       INSERT INTO visitor_facts (${list()})
-      SELECT ${source} FROM (${leadFactsSql(condition)}) f ORDER BY f.id
+      SELECT ${source} FROM (${leadFactsSql(condition, { lockReferences: true })}) f ORDER BY f.id
       ON CONFLICT (lead_id) DO UPDATE SET ${sql.raw(
         updated.map((name) => `"${name}" = excluded."${name}"`).join(", "),
       )}
