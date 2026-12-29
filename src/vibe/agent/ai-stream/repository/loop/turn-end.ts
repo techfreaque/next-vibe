@@ -1,6 +1,6 @@
 /**
- * How a tool loop ends: the one owner of that decision. loop.ts reports facts
- * after every tool step (afterToolStep) and before every request
+ * How a tool loop ends: the one owner of that decision. turn-stop.ts reports facts
+ * after every tool step (afterToolStep), next-step.ts before every request
  * (beforeNextStep); only this module turns them into "go on", "stop" or
  * "answer now".
  *

@@ -623,7 +623,7 @@ export async function logValidationFailure(
   const { logger } = state.p;
   if (cutAtOutputLimit) {
     // A limit, not a model mistake: the loop already replaces the SDK's
-    // parse error with the note and pauses on a second cut (loop.ts
+    // parse error with the note and pauses on a second cut (turn-stop.ts
     // noteTruncatedToolCalls), so no delivery receipt applies.
     logger.info(
       "[AI Stream] Tool arguments cut off at the output limit",

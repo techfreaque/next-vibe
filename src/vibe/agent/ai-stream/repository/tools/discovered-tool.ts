@@ -47,7 +47,7 @@ import { reportOnDelivery } from "./tool-validation-outcome";
 
 /**
  * The model reads a fallback call's real outcome in its next step, shaped and
- * bounded like a native tool result (loop.ts toModelOutput).
+ * bounded like a native tool result (loop/model-run.ts toModelOutput).
  */
 export async function settleFallbackOutput(
   state: StreamLoopState,

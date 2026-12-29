@@ -1,34 +1,19 @@
 /**
- * StreamLoop — THE agent loop. One class instance per stream owns the whole
- * AI SDK lifecycle: streamText configuration (stopWhen / prepareStep /
- * onStepFinish), the fullStream part pump, abort handling, token accounting,
- * and completion.
+ * StreamLoop: the one agent loop. An instance runs one turn, from the first
+ * model request to the settled bill, and holds what its steps share
+ * (state.ts). Each job has its own file:
  *
- * Design: the loop is a single stateful object instead of a dozen static
- * handler classes threading 15-param objects. Per-step state that used to be
- * closure variables (lastStepInputTokens, tokenAccumulator, watchdog) are
- * instance fields; the prepareStep pipeline (mid-stream compacting → wakeUp
- * injection → queued-message injection → cortex refresh) lives in
- * loop/steps.ts. Part-type processing lives in onPart() which dispatches over
- * part types to per-part handlers in loop/{text,media,tool}-parts.ts; abort +
- * completion live in loop/abort-turn.ts and loop/finalize.ts. The handlers share the loop's mutable
- * instance state via the StreamLoopState facade (loop/state.ts) — this class
- * implements it and passes itself as the state argument. toolExecutionContext
- * remains the shared state store readable by the registry and the
- * orchestrator (index.ts).
+ * - admit-turn.ts: may the first request go out
+ * - stream-parts.ts: reads the answer stream
+ * - turn-stop.ts, turn-end.ts: does the turn go on after a tool step
+ * - next-step.ts, steps.ts: the next request
+ * - retry-empty-answer.ts: one more step when no answer came
+ * - abort-turn.ts, finalize.ts: the end of the turn
  */
 
 import "server-only";
 
-import type {
-  APICallError,
-  LanguageModel,
-  ModelMessage,
-  RetryError,
-  StepResult,
-  TextStreamPart,
-  ToolSet,
-} from "ai";
+import type { LanguageModel, ModelMessage } from "ai";
 import { NoOutputGeneratedError } from "ai";
 import {
   type ErrorResponseType,
@@ -41,120 +26,63 @@ import {
   watchForAccessRevocation,
 } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
-import { isDrainRequested } from "next-vibe/platforms/web/drain";
 
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 
-import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
-import { chatMediaNames } from "../../../chat/storage/chat-media-names";
-import { ApiProvider, calculateCreditCost } from "../../../models/models";
+import { calculateCreditCost } from "../../../models/models";
 import { settlesOnWireReceipt } from "../../models";
 import { NativeGatewayPump } from "../../providers/native-agent/gateway-pump";
-import {
-  ATTEMPT_REPLACED_MARKER_KEY,
-  attemptReplacedMarkerSchema,
-  MALFORMED_TOOL_CALL_RETRY_RULE,
-  PROVIDER_BUSY_RETRY_RULE,
-  ROUTE_FAILOVER_RULE,
-  UPSTREAM_BODY_READ_RETRY_RULE,
-} from "../../providers/openrouter/replacement-attempts";
-import {
-  getOpenUncensoredBudgetModel,
-  type OpenUncensoredCharge,
-} from "../../providers/openuncensored/openuncensored";
+import { type OpenUncensoredCharge } from "../../providers/openuncensored/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
-import { openCancellableStreamReader } from "../../providers/wire/cancellable-reader";
-import { takeStreamFailureReceipt } from "../../providers/wire/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
-import {
-  surfaceMissingToolCall,
-  toolInputPreviewSchema,
-} from "../../providers/wire/tool-call-delta-buffer";
-import {
-  readNanoGptRouteFailover,
-  readNanoGptStreamReceiptId,
-} from "../../providers/wire/upstream-cost";
-import type { RequestHoldOutcome } from "../billing/credit-holds";
+import { surfaceMissingToolCall } from "../../providers/wire/tool-call-delta-buffer";
 import { billCompletedSteps } from "../billing/early-end-charge";
-import { computeOutputCap } from "../billing/output-cost-cap";
 import {
   ProviderRunMeter,
   type RunMeter,
   turnRequestType,
 } from "../billing/run-meter";
-import { nameStepMedia } from "../context/step-media-names";
 import { toolResultCharLimit } from "../context/tool-result-bound";
-import { abortInterruptionMessage } from "../errors/abort-message";
-import {
-  readOpenRouterGenerationId,
-  readRawStreamResponseId,
-} from "../errors/cut-off-cost";
-import { reportProviderErrorPart } from "../errors/provider-error-part";
 import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
 import {
   type ActiveLoopPhase,
   formatPendingToolLabel,
   trackActiveLoop,
 } from "../run-state/active-loops";
-import {
-  AbortReason,
-  StreamAbortError,
-  StreamErrorType,
-} from "../run-state/constants";
-import { LocalStreamRuns } from "../run-state/local-stream-runs";
-import {
-  QueueRegistry,
-  type ToolExecutionContextImpl,
-} from "../run-state/stream";
+import { AbortReason, StreamAbortError } from "../run-state/constants";
 import { FallbackToolOutputs } from "../tools/fallback-tool-outputs";
-import { extractMediaPrompt, onFilePart } from "../tools/media-parts";
-import { onlyRejectedRenames } from "../tools/rejected-calls";
-import { searchProgressNote } from "../tools/search-progress";
+import { extractMediaPrompt } from "../tools/media-parts";
 import { StepToolCalls } from "../tools/step-tool-calls";
 import { ToolInputPreviews } from "../tools/tool-input-previews";
-import {
-  answerMissingToolResults,
-  findUnansweredToolCalls,
-} from "../tools/tool-pairing";
 import { TruncatedToolCalls } from "../tools/truncated-tool-calls";
 import { abortReasonAsError, runAbortHandler } from "./abort-turn";
+import { admitTurn } from "./admit-turn";
 import { reportMissingFileLinks } from "./answer-file-links";
 import { advanceChainTip } from "./chain-tip";
 import { finalizeAssistant } from "./close-answer";
 import { ConsumedSteps } from "./consumed-steps";
-import { endLoopVerdict } from "./end-loop";
 import { complete } from "./finalize";
+import { chatSamplingParams } from "./helpers";
 import {
-  chatSamplingParams,
-  EMPTY_ANSWER_INSTRUCTIONS,
-  endLoopNeedsAnswerStep,
-  needsAnswerRetry,
-} from "./helpers";
-import {
-  cachedSystemInstructions,
   type FinishedModelCall,
-  type ModelRun,
   ModelRuns,
   type PreparedStep,
 } from "./model-run";
-import { summarizePromptToolHistory } from "./prompt-size";
+import { NextStep } from "./next-step";
 import { ReplacedAttempts } from "./replaced-attempts";
+import { retryEmptyAnswer } from "./retry-empty-answer";
 import type {
   AssistantPrepResult,
   ServedRouteSwitch,
   StreamLoopParams,
   StreamLoopState,
 } from "./state";
+import type { SentPrompt } from "./state";
 import { StepBudget } from "./step-budget";
-import { onFinishStep, prepareStep, sanitizeStepMessages } from "./steps";
+import { StreamParts } from "./stream-parts";
 import { AnswerText } from "./text-parts";
-import {
-  afterToolStep,
-  beforeNextStep,
-  type TurnLimit,
-  type TurnStopReason,
-} from "./turn-end";
 import { TurnRoute } from "./turn-route";
+import { TurnStop } from "./turn-stop";
 
 export class StreamLoop implements StreamLoopState {
   constructor(readonly p: StreamLoopParams) {
@@ -178,8 +106,31 @@ export class StreamLoop implements StreamLoopState {
       this.toolInputPreviews,
       this.meter,
     );
+    this.parts = new StreamParts(
+      this,
+      this.text,
+      this.toolInputPreviews,
+      this.toolCalls,
+      this.meter,
+      this.consumedSteps,
+      this.sent,
+    );
+    this.turnStop = new TurnStop(this, this.budget);
+    this.nextStep = new NextStep(
+      this,
+      this.route,
+      this.meter,
+      this.budget,
+      this.turnStop,
+      this.consumedSteps,
+      this.replacedAttempts,
+      this.sent,
+    );
   }
 
+  private readonly parts: StreamParts;
+  private readonly turnStop: TurnStop;
+  private readonly nextStep: NextStep;
   private readonly route: TurnRoute;
   private readonly text: AnswerText;
   private readonly budget: StepBudget;
@@ -232,326 +183,8 @@ export class StreamLoop implements StreamLoopState {
   /** Tool calls cut off at the output limit (./truncated-tool-calls.ts). */
   readonly truncatedToolCalls = new TruncatedToolCalls();
 
-  private stepFailoverRoute: string | undefined;
-  private inferenceRefusal: ErrorResponseType | undefined;
-
-  /** Messages of the most recent model request (initial, then each
-   *  prepareStep result) - sized in the log on a context-length overflow. */
-  private lastPromptMessages: readonly ModelMessage[] = [];
-  private lastPromptStep = 0;
-  private lastPromptSystem = "";
-  private lastProviderHttpError: APICallError | RetryError | null = null;
-  private receivedStreamFailureReceipt = false;
-
-  /**
-   * Count the newest finished steps' searches and fetches (search-progress.ts).
-   * Queues a cost note for the next step after many of them.
-   * Never stops the turn.
-   */
-  private noteSearchProgress(steps: Array<StepResult<ToolSet>>): void {
-    const { ctx, logger, modelConfig, threadId } = this.p;
-    for (const step of steps.slice(ctx.searchProgressStepsCounted)) {
-      const lookups = ctx.searchProgress.recordStep(step);
-      if (lookups !== null) {
-        logger.info("[AI Stream] Many research lookups in one turn", {
-          model: modelConfig.id,
-          threadId,
-          steps: steps.length,
-          lookups,
-        });
-        ctx.pendingSearchProgressNote = searchProgressNote(lookups);
-      }
-    }
-    ctx.searchProgressStepsCounted = steps.length;
-  }
-
-  /**
-   * The newest step's tool calls the output limit cut (truncated-tool-calls.ts):
-   * the next step reads why and how to split the work. Returns the pause when
-   * the same tool was cut in the step before as well, else null.
-   */
-  private noteTruncatedToolCalls(
-    steps: Array<StepResult<ToolSet>>,
-  ): ToolExecutionContextImpl["reachedTruncatedToolCall"] {
-    const step = steps.at(-1);
-    if (!step) {
-      return null;
-    }
-    const { truncated, pause } = this.truncatedToolCalls.recordStep(step);
-    if (truncated.length === 0) {
-      return null;
-    }
-    const { ctx, logger, modelConfig, threadId } = this.p;
-    logger.info("[AI Stream] Tool call cut off at the output limit", {
-      model: modelConfig.id,
-      apiProvider: modelConfig.apiProvider,
-      threadId,
-      steps: steps.length,
-      toolNames: truncated.map((call) => call.toolName),
-      outputTokens: step.usage.outputTokens ?? null,
-      reasoningTokens: step.usage.outputTokenDetails.reasoningTokens ?? null,
-      outputTokenCap: ctx.creditBudgetOutputTokens,
-      pauses: pause !== null,
-    });
-    return pause;
-  }
-
-  /** The turn-end owner ended the tool loop (turn-end.ts afterToolStep). */
-  private applyTurnStop(reason: TurnStopReason, steps: number): void {
-    const { ctx } = this.p;
-    if (reason === "aborted") {
-      // The consumer may have ended the loop on an endLoop already: its abort
-      // keeps that reason.
-      ctx.sdkStopReason ??= "aborted";
-      return;
-    }
-    ctx.sdkStopReason = reason;
-    if (ctx.forceAnswerNextStep) {
-      // A granted answer step that never went out.
-      ctx.forceAnswerNextStep = false;
-      ctx.limitAnswer = null;
-    }
-    if (reason === "rename-repairs-exhausted") {
-      ctx.renameRepairsExhausted = true;
-    } else if (reason === "drain-checkpoint") {
-      const creditLimit = this.p.turnCreditLimit ?? 0;
-      ctx.drainHandoffBudget = {
-        remainingSteps:
-          (this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT) -
-          (steps - ctx.turnStepOffset),
-        remainingCredits:
-          creditLimit > 0 ? creditLimit - this.budget.creditsUsed() : 0,
-      };
-    } else {
-      this.recordLimitPause(reason, steps);
-    }
-  }
-
-  /** The pause a limit shows below the turn (turn-pause.ts). */
-  private recordLimitPause(
-    reason: TurnStopReason | TurnLimit,
-    steps: number,
-  ): void {
-    const { ctx, logger, modelConfig, threadId } = this.p;
-    if (
-      (reason === "turn-step-limit" || reason === "steps") &&
-      ctx.reachedTurnStepLimit === null
-    ) {
-      ctx.reachedTurnStepLimit =
-        this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT;
-    } else if (
-      (reason === "turn-credit-limit" || reason === "credits") &&
-      ctx.reachedTurnCreditLimit === null
-    ) {
-      const limit = this.p.turnCreditLimit ?? 0;
-      const used = this.budget.creditsUsed();
-      ctx.reachedTurnCreditLimit = { limit, used };
-      logger.info("[AI Stream] Turn credit limit reached", {
-        model: modelConfig.id,
-        threadId,
-        steps,
-        creditLimit: limit,
-        creditsUsed: used,
-        answerStep: reason === "credits",
-      });
-    }
-  }
-
-  /**
-   * The next step is the turn's last: tools off, the answer from the work so
-   * far (turn-end.ts). `limit` null: the turn owes its answer after silent calls.
-   */
-  private grantAnswerStep(
-    limit: TurnLimit | null,
-    steps: number,
-    truncated?: ToolExecutionContextImpl["reachedTruncatedToolCall"],
-  ): void {
-    const { ctx } = this.p;
-    ctx.forceAnswerNextStep = true;
-    if (limit === null) {
-      return;
-    }
-    ctx.limitAnswer = limit;
-    if (limit === "truncated-tool-calls") {
-      ctx.reachedTruncatedToolCall = truncated ?? null;
-    } else {
-      this.recordLimitPause(limit, steps);
-    }
-    this.p.logger.info("[AI Stream] Limit reached: the next step answers", {
-      model: this.p.modelConfig.id,
-      threadId: this.p.threadId,
-      limit,
-      steps,
-    });
-  }
-
-  /**
-   * The SDK invokes stopWhen after recording the step and before requesting
-   * the next one. Prepare here so a late budget refusal can finish normally.
-   */
-  private async prepareAffordableNextStep(
-    steps: Array<StepResult<ToolSet>>,
-  ): Promise<PreparedStep | null> {
-    const lastStep = steps.at(-1);
-    if (!lastStep) {
-      return null;
-    }
-    // Preparation can itself dispatch a paid compaction request.
-    if (!(await this.budget.mayDispatch(false))) {
-      return null;
-    }
-    const stepNumber = steps.length;
-    // Preparation writes at the chain tip (summary, wakeUp result, queued
-    // message): the finished step's rows must be there first.
-    const stepWritten = await this.consumedSteps.written(
-      stepNumber,
-      this.p.streamAbortController.signal,
-    );
-    if (!stepWritten) {
-      return null;
-    }
-    // The SDK uses the previous request plus the tool results after toModelOutput.
-    const priorPromptEstimate = await this.budget.estimateInput(
-      [...this.lastPromptMessages],
-      this.lastPromptSystem,
-    );
-    // A discovered tool the loop ran itself answers with its real outcome,
-    // not the SDK's "unavailable tool" error.
-    const nextMessages = [
-      ...this.lastPromptMessages,
-      ...(await nameStepMedia(
-        this.truncatedToolCalls.apply(
-          this.fallbackToolOutputs.apply(
-            this.replacedAttempts.apply(lastStep.response.messages),
-          ),
-        ),
-        chatMediaNames(this.p.toolExecutionContext),
-      )),
-    ];
-    const budgetModel = this.route.wireModel
-      ? await getOpenUncensoredBudgetModel(
-          this.route.wireModel,
-          this.p.modelConfig,
-          this.p.streamAbortController.signal,
-        )
-      : this.p.modelConfig;
-    const project = this.p.systemPromptParams?.projectPromptRefresh;
-    const beforePrep = await this.budget.checkNextStep(
-      nextMessages,
-      // Project changes may remove the previous instructions or excerpts.
-      // Charge for the current authorized fragment at final admission below.
-      project?.withoutProject ?? this.lastPromptSystem,
-      priorPromptEstimate,
-      stepNumber,
-      budgetModel,
-    );
-    if (beforePrep.cap.kind === "unaffordable") {
-      return null;
-    }
-    // A step starts only when the room left covers it, and a tool step only
-    // when the answer after it still fits (turn-end.ts).
-    const budgetDecision = beforeNextStep(
-      this.budget.nextStepFacts(
-        steps,
-        beforePrep.inputTokens,
-        Math.max(priorPromptEstimate, this.p.ctx.lastStepInputTokens),
-        budgetModel,
-      ),
-    );
-    if (budgetDecision?.kind === "stop") {
-      this.applyTurnStop(budgetDecision.reason, stepNumber);
-      return null;
-    }
-    if (budgetDecision?.kind === "answer") {
-      this.grantAnswerStep(budgetDecision.limit, stepNumber);
-    }
-    const endPrepare = this.p.timing?.stepPreparation(stepNumber, "prepareMs");
-    const next = await prepareStep(this, nextMessages, stepNumber).finally(() =>
-      endPrepare?.(),
-    );
-    const prepared = this.answerUnansweredToolCalls(
-      next,
-      nextMessages,
-      stepNumber,
-    );
-    let messages = prepared.messages ?? nextMessages;
-    const { ctx } = this.p;
-    const systemPrompt = project
-      ? await project.refresh(
-          ctx.lastParentId ?? ctx.currentParentId,
-          messages,
-          ctx.dbWriter.assistantEmbedPromise ?? undefined,
-        )
-      : this.lastPromptSystem;
-    let effectiveBudgetModel = budgetModel;
-    let { cap, inputTokens } = await this.budget.checkNextStep(
-      messages,
-      systemPrompt,
-      priorPromptEstimate,
-      stepNumber,
-      effectiveBudgetModel,
-    );
-    const switchedModel = await this.route.widen(inputTokens, messages, true);
-    if (switchedModel) {
-      effectiveBudgetModel = await getOpenUncensoredBudgetModel(
-        switchedModel,
-        this.p.modelConfig,
-        this.p.streamAbortController.signal,
-      );
-      ({ cap, inputTokens } = await this.budget.checkNextStep(
-        messages,
-        systemPrompt,
-        priorPromptEstimate,
-        stepNumber,
-        effectiveBudgetModel,
-      ));
-    }
-    const contextRefusal = await this.budget.refuseOversized(inputTokens);
-    if (contextRefusal) {
-      this.inferenceRefusal = contextRefusal;
-      return null;
-    }
-    if (cap.kind === "unaffordable") {
-      return null;
-    }
-    // Reserve this request before it is sent: other in-flight requests of the
-    // pool (parallel turns, sub-agents) must not be able to spend its credits.
-    const endHold = this.p.timing?.stepPreparation(stepNumber, "creditHoldMs");
-    const held = await this.meter.holds
-      .reserve({ inputTokens, cap, budgetModel: effectiveBudgetModel })
-      .finally(() => endHold?.());
-    if (held.kind !== "granted") {
-      this.inferenceRefusal = await this.budget.holdRefused(
-        held,
-        inputTokens,
-        stepNumber,
-      );
-      return null;
-    }
-    // Preparation may have posted new tool or compaction spend.
-    if (
-      !(await this.budget.mayDispatch(true, {
-        inputTokens,
-        model: effectiveBudgetModel,
-      }))
-    ) {
-      return null;
-    }
-    const maxOutputTokens = this.budget.outputLimit(inputTokens);
-    this.lastPromptStep = stepNumber;
-    this.lastPromptMessages = messages;
-    this.lastPromptSystem = systemPrompt;
-    ctx.estimatedInputTokens = inputTokens;
-    return {
-      ...prepared,
-      ...(switchedModel ? { model: switchedModel } : {}),
-      messages,
-      maxOutputTokens,
-      ...(project
-        ? { instructions: cachedSystemInstructions(systemPrompt) }
-        : {}),
-    };
-  }
+  /** The most recent model request: sized in the log on a context overflow. */
+  private readonly sent: SentPrompt = { messages: [], step: 0, system: "" };
 
   /**
    * Run the loop to completion: configure streamText, pump every part,
@@ -661,8 +294,8 @@ export class StreamLoop implements StreamLoopState {
           // failure. Keep the provider's status, headers and retry evidence.
           return await Promise.reject(
             NoOutputGeneratedError.isInstance(error) &&
-              this.lastProviderHttpError
-              ? this.lastProviderHttpError
+              this.parts.lastProviderHttpError
+              ? this.parts.lastProviderHttpError
               : error,
           );
         } finally {
@@ -713,15 +346,7 @@ export class StreamLoop implements StreamLoopState {
   ): Promise<ErrorResponseType | void> {
     // Compaction and attachment bridges can spend credits after setup. Recheck
     // before dispatch so a short wallet never buys just the model's minimum.
-    const {
-      modelConfig,
-      modelCost,
-      ctx,
-      threadId,
-      user,
-      t,
-      streamAbortController,
-    } = this.p;
+    const { ctx, streamAbortController } = this.p;
     // Attachment work may finish by observing the parent stop. Settle that
     // stop before estimating, reserving credits or starting a model attempt.
     if (streamAbortController.signal.aborted) {
@@ -733,118 +358,11 @@ export class StreamLoop implements StreamLoopState {
       ctx.abortHandled = true;
       return;
     }
-    // JSON-reparse sanitizes tool results containing Drizzle dates before the
-    // SDK validates messages. Price the same prompt we will actually send.
-    const cleaned = sanitizeStepMessages(this.p.messages, (phase) =>
-      this.p.timing?.phase(phase),
-    );
-    const messages = this.p.tools
-      ? this.answerUnansweredToolCalls({ messages: cleaned }, cleaned, 0)
-          .messages
-      : cleaned;
-    let inputTokens = await this.budget.estimateInput(messages);
-    const switchedInitialModel = await this.route.widen(
-      inputTokens,
-      messages,
-      false,
-    );
-    if (switchedInitialModel) {
-      inputTokens = await this.budget.estimateInput(messages);
+    const admitted = await admitTurn(this, this.route, this.meter, this.budget);
+    if (!admitted.success) {
+      return admitted;
     }
-    const languageModel = switchedInitialModel ?? this.route.build();
-    const budgetModel = await getOpenUncensoredBudgetModel(
-      languageModel,
-      this.p.modelConfig,
-      this.p.streamAbortController.signal,
-    );
-    const remainingCredits = this.budget.remainingCredits();
-    ctx.estimatedInputTokens = inputTokens;
-    const contextRefusal = await this.budget.refuseOversized(inputTokens);
-    if (contextRefusal) {
-      return contextRefusal;
-    }
-    let cap = computeOutputCap({
-      model: budgetModel,
-      modelCost,
-      remainingCredits,
-      inputTokens,
-      initialChatRequest: !this.meter.measured(),
-    });
-    // What the refusal below reports: the turn budget, or less when other
-    // in-flight requests of the pool hold part of it.
-    let spendableCredits = remainingCredits;
-    let poolRefusal:
-      | Extract<RequestHoldOutcome, { kind: "refused" }>
-      | undefined;
-    const admissionRefusal = await this.meter.admit();
-    if (admissionRefusal) {
-      return admissionRefusal;
-    }
-    if (cap.kind !== "unaffordable") {
-      const endHold = this.p.timing?.phase("initialCreditHold");
-      const turnLimit = this.p.turnCreditLimit;
-      const turnCreditsRemaining =
-        turnLimit && turnLimit > 0
-          ? Math.max(0, turnLimit - this.budget.creditsUsed())
-          : undefined;
-      const held = await this.meter.reserve({
-        inputTokens,
-        cap,
-        budgetModel,
-        remainingCredits,
-        turnCreditsRemaining,
-      });
-      endHold?.();
-      if (held.kind === "failed") {
-        await ctx.dbWriter.emitErrorMessage({
-          threadId,
-          user,
-          content: held.error.message,
-          error: held.error,
-          errorType: StreamErrorType.STREAM_ERROR,
-          parentId: ctx.lastParentId,
-          sequenceId: ctx.lastSequenceId,
-        });
-        return held.error;
-      }
-      if (held.kind === "refused") {
-        poolRefusal = held;
-        cap = { kind: "unaffordable", requiredCredits: held.requiredCredits };
-        spendableCredits = Math.min(remainingCredits, held.availableCredits);
-      } else {
-        cap = held.cap;
-      }
-    }
-    if (cap.kind === "unaffordable") {
-      return this.budget.startRefused({
-        requiredCredits: cap.requiredCredits,
-        inputTokens,
-        remainingCredits,
-        spendableCredits,
-        poolRefusal,
-      });
-    }
-    const taskRefusal = await this.budget.dispatchRefusal(true, {
-      inputTokens,
-      model: modelConfig,
-    });
-    if (taskRefusal) {
-      const message = abortInterruptionMessage(taskRefusal, t);
-      const error = fail({
-        message,
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      });
-      await ctx.dbWriter.emitErrorMessage({
-        threadId,
-        user,
-        content: message,
-        error,
-        errorType: StreamErrorType.STREAM_INTERRUPTED,
-        parentId: ctx.lastParentId,
-        sequenceId: ctx.lastSequenceId,
-      });
-      return error;
-    }
+    const { languageModel, messages, inputTokens } = admitted.data;
     setPhase("streaming");
     await this.runInner(
       languageModel,
@@ -852,7 +370,7 @@ export class StreamLoop implements StreamLoopState {
       this.budget.outputLimit(inputTokens),
       setPhase,
     );
-    return this.inferenceRefusal;
+    return this.nextStep.refusal;
   }
 
   private async runInner(
@@ -868,7 +386,6 @@ export class StreamLoop implements StreamLoopState {
       tools: loadedTools,
       ctx,
       ttsHandler,
-      logger,
     } = this.p;
 
     // Revival turns are TEXT-ONLY BY CONTRACT (see prepareStep): tools stay
@@ -895,8 +412,8 @@ export class StreamLoop implements StreamLoopState {
     // The vendor's published sampling; none for models that reject temperature.
     const temperatureParam = chatSamplingParams(modelConfig.features);
 
-    this.lastPromptMessages = messages;
-    this.lastPromptSystem = systemPrompt;
+    this.sent.messages = messages;
+    this.sent.system = systemPrompt;
     let nextStep: PreparedStep | null = null;
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
     const { nativeSession, tools: nativeTools, activeToolNames } = this.p;
@@ -935,129 +452,10 @@ export class StreamLoop implements StreamLoopState {
         ? {
             tools,
             stopWhen: async ({ steps }): Promise<boolean> => {
-              // The SDK does not wait for the stream consumer. Discovered
-              // tools run there (tool-error.ts): wait for their
-              // outcome, which can also stop the loop (confirmation, endLoop).
-              const fallbackCalls = (steps.at(-1)?.content ?? []).flatMap(
-                (part) =>
-                  part.type === "tool-error" &&
-                  !Object.hasOwn(loadedTools ?? {}, part.toolName)
-                    ? [part.toolCallId]
-                    : [],
-              );
-              await this.fallbackToolOutputs.settled(
-                fallbackCalls,
-                streamAbortController.signal,
-              );
-              const lastStep = steps.at(-1);
-              for (const id of fallbackCalls) {
-                if (this.fallbackToolOutputs.rejectedInput(id)) {
-                  ctx.sdkEndLoop.rejectCall(id);
-                } else if (this.fallbackToolOutputs.failed(id)) {
-                  ctx.sdkEndLoop.failCall(id);
-                }
-              }
-              const endLoop = endLoopVerdict(this, ctx.sdkEndLoop);
-              const closedAfterRename =
-                ctx.sdkEndLoop.canCloseAfterRename() &&
-                ctx.pendingWakeUpInjections.length === 0 &&
-                !QueueRegistry.hasQueued(this.p.threadId);
-              if (endLoop !== null && endLoop !== "stop") {
-                logger.info(
-                  "[AI Stream] endLoop ignored: the turn still owes its answer",
-                  {
-                    threadId: this.p.threadId,
-                    model: this.p.model,
-                    toolNames: ctx.sdkLastStepToolNames,
-                    next: endLoop,
-                  },
-                );
-              }
-              ctx.turnStillOpenNote = endLoop === "owes-answer";
-              // endLoop / approve / wait: stop before the next AI turn starts.
-              // The current step (tool calls + results) finishes naturally;
-              // this predicate prevents the AI SDK from making another API
-              // request. (wakeUp results do NOT stop the loop — they are
-              // injected into the next step by prepareStep so the model
-              // acknowledges them in-context.) How the turn ends is decided
-              // in one place (turn-end.ts); this collects what it needs.
-              const { maxToolCalls, toolExecutionContext } = this.p;
-              const turnSteps = steps.length - ctx.turnStepOffset;
-              const nothingWaits =
-                ctx.pendingWakeUpInjections.length === 0 &&
-                !QueueRegistry.hasQueued(this.p.threadId);
-              const renameRepairsDue =
-                turnSteps >= 2 &&
-                nothingWaits &&
-                steps.slice(-2).every(onlyRejectedRenames);
-              const truncatedPause = streamAbortController.signal.aborted
-                ? null
-                : this.noteTruncatedToolCalls(steps);
-              if (maxToolCalls === undefined) {
-                await this.budget.refreshLimits();
-              }
-              const creditLimit = this.p.turnCreditLimit;
-              const decision = afterToolStep({
-                aborted: streamAbortController.signal.aborted,
-                endLoop,
-                closedAfterRename,
-                awaitingConfirmation:
-                  ctx.stepHasToolsAwaitingConfirmation ||
-                  toolExecutionContext.stepHasToolsAwaitingConfirmation ===
-                    true,
-                waitingForRemoteResult:
-                  toolExecutionContext.waitingForRemoteResult === true,
-                limitAnswerTaken: ctx.forceAnswerNextStep
-                  ? null
-                  : ctx.limitAnswer,
-                renameRepairsDue,
-                renameAnswerAvailable:
-                  endLoopNeedsAnswerStep(toolExecutionContext) &&
-                  ctx.sdkEndLoop.owesAnswer() &&
-                  !ctx.forcedAnswerStepUsed,
-                answerStepUsed: ctx.forcedAnswerStepUsed,
-                truncatedTwice: truncatedPause !== null,
-                explicitCap:
-                  maxToolCalls === undefined
-                    ? null
-                    : { done: steps.length, cap: maxToolCalls },
-                stepLimit:
-                  maxToolCalls === undefined
-                    ? {
-                        done: turnSteps,
-                        limit: this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT,
-                      }
-                    : null,
-                creditLimit:
-                  maxToolCalls === undefined &&
-                  creditLimit !== undefined &&
-                  creditLimit > 0
-                    ? { used: this.budget.creditsUsed(), limit: creditLimit }
-                    : null,
-                drainCheckpoint:
-                  this.p.canCheckpointForDrain === true &&
-                  maxToolCalls === undefined &&
-                  lastStep?.finishReason === "tool-calls" &&
-                  lastStep.content.some(
-                    (part) =>
-                      part.type === "tool-result" || part.type === "tool-error",
-                  ) &&
-                  nothingWaits &&
-                  isDrainRequested(),
-              });
-              if (decision.kind === "stop") {
-                this.applyTurnStop(decision.reason, steps.length);
+              if (await this.turnStop.afterStep(steps)) {
                 return true;
               }
-              if (decision.kind === "answer") {
-                this.grantAnswerStep(
-                  decision.limit,
-                  steps.length,
-                  truncatedPause,
-                );
-              }
-              this.noteSearchProgress(steps);
-              nextStep = await this.prepareAffordableNextStep(steps);
+              nextStep = await this.nextStep.prepare(steps);
               if (nextStep === null || streamAbortController.signal.aborted) {
                 ctx.sdkStopReason = streamAbortController.signal.aborted
                   ? "aborted"
@@ -1085,137 +483,30 @@ export class StreamLoop implements StreamLoopState {
         : {}),
     });
 
-    const primaryPump = await this.pumpStreamResult(
-      primaryRun.result,
-      setPhase,
-    );
+    const primaryPump = await this.parts.pump(primaryRun.result, setPhase);
     if (primaryPump.terminated) {
       return;
     }
 
-    let finalRun = primaryRun;
-    let finalSawFinish = primaryPump.sawFinish;
-    const primaryLastStep = ctx.lastStep;
-
-    if (
-      primaryPump.sawFinish &&
-      !streamAbortController.signal.aborted &&
-      !this.budget.dispatchStop &&
-      primaryRun.stepCount > 0 &&
-      primaryLastStep !== null &&
-      primaryLastStep.finishReason !== null &&
-      needsAnswerRetry({
-        finishReason: primaryLastStep.finishReason,
-        finalStepToolCallCount: primaryLastStep.toolCallCount,
-        finalStepFileCount: primaryLastStep.fileCount,
-        turnHasAnswerText: ctx.turnHasAnswerText,
-        producedMedia:
-          primaryLastStep.fileCount > 0 ||
-          Boolean(ctx.dbWriter.lastGeneratedMediaUrl),
-        emptyStepAfterTools: ctx.emptyStepAfterTools,
-        needsAnswer: endLoopNeedsAnswerStep(this.p.toolExecutionContext),
-        forcedAnswerStepSpent:
-          ctx.forcedAnswerStepUsed &&
-          (primaryLastStep.outcome.kind === "billed" ||
-            primaryLastStep.reasoningTokens > 0 ||
-            // Its receipts are charged whatever they brought.
-            this.p.modelConfig.apiProvider === ApiProvider.OPENUNCENSORED),
-        hasProviderError:
-          ctx.lastProviderErrorRecorded || ctx.lastProviderErrorText !== null,
-        isNativeSession: Boolean(this.p.nativeSession),
-        pausedOrStopped: Boolean(
-          ctx.reachedTurnStepLimit ||
-          ctx.reachedTurnCreditLimit ||
-          ctx.reachedTruncatedToolCall ||
-          ctx.renameRepairsExhausted ||
-          ctx.drainHandoffBudget ||
-          ctx.sdkStopReason === "end-loop",
-        ),
-      })
-    ) {
-      const recoveryStepOffset = primaryRun.stepCount;
-      const recoveryMessages: ModelMessage[] = [
-        ...this.lastPromptMessages,
-        { role: "system", content: EMPTY_ANSWER_INSTRUCTIONS },
-      ];
-      const emptyRoute = this.p.modelConfig;
-      const recoveryRoute = await this.route.recoveryRoute(recoveryMessages, {
-        estimateInput: () =>
-          this.budget.estimateInput(recoveryMessages, this.lastPromptSystem),
-        remainingCredits: () => this.budget.remainingCredits(),
-      });
-      const recoveryBudget = await this.budget.prepareAnswerStep(
-        recoveryMessages,
-        recoveryStepOffset,
-        recoveryRoute,
-        { messages: this.lastPromptMessages, system: this.lastPromptSystem },
-      );
-      if (recoveryBudget !== null) {
-        // After the empty step is on its own route's record.
-        const recoveryModel = recoveryRoute
-          ? this.route.switchTo(recoveryRoute)
-          : languageModel;
-        const recoveryOptions = this.modelRuns.withReasoning(
-          mediaOptions,
-          this.p.modelConfig,
-          recoveryBudget.maxOutputTokens,
-        );
-        ctx.forcedAnswerStepUsed = true;
-        ctx.emptyStepAfterTools = null;
-        ctx.stepPricingStartedAt = Date.now();
-        ctx.activeProviderRequestId = null;
-        ctx.lastProviderErrorRecorded = false;
-        ctx.creditBudgetOutputTokens = recoveryBudget.maxOutputTokens ?? null;
-        this.lastPromptMessages = recoveryMessages;
-        ctx.estimatedInputTokens = recoveryBudget.inputTokens;
-        logger.info(
-          "[AI Stream] Retrying once with a text-only answer step after a stop without an answer",
-          {
-            model: this.p.model,
-            apiProvider: emptyRoute.apiProvider,
-            providerModel: emptyRoute.providerModel,
-            answerRoute: this.p.modelConfig.apiProvider,
-            threadId: this.p.threadId,
-            reasoningTokens: primaryLastStep.reasoningTokens,
-            steps: ctx.tokenStepCount,
-          },
-        );
-        finalRun = this.modelRuns.start({
-          model: recoveryModel,
-          messages: recoveryMessages,
-          system: this.lastPromptSystem,
-          maxOutputTokens: recoveryBudget.maxOutputTokens,
-          providerOptions: recoveryOptions,
-          samplingParams: temperatureParam,
-          stepOffset: recoveryStepOffset,
-        });
-        const recoveryPump = await this.pumpStreamResult(
-          finalRun.result,
-          setPhase,
-        );
-        if (recoveryPump.terminated) {
-          return;
-        }
-        finalSawFinish = recoveryPump.sawFinish;
-        if (finalRun.completion?.text.trim()) {
-          // The answer arrived, but the first route failed the request. A turn
-          // that stays empty gets its row in finalize.
-          logger.error("[AI Stream] Route ended the turn without an answer", {
-            model: this.p.model,
-            apiProvider: emptyRoute.apiProvider,
-            providerModel: emptyRoute.providerModel,
-            finishReason: primaryLastStep.finishReason,
-            recovered: true,
-            answerRoute: {
-              apiProvider: this.p.modelConfig.apiProvider,
-              providerModel: this.p.modelConfig.providerModel,
-            },
-            reasoningTokens: primaryLastStep.reasoningTokens,
-            threadId: this.p.threadId,
-          });
-        }
-      }
+    const retry = await retryEmptyAnswer({
+      loop: this,
+      route: this.route,
+      budget: this.budget,
+      modelRuns: this.modelRuns,
+      parts: this.parts,
+      sent: this.sent,
+      primaryRun,
+      primaryPump,
+      languageModel,
+      mediaOptions,
+      samplingParams: temperatureParam,
+      setPhase,
+    });
+    if (retry?.terminated) {
+      return;
     }
+    const finalRun = retry?.run ?? primaryRun;
+    const finalSawFinish = retry?.sawFinish ?? primaryPump.sawFinish;
 
     setPhase("terminal");
     // A dispatch refusal lets the SDK finish so the pump can consume the
@@ -1249,436 +540,9 @@ export class StreamLoop implements StreamLoopState {
     );
   }
 
-  private async pumpStreamResult(
-    streamResult: ModelRun["result"],
-    setPhase: (phase: ActiveLoopPhase) => void,
-  ): Promise<{ sawFinish: boolean; terminated: boolean }> {
-    const { ctx, logger, streamAbortController, ttsHandler } = this.p;
-    const reader = openCancellableStreamReader(
-      streamResult.fullStream,
-      streamAbortController.signal,
-      (error) => {
-        logger.warn("[AI Stream] SDK stream cancellation failed", {
-          runId: ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId,
-          errorName: error instanceof Error ? error.name : typeof error,
-        });
-      },
-    );
-    let sawFinish = false;
-    this.consumedSteps.start();
-    try {
-      for (
-        let next = await reader.read();
-        !next.done;
-        next = await reader.read()
-      ) {
-        const part = next.value;
-        // Eagerly bail out if the stream was cancelled — do not drain buffered
-        // parts that the AI provider already sent. Without this check the SDK
-        // keeps yielding already-buffered tokens even after abort fires.
-        if (streamAbortController.signal.aborted) {
-          // oxlint-disable-next-line restricted/restricted-syntax -- Throw is required here to escape the for-await loop cleanly and reach the catch block that calls runAbortHandler
-          throw new DOMException("Stream aborted", "AbortError");
-        }
-        sawFinish ||= part.type === "finish";
-        if (
-          part.type === "text-start" ||
-          part.type === "text-delta" ||
-          part.type === "reasoning-start" ||
-          part.type === "reasoning-delta" ||
-          part.type === "tool-input-start" ||
-          part.type === "tool-input-delta" ||
-          part.type === "tool-call" ||
-          part.type === "file"
-        ) {
-          ctx.firstPartTime ??= Date.now();
-          this.p.timing?.receivedPart();
-        }
-        const { shouldAbort } = await this.onPart(part, setPhase);
-        setPhase("streaming");
-
-        if (shouldAbort) {
-          // Stream was intentionally aborted (e.g. REMOTE_TOOL_WAIT, endLoop).
-          // Run the abort handler now - the loop exits via 'return', not via an
-          // exception, so the catch below will NOT fire. The handler sets
-          // thread → "waiting" for REMOTE_TOOL_WAIT so clearStreamingState (in
-          // the orchestrator's finally) sees the state and skips.
-          if (streamAbortController.signal.aborted && !ctx.abortHandled) {
-            setPhase("terminal");
-            await runAbortHandler(
-              this,
-              abortReasonAsError(streamAbortController.signal.reason),
-            );
-            ctx.abortHandled = true;
-          }
-          return { sawFinish, terminated: true };
-        }
-      }
-    } catch (streamError) {
-      setPhase("terminal");
-      // Cancel TTS generation immediately to avoid wasting API calls + credits
-      if (ttsHandler) {
-        ttsHandler.cancel();
-      }
-
-      // If the stream was intentionally aborted, run the abort handler for
-      // cleanup (save partial content, deduct credits, emit interruption
-      // message). Idempotent via ctx.abortHandled.
-      if (streamAbortController.signal.aborted) {
-        const abortError = abortReasonAsError(
-          streamAbortController.signal.reason,
-        );
-
-        if (!ctx.abortHandled) {
-          await runAbortHandler(this, abortError);
-          ctx.abortHandled = true;
-        } else {
-          logger.debug(
-            "[AI Stream] Swallowing post-abort error (already handled)",
-            {
-              abortReason: abortError.message,
-              errorName:
-                streamError instanceof Error ? streamError.name : "unknown",
-              errorMessage:
-                streamError instanceof Error
-                  ? streamError.message
-                  : String(streamError),
-            },
-          );
-        }
-        return { sawFinish, terminated: true };
-      }
-
-      // Non-abort error: try the abort handler (handles e.g. "Client disconnected")
-      if (streamError instanceof Error) {
-        const { wasHandled } = await runAbortHandler(this, streamError);
-        if (wasHandled) {
-          ctx.abortHandled = true;
-          return { sawFinish, terminated: true };
-        }
-      }
-
-      // Not an abort error, re-throw to outer StreamErrorCatchHandler
-      // oxlint-disable-next-line restricted/restricted-syntax -- Re-throw is necessary here to propagate to StreamErrorCatchHandler
-      throw streamError;
-    } finally {
-      reader.close();
-      this.toolInputPreviews.discard();
-      this.fallbackToolOutputs.close();
-      this.consumedSteps.close();
-    }
-    return { sawFinish, terminated: false };
-  }
-
-  // ─── part pump ──────────────────────────────────────────────────────────────
-
-  /**
-   * Process a single stream part and update context
-   */
-  private async onPart(
-    part: TextStreamPart<ToolSet>,
-    setPhase: (phase: ActiveLoopPhase) => void,
-  ): Promise<{ shouldAbort: boolean }> {
-    const { ctx, streamAbortController, ttsHandler } = this.p;
-
-    if (
-      this.p.modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
-      (part.type === "text-start" ||
-        part.type === "reasoning-start" ||
-        part.type === "tool-input-start")
-    ) {
-      const metadata = part.providerMetadata?.[ApiProvider.OPENUNCENSORED];
-      const routeFailover = metadata?.["routeFailover"];
-      if (typeof routeFailover === "string") {
-        this.stepFailoverRoute = routeFailover;
-      }
-      const requestId = metadata?.["requestId"];
-      if (!this.stepFailoverRoute || routeFailover === this.stepFailoverRoute) {
-        ctx.activeProviderRequestId =
-          typeof requestId === "string" ? requestId : null;
-      }
-    }
-
-    // Output of the request in flight sizes its hold once tools start
-    // running (a nested sub-agent must not find the whole pool held).
-    if (part.type === "text-delta" || part.type === "reasoning-delta") {
-      ctx.stepStreamedOutputChars += part.text.length;
-      this.meter.holds.noteOutput(part.text.length);
-      this.p.timing?.recordOutputChars(
-        part.type === "text-delta" ? "text" : "reasoning",
-        part.text.length,
-      );
-    } else if (part.type === "tool-input-delta") {
-      ctx.stepStreamedOutputChars += part.delta.length;
-      this.meter.holds.noteOutput(part.delta.length);
-      this.p.timing?.recordOutputChars("toolInput", part.delta.length);
-    } else if (
-      part.type === "tool-call" &&
-      !Object.hasOwn(this.p.tools ?? {}, part.toolName)
-    ) {
-      // The loop can execute a discovered tool that was not in the SDK's
-      // tool set. That fallback does not go through SDK tool execution.
-      await this.meter.holds.toolPhaseStarted();
-    }
-
-    // Raw chunks carry retry markers and the active provider receipt id.
-    // They must not reach the inline-think flush below.
-    if (part.type === "raw") {
-      this.onRawPart(part);
-      return { shouldAbort: false };
-    }
-    if (part.type === "start-step") {
-      this.receivedStreamFailureReceipt = false;
-      this.text.startStep();
-      this.stepFailoverRoute = undefined;
-      ctx.stepStreamedOutputChars = 0;
-    } else if (part.type === "text-start" || part.type === "text-delta") {
-      this.text.providerTextStarted();
-    }
-
-    // Any other non-text part ends the text run, before the part is handled.
-    if (part.type === "text-end") {
-      await this.text.endBlock();
-    } else if (part.type !== "text-delta" && part.type !== "text-start") {
-      await this.text.endRun();
-    }
-
-    if (
-      part.type === "text-start" ||
-      part.type === "reasoning-start" ||
-      (part.type === "tool-call" && !ctx.currentAssistantMessageId)
-    ) {
-      await this.placeNativeSteers();
-    }
-
-    if (part.type === "tool-input-start") {
-      const alreadyPreviewed = this.toolInputPreviews.has(part.id);
-      if (!alreadyPreviewed) {
-        this.toolInputPreviews.show(`sdk:${part.id}`, part.id, part.toolName);
-      }
-      return { shouldAbort: false };
-    }
-
-    if (part.type === "file") {
-      await onFilePart(this, part.file);
-      return { shouldAbort: false };
-    }
-
-    if (part.type === "finish-step") {
-      this.toolInputPreviews.discard();
-      // In stream order with the step's deltas: the step is reported now.
-      ctx.stepStreamedOutputChars = 0;
-      setPhase("step-finalization");
-      const { shouldAbort } = await this.onFinishStep();
-      this.consumedSteps.finishStep();
-
-      // Flush and reset TTS between steps so the generationChain doesn't grow
-      // unboundedly across a multi-step run. Each step gets a clean chain;
-      // audio for step N is fully emitted before step N+1 starts.
-      // On abort we skip this - completion (complete()) handles the final flush.
-      if (!shouldAbort && ttsHandler) {
-        setPhase("speech");
-        await ttsHandler.flush();
-        ttsHandler.reset();
-      }
-
-      return { shouldAbort };
-    }
-
-    if (part.type === "text-delta") {
-      // Once a tool in this step requires confirmation, discard any subsequent
-      // text-deltas in the same step. The AI often emits follow-up text after
-      // tool calls (e.g. "Waiting for your approval...") - we don't want this
-      // persisted since the stream will stop at finish-step and the confirm flow
-      // takes over. Do NOT abort the stream here - let the step finish naturally.
-      if (ctx.stepHasToolsAwaitingConfirmation) {
-        return { shouldAbort: false };
-      }
-      await this.text.push(part.text);
-      return { shouldAbort: streamAbortController.signal.aborted };
-    }
-
-    if (part.type === "reasoning-start") {
-      await this.text.reasoningStart();
-      return { shouldAbort: false };
-    }
-
-    if (part.type === "reasoning-delta") {
-      this.text.reasoningDelta(part.text, part.providerMetadata);
-      return { shouldAbort: false };
-    }
-
-    if (part.type === "reasoning-end") {
-      this.text.reasoningEnd();
-      return { shouldAbort: false };
-    }
-
-    if (part.type === "tool-call") {
-      setPhase("tool-persistence");
-      await this.toolCalls.called(part);
-      return { shouldAbort: false };
-    }
-
-    if (part.type === "tool-error") {
-      setPhase("tool-persistence");
-      await this.toolCalls.failed(part);
-      return { shouldAbort: false };
-    }
-
-    if (part.type === "tool-result") {
-      setPhase("tool-persistence");
-      return await this.toolCalls.finished(part);
-    }
-
-    if (part.type === "error") {
-      const rawError = "error" in part ? part.error : undefined;
-      // The SDK may append an empty-output part after a concrete upstream
-      // failure. Keep the upstream cause for the error card and the run result.
-      if (
-        NoOutputGeneratedError.isInstance(rawError) &&
-        ctx.lastProviderErrorText !== null
-      ) {
-        return { shouldAbort: false };
-      }
-      this.lastProviderHttpError = reportProviderErrorPart(
-        this.p,
-        part,
-        {
-          messages: this.lastPromptMessages,
-          step: this.lastPromptStep,
-          system: this.lastPromptSystem,
-        },
-        this.receivedStreamFailureReceipt,
-      );
-      this.receivedStreamFailureReceipt = false;
-    }
-
-    return { shouldAbort: false };
-  }
-
-  /** What a provider wrapper or the wire says beside the answer: receipts, retries, routes. */
-  private onRawPart(
-    part: Extract<TextStreamPart<ToolSet>, { type: "raw" }>,
-  ): void {
-    const { ctx } = this.p;
-    if (takeStreamFailureReceipt(part.rawValue)) {
-      this.receivedStreamFailureReceipt = true;
-    }
-    const preview = toolInputPreviewSchema.safeParse(part.rawValue);
-    if (preview.success) {
-      if (preview.data) {
-        this.toolInputPreviews.show(
-          `buffer:${preview.data.index}`,
-          preview.data.id,
-          preview.data.name,
-        );
-      } else {
-        this.toolInputPreviews.discard();
-      }
-      return;
-    }
-    // The request in flight's generation id: a step cut off by a stop is
-    // priced from OpenRouter's generation stats (AbortErrorHandler).
-    if (
-      this.p.modelConfig.apiProvider === ApiProvider.OPENROUTER &&
-      ctx.activeProviderRequestId === null
-    ) {
-      ctx.activeProviderRequestId = readOpenRouterGenerationId(part);
-    } else if (
-      this.p.modelConfig.apiProvider !== ApiProvider.OPENROUTER &&
-      this.p.modelConfig.apiProvider !== ApiProvider.OPENUNCENSORED &&
-      this.p.modelConfig.apiProvider !== ApiProvider.NANO_GPT &&
-      ctx.activeProviderRequestId === null
-    ) {
-      ctx.activeProviderRequestId = readRawStreamResponseId(part);
-    }
-    const retry = attemptReplacedMarkerSchema.safeParse(part.rawValue);
-    if (retry.success) {
-      this.onProviderRetry(retry.data[ATTEMPT_REPLACED_MARKER_KEY].rule);
-    }
-    this.stepFailoverRoute =
-      readNanoGptRouteFailover(part.rawValue) ?? this.stepFailoverRoute;
-    if (
-      this.p.modelConfig.apiProvider === ApiProvider.NANO_GPT ||
-      this.stepFailoverRoute?.startsWith("nano-gpt:")
-    ) {
-      const receiptId = readNanoGptStreamReceiptId(part.rawValue);
-      if (receiptId !== undefined) {
-        ctx.activeProviderRequestId = receiptId;
-      }
-    }
-  }
-
-  // ─── per-part handlers ──────────────────────────────────────────────────────
-
-  /**
-   * A message sent while a native run works goes where the run reads it: below
-   * what it has written so far, above the text that starts now.
-   */
-  private async placeNativeSteers(): Promise<void> {
-    const { ctx, threadId, user, logger, nativeSession } = this.p;
-    const run = nativeSession && LocalStreamRuns.get(threadId);
-    if (!run?.native || run.runId !== this.p.toolExecutionContext.streamRunId) {
-      return;
-    }
-    const { flushLocalNativeChatSteers } =
-      await import("../../providers/native-agent/chat-lifecycle/steer");
-    run.placedSteers ??= new Set();
-    const last = await flushLocalNativeChatSteers(
-      run.native.key,
-      user,
-      logger,
-      { messageId: ctx.currentParentId, placed: run.placedSteers },
-    );
-    if (last) {
-      await this.text.close();
-      this.advanceTip(last);
-    }
-  }
-
   /** Whether to advance at all is the caller's rule (see the tool results). */
   advanceTip(messageId: string | null): void {
     advanceChainTip(this.p.ctx, messageId);
-  }
-
-  /**
-   * A provider attempt failed and the retry on another host follows: forget
-   * the attempt and take back the text it had shown.
-   */
-  private onProviderRetry(rule: string): void {
-    this.toolInputPreviews.discard();
-    const { ctx, logger } = this.p;
-    // The dropped attempt's receipt id no longer identifies the stream in
-    // flight; clear it so the replacement attempt's id is captured next.
-    ctx.activeProviderRequestId = null;
-    ctx.lastProviderErrorRecorded = false;
-    // A logged failure belongs to the dropped attempt, not to the next one.
-    this.receivedStreamFailureReceipt = false;
-    // Discard a half-parsed inline <think> of the dropped attempt.
-    ctx.inlineThink.flush();
-    // The dropped attempt is absorbed provider cost, not the cut-off step.
-    ctx.stepStreamedOutputChars = 0;
-    ctx.dbWriter.stepAttempt++;
-    const messageId = ctx.currentAssistantMessageId;
-    const keptChars = this.text.restoreStepStart();
-    if (keptChars === null) {
-      return;
-    }
-    logger.info(
-      rule === UPSTREAM_BODY_READ_RETRY_RULE
-        ? "[AI Stream] Interrupted provider attempt replaced by retry"
-        : rule === MALFORMED_TOOL_CALL_RETRY_RULE
-          ? "[AI Stream] Malformed tool-call attempt replaced by retry"
-          : rule === PROVIDER_BUSY_RETRY_RULE
-            ? "[AI Stream] Busy provider attempt replaced by retry"
-            : rule === ROUTE_FAILOVER_RULE
-              ? "[AI Stream] Dropped provider attempt replaced by the model's next route"
-              : "[AI Stream] Provider attempt replaced by retry",
-      {
-        messageId,
-        keptChars,
-      },
-    );
   }
 
   /**
@@ -1688,18 +552,6 @@ export class StreamLoop implements StreamLoopState {
     initialParentId: string | null,
   ): Promise<AssistantPrepResult> {
     return this.text.ensureMessage(initialParentId);
-  }
-
-  /**
-   * Process finish-step event and handle tool confirmation checks.
-   */
-  private async onFinishStep(): Promise<{ shouldAbort: boolean }> {
-    const finish = this.p.timing?.finishStep();
-    try {
-      return await onFinishStep(this);
-    } finally {
-      finish?.();
-    }
   }
 
   /**
@@ -1721,61 +573,11 @@ export class StreamLoop implements StreamLoopState {
     await finalizeAssistant(this, params);
     await reportMissingFileLinks({
       answer: params.currentAssistantContent,
-      promptMessages: this.lastPromptMessages,
+      promptMessages: this.sent.messages,
       threadId: this.p.threadId,
       isIncognito: this.p.isIncognito,
       modelConfig: this.p.modelConfig,
       logger: this.p.logger,
     });
-  }
-
-  // ─── prepareStep pipeline ───────────────────────────────────────────────────
-  // (mid-stream compacting → wakeUp injection → queued-message injection →
-  //  cortex refresh — see loop/steps.ts)
-
-  /**
-   * Last line of defence before the SDK builds the step request: a tool call
-   * without a result makes it throw AI_MissingToolResultsError and the whole
-   * turn dies. Name the call (and whether the SDK's own step messages already
-   * lacked it or our pipeline - compacting / injection - dropped it), then
-   * answer it with an error result so the model can re-run it if needed.
-   */
-  private answerUnansweredToolCalls<T extends { messages?: ModelMessage[] }>(
-    prepared: T,
-    stepMessages: ModelMessage[],
-    stepNumber: number,
-  ): T {
-    const candidate = prepared.messages ?? stepMessages;
-    const unanswered = findUnansweredToolCalls(candidate);
-    if (unanswered.length === 0) {
-      return prepared;
-    }
-    const inSdkStepMessages = new Set(
-      findUnansweredToolCalls(stepMessages).map((call) => call.toolCallId),
-    );
-    this.p.logger.error(
-      "[prepareStep] Tool call without a result in the step prompt - answered with an error result",
-      {
-        stepNumber,
-        threadId: this.p.threadId,
-        model: this.p.model,
-        pipelineRewrotePrompt: prepared.messages !== undefined,
-        unansweredCount: unanswered.length,
-        unansweredToolCalls: unanswered.slice(0, 5).map((call) => ({
-          toolCallId: call.toolCallId,
-          toolName: call.toolName,
-          closedBy: call.closedBy,
-          messageIndex: call.messageIndex,
-          cause: inSdkStepMessages.has(call.toolCallId)
-            ? "missing-in-sdk-step-messages"
-            : "dropped-by-prepare-step-pipeline",
-        })),
-        promptToolHistory: summarizePromptToolHistory(candidate),
-      },
-    );
-    return {
-      ...prepared,
-      messages: answerMissingToolResults(candidate, unanswered),
-    };
   }
 }

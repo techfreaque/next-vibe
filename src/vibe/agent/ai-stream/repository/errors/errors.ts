@@ -452,7 +452,7 @@ export class StreamErrorCatchHandler {
   }): Promise<void> {
     const { error, ctx, model, threadId, user, logger, t } = params;
 
-    // Note: Abort errors are handled inline in loop.ts.
+    // Note: Abort errors are handled in loop/stream-parts.ts.
     // This handler only receives non-abort errors.
 
     try {

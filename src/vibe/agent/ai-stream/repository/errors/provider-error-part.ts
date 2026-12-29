@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import type { ModelMessage, TextStreamPart, ToolSet } from "ai";
+import type { TextStreamPart, ToolSet } from "ai";
 import { APICallError, RetryError } from "ai";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
@@ -26,7 +26,7 @@ import {
   summarizePromptSize,
   summarizePromptToolHistory,
 } from "../loop/prompt-size";
-import type { StreamLoopParams } from "../loop/state";
+import type { SentPrompt, StreamLoopParams } from "../loop/state";
 import { isLoggedUncensoredRouteFilter } from "../model-choice/route-refusal-failover";
 import { findUnansweredToolCalls } from "../tools/tool-pairing";
 import { upstreamConnectionCodes, upstreamHttpAttempt } from "./error-utils";
@@ -37,13 +37,6 @@ import {
 import { isTransientErrorText } from "./transient";
 
 type ErrorPart = Extract<TextStreamPart<ToolSet>, { type: "error" }>;
-
-/** The most recent model request, sized and summarised for the log. */
-interface SentPrompt {
-  messages: readonly ModelMessage[];
-  step: number;
-  system: string;
-}
 
 /**
  * Returns the provider's HTTP failure behind the part, if there was one.

@@ -137,6 +137,13 @@ export interface StreamLoopParams {
   };
 }
 
+/** The most recent model request, sized and summarised for the log. */
+export interface SentPrompt {
+  messages: readonly ModelMessage[];
+  step: number;
+  system: string;
+}
+
 /** The turn left `modelConfig` for the next route after these counters. */
 export interface ServedRouteSwitch {
   readonly modelConfig: ChatModelOption;

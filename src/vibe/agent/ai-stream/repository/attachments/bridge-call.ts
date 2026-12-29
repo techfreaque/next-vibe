@@ -684,7 +684,7 @@ async function reserveBridgeCredits(
     }
     const creditsAlreadyReserved =
       grant.spendable + 1e-9 >= minimum && grant.reserved > 0;
-    // Same rule as the chat request gate (loop.ts): every hold on the pool is
+    // Same rule as the chat request gate (loop/admit-turn.ts): every hold on the pool is
     // a fresh hold of another running reply, and none comes from this bridge
     // batch. The user sees "held by a running reply", the turn that holds the
     // credits settles them, and nothing waits on this bridge. Prod 12-17
