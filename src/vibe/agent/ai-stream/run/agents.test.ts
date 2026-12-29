@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -34,7 +34,8 @@ import { AgentStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { aiRunNames } from "./names/db";
 
-const root = mkdtempSync(join(tmpdir(), "vibe-agents-"));
+// The temp folder is a link, and a run policy names the real path.
+const root = realpathSync(mkdtempSync(join(tmpdir(), "vibe-agents-")));
 const pg = new PGlite();
 const db = drizzle(pg);
 const logger = createEndpointLogger(false, defaultLocale);
