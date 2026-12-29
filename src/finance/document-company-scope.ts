@@ -69,6 +69,7 @@ export async function getDocumentCompanies(
     name: string;
     currency: string | null;
     country: string | null;
+    role: typeof CompanyMemberRoleValue;
   }[]
 > {
   return await db
@@ -77,6 +78,7 @@ export async function getDocumentCompanies(
       name: companies.name,
       currency: companies.currency,
       country: companies.country,
+      role: companyMembers.role,
     })
     .from(companyMembers)
     .innerJoin(companies, eq(companyMembers.companyId, companies.id))
