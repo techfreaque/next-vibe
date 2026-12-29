@@ -303,6 +303,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "Debit langsung SEPA tidak tersedia untuk perusahaan di {{country}}. Perlu perusahaan di negara SEPA dan faktur dalam euro.",
+    noCountry:
+      "Negara perusahaan ini belum diisi. Isi di data perusahaan: debit langsung berlaku di semua negara SEPA.",
   },
   mandates: {
     title: "Mandat",

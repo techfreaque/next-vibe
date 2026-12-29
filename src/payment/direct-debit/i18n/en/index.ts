@@ -299,6 +299,8 @@ export const translations = {
     },
     notAvailable:
       "SEPA direct debit is not available for companies in {{country}}. It needs a company in a SEPA country and invoices in euro.",
+    noCountry:
+      "This company has no country yet. Enter it in the company details: direct debit works in every SEPA country.",
   },
   mandates: {
     title: "Mandates",

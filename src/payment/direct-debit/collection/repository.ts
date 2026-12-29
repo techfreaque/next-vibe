@@ -40,6 +40,7 @@ import {
   sequenceCode,
   todayIso,
 } from "../shared/load";
+import { notAvailableReason } from "../shared/not-available";
 import { isValidCreditorId } from "../shared/profile";
 import { buildSepaPain008Xml } from "../shared/sepa-pain008";
 import type {
@@ -91,11 +92,7 @@ export class DirectDebitCollectionRepository {
           });
         }
         if (!context.profile.available) {
-          return invalid(
-            t("errors.notAvailable", {
-              country: context.profile.country || "-",
-            }),
-          );
+          return invalid(notAvailableReason(context.profile, locale));
         }
         const today = todayIso();
         const earliest = earliestCollectionDate(context.profile, today);

@@ -34,6 +34,7 @@ import {
   loadMandates,
   todayIso,
 } from "../shared/load";
+import { notAvailableReason } from "../shared/not-available";
 import type { MandateRequest, MandateResponse } from "./definition";
 
 function invalid(message: TranslatedKeyType): ErrorResponseType {
@@ -67,9 +68,7 @@ export class DirectDebitMandateRepository {
         });
       }
       if (!context.profile.available) {
-        return invalid(
-          t("errors.notAvailable", { country: context.profile.country || "-" }),
-        );
+        return invalid(notAvailableReason(context.profile, locale));
       }
       const today = todayIso();
 

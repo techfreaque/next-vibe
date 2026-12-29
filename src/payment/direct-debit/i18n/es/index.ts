@@ -304,6 +304,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "Los adeudos directos SEPA no están disponibles para empresas de {{country}}. Hace falta una empresa en un país SEPA y facturas en euros.",
+    noCountry:
+      "Esta empresa aún no tiene país. Indícalo en los datos de la empresa: el adeudo directo funciona en todos los países SEPA.",
   },
   mandates: {
     title: "Mandatos",

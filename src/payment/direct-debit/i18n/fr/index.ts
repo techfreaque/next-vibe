@@ -306,6 +306,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "Le prélèvement SEPA n'est pas disponible pour les sociétés situées en {{country}}. Il faut une société dans un pays SEPA et des factures en euros.",
+    noCountry:
+      "Cette société n'a pas encore de pays. Indiquez-le dans ses informations : le prélèvement fonctionne dans tous les pays SEPA.",
   },
   mandates: {
     title: "Mandats",

@@ -32,6 +32,7 @@ import {
   directDebitProfile,
   isValidCreditorId,
 } from "./shared/profile";
+import { notAvailableReason } from "./shared/not-available";
 import { buildSepaPain008Xml } from "./shared/sepa-pain008";
 
 const pg = new PGlite();
@@ -77,6 +78,12 @@ describe("SEPA rules, pure", () => {
     expect(directDebitProfile("ch").available).toBe(true);
     expect(directDebitProfile("US").available).toBe(false);
     expect(directDebitProfile(null).available).toBe(false);
+    expect(notAvailableReason(directDebitProfile("US"), "en-US")).toContain(
+      "United States",
+    );
+    expect(notAvailableReason(directDebitProfile(null), "en-US")).toContain(
+      "no country",
+    );
   });
 
   it("builds one payment block per scheme and sequence", () => {

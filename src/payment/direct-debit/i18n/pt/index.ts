@@ -304,6 +304,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "O débito direto SEPA não está disponível para empresas em {{country}}. É preciso uma empresa em um país SEPA e faturas em euro.",
+    noCountry:
+      "Esta empresa ainda não tem país. Informe-o nos dados da empresa: o débito direto funciona em todos os países SEPA.",
   },
   mandates: {
     title: "Mandatos",

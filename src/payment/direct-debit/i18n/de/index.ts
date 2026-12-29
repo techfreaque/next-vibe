@@ -309,6 +309,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "SEPA-Lastschrift ist für Unternehmen in {{country}} nicht verfügbar. Nötig sind ein Unternehmen in einem SEPA-Land und Rechnungen in Euro.",
+    noCountry:
+      "Für dieses Unternehmen ist noch kein Land hinterlegt. Tragen Sie es in den Unternehmensdaten ein: Die Lastschrift gibt es in jedem SEPA-Land.",
   },
   mandates: {
     title: "Mandate",

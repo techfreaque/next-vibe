@@ -287,6 +287,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "{{country}} की कंपनियों के लिए SEPA डायरेक्ट डेबिट उपलब्ध नहीं है। इसके लिए SEPA देश की कंपनी और यूरो में इनवॉइस चाहिए।",
+    noCountry:
+      "इस कंपनी का देश अभी दर्ज नहीं है। उसे कंपनी की जानकारी में भरें: डायरेक्ट डेबिट हर SEPA देश में चलता है।",
   },
   mandates: {
     title: "मैंडेट",

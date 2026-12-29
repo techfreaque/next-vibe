@@ -303,6 +303,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "L'addebito diretto SEPA non è disponibile per aziende in {{country}}. Serve un'azienda in un paese SEPA e fatture in euro.",
+    noCountry:
+      "Questa azienda non ha ancora un paese. Inseriscilo nei dati aziendali: l'addebito diretto funziona in tutti i paesi SEPA.",
   },
   mandates: {
     title: "Mandati",

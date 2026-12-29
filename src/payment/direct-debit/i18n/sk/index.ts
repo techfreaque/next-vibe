@@ -301,6 +301,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "SEPA inkaso nie je dostupné pre firmy z krajiny {{country}}. Vyžaduje firmu v krajine SEPA a faktúry v eurách.",
+    noCountry:
+      "Táto firma ešte nemá zadanú krajinu. Doplňte ju v údajoch firmy: inkaso funguje v každej krajine SEPA.",
   },
   mandates: {
     title: "Mandáty",

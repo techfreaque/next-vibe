@@ -1,6 +1,5 @@
 "use client";
 
-import { countryName } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -25,6 +24,7 @@ import type { JSX, ReactNode } from "react";
 import type definition from "./definition";
 import { MandateAction } from "./enum";
 import { groupedIban } from "./shared/mandate-words";
+import { notAvailableReason } from "./shared/not-available";
 
 /** The ways from here: the setup, the mandates and the next file. */
 function useDirectDebitSteps(): Record<
@@ -111,9 +111,7 @@ function DirectDebitState(): JSX.Element | null {
         className="my-3"
         variant="warning"
         title={t("overview.notAvailableTitle")}
-        message={t("errors.notAvailable", {
-          country: countryName(data.profile.country, locale),
-        })}
+        message={notAvailableReason(data.profile, locale)}
       />
     );
   }

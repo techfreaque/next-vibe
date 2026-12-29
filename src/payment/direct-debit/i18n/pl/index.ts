@@ -300,6 +300,8 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "Polecenie zapłaty SEPA nie jest dostępne dla firm z kraju {{country}}. Wymaga firmy w kraju SEPA i faktur w euro.",
+    noCountry:
+      "Ta firma nie ma jeszcze podanego kraju. Wpisz go w danych firmy: polecenie zapłaty działa w każdym kraju SEPA.",
   },
   mandates: {
     title: "Mandaty",
