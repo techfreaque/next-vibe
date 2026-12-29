@@ -9,7 +9,6 @@ import {
   ownsComposerSelection,
   resolveComposerSelection,
   type SelectionSourceMessage,
-  shouldRefetchThreadSelectionOnFocus,
   shouldVerifyIncognitoThreadBeforePatch,
   usesBrowserComposerSelection,
 } from "./thread-selection";
@@ -185,21 +184,6 @@ it("keeps Background execution defaults and Remote mirror defaults origin-author
   expect(usesBrowserComposerSelection(DefaultFolderId.REMOTE)).toBe(true);
   expect(usesBrowserComposerSelection(DefaultFolderId.PRIVATE)).toBe(false);
   expect(usesBrowserComposerSelection(DefaultFolderId.INCOGNITO)).toBe(false);
-});
-
-it("skips window-focus refetch for incognito threads", () => {
-  expect(shouldRefetchThreadSelectionOnFocus(DefaultFolderId.INCOGNITO)).toBe(
-    false,
-  );
-  for (const rootFolderId of [
-    DefaultFolderId.PRIVATE,
-    DefaultFolderId.SHARED,
-    DefaultFolderId.PUBLIC,
-    DefaultFolderId.BACKGROUND,
-    DefaultFolderId.REMOTE,
-  ]) {
-    expect(shouldRefetchThreadSelectionOnFocus(rootFolderId)).toBe(true);
-  }
 });
 
 it("verifies incognito thread existence before PATCHing thread selection", () => {

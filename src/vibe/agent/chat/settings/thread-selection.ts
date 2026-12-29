@@ -73,18 +73,6 @@ export function usesBrowserComposerSelection(
 }
 
 /**
- * Incognito threads live only in local browser storage; if another tab or
- * storage clear deletes the thread while this tab is hidden, refetching
- * `threadById.GET` on focus bypasses the existence check and logs a 404
- * warning on every tab return (prod 5cj9pCaau-M0_6VI, ftJTugvQK44VAhM0).
- */
-export function shouldRefetchThreadSelectionOnFocus(
-  rootFolderId: DefaultFolderId,
-): boolean {
-  return rootFolderId !== DefaultFolderId.INCOGNITO;
-}
-
-/**
  * Incognito threads live only in local browser storage: verify the thread
  * still exists before firing `threadById.PATCH` so a cleared or deleted
  * incognito thread does not trigger a 404 client-route rejection warning
