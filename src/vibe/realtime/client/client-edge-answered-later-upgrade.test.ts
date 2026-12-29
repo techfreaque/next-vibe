@@ -211,14 +211,16 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     return websocket();
   };
   const restoreWebSocket = () => {
+    const before = FakeSocket.sockets.length;
     client.probeWebSocketNow(logger);
     const probe = websocket();
-    expect(new URL(probe.url).searchParams.get("probe")).toBe("1");
+    const url = new URL(probe.url);
+    expect(url.searchParams.get("probe")).toBe("1");
+    expect(url.searchParams.get("hb")).toBe("1");
     probe.open();
-    const active = websocket();
-    expect(active).not.toBe(probe);
-    active.open();
-    return active;
+    expect(FakeSocket.sockets).toHaveLength(before + 1);
+    expect(probe.closeRequest).toBeNull();
+    return probe;
   };
   const winnerSubscribed = (socket: FakeSocket, since: number) => {
     expect(socket.sent).toHaveLength(1);
@@ -233,12 +235,21 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     publishProof(Date.now() - 1);
     publishProof(Date.now(), 503);
     expect(streamSockets).toHaveLength(0);
+    jest.advanceTimersByTime(100);
+    publishProof();
+    expect(streamSockets).toHaveLength(0);
+    first.open();
+    ack(first, 7);
+    jest.advanceTimersByTime(1_000);
+    expect(streamSockets).toHaveLength(0);
+
+    const firstRetry = reconnect(first);
     const unusedStream = race();
     publishProof();
     expect(streamSockets).toHaveLength(1);
     unusedStream.error();
-    first.open();
-    expect(first.sent).toHaveLength(1);
+    firstRetry.open();
+    winnerSubscribed(firstRetry, 7);
     expect(unusedStream.closeRequest).toEqual({
       code: 1000,
       reason: TRANSPORT_RACE_CLOSE_REASON,
@@ -247,9 +258,9 @@ it("races only a current edge-proven upgrade and elects one replay owner", async
     unusedStream.frame(frame);
     expect(unusedStream.sent).toEqual([]);
     expect(received).toEqual([]);
-    ack(first, 7);
+    ack(firstRetry, 7);
 
-    const retry = reconnect(first);
+    const retry = reconnect(firstRetry);
     const failedStream = race();
     failedStream.drop(1006, "event-stream-http-503");
     expect(retry.closeRequest).toBeNull();

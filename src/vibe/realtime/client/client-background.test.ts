@@ -125,6 +125,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     // Subscribing before the socket opened used to read `null.send` when the
     // global had no OPEN constant.
     const displayedReplies: string[] = [];
+    hide();
     subscribeToChannel<{ payload: { reply?: string } }>(
       "idle",
       "__event__",
@@ -141,6 +142,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       undefined,
       () => false,
     );
+    expect(WrappedSocket.sockets).toHaveLength(0);
+    show();
     expect(WrappedSocket.sockets).toHaveLength(1);
     const first = WrappedSocket.sockets[0];
     first?.open();
@@ -162,6 +165,15 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       reason: "background-park",
     });
     first?.drop(1000, "background-park", true);
+    const leaveSidePanel = subscribeToChannel(
+      "side-panel",
+      "__event__",
+      () => undefined,
+      () => undefined,
+      "en-US",
+      logger,
+    );
+    leaveSidePanel();
     jest.advanceTimersByTime(120_000);
     expect(WrappedSocket.sockets).toHaveLength(1);
 

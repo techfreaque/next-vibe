@@ -453,6 +453,16 @@ export function registerWsTicketProvider(
 
 const wsTicketProviders: WsTicketProvider[] = [];
 
+async function requestWsTicket(
+  provider: WsTicketProvider,
+): Promise<string | null> {
+  try {
+    return await provider();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Several mounted subscriptions each register a provider or factory; the
  * newest one still mounted is used. Unmounting the newest falls back to an
@@ -501,6 +511,8 @@ export function describeWsTicketState(): {
 // moves the tab back once a WebSocket opens again.
 
 const WS_FALLBACK_AFTER_FAILED_HANDSHAKES = 2;
+/** A fast HTTP answer alone does not mean a fresh WebSocket upgrade has stalled. */
+const FRESH_UPGRADE_BEFORE_RACE_MS = 1_000;
 /** Delays of the background WebSocket probe while on the event stream. */
 const WS_PROBE_DELAYS_MS = [30_000, 60_000, 120_000, 300_000, 600_000];
 const WS_PROBE_MAX_DELAY_MS = 600_000;
@@ -516,7 +528,7 @@ const failedWsHandshakeIds: string[] = [];
 let eventStreamSince: number | null = null;
 let wsProbeTimer: ReturnType<typeof setTimeout> | null = null;
 let wsProbeAttempts = 0;
-let wsProbeSocket: WebSocket | null = null;
+let cancelWsProbe: (() => void) | null = null;
 
 type EdgeResponse = Parameters<Parameters<typeof onBrowserEdgeResponse>[0]>[0];
 
@@ -540,6 +552,7 @@ interface EventStreamRace {
 }
 
 let eventStreamRace: EventStreamRace | null = null;
+let deferredRaceTimer: ReturnType<typeof setTimeout> | null = null;
 
 type RaceFailure = {
   requestId: string;
@@ -613,7 +626,15 @@ function closeUnusedRaceSocket(
   }
 }
 
+function clearDeferredRace(): void {
+  if (deferredRaceTimer !== null) {
+    clearTimeout(deferredRaceTimer);
+    deferredRaceTimer = null;
+  }
+}
+
 function clearEventStreamRace(winner: "websocket" | null = null): void {
+  clearDeferredRace();
   const race = eventStreamRace;
   if (race !== null) {
     eventStreamRace = null;
@@ -643,6 +664,20 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
   ) {
     return;
   }
+  // Ordinary page reads can answer on an existing HTTP connection before a
+  // fresh WebSocket finishes. Give that upgrade a chance to admit channels
+  // before electing a fallback. During a known outage, still race immediately.
+  const wait = handshake.startedAt + FRESH_UPGRADE_BEFORE_RACE_MS - Date.now();
+  if (pendingDrop === null && !handshake.errorObserved && wait > 0) {
+    deferredRaceTimer ??= setTimeout(() => {
+      deferredRaceTimer = null;
+      if (pendingHandshake === handshake) {
+        raceEventStream(proof, forcePoll);
+      }
+    }, wait);
+    return;
+  }
+  clearDeferredRace();
   handshake.racedEventStream = true;
   const startedAt = Date.now();
   const requestId = mintRequestId();
@@ -841,15 +876,7 @@ function clearWsProbe(): void {
     clearTimeout(wsProbeTimer);
     wsProbeTimer = null;
   }
-  const probe = wsProbeSocket;
-  wsProbeSocket = null;
-  if (probe !== null) {
-    try {
-      probe.close(1000, "transport-probe");
-    } catch {
-      /* already closed */
-    }
-  }
+  cancelWsProbe?.();
 }
 
 /**
@@ -927,7 +954,7 @@ function switchToEventStream(
 }
 
 function scheduleWsProbe(logger: EndpointLogger): void {
-  if (wsProbeTimer !== null || wsProbeSocket !== null) {
+  if (wsProbeTimer !== null || cancelWsProbe !== null) {
     return;
   }
   const delay =
@@ -941,13 +968,12 @@ function scheduleWsProbe(logger: EndpointLogger): void {
 }
 
 /**
- * One background upgrade without channels while the event stream carries
- * them. When it opens, the tab moves back: the stream is replaced and every
- * channel resubscribes with its cursor, so the server replays the gap.
+ * The event stream carries channels until a replacement WebSocket opens.
+ * Adopt that connection and replay from the current channel cursors.
  */
 function probeWebSocket(logger: EndpointLogger): void {
   if (
-    wsProbeSocket !== null ||
+    cancelWsProbe !== null ||
     transportMode !== "event-stream" ||
     pageUnloading ||
     channels.size === 0 ||
@@ -960,82 +986,82 @@ function probeWebSocket(logger: EndpointLogger): void {
     return;
   }
   wsProbeAttempts++;
-  const protocol = getCurrentProtocol() === "https:" ? "wss:" : "ws:";
-  const requestId = mintRequestId();
-  const probe = new WebSocket(
-    `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&probe=1`,
-  );
-  wsProbeSocket = probe;
-  const startedAt = Date.now();
-  let settled = false;
-  const settle = (opened: boolean): void => {
-    if (settled) {
-      return;
-    }
-    settled = true;
+  let candidate: WebSocket | null = null;
+  const cancel = (): void => {
     clearTimeout(timeout);
-    if (wsProbeSocket !== probe) {
-      return;
-    }
-    wsProbeSocket = null;
+    cancelWsProbe = null;
     try {
-      probe.close(1000, "transport-probe");
+      candidate?.close(1000, "transport-probe");
     } catch {
-      /* already closed */
+      /* already closing */
     }
-    if (transportMode !== "event-stream") {
-      return;
-    }
-    if (!opened) {
-      scheduleWsProbe(logger);
-      return;
-    }
-    logger.info(OperationalOutcome.WS_EVENT_STREAM_UPGRADED, {
-      probeRequestId: requestId,
-      probeHandshakeMs: Date.now() - startedAt,
-      probeAttempts: wsProbeAttempts,
-      eventStreamForMs:
-        eventStreamSince === null ? null : Date.now() - eventStreamSince,
-      channelCount: channels.size,
-    });
-    switchTransport(logger, "websocket");
   };
-  const timeout = setTimeout(() => settle(false), WS_PROBE_TIMEOUT_MS);
-  probe.addEventListener("open", () => settle(true));
-  probe.addEventListener("close", () => settle(false));
-}
-
-/**
- * Replace the open connection with one on `next` without a drop: channels
- * resubscribe with their replay cursors on the new connection.
- */
-function switchTransport(
-  logger: EndpointLogger,
-  next: RealtimeTransport,
-): void {
-  transportMode = next;
-  failedWsHandshakes = 0;
-  failedWsHandshakeIds.length = 0;
-  eventStreamSince = null;
-  clearWsProbe();
-  clearSubscriptionRecovery();
-  const old = sharedWs;
-  sharedWs = null;
-  checkSocketHeartbeat = null;
-  pendingHandshake = null;
-  refreshHandshakeDeadline();
-  openedAt = null;
-  lastFrameAt = null;
-  lastApplicationEventAt = null;
-  reconnectAttempts = 0;
-  reconnectPaused = false;
-  try {
-    old?.close(1000, "transport-switch");
-  } catch {
-    /* already closing */
-  }
-  if (channels.size > 0) {
-    connect(logger);
+  const failed = (): void => {
+    if (cancelWsProbe === cancel) {
+      cancel();
+      if (transportMode === "event-stream" && channels.size > 0) {
+        scheduleWsProbe(logger);
+      }
+    }
+  };
+  const timeout = setTimeout(failed, WS_PROBE_TIMEOUT_MS);
+  cancelWsProbe = cancel;
+  const openCandidate = (ticket: string | null): void => {
+    if (cancelWsProbe !== cancel) {
+      return;
+    }
+    if (transportMode !== "event-stream" || !canContinueTransportRace()) {
+      failed();
+      return;
+    }
+    const requestId = mintRequestId();
+    const startedAt = Date.now();
+    const socket = new WebSocket(
+      `${socketUrl("websocket", requestId, ticket)}&probe=1`,
+    );
+    candidate = socket;
+    socket.addEventListener("close", failed, { once: true });
+    socket.addEventListener(
+      "open",
+      () => {
+        if (cancelWsProbe !== cancel) {
+          return;
+        }
+        if (transportMode !== "event-stream" || !canContinueTransportRace()) {
+          failed();
+          return;
+        }
+        clearTimeout(timeout);
+        cancelWsProbe = null;
+        logger.info(OperationalOutcome.WS_EVENT_STREAM_UPGRADED, {
+          probeRequestId: requestId,
+          probeHandshakeMs: Date.now() - startedAt,
+          probeAttempts: wsProbeAttempts,
+          eventStreamForMs:
+            eventStreamSince === null ? null : Date.now() - eventStreamSince,
+          channelCount: channels.size,
+        });
+        transportMode = "websocket";
+        eventStreamSince = null;
+        clearReconnectTimer();
+        clearVisibilityResumeTimer();
+        clearSubscriptionRecovery();
+        const old = sharedWs;
+        // Install the new owner before the old close callback can run.
+        openSocket(logger, null, undefined, { socket, requestId, startedAt });
+        try {
+          old?.close(1000, "transport-switch");
+        } catch {
+          /* already closing */
+        }
+      },
+      { once: true },
+    );
+  };
+  if (upgradeTicketMode && wsTicketProvider !== null) {
+    void requestWsTicket(wsTicketProvider).then(openCandidate);
+  } else {
+    openCandidate(null);
   }
 }
 
@@ -2134,7 +2160,7 @@ function resendPendingSubscriptions(
   }
   if (resent) {
     recovery.retrySent = true;
-    if (usesEventStream() && wsProbeSocket === null) {
+    if (usesEventStream() && cancelWsProbe === null) {
       // The frame POST and polls can share a dead HTTP/2 connection.
       probeWebSocketNow(recovery.logger);
     }
@@ -3305,6 +3331,7 @@ type ReconnectSkipReason =
   | "ticket-fetch-in-flight"
   | "socket-open"
   | "socket-connecting"
+  | "hidden-without-active-stream"
   | "idle-park-hold";
 let lastReconnectSkip: { reason: ReconnectSkipReason; at: number } | null =
   null;
@@ -3316,6 +3343,9 @@ function noteReconnectSkip(reason: ReconnectSkipReason): void {
 }
 
 function connectBlockedBy(): ReconnectSkipReason | null {
+  if (channels.size === 0) {
+    return "no-channels";
+  }
   if (pageUnloading) {
     return "page-unloading";
   }
@@ -3330,6 +3360,16 @@ function connectBlockedBy(): ReconnectSkipReason | null {
   }
   if (sharedWs?.readyState === WS_CONNECTING) {
     return "socket-connecting";
+  }
+  // A quiet tab opened in the background would subscribe and immediately
+  // park. Wait for the first visible visit, or an active stream request.
+  const now = Date.now();
+  if (
+    !isTabVisible() &&
+    pendingDrop === null &&
+    backgroundActivityUntil(now) <= now
+  ) {
+    return "hidden-without-active-stream";
   }
   return holdIdleParkRecovery() ? "idle-park-hold" : null;
 }
@@ -3364,7 +3404,7 @@ function probeAfterHttpReadFailure(logger: EndpointLogger): void {
     return;
   }
   drop.readRecoveryProbed = true;
-  if (wsProbeSocket === null) {
+  if (cancelWsProbe === null) {
     probeWebSocketNow(logger);
   }
 }
@@ -3402,7 +3442,7 @@ function reconnectOnProvenLine(askedAt: number): void {
     if (
       usesEventStream() &&
       askedAt > handshake.startedAt &&
-      wsProbeSocket === null &&
+      cancelWsProbe === null &&
       lastLogger
     ) {
       // The hub answers, our stream request does not: it waits on a dead
@@ -3527,6 +3567,8 @@ function releaseHungTicketFetch(logger: EndpointLogger): void {
 }
 
 function connect(logger: EndpointLogger): void {
+  // A never-opened hidden page needs its subscription's logger when shown.
+  lastLogger ??= logger;
   releaseHungTicketFetch(logger);
   const blockedBy = connectBlockedBy();
   if (blockedBy !== null) {
@@ -3553,12 +3595,7 @@ function connect(logger: EndpointLogger): void {
       }
     }, FIRST_DROP_RETRY_HANDSHAKE_MS);
     void (async (): Promise<void> => {
-      let ticket: string | null = null;
-      try {
-        ticket = await provider();
-      } catch {
-        ticket = null;
-      }
+      const ticket = await requestWsTicket(provider);
       if (attempt !== ticketFetchAttempt) {
         return;
       }
@@ -3625,6 +3662,7 @@ function openSocket(
   logger: EndpointLogger,
   ticket: string | null,
   race?: EventStreamRace,
+  upgraded?: { socket: WebSocket; requestId: string; startedAt: number },
 ): void {
   const eventStream = usesEventStream() ? eventStreamFactory : null;
   const transport: RealtimeTransport =
@@ -3633,9 +3671,10 @@ function openSocket(
     transport === "event-stream" &&
     !race?.longPoll &&
     describeEventStreamMode() === "stream";
-  const requestId = race?.requestId ?? mintRequestId();
+  const requestId = upgraded?.requestId ?? race?.requestId ?? mintRequestId();
   const url = socketUrl(transport, requestId, ticket);
   const ws: RealtimeSocket =
+    upgraded?.socket ??
     race?.socket ??
     (eventStream !== null ? eventStream(url) : new WebSocket(url));
   if (race) {
@@ -3644,7 +3683,7 @@ function openSocket(
 
   lastLogger = logger;
   ensureLivenessTimer();
-  const connectStartedAt = race?.startedAt ?? Date.now();
+  const connectStartedAt = upgraded?.startedAt ?? race?.startedAt ?? Date.now();
   const resumedFromBackgroundPark =
     backgroundParkedAt !== null && pendingDrop === null;
   const parkedForMs =
@@ -3740,6 +3779,7 @@ function openSocket(
     if (sharedWs !== ws) {
       return; // replaced on purpose (identity change); the new socket owns state
     }
+    clearDeferredRace();
     const handshake = pendingHandshake;
     const timedOut = handshake?.timedOut ?? false;
     const alternate = eventStreamRace?.primary === ws ? eventStreamRace : null;
@@ -4288,8 +4328,8 @@ function refreshHandshakeDeadline(
   const ws = sharedWs;
   const handshake = pendingHandshake;
   if (
-    eventStreamRace &&
-    (eventStreamRace.primary !== ws ||
+    (eventStreamRace !== null || deferredRaceTimer !== null) &&
+    ((eventStreamRace !== null && eventStreamRace.primary !== ws) ||
       !handshake ||
       !canContinueTransportRace())
   ) {
@@ -4634,7 +4674,7 @@ async function replaceSilentSocket(
     }
     const deadStream = proven && usesEventStream();
     checkSocketHeartbeat?.(Date.now(), true);
-    if (deadStream && wsProbeSocket === null && lastLogger) {
+    if (deadStream && cancelWsProbe === null && lastLogger) {
       // The next stream would share the dead HTTP/2 connection until the
       // browser drops it. A WebSocket opens its own.
       probeWebSocketNow(lastLogger);
@@ -5168,6 +5208,7 @@ export function preWarmChannel(
 ): void {
   lastPreWarmAt = Date.now();
   getOrCreateChannel(channel, locale, logger, "prewarm", descriptor);
+  ensureConnected(logger);
   // The answer to this request arrives only as events on this channel.
   void confirmChannelDelivery(channel);
 }
@@ -5208,6 +5249,7 @@ export function onChannelResync(
  * as the recovered session cookies are readable and the tab can connect.
  */
 export function reconnectForIdentityChange(logger: EndpointLogger): void {
+  clearWsProbe();
   clearVisibilityResumeTimer();
   clearSubscriptionRecovery();
   clearIdentityGrace();

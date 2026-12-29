@@ -476,9 +476,8 @@ it.each([
     upgrades()[0]?.open();
     await pass(500);
     expect(describeRealtimeTransport().transport).toBe("websocket");
-    latest().open();
-    await pass(500);
     leave();
+    upgrades()[0]?.drop();
     unregister();
   },
 );
@@ -539,9 +538,8 @@ it("opens a WebSocket when a reopened stream never answers its subscriptions", a
   upgrades()[0]?.open();
   await pass(500);
   expect(describeRealtimeTransport().transport).toBe("websocket");
-  latest().open();
-  await pass(500);
   leave();
+  upgrades()[0]?.drop();
 });
 
 it.each(["websocket", "event-stream"])(
@@ -587,13 +585,13 @@ it.each(["websocket", "event-stream"])(
     // Restore the shared client's preferred transport for subsequent tests.
     probeWebSocketNow(logger);
     latest().open();
-    latest().open();
     leave();
     return;
   }
-  upgrades()[0]?.open();
   const replacement = latest();
   replacement.openSilently();
+  expect(upgrades()).toHaveLength(1);
+  expect(replacement.closeRequest).toBeNull();
   expect(replacement.sent).toContainEqual(
     expect.stringContaining('"since":5'),
   );

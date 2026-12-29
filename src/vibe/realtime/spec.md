@@ -372,8 +372,10 @@ an HTTP event stream (`core/event-stream.ts`):
   revocation and `clientCount` treat them alike.
 - Client side `EventStreamSocket` (`client/event-stream-socket.ts`) implements
   the part of WebSocket the client uses; the page registers it with
-  `registerEventStreamTransport`. A background WebSocket probe moves the tab
-  back once an upgrade opens again; channels resubscribe with their cursors, so
+  `registerEventStreamTransport`. A fresh upgrade gets a chance to open before
+  a successful HTTP response can start a competing stream. After a drop, the
+  HTTP stream can still race an upgrade immediately. The client adopts a successful background
+  WebSocket probe as its connection. Channels resubscribe with their cursors, so
   the switch loses and doubles nothing. Both switches log an info outcome
   (`WS_EVENT_STREAM_FALLBACK` with the reason, `WS_EVENT_STREAM_UPGRADED`).
 

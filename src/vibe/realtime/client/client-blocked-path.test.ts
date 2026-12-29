@@ -220,8 +220,7 @@ afterEach(async () => {
   openLast();
   if (client.describeRealtimeTransport().transport === "event-stream") {
     client.probeWebSocketNow(logger);
-    openLast(); // the probe: moves the page back
-    openLast(); // the WebSocket it moves to
+    openLast(); // the candidate becomes the page's WebSocket
   }
   for (const cleanup of cleanups.splice(0).toReversed()) {
     cleanup();
@@ -300,8 +299,10 @@ it("replaces a held stream that races a hung first upgrade by a poll", async () 
   const { resyncs } = await openPage("race");
   const upgrade = FakeSocket.sockets.at(-1);
   const startedAt = Date.now();
-  jest.advanceTimersByTime(1_000);
+  jest.advanceTimersByTime(100);
   edgeAnswers(200);
+  expect(FakeSocket.sockets.at(-1)).toBe(upgrade);
+  jest.advanceTimersByTime(900);
   const stream = nextSocket(upgrade, 100);
   expect(stream.isStream).toBe(true);
   jest.advanceTimersByTime(500);
@@ -358,4 +359,19 @@ it("does not wait behind a hung upgrade ticket call (prod NhUReZgdh_PnN18B)", as
     await Promise.resolve();
   }
   expect(FakeSocket.sockets).toHaveLength(count);
+
+  stream.open();
+  stream.ack("ticket");
+  client.probeWebSocketNow(logger);
+  expect(FakeSocket.sockets).toHaveLength(count);
+  answers.at(-1)?.("fresh");
+  for (let i = 0; i < 5; i++) {
+    await Promise.resolve();
+  }
+  const candidate = FakeSocket.sockets.at(-1);
+  expect(new URL(candidate?.url ?? "").searchParams.get("ticket")).toBe("fresh");
+  candidate?.open();
+  expect(FakeSocket.sockets).toHaveLength(count + 1);
+  expect(candidate?.closeReason).toBeNull();
+  expect(stream.closeReason).toBe("transport-switch");
 });

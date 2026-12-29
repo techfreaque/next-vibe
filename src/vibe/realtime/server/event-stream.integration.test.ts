@@ -237,6 +237,7 @@ describe("HTTP event stream fallback (real client + real server)", () => {
   let port = 0;
   let closedPort = 0;
   let wsAllowed = false;
+  let allowedWsOpens = 0;
 
   beforeAll(async () => {
     await db
@@ -258,6 +259,9 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     // The visitor's path: upgrades never reach the hub until wsAllowed.
     globalThis.WebSocket = new Proxy(originalWebSocket, {
       construct(_target, [url]: [string | URL]): WebSocket {
+        if (wsAllowed && new URL(url).pathname === "/ws") {
+          allowedWsOpens++;
+        }
         const target = wsAllowed
           ? url
           : String(url).replace(`:${port}/`, `:${closedPort}/`);
@@ -587,6 +591,7 @@ describe("HTTP event stream fallback (real client + real server)", () => {
 
       // The path lets the upgrade through again: the tab moves back while
       // events keep flowing, and nothing is lost or doubled.
+      const opensBeforeRecovery = allowedWsOpens;
       wsAllowed = true;
       client.probeWebSocketNow(logger);
       for (let i = 0; i < 20; i++) {
@@ -598,6 +603,7 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         10_000,
       );
       expect(client.describeRealtimeTransport().transport).toBe("websocket");
+      expect(allowedWsOpens - opensBeforeRecovery).toBe(1);
       expect(
         outcomes.some(
           (o) => o.message === OperationalOutcome.WS_EVENT_STREAM_UPGRADED,
