@@ -13,19 +13,30 @@ import { devices, type Locator, webkit } from "playwright";
 import { expect, it } from "vitest";
 import { z } from "zod";
 
-import { STORAGE_KEYS } from "../../../../constants";
-import { ChatMessageRole, ThreadStatus, ThreadStreamingState } from "../../../../enum";
+import {
+  getTourSelector,
+  TOUR_DATA_ATTRS,
+} from "../../../../../ai-stream/stream/widget/chat-ui/data-attrs";
+import {
+  ChatMessageRole,
+  ThreadStatus,
+  ThreadStreamingState,
+} from "../../../../enum";
 import messagesDefinition from "../definition";
+import { scopedTranslation } from "../i18n";
 import { DOM_IDS } from "./layout";
 
 const phone = { width: 390, height: 844 };
 const withKeyboard = { width: phone.width, height: 505 };
-const finalParagraph = "End of the synthetic answer.";
+const finalParagraph = "End of the synthetic history.";
+const messageCount = 675;
 
 function readScroll(scroller: Locator): Promise<{
   top: number;
   distance: number;
   height: number;
+  documentTop: number;
+  viewportTop: number;
 }> {
   return scroller.evaluate(async (element) => {
     await new Promise<void>((resolve) => {
@@ -35,6 +46,9 @@ function readScroll(scroller: Locator): Promise<{
       top: element.scrollTop,
       distance: element.scrollHeight - element.clientHeight - element.scrollTop,
       height: element.clientHeight,
+      documentTop: element.ownerDocument.scrollingElement?.scrollTop ?? 0,
+      viewportTop:
+        element.ownerDocument.defaultView?.visualViewport?.offsetTop ?? 0,
     };
   });
 }
@@ -42,7 +56,7 @@ function readScroll(scroller: Locator): Promise<{
 for (const engine of ["Chromium", "WebKit"]) {
   const run = engine === "Chromium" || process.env["E2E_WEBKIT"] === "1";
   (run ? it : it.skip)(
-    `chat follows viewport changes and replies only at the bottom in ${engine}`,
+    `long chat keeps its place through viewport changes, model selection and replies in ${engine}`,
     async () => {
       const baseURL = resolveE2EBaseUrl();
       expect(baseURL).toBeTruthy();
@@ -69,9 +83,8 @@ for (const engine of ["Chromium", "WebKit"]) {
         await protectTestBrowserContext(context);
 
         const threadId = crypto.randomUUID();
-        const messageId = crypto.randomUUID();
-        const leafId = crypto.randomUUID();
         const replyId = crypto.randomUUID();
+        const nextReplyId = crypto.randomUUID();
         const at = new Date().toISOString();
         const thread = {
           id: threadId,
@@ -89,26 +102,30 @@ for (const engine of ["Chromium", "WebKit"]) {
           updatedAt: at,
         };
         const message = {
-          id: messageId,
           threadId,
-          role: ChatMessageRole.ASSISTANT,
-          content: "A paragraph of synthetic text.\n\n".repeat(75),
-          parentId: null,
           authorId: "incognito",
-          isAI: true,
           model: null,
           metadata: {},
-          createdAt: at,
-          updatedAt: at,
         };
-        const leaf = {
-          ...message,
-          id: leafId,
-          parentId: messageId,
-          role: ChatMessageRole.USER,
-          isAI: false,
-          content: finalParagraph,
-        };
+        const ids = Array.from({ length: messageCount }, () =>
+          crypto.randomUUID(),
+        );
+        const leafId = ids.at(-1) ?? "";
+        const rows = ids.map((id, index) => {
+          const isAssistant = index % 2 !== 0;
+          const timestamp = new Date(Date.parse(at) + index).toISOString();
+          return {
+            ...message,
+            id,
+            parentId: ids[index - 1] ?? null,
+            role: isAssistant ? ChatMessageRole.ASSISTANT : ChatMessageRole.USER,
+            isAI: isAssistant,
+            content:
+              id === leafId ? finalParagraph : `Synthetic message ${index + 1}.`,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          };
+        });
         await context.addInitScript(
           (entries) => {
             for (const [key, value] of Object.entries(entries)) {
@@ -117,12 +134,10 @@ for (const engine of ["Chromium", "WebKit"]) {
             }
           },
           {
-            [STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN]: "true",
             incognito_threads: JSON.stringify({ [threadId]: thread }),
-            incognito_messages: JSON.stringify({
-              [messageId]: message,
-              [leafId]: leaf,
-            }),
+            incognito_messages: JSON.stringify(
+              Object.fromEntries(rows.map((row) => [row.id, row])),
+            ),
           },
         );
 
@@ -138,7 +153,10 @@ for (const engine of ["Chromium", "WebKit"]) {
           channel: z.string().endsWith(pathChannel),
         });
         const replyText = "Replayed reply to the linked question.";
-        const replay = Promise.withResolvers<() => void>();
+        const replay = Promise.withResolvers<{
+          create: (id: string, parentId: string, content: string) => void;
+          append: (id: string, content: string, offset: number) => void;
+        }>();
         await context.routeWebSocket(
           (url) => url.pathname === "/ws",
           (connection) => {
@@ -152,7 +170,14 @@ for (const engine of ["Chromium", "WebKit"]) {
               if (!subscribed.success) {
                 return;
               }
-              replay.resolve(() => {
+              const send = (
+                eventName: "message-created" | "content-delta",
+                responseData: {
+                  messages: Array<{ id: string; content: string }>;
+                  streamingState?: typeof ThreadStreamingState.STREAMING;
+                },
+                payload: { offset?: number } = {},
+              ): void => {
                 connection.send(
                   JSON.stringify({
                     channel: subscribed.data.channel,
@@ -161,24 +186,39 @@ for (const engine of ["Chromium", "WebKit"]) {
                       channel: pathChannel,
                       endpointPath: messagesDefinition.GET.path,
                       endpointMethod: messagesDefinition.GET.method,
-                      eventName: "message-created",
+                      eventName,
                       urlPathParams: { threadId },
                       requestData: { rootFolderId },
-                      responseData: {
-                        streamingState: ThreadStreamingState.STREAMING,
-                        messages: [
-                          {
-                            ...message,
-                            id: replyId,
-                            parentId: leafId,
-                            content: replyText,
-                          },
-                        ],
-                      },
-                      payload: {},
+                      responseData,
+                      payload,
                     },
                   }),
                 );
+              };
+              replay.resolve({
+                create: (id, parentId, content) => {
+                  const timestamp = new Date().toISOString();
+                  const reply = {
+                    ...message,
+                    id,
+                    parentId,
+                    content,
+                    role: ChatMessageRole.ASSISTANT,
+                    isAI: true,
+                    createdAt: timestamp,
+                    updatedAt: timestamp,
+                  };
+                  send("message-created", {
+                    streamingState: ThreadStreamingState.STREAMING,
+                    messages: [reply],
+                  });
+                },
+                append: (id, content, offset) =>
+                  send(
+                    "content-delta",
+                    { messages: [{ id, content }] },
+                    { offset },
+                  ),
               });
             });
           },
@@ -193,6 +233,30 @@ for (const engine of ["Chromium", "WebKit"]) {
         );
         const scroller = page.locator(`#${DOM_IDS.MESSAGES_CONTAINER}`);
         await scroller.getByText(finalParagraph, { exact: true }).waitFor();
+        await page.getByTestId("selector-signin-continue").tap();
+        await page.getByTestId("selector-setup-start").tap();
+        await page.locator("[data-favorite-row]").first().waitFor();
+        await page.keyboard.press("Escape");
+        const oldestButton = scroller.getByRole("button", {
+          name: scopedTranslation.scopedT(E2E_LOCALE).t("showOlderMessages"),
+          exact: true,
+        });
+        const renderedMessages = scroller.locator("[data-chat-message-ids]");
+        // Load every page through the same control a reader uses.
+        for (
+          let loaded = await renderedMessages.count();
+          loaded < messageCount;
+          loaded = await renderedMessages.count()
+        ) {
+          await oldestButton.click();
+          await renderedMessages.nth(loaded).waitFor({ state: "attached" });
+        }
+        expect(await renderedMessages.count()).toBe(messageCount);
+        const scrollToBottom = (): Promise<void> =>
+          scroller.evaluate((element) => {
+            element.scrollTop = element.scrollHeight;
+          });
+        await scrollToBottom();
         const initial = await readScroll(scroller);
         expect(initial.distance).toBeLessThan(3);
 
@@ -214,11 +278,59 @@ for (const engine of ["Chromium", "WebKit"]) {
         await page.setViewportSize(phone);
         expect((await readScroll(scroller)).top).toBe(middle.top);
 
-        const showReply = await replay.promise;
-        showReply();
-        await scroller.getByText(replyText, { exact: true }).waitFor();
-        await page.waitForURL((url) => url.searchParams.get("message") === replyId);
+        const trigger = page
+          .locator(`button${getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR)}`)
+          .first();
+        const dialog = page.getByRole("dialog").filter({
+          has: page.locator("[data-favorite-row]"),
+        });
+        const beforeChoice = await trigger.textContent();
+        await trigger.tap();
         expect((await readScroll(scroller)).top).toBe(middle.top);
+        await dialog
+          .locator('[data-favorite-row]:not(:has([aria-current="true"]))')
+          .first()
+          .getByRole("button")
+          .filter({ hasText: /\w/ })
+          .first()
+          .tap();
+        await dialog.waitFor({ state: "hidden" });
+        expect(await trigger.textContent()).not.toBe(beforeChoice);
+        expect(await readScroll(scroller)).toEqual(middle);
+
+        const showReply = await replay.promise;
+        showReply.create(replyId, leafId, replyText);
+        await scroller.getByText(replyText, { exact: true }).waitFor();
+        await page.waitForURL(
+          (url) => url.searchParams.get("message") === replyId,
+        );
+        const afterReply = await readScroll(scroller);
+        expect(afterReply).toMatchObject({
+          top: middle.top,
+          documentTop: middle.documentTop,
+          viewportTop: middle.viewportTop,
+        });
+
+        await scrollToBottom();
+        expect((await readScroll(scroller)).distance).toBeLessThan(3);
+        const nextReplyText = "Next reply starts here.";
+        showReply.create(nextReplyId, replyId, nextReplyText);
+        await page.waitForURL(
+          (url) => url.searchParams.get("message") === nextReplyId,
+        );
+        expect((await readScroll(scroller)).distance).toBeLessThan(3);
+
+        const lastChunk = "End of the streamed reply.";
+        const delta =
+          "\n\nMore synthetic text.".repeat(80) + `\n\n${lastChunk}`;
+        showReply.append(nextReplyId, delta, nextReplyText.length);
+        await scroller.getByText(lastChunk, { exact: true }).waitFor();
+        const afterDelta = await readScroll(scroller);
+        expect(afterDelta.distance).toBeLessThan(3);
+        expect(afterDelta).toMatchObject({
+          documentTop: middle.documentTop,
+          viewportTop: middle.viewportTop,
+        });
       } finally {
         await browser.close();
       }
