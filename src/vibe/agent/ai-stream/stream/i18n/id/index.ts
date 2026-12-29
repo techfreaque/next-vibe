@@ -562,6 +562,8 @@ export const translations: typeof enTranslations = {
       "Jawaban mencapai batas panjang. Pilih Lanjutkan untuk menyambung dari bagian terakhir.",
     turnStepLimit:
       "AI berhenti setelah {{steps}} langkah. Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
+    runStepLimit:
+      "AI berhenti setelah {{steps}} langkah, batas untuk proses ini. Ketik “lanjutkan” untuk meneruskan, atau mulai lagi dengan batas yang lebih tinggi.",
     raiseTurnStepLimit: "Naikkan batas langkah di Pengaturan obrolan",
     turnCreditLimit:
       "AI berhenti sementara: jawaban ini sudah memakai {{used}} kredit (batas: {{limit}}). Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",

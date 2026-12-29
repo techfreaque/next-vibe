@@ -648,6 +648,8 @@ export const translations: typeof enTranslations = {
       "Odpowiedź osiągnęła limit długości. Wybierz „Kontynuuj”, aby dokończyć ją od miejsca przerwania.",
     turnStepLimit:
       "AI zrobiła przerwę po {{steps}} krokach. Wpisz „Kontynuuj”, by wrócić do tego miejsca.",
+    runStepLimit:
+      "AI zrobiła przerwę. Limit kroków tego uruchomienia: {{steps}}. Wpisz „Kontynuuj” albo uruchom ją ponownie z wyższym limitem.",
     raiseTurnStepLimit: "Zwiększ limit kroków w ustawieniach czatu",
     turnCreditLimit:
       "AI zrobiła przerwę: ta odpowiedź zużyła {{used}} kredytów (limit: {{limit}}). Wpisz „Kontynuuj”, by wrócić do tego miejsca.",

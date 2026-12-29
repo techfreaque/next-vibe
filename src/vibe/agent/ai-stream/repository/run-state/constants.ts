@@ -127,6 +127,8 @@ export enum StreamErrorType {
   /** User explicitly cancelled the generation - shown as a neutral "stopped" indicator */
   STREAM_INTERRUPTED = "STREAM_INTERRUPTED",
   TURN_STEP_LIMIT = "TURN_STEP_LIMIT",
+  /** Paused by the step limit this run was started with, not by the saved chat limit. */
+  RUN_STEP_LIMIT = "RUN_STEP_LIMIT",
   /** The model ended the loop with completed tool results still to address. */
   TURN_ENDED_AFTER_TOOLS = "TURN_ENDED_AFTER_TOOLS",
   /** Paused: the provider reached its output limit after writing part of an answer. */
@@ -162,6 +164,7 @@ export enum StreamErrorType {
 /** A limit paused the turn: nothing failed, and the next message goes on. */
 export const TURN_PAUSES: ReadonlySet<string> = new Set<string>([
   StreamErrorType.TURN_STEP_LIMIT,
+  StreamErrorType.RUN_STEP_LIMIT,
   StreamErrorType.TURN_ENDED_AFTER_TOOLS,
   StreamErrorType.TURN_OUTPUT_LIMIT,
   StreamErrorType.TURN_CREDIT_LIMIT,

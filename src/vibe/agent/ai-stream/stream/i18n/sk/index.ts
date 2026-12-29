@@ -557,6 +557,8 @@ export const translations: typeof enTranslations = {
       "Odpoveď dosiahla maximálnu dĺžku. Tlačidlom „Pokračovať“ nadviažete tam, kde sa skončila.",
     turnStepLimit:
       "AI sa pozastavila. Počet vykonaných krokov: {{steps}}. Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
+    runStepLimit:
+      "AI sa pozastavila. Limit krokov pre toto spustenie: {{steps}}. Napíš „pokračuj“ alebo ju spusti znova s vyšším limitom.",
     raiseTurnStepLimit: "Zvýš limit krokov v nastaveniach četu",
     turnCreditLimit:
       "AI sa pozastavila. Táto odpoveď už minula {{used}} kreditov (limit: {{limit}}). Napíš „pokračuj“, aby nadviazala tam, kde skončila.",

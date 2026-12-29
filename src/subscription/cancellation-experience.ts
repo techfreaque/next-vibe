@@ -486,7 +486,7 @@ async function buildChat(
       null, null FROM m WHERE role = 'error'
         AND coalesce(error_type, '') NOT IN (
           ${StreamErrorType.TURN_CREDIT_LIMIT}, ${StreamErrorType.TURN_STEP_LIMIT},
-          ${StreamErrorType.TURN_OUTPUT_LIMIT}, ${StreamErrorType.CONTENT_FILTERED}
+          ${StreamErrorType.RUN_STEP_LIMIT}, ${StreamErrorType.TURN_OUTPUT_LIMIT}, ${StreamErrorType.CONTENT_FILTERED}
         )
       GROUP BY 2 ORDER BY c DESC LIMIT ${TOP_N})
     UNION ALL
@@ -498,7 +498,8 @@ async function buildChat(
     UNION ALL
     SELECT 'turn-limit', null, count(*)::int, null, null
       FROM m WHERE role = 'error' AND error_type IN (
-        ${StreamErrorType.TURN_CREDIT_LIMIT}, ${StreamErrorType.TURN_STEP_LIMIT}
+        ${StreamErrorType.TURN_CREDIT_LIMIT}, ${StreamErrorType.TURN_STEP_LIMIT},
+        ${StreamErrorType.RUN_STEP_LIMIT}
       )
     UNION ALL
     SELECT 'active-days', null, count(DISTINCT created_at::date)::int, null, max(created_at)::text

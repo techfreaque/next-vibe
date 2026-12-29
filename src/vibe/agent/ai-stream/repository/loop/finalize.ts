@@ -1770,8 +1770,16 @@ export async function complete(
     let errorType: StreamErrorType;
     switch (pausedAt.kind) {
       case "steps":
-        content = t("info.turnStepLimit", { steps: pausedAt.steps.toString() });
-        errorType = StreamErrorType.TURN_STEP_LIMIT;
+        errorType =
+          state.p.maxToolCalls === undefined
+            ? StreamErrorType.TURN_STEP_LIMIT
+            : StreamErrorType.RUN_STEP_LIMIT;
+        content = t(
+          errorType === StreamErrorType.RUN_STEP_LIMIT
+            ? "info.runStepLimit"
+            : "info.turnStepLimit",
+          { steps: pausedAt.steps.toString() },
+        );
         break;
       case "credits":
         content = t("info.turnCreditLimit", {

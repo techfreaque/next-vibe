@@ -559,6 +559,8 @@ export const translations: typeof enTranslations = {
       "La respuesta llegó a su límite de longitud. Pulsa «Continuar» para retomarla donde se quedó.",
     turnStepLimit:
       "La IA hizo una pausa tras {{steps}} pasos. Escribe «Continúa» para retomar desde ahí.",
+    runStepLimit:
+      "La IA hizo una pausa. Límite de pasos de esta ejecución: {{steps}}. Escribe «Continúa» para seguir o iníciala de nuevo con un límite más alto.",
     raiseTurnStepLimit: "Sube el límite de pasos en los ajustes del chat",
     turnCreditLimit:
       "La IA hizo una pausa: esta respuesta ya gastó {{used}} créditos (límite: {{limit}}). Escribe «Continúa» para retomar desde ahí.",

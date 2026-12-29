@@ -553,6 +553,8 @@ export const translations = {
       "The model reached its response limit. Continue to pick up where it stopped.",
     turnStepLimit:
       "The AI paused after {{steps}} steps. Type “continue” to pick up where it left off.",
+    runStepLimit:
+      "The AI paused. Step limit for this run: {{steps}}. Type “continue” to go on, or start it again with a higher limit.",
     raiseTurnStepLimit: "Raise the step limit in Chat Settings",
     turnCreditLimit:
       "The AI paused after spending {{used}} credits on this answer (limit: {{limit}}). Type “continue” to pick up where it left off.",

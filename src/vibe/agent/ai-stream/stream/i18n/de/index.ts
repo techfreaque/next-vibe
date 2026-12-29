@@ -659,6 +659,8 @@ export const translations: typeof enTranslations = {
       "Die Antwort hat ihre maximale Länge erreicht. Wähle „Weiter“, um hier anzuknüpfen.",
     turnStepLimit:
       "Die KI hat nach {{steps}} Schritten pausiert. Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
+    runStepLimit:
+      "Die KI hat pausiert. Schrittlimit für diesen Lauf: {{steps}}. Schreib „Mach weiter“ oder starte ihn mit einem höheren Limit neu.",
     raiseTurnStepLimit: "Schrittlimit in den Chat-Einstellungen erhöhen",
     turnCreditLimit:
       "Die KI hat pausiert: Diese Antwort hat {{used}} Credits verbraucht (Limit: {{limit}}). Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",

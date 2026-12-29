@@ -560,6 +560,8 @@ export const translations: typeof enTranslations = {
       "La réponse a atteint sa longueur maximale. Cliquez sur « Continuer » pour reprendre la suite.",
     turnStepLimit:
       "L’IA a fait une pause après {{steps}} étapes. Écrivez « Continue » pour reprendre là où elle en était.",
+    runStepLimit:
+      "L’IA a fait une pause. Limite d’étapes pour cette exécution : {{steps}}. Écrivez « Continue » pour poursuivre, ou relancez-la avec une limite plus élevée.",
     raiseTurnStepLimit: "Augmenter la limite dans les paramètres du chat",
     turnCreditLimit:
       "L’IA a fait une pause : cette réponse a déjà coûté {{used}} crédits (limite : {{limit}}). Écrivez « Continue » pour reprendre là où elle en était.",
