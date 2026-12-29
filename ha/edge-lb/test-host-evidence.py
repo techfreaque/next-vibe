@@ -3367,6 +3367,32 @@ class Evidence(unittest.TestCase):
             ("error", "WireGuard TCP forwarder backend down", {"forwarderCause": "backend-down"}, None),
         )
 
+    def test_wireguard_forwarder_archives_backend_recovery_and_reports_failures(self):
+        recovery = "Server target/t is UP, reason: Layer4 check passed, check duration: 0ms."
+        stdout = (
+            "2026-12-29T21:48:30.099899647Z [WARNING] (9) : Server target/t is DOWN, reason: Layer4 connection problem\n"
+            "2026-12-29T21:48:30.101603062Z backend target has no server available!\n"
+            f"2026-12-29T21:48:50.729281027Z [WARNING] (9) : {recovery}\n"
+            f"2026-12-29T21:48:50.729657211Z {recovery}\n"
+            "2026-12-29T21:49:01Z [WARNING] (9) : Unrecognized diagnostic\n"
+        )
+        process = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(process):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "pg-wg-forward", 1, 2, "wg-forward", {"node": "s1", "domain": "example.test"})
+            archive = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines ORDER BY rowid")]
+            reports = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
+        self.assertEqual(
+            [(entry["level"], entry["hostRuntimeReceipt"]["forwarderCause"], entry["occurrences"])
+             for entry in archive],
+            [("error", "backend-down", 2), ("info", "backend-up", 2), ("warn", "warning", 1)],
+        )
+        self.assertEqual([(report["level"], report["message"]) for report in reports], [
+            ("error", "WireGuard TCP forwarder backend down"),
+            ("warn", "WireGuard TCP forwarder warning"),
+        ])
+
     def test_powerdns_archives_policy_denials_and_reports_transfer_failures(self):
         log_prefix = "AXFR-out zone 'example.test', client '203.0.113.9:59554', failed: "
         stdout = (

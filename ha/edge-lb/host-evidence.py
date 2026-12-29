@@ -1382,6 +1382,11 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
         if " is down" in lower or "has no server available" in lower or "[alert]" in lower:
             cause = "backend-down" if (" is down" in lower or "no server available" in lower) else "alert"
             return "error", "WireGuard TCP forwarder backend down", {"forwarderCause": cause}, None
+        if re.match(
+            r"^(?:\[warning\]\s+\(\d+\)\s*:\s*)?server \S+ is up, reason: layer4 check passed,",
+            lower,
+        ):
+            return "info", "WireGuard TCP forwarder backend recovered", {"forwarderCause": "backend-up"}, None
         if "[warning]" in lower:
             return "warn", "WireGuard TCP forwarder warning", {"forwarderCause": "warning"}, None
         return None
