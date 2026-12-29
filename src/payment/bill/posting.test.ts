@@ -79,7 +79,7 @@ beforeAll(async () => {
       dimension_id uuid
     );
     CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,
+      id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text, name text NOT NULL,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
     ${looseTable(accountingPeriods)}
@@ -105,12 +105,12 @@ beforeAll(async () => {
       ('${companyId}', 'EUR', 'SK'), ('${foreignCompanyId}', 'EUR', 'AT');
     INSERT INTO company_members (company_id, user_id, role, is_active)
       VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true);
-    INSERT INTO account_nodes (id, company_id, type, subtype, code) VALUES
-      ('${expenseId}', '${companyId}', '${AccountType.EXPENSE}', '${AccountSubtype.OPEX}', '500'),
-      ('${payableId}', '${companyId}', '${AccountType.LIABILITY}', '${AccountSubtype.ACCOUNTS_PAYABLE}', '321'),
-      ('${vatId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.VAT_RECEIVABLE}', '343'),
-      ('${bankId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221'),
-      ('${foreignBankId}', '${foreignCompanyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221');
+    INSERT INTO account_nodes (id, company_id, type, subtype, code, name) VALUES
+      ('${expenseId}', '${companyId}', '${AccountType.EXPENSE}', '${AccountSubtype.OPEX}', '500', 'Operating expenses'),
+      ('${payableId}', '${companyId}', '${AccountType.LIABILITY}', '${AccountSubtype.ACCOUNTS_PAYABLE}', '321', 'Accounts payable'),
+      ('${vatId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.VAT_RECEIVABLE}', '343', 'VAT receivable'),
+      ('${bankId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221', 'Bank account'),
+      ('${foreignBankId}', '${foreignCompanyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221', 'Bank account');
     INSERT INTO accounting_periods (id, company_id, start_date, end_date, status) VALUES
       ('${priorPeriod}', '${companyId}', '2026-10-01', '2026-10-31', '${PeriodStatus.OPEN}'),
       ('${validPeriod}', '${companyId}', '2026-11-01', '2026-11-30', '${PeriodStatus.OPEN}');
