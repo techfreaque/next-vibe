@@ -24,6 +24,7 @@ import {
   type ThresholdKeyValue,
 } from "./enum";
 import type { FinanceT } from "./i18n";
+import type { ProviderReadingOk } from "./sources/types";
 import {
   reconcileSpend,
   type SpendEvidence,
@@ -463,7 +464,10 @@ export function detectAutoTopUpLowBalance(input: {
   };
 }
 
-export interface BalanceRunwayInput {
+export interface BalanceRunwayInput extends Pick<
+  ProviderReadingOk,
+  "autoTopUp"
+> {
   provider: typeof FinanceSourceValue;
   providerLabel: string;
   balanceUsd: number | null;
@@ -476,17 +480,19 @@ export interface BalanceRunwayInput {
 }
 
 /**
- * Runway tripwire for prepaid wallets without auto top-up: a steady burn
- * stays under the hourly cap and the drain multiplier yet empties the wallet
- * within hours. Fires when balance / hourly burn drops below
- * FINANCE_CONFIG.balanceRunwayAlertHours.
+ * A steady burn can empty a prepaid wallet without hitting the spend cap or
+ * drain multiplier. Warn when the runway is short and a refill is due,
+ * has failed, or is unavailable.
  */
 export function detectBalanceRunway(
   input: BalanceRunwayInput,
   t: FinanceT,
 ): AlertCandidate | null {
-  const { balanceUsd, spendUsd, elapsedHours } = input;
+  const { autoTopUp, balanceUsd, spendUsd, elapsedHours } = input;
   if (balanceUsd === null || elapsedHours <= 0 || balanceUsd <= 0) {
+    return null;
+  }
+  if (autoTopUp && !autoTopUp.failed && balanceUsd >= autoTopUp.triggerUsd) {
     return null;
   }
   const perHour = spendUsd / elapsedHours;
@@ -529,6 +535,12 @@ export function detectBalanceRunway(
       perHourUsd: round2(perHour),
       runwayHours: round2(runwayHours),
       ...input.spendEvidence,
+      ...(autoTopUp
+        ? {
+            autoTopUpTriggerUsd: autoTopUp.triggerUsd,
+            autoTopUpFailed: autoTopUp.failed,
+          }
+        : {}),
       ...(unassignedUsd === undefined
         ? {}
         : { unassignedUsd: round2(unassignedUsd) }),

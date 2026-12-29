@@ -387,6 +387,7 @@ describe("OpenUncensored balance", () => {
       status: "ok",
       balanceUsd: 16.53,
       unit: "usd",
+      autoTopUp: { triggerUsd: 10, failed: false },
     });
     expect(result.status === "ok" ? result.note : "").toContain(
       "auto top-up on",
@@ -412,12 +413,14 @@ describe("OpenUncensored balance", () => {
       "k",
     );
     expect(failed.status === "ok" ? failed.note : "").toContain("FAILED");
+    expect(failed).toMatchObject({ autoTopUp: { triggerUsd: 10, failed: true } });
     const off = await readBalance(
       FinanceSource.OPEN_UNCENSORED,
       fakeHttp(200, { credits_cents: 300, autopay: null }).http,
       "k",
     );
     expect(off.status === "ok" ? off.note : "").toContain("OFF");
+    expect(off.status === "ok" && off.autoTopUp).toBeUndefined();
   });
 
   it("fails on bad shape and HTTP errors; $5 USD floor", async () => {

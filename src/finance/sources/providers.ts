@@ -740,7 +740,7 @@ const mojeek = createPrepaidSearchAdapter({
   source: FinanceSource.MOJEEK,
   label: "Mojeek",
   apiProvider: "mojeek",
-  dashboardUrl: "https://www.mojeek.com/account/",
+  dashboardUrl: "https://accounts.mojeek.com/",
   toUsd: GBP_TO_USD,
   envNames: { balance: "MOJEEK_BALANCE_GBP", asOf: "MOJEEK_BALANCE_AS_OF" },
   readConfig: () =>
@@ -933,15 +933,24 @@ const openUncensored: ProviderAdapter = {
     }
     const usd = parsed.data.credits_cents / 100;
     const autopay = parsed.data.autopay;
+    const failed = Boolean(autopay?.failed_at);
     const note = !autopay
       ? "auto top-up is OFF"
-      : autopay.failed_at
+      : failed
         ? `auto top-up last charge FAILED (${autopay.failed_at})`
         : `auto top-up on: $${(autopay.amount_cents / 100).toFixed(2)} below $${(autopay.threshold_cents / 100).toFixed(2)}`;
     return {
       status: "ok",
       balanceUsd: usd,
       balanceNative: usd,
+      autoTopUp:
+        autopay &&
+        Number.isFinite(autopay.threshold_cents) &&
+        autopay.threshold_cents > 0 &&
+        Number.isFinite(autopay.amount_cents) &&
+        autopay.amount_cents > 0
+          ? { triggerUsd: autopay.threshold_cents / 100, failed }
+          : undefined,
       unit: "usd",
       cumulativeUsageUsd: null,
       note,

@@ -1460,9 +1460,9 @@ export class FinanceRepository {
   private static runwayBalance(
     provider: typeof FinanceSourceValue,
     reading: ProviderReadingOk,
-  ): Pick<BalanceRunwayInput, "balanceUsd" | "unassignedUsd"> {
+  ): Pick<BalanceRunwayInput, "balanceUsd" | "unassignedUsd" | "autoTopUp"> {
     if (provider !== FinanceSource.UNCENSORED_AI) {
-      return { balanceUsd: reading.balanceUsd };
+      return { balanceUsd: reading.balanceUsd, autoTopUp: reading.autoTopUp };
     }
     const assigned = reading.spendableNative;
     if (assigned === undefined) {
