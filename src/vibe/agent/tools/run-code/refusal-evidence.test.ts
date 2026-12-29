@@ -13,6 +13,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { CreditRepository } from "@/credits/repository";
 
 import { RUN_CODE_LIMITS } from "./constants";
+import * as mounts from "./cortex-mount";
 import { scopedTranslation } from "./i18n";
 import { RunCodeRepository } from "./repository";
 import * as sandbox from "./sandbox/pool";
@@ -167,3 +168,97 @@ it("refuses unfunded overtime before starting the sandbox or debiting credits", 
     cap.mockRestore();
   }
 });
+
+it.each([true, false])(
+  "reports an existing missing file with or without a recorded mount refusal (%s)",
+  async (sizeRefused) => {
+    const path = "/documents/report.pdf";
+    const logger = createEndpointLogger(false, defaultLocale);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const mount = spyOn(mounts, "planMounts").mockResolvedValue({
+      files: [],
+      mounted: [],
+      refused: sizeRefused ? [{ source: path, reason: "too-large" }] : [],
+      notLoaded: [path],
+      overCount: 0,
+      totalBytes: 0,
+      timing: {
+        workspaceIndexMs: 0,
+        workspaceTextMs: 0,
+        nativePathsMs: 0,
+        virtualPathsMs: 0,
+        storageUrlsMs: 0,
+      },
+    });
+    const run = spyOn(sandbox, "runInSandbox").mockResolvedValue({
+      ok: true,
+      result: {
+        type: "result",
+        ok: false,
+        stdout: "",
+        stderr: "",
+        stdoutTruncated: false,
+        stderrTruncated: false,
+        error: `FileNotFoundError: [Errno 2] No such file or directory: '${path}'`,
+        skipped: [],
+        discarded: [],
+        packages: [],
+        runMs: 0,
+        files: [],
+      },
+      cpuSeconds: 0,
+      peakMemoryMb: 0,
+      wallMs: 0,
+      warmStart: true,
+      timing: {},
+    });
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    try {
+      const result = await RunCodeRepository.run({
+        code: "open(path)",
+        files: undefined,
+        user: {
+          id: crypto.randomUUID(),
+          leadId: crypto.randomUUID(),
+          isPublic: false,
+          roles: [UserPermissionRole.ADMIN],
+        },
+        locale: defaultLocale,
+        logger,
+        t,
+        platform: Platform.NEXT_API,
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      });
+      expect(result).toMatchObject({
+        success: true,
+        data: {
+          ok: false,
+          notes: [
+            sizeRefused
+              ? t("post.notes.inputTooLarge", {
+                  source: path,
+                  limit: RUN_CODE_LIMITS.inputTotalBytes / (1024 * 1024),
+                })
+              : t("post.notes.existsNotLoaded", { path }),
+          ],
+        },
+      });
+      expect(error).toHaveBeenCalledWith(
+        "[RunCode] An existing file was missing in the sandbox",
+        expect.objectContaining({
+          occurrenceEvidence: {
+            mountRefusal: sizeRefused ? "too-large" : null,
+            candidatesOverFileLimit: 0,
+            remainingInputBytes: RUN_CODE_LIMITS.inputTotalBytes,
+            platform: Platform.NEXT_API,
+          },
+        }),
+      );
+      expect(JSON.stringify(error.mock.calls)).not.toContain(path);
+    } finally {
+      run.mockRestore();
+      mount.mockRestore();
+      error.mockRestore();
+    }
+  },
+);

@@ -450,19 +450,28 @@ export class RunCodeRepository {
       );
     }
 
-    // The program asked for a file that exists but was not in its sandbox:
-    // our gap, not the program's mistake. Say how to load it, and log it.
+    // A mount refusal already explains why naming the same file may fail again.
     const missingFile = plan.notLoaded.find((path) =>
       missesFile(result.error, path),
     );
     if (missingFile !== undefined) {
-      notes.push(t("post.notes.existsNotLoaded", { path: missingFile }));
+      const refusal = plan.refused.find(({ source }) => source === missingFile);
+      if (!refusal) {
+        notes.push(t("post.notes.existsNotLoaded", { path: missingFile }));
+      }
       logger.error(`${LOG_TAG} An existing file was missing in the sandbox`, {
         extension: fileExtension(missingFile) ?? null,
         storedFiles: plan.notLoaded.length,
         inputFiles: plan.files.length,
         inputBytes: plan.totalBytes,
         requestedFiles: files?.length ?? 0,
+        occurrenceEvidence: {
+          mountRefusal: refusal?.reason ?? null,
+          candidatesOverFileLimit: plan.overCount,
+          remainingInputBytes:
+            RUN_CODE_LIMITS.inputTotalBytes - plan.totalBytes,
+          platform,
+        },
         toolMessageTag,
       });
     }
