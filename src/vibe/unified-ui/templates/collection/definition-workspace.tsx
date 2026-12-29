@@ -1266,7 +1266,7 @@ export function DefinitionWorkspace({
   const groupTabs = tabsFilter ? (
     <Div
       role="tablist"
-      className="flex gap-1 overflow-x-auto border-b px-3 @3xl:px-4"
+      className="flex gap-1 overflow-x-auto overflow-y-hidden border-b px-3 @3xl:px-4"
     >
       {readOptions(fieldAt(tabsFilter)).map((option) => {
         const active = JSON.stringify(option.value) === tabValue;
@@ -1312,7 +1312,7 @@ export function DefinitionWorkspace({
     <Div
       role="tablist"
       ariaLabel={t("allViews")}
-      className="flex min-w-0 gap-1 overflow-x-auto border-b"
+      className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden border-b"
     >
       {[
         {

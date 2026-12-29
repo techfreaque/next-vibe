@@ -19,6 +19,7 @@ import {
   InventoryFormPage,
   InventoryWriteResult,
 } from "../../_shared/inventory-form-page";
+import { useWarehouseName } from "../../_shared/record-names";
 import type definition from "./definition";
 import { TransferItemsEditor } from "./items-editor";
 
@@ -32,6 +33,11 @@ export function InventoryTransferCreateWidget({
   const companyId = form.watch("companyId");
   const sourceId = form.watch("fromWarehouseId");
   const destinationId = form.watch("toWarehouseId");
+  const sourceName = useWarehouseName(sourceId, companyId || undefined);
+  const destinationName = useWarehouseName(
+    destinationId,
+    companyId || undefined,
+  );
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>()?.result;
   const openTransfer = (): void => {
@@ -92,6 +98,8 @@ export function InventoryTransferCreateWidget({
       {z.uuid().safeParse(companyId).success && (
         <Div className="grid gap-4 @lg:grid-cols-2">
           <EntityPickerFieldWidget
+            showPrefilled
+            selectedLabel={sourceName}
             fieldName="fromWarehouseId"
             field={withValue(field.children.fromWarehouseId, undefined, null)}
             listData={{
@@ -104,6 +112,8 @@ export function InventoryTransferCreateWidget({
             }
           />
           <EntityPickerFieldWidget
+            showPrefilled
+            selectedLabel={destinationName}
             fieldName="toWarehouseId"
             field={withValue(field.children.toWarehouseId, undefined, null)}
             listData={{
