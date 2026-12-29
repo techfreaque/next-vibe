@@ -52,7 +52,7 @@ import {
   type CortexNodeType as cortexNodeTypeValue,
   CortexProtectionMode,
 } from "./enum";
-import type { WorkspaceEntry } from "./workspace-index";
+import type { WorkspaceEntry } from "./store/workspace-index";
 
 // Type-only imports above give vectorSearchPglite's parameters real types
 // instead of `any`; the actual modules are still loaded dynamically at call
@@ -119,7 +119,7 @@ async function warmCortexPromptImports(): Promise<void> {
   await yieldCortexImportTurn();
   await import("./mounts/resolver");
   await yieldCortexImportTurn();
-  await import("./workspace-index");
+  await import("./store/workspace-index");
   await yieldCortexImportTurn();
   await import("../skills/db").catch(() => null);
   await yieldCortexImportTurn();
@@ -358,7 +358,7 @@ export const cortexFragment: SystemPromptFragment = {
       await warmCortexPromptImports();
       const { getCortexPromptMountCounts } = await import("./mounts/resolver");
       const { countFiles, indexLiveRoot, indexStoredPath } =
-        await import("./workspace-index");
+        await import("./store/workspace-index");
       const currentThreadId = params.threadId;
 
       // Exclude the current thread from results via clean path prefix match.
@@ -1211,7 +1211,7 @@ async function loadMemoryContext(
   memoriesPath: string,
   locale: CountryLanguage,
 ): Promise<MemoryContext> {
-  const { indexStoredPath } = await import("./workspace-index");
+  const { indexStoredPath } = await import("./store/workspace-index");
   const files = (
     await indexStoredPath({ userId, locale }, memoriesPath, {
       withContent: true,

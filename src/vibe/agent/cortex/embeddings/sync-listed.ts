@@ -28,7 +28,7 @@ import { chatSearches } from "../mounts/searches";
 import { buildThinThreadContent, originChat } from "../mounts/threads";
 import { uploadKey } from "../mounts/uploads";
 import { indexThreadUploadText } from "../search/upload-text/repository";
-import { indexLiveRoot, type LiveRoot } from "../workspace-index";
+import { indexLiveRoot, type LiveRoot } from "../store/workspace-index";
 
 interface SyncContext {
   /** Fixture chain and payer of the embedding call. */

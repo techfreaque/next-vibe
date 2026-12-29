@@ -78,8 +78,8 @@ import {
   parentPath,
 } from "../repository";
 import { lastChanges } from "../revert/revisions";
-import { isPerson } from "../store";
-import { listFolder } from "../workspace-index";
+import { isPerson } from "../store/store";
+import { listFolder } from "../store/workspace-index";
 import type { CortexReadResponseOutput } from "./definition";
 import { downloadFolder } from "./folder-archive";
 import type { CortexReadT } from "./i18n";

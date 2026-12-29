@@ -19,7 +19,7 @@ import {
   getDocumentTemplates,
   getLocaleRoots,
   getMemoryTemplates,
-} from "./seeds/templates";
+} from "./templates";
 
 const LOCALES = [
   "en-US",

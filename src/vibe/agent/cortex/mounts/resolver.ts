@@ -26,7 +26,7 @@ import {
   type NATIVE_WRITABLE_PREFIXES,
   type VIRTUAL_MOUNTS,
 } from "../_shared/roots";
-import { publishCortexListChange } from "../list-invalidation";
+import { publishCortexListChange } from "../list/list-invalidation";
 import type { CortexRevisionSourceValue } from "../revisions/enum";
 import type { SshWriteFailure } from "./ssh";
 

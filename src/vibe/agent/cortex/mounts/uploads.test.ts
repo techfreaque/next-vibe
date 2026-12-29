@@ -6,7 +6,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { chatMessages, chatThreads } from "../../chat/db";
-import type { WorkspaceEntry } from "../workspace-index";
+import type { WorkspaceEntry } from "../store/workspace-index";
 
 const pg = new PGlite();
 const queries: string[] = [];
@@ -25,7 +25,7 @@ const threadId = "eb3a8c4c-de39-4d30-baad-fa32f10d555e";
 const context = "Saved message context. ".repeat(90);
 
 async function uploadCount(userId: string): Promise<number> {
-  const { countFiles, indexLiveRoot } = await import("../workspace-index");
+  const { countFiles, indexLiveRoot } = await import("../store/workspace-index");
   return countFiles((await indexLiveRoot(userId, "/uploads")).entries);
 }
 
@@ -33,7 +33,7 @@ async function listUploads(
   userId: string,
   path: string,
 ): Promise<WorkspaceEntry[]> {
-  const { listFolder } = await import("../workspace-index");
+  const { listFolder } = await import("../store/workspace-index");
   return (await listFolder({ userId, locale: "en-US", isAdmin: false }, path))
     .entries;
 }

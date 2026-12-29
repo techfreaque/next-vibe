@@ -12,7 +12,7 @@ import { db } from "next-vibe/database";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
 import { CortexRevisionOperation } from "../revisions/enum";
-import { atOrUnderPath } from "../workspace-index";
+import { atOrUnderPath } from "../store/workspace-index";
 import { fileLink, linkedFileId, linkedFileIds } from "./file-link";
 
 /** Most files named as using another one. */

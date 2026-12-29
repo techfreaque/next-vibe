@@ -13,7 +13,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { freeName } from "../../_shared/free-name";
 import { saveWorkspaceFile } from "../../_shared/workspace-files";
 import { normalizePath, normalizeToCanonicalPath } from "../../repository";
-import { listFolder } from "../../workspace-index";
+import { listFolder } from "../../store/workspace-index";
 import type {
   CortexUploadRequestOutput,
   CortexUploadResponseOutput,

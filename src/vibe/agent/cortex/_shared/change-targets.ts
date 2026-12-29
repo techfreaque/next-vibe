@@ -30,7 +30,7 @@ import {
 import { isDeletePathInput } from "../delete/target";
 import { normalizePath, normalizeToCanonicalPath } from "../repository";
 import { currentRevisionPath, getCortexRevision } from "../revert/revisions";
-import type { CortexTarget } from "../store";
+import type { CortexTarget } from "../store/store";
 import { requestVersions } from "./change-request";
 import { MEMORIES_PREFIX } from "./roots";
 

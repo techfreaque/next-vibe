@@ -58,10 +58,10 @@ import {
   resolveProdUserId,
   triggerHermesPull,
   unregisterDevFromHermes,
-} from "../ai-stream/testing/remote-setup";
-import { skillsSyncProvider } from "../skills/sync-provider";
-import { cortexNodes } from "./db";
-import { documentsSyncProvider } from "./sync-provider";
+} from "../../ai-stream/testing/remote-setup";
+import { skillsSyncProvider } from "../../skills/sync-provider";
+import { cortexNodes } from "../db";
+import { documentsSyncProvider } from "../sync-provider";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 

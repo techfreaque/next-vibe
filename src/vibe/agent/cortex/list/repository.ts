@@ -32,13 +32,13 @@ import {
   normalizeToCanonicalPath,
 } from "../repository";
 import { lastChanges } from "../revert/revisions";
-import { isPerson } from "../store";
+import { isPerson } from "../store/store";
 import {
   fileExcerpts,
   listFolder,
   type WorkspaceEntry,
   writtenFiles,
-} from "../workspace-index";
+} from "../store/workspace-index";
 import type { CortexListResponseOutput } from "./definition";
 import type { CortexListT } from "./i18n";
 

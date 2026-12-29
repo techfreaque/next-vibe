@@ -27,19 +27,19 @@ import {
   deleteE2EUser,
   type E2EAccount,
   promotePublicChatTestAdmin,
-} from "../chat/testing/e2e-seed";
+} from "../../chat/testing/e2e-seed";
 
-import { getLocaleRootsSync } from "./_shared/roots";
-import { cortexNodes } from "./db";
-import listEndpoint from "./list/definition";
-import mkdirEndpoint from "./mkdir/definition";
-import searchEndpoint from "./search/definition";
-import { cortexFragment } from "./system-prompt";
-import treeEndpoint, { type CortexTreeResponseOutput } from "./tree/definition";
-import { scopedTranslation as treeTranslation } from "./tree/i18n";
-import { CortexTreeRepository } from "./tree/repository";
-import { countFiles, indexPath, listFolder } from "./workspace-index";
-import writeEndpoint from "./write/definition";
+import { getLocaleRootsSync } from "../_shared/roots";
+import { cortexNodes } from "../db";
+import listEndpoint from "../list/definition";
+import mkdirEndpoint from "../mkdir/definition";
+import searchEndpoint from "../search/definition";
+import { cortexFragment } from "../system-prompt";
+import treeEndpoint, { type CortexTreeResponseOutput } from "./definition";
+import { scopedTranslation as treeTranslation } from "./i18n";
+import { CortexTreeRepository } from "./repository";
+import { countFiles, indexPath, listFolder } from "../store/workspace-index";
+import writeEndpoint from "../write/definition";
 
 const TEST_PREFIX = "/documents/tree-test";
 const CLEANUP_PATTERN = `${TEST_PREFIX}%`;

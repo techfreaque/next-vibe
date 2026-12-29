@@ -19,7 +19,7 @@ import { storedFileOwners } from "../../../chat/storage/owner-index/db";
 import { parseStorageFileRef } from "../../../chat/storage/storage-url";
 import { mimeTypeForPath } from "../../../tools/run-code/file-types";
 import { listThreadUploads, uploadPath } from "../../mounts/uploads";
-import { atOrUnderPath } from "../../workspace-index";
+import { atOrUnderPath } from "../../store/workspace-index";
 import { cortexUploadText } from "./db";
 import {
   POWERPOINT_MIME,

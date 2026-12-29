@@ -24,7 +24,7 @@ import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definiti
 import { queueEmbedding } from "../embeddings/auto-embed";
 import { CortexCreditFeature } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { type CortexCaller, cortexCaller } from "../store";
+import { type CortexCaller, cortexCaller } from "../store/store";
 import { DreamAsker, type DreamRunParams, noRoom } from "./ask";
 import type { MemoryRunDocument, MemoryRunLine } from "./constants";
 import { cortexDreamLines, cortexDreamPieces } from "./db";

@@ -23,18 +23,18 @@ import {
   MEMORIES_PREFIX,
   type NATIVE_WRITABLE_PREFIXES,
   type VIRTUAL_MOUNTS,
-} from "./_shared/roots";
-import { textExcerpt, writtenTitle } from "./_shared/text-utils";
-import { cortexNodes } from "./db";
-import { CortexNodeType, type CortexProtectionModeValue } from "./enum";
-import type { LiveMountIndex, VirtualListEntry } from "./mounts/resolver";
+} from "../_shared/roots";
+import { textExcerpt, writtenTitle } from "../_shared/text-utils";
+import { cortexNodes } from "../db";
+import { CortexNodeType, type CortexProtectionModeValue } from "../enum";
+import type { LiveMountIndex, VirtualListEntry } from "../mounts/resolver";
 import {
   basename,
   escapeLikePattern,
   getMountPrefix,
   getVirtualTemplateEntries,
   parentPath,
-} from "./repository";
+} from "../repository";
 
 type StoredRoot = (typeof NATIVE_WRITABLE_PREFIXES)[number];
 /** Machines are live file systems: listed folder by folder, never counted. */
@@ -86,19 +86,19 @@ const LIVE_ROOTS: Record<
   }) => Promise<LiveMountIndex>
 > = {
   "/threads": async ({ userId, locale }) =>
-    (await import("./mounts/threads")).indexThreads(userId, locale),
+    (await import("../mounts/threads")).indexThreads(userId, locale),
   "/skills": async ({ userId }) =>
-    (await import("./mounts/skills")).indexSkills(userId),
+    (await import("../mounts/skills")).indexSkills(userId),
   "/favorites": async ({ userId }) =>
-    (await import("./mounts/favorites")).indexFavorites(userId),
+    (await import("../mounts/favorites")).indexFavorites(userId),
   "/tasks": async ({ userId }) =>
-    (await import("./mounts/tasks")).indexTasks(userId),
+    (await import("../mounts/tasks")).indexTasks(userId),
   "/uploads": async ({ userId, ids }) =>
-    (await import("./mounts/uploads")).indexUploads(userId, ids),
+    (await import("../mounts/uploads")).indexUploads(userId, ids),
   "/searches": async ({ userId, ids }) =>
-    (await import("./mounts/searches")).indexSearches(userId, ids),
+    (await import("../mounts/searches")).indexSearches(userId, ids),
   "/gens": async ({ userId, ids }) =>
-    (await import("./mounts/gens")).indexGens(userId, ids),
+    (await import("../mounts/gens")).indexGens(userId, ids),
 };
 
 export function isLiveRoot(root: string): root is LiveRoot {
@@ -317,7 +317,7 @@ export async function indexPath(
     };
   }
   if (root === "/ssh") {
-    const { listSshPath } = await import("./mounts/ssh");
+    const { listSshPath } = await import("../mounts/ssh");
     const entries = await listSshPath(scope.userId, path, scope.isAdmin);
     return {
       exists: scope.isAdmin,

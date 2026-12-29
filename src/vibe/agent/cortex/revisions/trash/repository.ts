@@ -20,7 +20,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { writtenTitle } from "../../_shared/text-utils";
 import { cortexNodeRevisions } from "../../db";
-import { commitCortex, cortexCaller, deletedFiles } from "../../store";
+import { commitCortex, cortexCaller, deletedFiles } from "../../store/store";
 import type { CortexRevisionsT } from "../i18n";
 import type {
   CortexTrashEmptyResponseOutput,

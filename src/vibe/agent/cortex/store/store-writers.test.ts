@@ -6,7 +6,7 @@
 import { expect, it } from "bun:test";
 import { Glob } from "bun";
 
-const STORE = "src/vibe/agent/cortex/store.ts";
+const STORE = "src/vibe/agent/cortex/store/store.ts";
 /** Index rows of live mounts and the vector columns, never a file's text. */
 const SEARCH_INDEX = [
   "src/vibe/agent/cortex/embeddings/auto-embed.ts",

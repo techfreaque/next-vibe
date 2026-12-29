@@ -70,7 +70,7 @@ import {
   keepMountVersion,
   refuseProtectedPath,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import writeDefinitions from "./definition";
 import { type CortexWriteT, scopedTranslation } from "./i18n";
 

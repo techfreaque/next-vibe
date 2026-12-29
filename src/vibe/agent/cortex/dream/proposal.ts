@@ -20,7 +20,7 @@ import { z } from "zod";
 import { findReplace } from "../_shared/edit-operations";
 import { type CortexNode, cortexNodes } from "../db";
 import { scopedTranslation } from "../i18n";
-import { publishCortexListChange } from "../list-invalidation";
+import { publishCortexListChange } from "../list/list-invalidation";
 import { CortexRevisionOperation } from "../revisions/enum";
 import {
   commitCortex,
@@ -28,7 +28,7 @@ import {
   type CortexCurrentFile,
   type CortexNextFile,
   type CortexTransaction,
-} from "../store";
+} from "../store/store";
 
 /** Only the person's own notes: no skills, tasks, chats or machines. */
 const ownFile = z

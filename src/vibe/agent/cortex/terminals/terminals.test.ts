@@ -14,8 +14,8 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { drainSessionPool } from "./exec/pool";
-import terminalsEndpoint from "./terminals/definition";
+import { drainSessionPool } from "../exec/pool";
+import terminalsEndpoint from "./definition";
 
 let user: JwtPrivatePayloadType;
 

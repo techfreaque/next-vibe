@@ -37,7 +37,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     reason: "Run against two disposable app instances in the app replay job.",
     owner: "Test infrastructure",
     files: [
-      "src/vibe/agent/cortex/cortex-sync.test.ts",
+      "src/vibe/agent/cortex/tests/cortex-sync.test.ts",
       "src/vibe/agent/skills/favorites/sync-browser.test.ts",
     ],
   },
@@ -60,7 +60,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/ai-stream/stream/tests/route.remote-folder.loop-remote.direct.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.remote-folder.loop-remote.rws.cheap.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.remote-folder.loop-remote.rws.test.ts",
-      "src/vibe/agent/cortex/cortex-e2e-sync.test.ts",
+      "src/vibe/agent/cortex/tests/cortex-e2e-sync.test.ts",
       "src/vibe/platforms/headless-client/tests/headless-client.test.ts",
       "src/vibe/remote-connection/[instanceId]/route.transport.test.ts",
       "src/vibe/remote-connection/connect/connect.test.ts",
@@ -87,7 +87,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/ai-stream/stream/tests/route.regular.full.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.vibe-coder.test.ts",
       "src/vibe/agent/ai-stream/stream/tests/route.video-approval.test.ts",
-      "src/vibe/agent/cortex/cortex-ai.test.ts",
+      "src/vibe/agent/cortex/tests/cortex-ai.test.ts",
     ],
   },
   {

@@ -20,7 +20,7 @@ import {
   escapeLikePattern,
   MEMORIES_PREFIX,
 } from "./repository";
-import { commitCortex, syncCaller, type SyncedCortexNode } from "./store";
+import { commitCortex, syncCaller, type SyncedCortexNode } from "./store/store";
 
 // ─── Wire Schema ─────────────────────────────────────────────────────────────
 

@@ -21,7 +21,7 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../repository";
-import { commitCortex, cortexCaller } from "../store";
+import { commitCortex, cortexCaller } from "../store/store";
 import type { CortexPinResponseOutput } from "./definition";
 import type { CortexPinT } from "./i18n";
 

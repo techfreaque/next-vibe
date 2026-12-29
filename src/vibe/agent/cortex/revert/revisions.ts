@@ -5,7 +5,7 @@ import { structuredPatch } from "diff";
  * Cortex revisions: the before/after snapshot behind every diff, revert and
  * the per-file history (../revisions/).
  *
- * The store (../store.ts) writes one revision for every change to a file, in
+ * The store (store/store.ts) writes one revision for every change to a file, in
  * the same transaction as the change; cortex-revert undoes one, cortex-restore
  * writes either side back. The newest CORTEX_REVISION_LIMITS_PER_FILE per file
  * are kept, never fewer than the change just made.
@@ -40,7 +40,7 @@ import {
   type CortexLastChange,
 } from "../revisions/constants";
 import { CortexRevisionOperation } from "../revisions/enum";
-import { adoptVersions } from "../store";
+import { adoptVersions } from "../store/store";
 
 /** Diffs that take longer than this are skipped (the revision still stores). */
 const DIFF_TIMEOUT_MS = 1500;

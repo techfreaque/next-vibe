@@ -47,7 +47,7 @@ import {
 import { upsertVirtualNode } from "../embeddings/sync-virtual";
 import { CortexNodeType } from "../enum";
 import { cortexEnv } from "../env";
-import { indexLiveRoot } from "../workspace-index";
+import { indexLiveRoot } from "../store/workspace-index";
 import writeEndpoint from "../write/definition";
 import searchEndpoint from "./definition";
 import { scopedTranslation as searchT } from "./i18n";

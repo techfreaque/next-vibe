@@ -78,7 +78,7 @@ import {
   keepMountVersion,
   refuseProtectedPath,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import editDefinitions from "./definition";
 import { type CortexEditT, scopedTranslation } from "./i18n";
 

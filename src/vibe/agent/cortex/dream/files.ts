@@ -14,7 +14,7 @@ import { db } from "next-vibe/database";
 import { cortexNodes } from "../db";
 import { CortexNodeType, CortexProtectionMode } from "../enum";
 import { getVirtualTemplateEntries } from "../repository";
-import { atOrUnderPath } from "../workspace-index";
+import { atOrUnderPath } from "../store/workspace-index";
 import { isRunFile } from "./paths";
 import type { SeenFiles } from "./proposal";
 

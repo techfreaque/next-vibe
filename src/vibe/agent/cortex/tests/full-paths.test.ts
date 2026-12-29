@@ -29,14 +29,14 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { ChatModelId, getChatModelById } from "../ai-stream/models";
-import { ToolsSetupHandler } from "../ai-stream/repository/setup/tools-setup-handler";
-import { buildSystemPrompt } from "../ai-stream/system-prompt/builder";
-import { cortexNodes } from "./db";
-import editEndpoint from "./edit/definition";
-import { CortexNodeType } from "./enum";
-import readEndpoint from "./read/definition";
-import { cortexFragment, cortexGuideFragment } from "./system-prompt";
+import { ChatModelId, getChatModelById } from "../../ai-stream/models";
+import { ToolsSetupHandler } from "../../ai-stream/repository/setup/tools-setup-handler";
+import { buildSystemPrompt } from "../../ai-stream/system-prompt/builder";
+import { cortexNodes } from "../db";
+import editEndpoint from "../edit/definition";
+import { CortexNodeType } from "../enum";
+import readEndpoint from "../read/definition";
+import { cortexFragment, cortexGuideFragment } from "../system-prompt";
 
 const TEST_TIMEOUT = 60_000;
 

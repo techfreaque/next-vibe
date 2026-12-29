@@ -34,7 +34,7 @@ import {
   indexPath,
   type WorkspaceEntry,
   type WorkspaceListing,
-} from "../workspace-index";
+} from "../store/workspace-index";
 import type { CortexTreeResponseOutput } from "./definition";
 import type { CortexTreeT } from "./i18n";
 

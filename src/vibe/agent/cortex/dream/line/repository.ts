@@ -16,14 +16,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import { cortexNodeRevisions, cortexNodes } from "../../db";
-import { publishCortexListChange } from "../../list-invalidation";
+import { publishCortexListChange } from "../../list/list-invalidation";
 import { CortexRevisionOperation } from "../../revisions/enum";
 import {
   commitCortex,
   cortexCaller,
   type CortexStore,
   type CortexTransaction,
-} from "../../store";
+} from "../../store/store";
 import { cortexDreamLines } from "../db";
 import { factOf, withLineBack } from "../facts";
 import { entryOf } from "../others";

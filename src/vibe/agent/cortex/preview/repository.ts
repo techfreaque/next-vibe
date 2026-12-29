@@ -43,7 +43,7 @@ import {
   inspectProtection,
   liveFilesAt,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import previewDefinitions, {
   type CortexPreviewRequestOutput,
   type CortexPreviewResponseOutput,

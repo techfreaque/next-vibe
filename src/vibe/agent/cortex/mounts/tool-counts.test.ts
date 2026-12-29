@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 
-import type { LiveRoot } from "../workspace-index";
+import type { LiveRoot } from "../store/workspace-index";
 
 const pg = new PGlite();
 const queries: string[] = [];
@@ -25,7 +25,7 @@ const threadId = "eb3a8c4c-de39-4d30-baad-fa32f10d555e";
 const otherThreadId = "2d6b9a84-51a4-4f22-b4b2-d5e6415c9e11";
 
 async function fileCount(userId: string, root: LiveRoot): Promise<number> {
-  const { countFiles, indexLiveRoot } = await import("../workspace-index");
+  const { countFiles, indexLiveRoot } = await import("../store/workspace-index");
   return countFiles((await indexLiveRoot(userId, root)).entries);
 }
 
@@ -210,7 +210,7 @@ it("lists stored videos from execute-tool completions, native chat and Studio", 
     [owner, otherUser],
   );
   const { readGenPath } = await import("./gens");
-  const { listFolder } = await import("../workspace-index");
+  const { listFolder } = await import("../store/workspace-index");
   const { entries: items } = await listFolder(
     { userId: owner, locale: "en-US", isAdmin: false },
     "/gens/video/2026-01",

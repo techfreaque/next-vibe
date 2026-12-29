@@ -36,52 +36,52 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
-import { chatFolders } from "../chat/db";
-import { ProjectStoryImportRepository } from "../chat/folders/subfolders/[subFolderId]/project/import/repository";
+import { chatFolders } from "../../chat/db";
+import { ProjectStoryImportRepository } from "../../chat/folders/subfolders/[subFolderId]/project/import/repository";
 import {
   FolderProjectRepository,
   knowledgePath,
-} from "../chat/folders/subfolders/[subFolderId]/project/repository";
-import { customSkills } from "../skills/db";
-import { SkillCategory, SkillOwnershipType } from "../skills/enum";
-import { SingleFavoriteRepository } from "../skills/favorites/[id]/repository";
-import { scopedTranslation as favoriteT } from "../skills/favorites/[id]/i18n";
-import { chatFavorites } from "../skills/favorites/db";
-import { SkillsRepository } from "../skills/repository";
-import { skillsSyncProvider } from "../skills/sync-provider";
-import { saveWorkspaceFile } from "./_shared/workspace-files";
+} from "../../chat/folders/subfolders/[subFolderId]/project/repository";
+import { customSkills } from "../../skills/db";
+import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
+import { SingleFavoriteRepository } from "../../skills/favorites/[id]/repository";
+import { scopedTranslation as favoriteT } from "../../skills/favorites/[id]/i18n";
+import { chatFavorites } from "../../skills/favorites/db";
+import { SkillsRepository } from "../../skills/repository";
+import { skillsSyncProvider } from "../../skills/sync-provider";
+import { saveWorkspaceFile } from "../_shared/workspace-files";
 import {
   type CortexNodeRevision,
   cortexNodeRevisions,
   cortexNodes,
-} from "./db";
-import { scopedTranslation as deleteT } from "./delete/i18n";
-import { CortexDeleteRepository } from "./delete/repository";
-import { scopedTranslation as editT } from "./edit/i18n";
-import { CortexEditRepository } from "./edit/repository";
+} from "../db";
+import { scopedTranslation as deleteT } from "../delete/i18n";
+import { CortexDeleteRepository } from "../delete/repository";
+import { scopedTranslation as editT } from "../edit/i18n";
+import { CortexEditRepository } from "../edit/repository";
 import {
   syncVirtualNodeToEmbedding,
   upsertVirtualNode,
-} from "./embeddings/sync-virtual";
-import { CortexNodeType, CortexProtectionMode } from "./enum";
-import { scopedTranslation as mkdirT } from "./mkdir/i18n";
-import { CortexMkdirRepository } from "./mkdir/repository";
-import { scopedTranslation as moveT } from "./move/i18n";
-import { CortexMoveRepository } from "./move/repository";
-import { scopedTranslation as protectT } from "./protect/i18n";
-import { CortexProtectRepository } from "./protect/repository";
-import { scopedTranslation as revertT } from "./revert/i18n";
-import { CortexRevertRepository } from "./revert/repository";
-import { CORTEX_REVISION_LIMITS_PER_FILE } from "./revisions/constants";
+} from "../embeddings/sync-virtual";
+import { CortexNodeType, CortexProtectionMode } from "../enum";
+import { scopedTranslation as mkdirT } from "../mkdir/i18n";
+import { CortexMkdirRepository } from "../mkdir/repository";
+import { scopedTranslation as moveT } from "../move/i18n";
+import { CortexMoveRepository } from "../move/repository";
+import { scopedTranslation as protectT } from "../protect/i18n";
+import { CortexProtectRepository } from "../protect/repository";
+import { scopedTranslation as revertT } from "../revert/i18n";
+import { CortexRevertRepository } from "../revert/repository";
+import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
 import {
   CortexRevisionOperation,
   CortexRevisionSource,
-} from "./revisions/enum";
-import { scopedTranslation as revisionsT } from "./revisions/i18n";
-import { CortexRevisionsRepository } from "./revisions/repository";
-import { documentsSyncProvider } from "./sync-provider";
-import { scopedTranslation as writeT } from "./write/i18n";
-import { CortexWriteRepository } from "./write/repository";
+} from "../revisions/enum";
+import { scopedTranslation as revisionsT } from "../revisions/i18n";
+import { CortexRevisionsRepository } from "../revisions/repository";
+import { documentsSyncProvider } from "../sync-provider";
+import { scopedTranslation as writeT } from "../write/i18n";
+import { CortexWriteRepository } from "../write/repository";
 
 const TIMEOUT = 90_000;
 const ORIGINAL = "# Rules\n\nName files HHv2_{n}.ino\n";

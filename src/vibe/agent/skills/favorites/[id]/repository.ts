@@ -35,7 +35,7 @@ import {
   parseSkillId,
 } from "../../../chat/slugify";
 import { CortexRevisionSource } from "../../../cortex/revisions/enum";
-import { cortexActor, type CortexOrigin } from "../../../cortex/store";
+import { cortexActor, type CortexOrigin } from "../../../cortex/store/store";
 import { refuseLoosenedGuardrails } from "../../[id]/guardrail-changes";
 import { scopedTranslation as charactersScopedTranslation } from "../../i18n";
 import { SkillsRepository } from "../../repository";

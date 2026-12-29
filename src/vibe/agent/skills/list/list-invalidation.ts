@@ -8,7 +8,7 @@ import {
 } from "next-vibe/realtime/core/account-collection-publisher";
 
 import { publishAccountToolsChange } from "../../../help-tool/list-invalidation";
-import { publishCortexListChange } from "../../cortex/list-invalidation";
+import { publishCortexListChange } from "../../cortex/list/list-invalidation";
 import { SKILLS_COLLECTION } from "../constants";
 import type { customSkills } from "../db";
 import { SkillOwnershipType, SkillStatus } from "../enum";

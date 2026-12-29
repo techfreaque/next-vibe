@@ -75,7 +75,7 @@ import {
   resolveIdAlias,
 } from "../chat/slugify";
 import { syncSkillRows } from "../cortex/embeddings/sync-listed";
-import { cortexActor } from "../cortex/store";
+import { cortexActor } from "../cortex/store/store";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../media/image-generation/constants";
 import type { ImageGenModelSelection } from "../media/image-generation/models";
 import { DEFAULT_STT_MODEL_SELECTION } from "../media/speech-to-text/constants";

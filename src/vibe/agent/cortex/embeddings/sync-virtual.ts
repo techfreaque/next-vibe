@@ -7,7 +7,7 @@ import "server-only";
  * Uses content hashing to skip redundant embedding API calls.
  *
  * It touches index rows of EMBEDDABLE_MOUNTS only: files under /memories and
- * /documents belong to the store (../store.ts), and /ssh and /favorites are
+ * /documents belong to the store (store/store.ts), and /ssh and /favorites are
  * never indexed (live, volatile, sensitive).
  */
 import { and, eq, ne, or, type SQL, sql } from "drizzle-orm";

@@ -29,7 +29,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cortexNodes } from "../../db";
 import { CortexNodeType } from "../../enum";
-import { atOrUnderPath } from "../../workspace-index";
+import { atOrUnderPath } from "../../store/workspace-index";
 import { CHAT_ROOTS, embedsChats } from "../chat-embedding";
 import { computeEmbeddingHash, generateEmbedding } from "../service";
 
@@ -131,7 +131,7 @@ export async function* missingRows(
   userId: string,
 ): AsyncGenerator<{ root: BackfillRoot; path: string; content: string }> {
   const { resolveVirtualRead } = await import("../../mounts/resolver");
-  const { indexLiveRoot } = await import("../../workspace-index");
+  const { indexLiveRoot } = await import("../../store/workspace-index");
   const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
   const present = new Set(
     (

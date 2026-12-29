@@ -14,7 +14,7 @@ import {
 
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexRevisionSource } from "../revisions/enum";
-import type { CortexCaller } from "../store";
+import type { CortexCaller } from "../store/store";
 import {
   commitPiece,
   type DreamProposal,

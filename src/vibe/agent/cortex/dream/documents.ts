@@ -20,7 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { scopedTranslation } from "../i18n";
 import { scopedTranslation as searchTranslation } from "../search/i18n";
 import { CortexSearchRepository } from "../search/repository";
-import type { CortexCaller } from "../store";
+import type { CortexCaller } from "../store/store";
 import { readDocument } from "./answer";
 import type { MemoryRunDocument } from "./constants";
 import { cortexDreamPieces } from "./db";

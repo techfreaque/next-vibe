@@ -47,7 +47,7 @@ import {
   indexLiveRoot,
   isLiveRoot,
   type LiveRoot,
-} from "../workspace-index";
+} from "../store/workspace-index";
 import type { CortexSearchResponseOutput } from "./definition";
 import type { CortexSearchT } from "./i18n";
 import { searchUploadText } from "./upload-text/repository";

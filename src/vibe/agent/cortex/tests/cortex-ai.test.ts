@@ -45,21 +45,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
-import { DEFAULT_CHAT_MODEL_SELECTION } from "../ai-stream/constants";
-import { seedCaseThread } from "../ai-stream/testing/fixture-seed";
+import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
+import { seedCaseThread } from "../../ai-stream/testing/fixture-seed";
 import {
   getOrCreateFolder,
   runTestStream,
   type SlimMessage,
   toolResultRecord,
-} from "../ai-stream/testing/headless-test-runner";
-import { chatMessages, chatThreads } from "../chat/db";
-import { ChatMessageRole } from "../chat/enum";
-import { SkillCategory, SkillOwnershipType } from "../skills/enum";
-import { chatFavorites } from "../skills/favorites/db";
-import { cortexNodes } from "./db";
-import { CortexNodeType } from "./enum";
-import { parseFrontmatter } from "./repository";
+} from "../../ai-stream/testing/headless-test-runner";
+import { chatMessages, chatThreads } from "../../chat/db";
+import { ChatMessageRole } from "../../chat/enum";
+import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
+import { chatFavorites } from "../../skills/favorites/db";
+import { cortexNodes } from "../db";
+import { CortexNodeType } from "../enum";
+import { parseFrontmatter } from "../repository";
 
 // ── Verdict helpers ──────────────────────────────────────────────────────────
 
@@ -1329,7 +1329,7 @@ describe("Cortex Mount: /skills", () => {
 
     // Create a test skill so the /skills mount has something to list/read
     // IMPORTANT: slug must be deterministic (not timestamp-based) so fixture replay works
-    const { customSkills: customSkillsTable } = await import("../skills/db");
+    const { customSkills: customSkillsTable } = await import("../../skills/db");
     testSkillSlug = "cortex-test-skill-fixture";
     const [inserted] = await db
       .insert(customSkillsTable)
@@ -1376,7 +1376,7 @@ describe("Cortex Mount: /skills", () => {
     if (!testSkillId) {
       return;
     }
-    const { customSkills: customSkillsTable } = await import("../skills/db");
+    const { customSkills: customSkillsTable } = await import("../../skills/db");
     await db
       .delete(customSkillsTable)
       .where(eq(customSkillsTable.id, testSkillId));
@@ -2371,7 +2371,7 @@ describe("Cortex System Prompt Injection", () => {
     // Write test memories AND synchronously embed them so vector relevance is
     // guaranteed available — the whole point of SP4/SP5 is to prove relevance
     // surfaces into the system prompt, so the data must be embedded, not skipped.
-    const { embedNodeNow } = await import("./embeddings/auto-embed");
+    const { embedNodeNow } = await import("../embeddings/auto-embed");
     const memories: Array<{ path: string; content: string }> = [
       { path: "/memories/identity/name.md", content: TEST_MEMORY_CONTENT },
       { path: "/memories/expertise/skills.md", content: TEST_SKILLS_CONTENT },
@@ -2424,7 +2424,7 @@ describe("Cortex System Prompt Injection", () => {
         return;
       }
 
-      const { cortexFragment } = await import("./system-prompt");
+      const { cortexFragment } = await import("../system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
       const prompt = await cortexFragment.build({
@@ -2483,7 +2483,7 @@ describe("Cortex System Prompt Injection", () => {
       }
 
       const { cortexFragment, cortexGuideFragment } =
-        await import("./system-prompt");
+        await import("../system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
       const params = {
@@ -2552,7 +2552,7 @@ describe("Cortex System Prompt Injection", () => {
         return;
       }
 
-      const { cortexGuideFragment } = await import("./system-prompt");
+      const { cortexGuideFragment } = await import("../system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
       const prompt = await cortexGuideFragment.build({
@@ -2595,7 +2595,7 @@ describe("Cortex System Prompt Injection", () => {
     const { threadId: seededThreadId, toolExecutionContext: seedCtx } =
       await seedCaseThread(label);
     const { MessagesRepository } =
-      await import("../chat/threads/[threadId]/messages/repository");
+      await import("../../chat/threads/[threadId]/messages/repository");
     await MessagesRepository.createUserMessage({
       messageId: crypto.randomUUID(),
       threadId: seededThreadId,
@@ -2625,7 +2625,7 @@ describe("Cortex System Prompt Injection", () => {
         "cortex-sp4-query",
       );
 
-      const { cortexFragment } = await import("./system-prompt");
+      const { cortexFragment } = await import("../system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
       // Query something that should match our test-inserted skills.md
@@ -2672,7 +2672,7 @@ describe("Cortex System Prompt Injection", () => {
         "cortex-sp5-query",
       );
 
-      const { cortexFragment } = await import("./system-prompt");
+      const { cortexFragment } = await import("../system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
       const prompt = await cortexFragment.build({
@@ -2714,7 +2714,7 @@ describe("Cortex System Prompt Injection", () => {
         return;
       }
 
-      const { cortexFragment } = await import("./system-prompt");
+      const { cortexFragment } = await import("../system-prompt");
       const logger = createEndpointLogger(false, defaultLocale);
 
       const prompt =

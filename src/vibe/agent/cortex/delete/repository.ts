@@ -49,7 +49,7 @@ import {
   keepMountVersion,
   refuseProtectedPath,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import deleteDefinitions from "./definition";
 import { type CortexDeleteT, scopedTranslation } from "./i18n";
 import { isDeletePathInput } from "./target";

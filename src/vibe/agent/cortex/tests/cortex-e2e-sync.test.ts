@@ -45,8 +45,8 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DEFAULT_CHAT_MODEL_SELECTION } from "../ai-stream/constants";
-import { ChatModelId } from "../ai-stream/models";
+import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
+import { ChatModelId } from "../../ai-stream/models";
 import {
   ATLAS_INSTANCE_ID,
   closeProdDb,
@@ -56,13 +56,13 @@ import {
   resolveProdUserId,
   resolveRemoteUrl,
   triggerHermesPull,
-} from "../ai-stream/testing/remote-setup";
-import { ChatMessageRole, ThreadStatus } from "../chat/enum";
-import { SkillCategory } from "../skills/enum";
-import { cortexNodes } from "./db";
-import { CortexNodeType } from "./enum";
-import { resolveVirtualRead } from "./mounts/resolver";
-import { listFolder, type WorkspaceEntry } from "./workspace-index";
+} from "../../ai-stream/testing/remote-setup";
+import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
+import { SkillCategory } from "../../skills/enum";
+import { cortexNodes } from "../db";
+import { CortexNodeType } from "../enum";
+import { resolveVirtualRead } from "../mounts/resolver";
+import { listFolder, type WorkspaceEntry } from "../store/workspace-index";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -254,7 +254,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD)", () => {
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -294,7 +294,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD)", () => {
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -338,7 +338,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD)", () => {
       }
 
       const updatedContent = `${D_CONTENT}\n\n## Updated\n\nAdded by D3 test.`;
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -395,7 +395,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD)", () => {
         "D4: node must exist on prod before delete (D1 must have created it)",
       ).toBeGreaterThanOrEqual(1);
 
-      const { default: cortexDeleteDef } = await import("./delete/definition");
+      const { default: cortexDeleteDef } = await import("../delete/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexDeleteDef.DELETE,
@@ -438,7 +438,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD)", () => {
       const reverseContent = `# Reverse Sync\n\nWritten on prod for dev to pull.\nMarker: ${reverseSyncId}`;
 
       // Write to hermes via runInProcessTyped — hermes writes to its DB and WS-pushes to atlas
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -497,7 +497,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD)", () => {
       const biPath = `${D_ROOT_PATH}/bidirectional.md`;
 
       // Step 1: Write "older" version to hermes via runInProcessTyped (gets current timestamp on hermes)
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const hermesResult = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -726,7 +726,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD, reverse-ws)", () =>
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -766,7 +766,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD, reverse-ws)", () =>
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -810,7 +810,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD, reverse-ws)", () =>
       }
 
       const updatedContent = `${D_CONTENT}\n\n## Updated\n\nAdded by D3-rws test.`;
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -866,7 +866,7 @@ describe("E2E Sync: documents provider (cross-instance CRUD, reverse-ws)", () =>
         "D4-rws: node must exist on prod before delete",
       ).toBeGreaterThanOrEqual(1);
 
-      const { default: cortexDeleteDef } = await import("./delete/definition");
+      const { default: cortexDeleteDef } = await import("../delete/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexDeleteDef.DELETE,
@@ -1030,7 +1030,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD)", () => {
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -1069,7 +1069,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD)", () => {
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -1113,7 +1113,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD)", () => {
       }
 
       const updatedContent = `${M_CONTENT}\n\n## Updated by M3`;
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -1170,7 +1170,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD)", () => {
         "M4: node must exist on prod before delete (M1 must have created it)",
       ).toBeGreaterThanOrEqual(1);
 
-      const { default: cortexDeleteDef } = await import("./delete/definition");
+      const { default: cortexDeleteDef } = await import("../delete/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexDeleteDef.DELETE,
@@ -1213,7 +1213,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD)", () => {
       const reverseContent = `# Reverse Memory\n\nMarker: ${reverseSyncId}`;
 
       // Write to hermes via runInProcessTyped — hermes writes to its DB and WS-pushes to atlas
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -1487,7 +1487,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD, reverse-ws)", () => 
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -1526,7 +1526,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD, reverse-ws)", () => 
         return;
       }
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -1570,7 +1570,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD, reverse-ws)", () => 
       }
 
       const updatedContent = `${M_CONTENT}\n\n## Updated by M3-rws`;
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -1626,7 +1626,7 @@ describe("E2E Sync: memories provider (cross-instance CRUD, reverse-ws)", () => 
         "M4-rws: node must exist on prod before delete",
       ).toBeGreaterThanOrEqual(1);
 
-      const { default: cortexDeleteDef } = await import("./delete/definition");
+      const { default: cortexDeleteDef } = await import("../delete/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexDeleteDef.DELETE,
@@ -1739,7 +1739,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD)", () => {
   afterAll(async () => {
     // Clean dev custom skills
     if (devUser) {
-      const { customSkills } = await import("../skills/db");
+      const { customSkills } = await import("../../skills/db");
       await db
         .delete(customSkills)
         .where(
@@ -1792,7 +1792,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD)", () => {
       }
 
       const { default: skillCreateDef } =
-        await import("../skills/create/definition");
+        await import("../../skills/create/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillCreateDef.POST,
@@ -1846,7 +1846,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD)", () => {
       }
 
       const { default: skillDef } =
-        await import("../skills/[id]/definition");
+        await import("../../skills/[id]/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillDef.PATCH,
@@ -1898,7 +1898,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD)", () => {
       }
 
       const { default: skillDef } =
-        await import("../skills/[id]/definition");
+        await import("../../skills/[id]/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillDef.DELETE,
@@ -1952,7 +1952,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD)", () => {
 
       // Create skill on hermes via runInProcessTyped — hermes writes and WS-pushes to atlas
       const { default: skillCreateDef } =
-        await import("../skills/create/definition");
+        await import("../../skills/create/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillCreateDef.POST,
@@ -1977,7 +1977,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD)", () => {
       // Trigger hermes pull — direct-http mode has no persistent WS from atlas to hermes.
       await triggerHermesPull(prodAdminToken, remoteUrl!);
 
-      const { customSkills } = await import("../skills/db");
+      const { customSkills } = await import("../../skills/db");
       const s4Skill = await pollUntil(
         "S4: reverse-synced skill must appear on dev",
         async () => {
@@ -2012,7 +2012,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD)", () => {
       await ensureProvidersRegistered();
       const cursorsBefore = await collectCursors(devUser.id);
 
-      const { customSkills } = await import("../skills/db");
+      const { customSkills } = await import("../../skills/db");
       const isoSlug = `${TEST_SKILL_SLUG}-isolation`;
       await db.insert(customSkills).values({
         id: randomUUID(),
@@ -2171,7 +2171,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD, reverse-ws)", () => {
     }
     // Clean dev custom skills
     if (devUser) {
-      const { customSkills } = await import("../skills/db");
+      const { customSkills } = await import("../../skills/db");
       await db
         .delete(customSkills)
         .where(
@@ -2224,7 +2224,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD, reverse-ws)", () => {
       }
 
       const { default: skillCreateDef } =
-        await import("../skills/create/definition");
+        await import("../../skills/create/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillCreateDef.POST,
@@ -2278,7 +2278,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD, reverse-ws)", () => {
       }
 
       const { default: skillDef } =
-        await import("../skills/[id]/definition");
+        await import("../../skills/[id]/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillDef.PATCH,
@@ -2333,7 +2333,7 @@ describe("E2E Sync: skills provider (cross-instance CRUD, reverse-ws)", () => {
       }
 
       const { default: skillDef } =
-        await import("../skills/[id]/definition");
+        await import("../../skills/[id]/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillDef.DELETE,
@@ -2475,7 +2475,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
     // Clean dev threads + messages
     if (devUser) {
       const { chatThreads: ct, chatMessages: cm } =
-        await import("../chat/db");
+        await import("../../chat/db");
       await db.delete(cm).where(eq(cm.threadId, TH_THREAD_ID));
       await db
         .delete(ct)
@@ -2532,7 +2532,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
       }
 
       const { default: threadsDef } =
-        await import("../chat/threads/definition");
+        await import("../../chat/threads/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: threadsDef.POST,
@@ -2587,7 +2587,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
       }
 
       const { default: messagesDef } =
-        await import("../chat/threads/[threadId]/messages/definition");
+        await import("../../chat/threads/[threadId]/messages/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: messagesDef.POST,
@@ -2636,7 +2636,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
 
       const updatedTitle = `E2E Thread Sync ${RUN_ID} UPDATED`;
       const { default: renameDef } =
-        await import("../chat/threads/rename/definition");
+        await import("../../chat/threads/rename/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: renameDef.PATCH,
@@ -2685,7 +2685,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
 
       // Create thread on hermes via runInProcessTyped — hermes writes and WS-pushes to atlas
       const { default: threadsDef } =
-        await import("../chat/threads/definition");
+        await import("../../chat/threads/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: threadsDef.POST,
@@ -2705,7 +2705,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
       // Trigger hermes pull — threads are pull-on-connect only (no persistent WS atlas→hermes).
       await triggerHermesPull(prodAdminToken, remoteUrl!);
 
-      const { chatThreads: ct } = await import("../chat/db");
+      const { chatThreads: ct } = await import("../../chat/db");
       const devThread = await pollUntil(
         "TH4: reverse-synced thread must appear on dev",
         async () => {
@@ -2746,7 +2746,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
       const now = new Date();
       const olderTime = new Date(now.getTime() - 3_600_000); // 1h older
 
-      const { chatThreads: ct } = await import("../chat/db");
+      const { chatThreads: ct } = await import("../../chat/db");
 
       // Write newer version on dev
       await db.insert(ct).values({
@@ -2847,7 +2847,7 @@ describe("E2E Sync: threads provider (pull-on-connect cross-instance)", () => {
         await sleep(4000);
 
         // 5. Assert the thread does NOT appear on atlas
-        const { chatThreads: ct } = await import("../chat/db");
+        const { chatThreads: ct } = await import("../../chat/db");
         const rows = await db
           .select({ id: ct.id })
           .from(ct)
@@ -2919,7 +2919,7 @@ describe("Mount hierarchy: /threads", () => {
     }
 
     const { chatThreads: ct, chatFolders: cf } =
-      await import("../chat/db");
+      await import("../../chat/db");
 
     // Root-level thread in /threads/private (no folder) → surfaces as a file at
     // the private root, giving T3 a real thread to read.
@@ -2974,7 +2974,7 @@ describe("Mount hierarchy: /threads", () => {
       return;
     }
     const { chatThreads: ct, chatFolders: cf } =
-      await import("../chat/db");
+      await import("../../chat/db");
     await db
       .delete(ct)
       .where(
@@ -3126,7 +3126,7 @@ describe("Mount hierarchy: /threads", () => {
     "T5: buildThinThreadContent produces title+preview without message dumps",
     async () => {
       const { buildThinThreadContent } =
-        await import("./mounts/threads");
+        await import("../mounts/threads");
 
       const thin = buildThinThreadContent({
         title: "Test Thread",
@@ -3166,7 +3166,7 @@ describe("Mount hierarchy: /favorites", () => {
     }
 
     const { chatFavorites } =
-      await import("../skills/favorites/db");
+      await import("../../skills/favorites/db");
     await db
       .insert(chatFavorites)
       .values({
@@ -3185,7 +3185,7 @@ describe("Mount hierarchy: /favorites", () => {
       return;
     }
     const { chatFavorites } =
-      await import("../skills/favorites/db");
+      await import("../../skills/favorites/db");
     await db
       .delete(chatFavorites)
       .where(
@@ -3378,7 +3378,7 @@ describe("Mount hierarchy: /uploads", () => {
     }
 
     const { chatThreads: ct, chatMessages: cm } =
-      await import("../chat/db");
+      await import("../../chat/db");
     await db
       .insert(ct)
       .values({
@@ -3419,7 +3419,7 @@ describe("Mount hierarchy: /uploads", () => {
       return;
     }
     const { chatThreads: ct, chatMessages: cm } =
-      await import("../chat/db");
+      await import("../../chat/db");
     await db.delete(cm).where(eq(cm.threadId, UP_THREAD_ID));
     await db
       .delete(ct)
@@ -3575,7 +3575,7 @@ describe("Mount hierarchy: /searches", () => {
     }
 
     const { chatThreads: ct, chatMessages: cm } =
-      await import("../chat/db");
+      await import("../../chat/db");
     await db
       .insert(ct)
       .values({
@@ -3623,7 +3623,7 @@ describe("Mount hierarchy: /searches", () => {
       return;
     }
     const { chatThreads: ct, chatMessages: cm } =
-      await import("../chat/db");
+      await import("../../chat/db");
     await db.delete(cm).where(eq(cm.threadId, SR_THREAD_ID));
     await db
       .delete(ct)
@@ -3761,7 +3761,7 @@ describe("Mount hierarchy: /gens", () => {
     }
 
     const { chatThreads: ct, chatMessages: cm } =
-      await import("../chat/db");
+      await import("../../chat/db");
     await db
       .insert(ct)
       .values({
@@ -3803,7 +3803,7 @@ describe("Mount hierarchy: /gens", () => {
       return;
     }
     const { chatThreads: ct, chatMessages: cm } =
-      await import("../chat/db");
+      await import("../../chat/db");
     await db.delete(cm).where(eq(cm.threadId, GEN_THREAD_ID));
     await db
       .delete(ct)
@@ -3950,7 +3950,7 @@ describe("Mount hierarchy: /ssh", () => {
     }
     // Guarantee the built-in "Local Machine" connection exists so SSH2 always
     // has a connection to read. ensureLocalConnection is idempotent.
-    const { ensureLocalConnection } = await import("./mounts/ssh");
+    const { ensureLocalConnection } = await import("../mounts/ssh");
     await ensureLocalConnection(adminUser.id, true);
   }, MOUNT_TIMEOUT);
 
@@ -4267,7 +4267,7 @@ describe("E2E Sync: WS push (live sync on mutation)", () => {
       const wsPath = `/documents/ws-push-${RUN_ID}/ws-doc.md`;
       const wsContent = `# WS Push Test\n\nMarker: ${RUN_ID}`;
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -4310,7 +4310,7 @@ describe("E2E Sync: WS push (live sync on mutation)", () => {
       const wsPath = `/memories/ws-push-${RUN_ID}.md`;
       const wsContent = `# WS Memory Push\n\nMarker: ${RUN_ID}`;
 
-      const { default: cortexWriteDef } = await import("./write/definition");
+      const { default: cortexWriteDef } = await import("../write/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: cortexWriteDef.POST,
@@ -4351,7 +4351,7 @@ describe("E2E Sync: WS push (live sync on mutation)", () => {
       }
 
       const { default: skillCreateDef } =
-        await import("../skills/create/definition");
+        await import("../../skills/create/definition");
       const result = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: skillCreateDef.POST,

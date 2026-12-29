@@ -7,7 +7,7 @@ import { cortexAttachmentDisposition } from "next-vibe/agent/cortex/_shared/docu
 import { cortexNodes } from "next-vibe/agent/cortex/db";
 import { CortexNodeType } from "next-vibe/agent/cortex/enum";
 import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";
-import { commitCortex, cortexCaller } from "next-vibe/agent/cortex/store";
+import { commitCortex, cortexCaller } from "next-vibe/agent/cortex/store/store";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {

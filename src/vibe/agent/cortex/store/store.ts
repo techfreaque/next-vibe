@@ -8,7 +8,7 @@ import "server-only";
  * locks the user's files, checks every file the change reaches against its
  * protection, writes, and keeps the previous version with who made the change.
  * Nothing else may write cortex_nodes or cortex_node_revisions; the search
- * columns belong to ./embeddings. store-writers.test.ts holds both rules.
+ * columns belong to ../embeddings. store-writers.test.ts holds both rules.
  *
  * Inside the callback use only the store: on PGlite the transaction owns the
  * single connection, so a query through `db` would wait for itself.
@@ -38,34 +38,34 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import type { SkillProtectedPathRule } from "../skills/db";
-import { changeRequest } from "./_shared/change-request";
-import { type ChangeScope, changeScope } from "./_shared/change-scope";
-import { isRule, withPin } from "./_shared/pinned-rules";
-import { CORTEX_PROPOSE_ALIAS, UNNAMED_CHANGES } from "./constants";
-import { type CortexNode, cortexNodeRevisions, cortexNodes } from "./db";
+import type { SkillProtectedPathRule } from "../../skills/db";
+import { changeRequest } from "../_shared/change-request";
+import { type ChangeScope, changeScope } from "../_shared/change-scope";
+import { isRule, withPin } from "../_shared/pinned-rules";
+import { CORTEX_PROPOSE_ALIAS, UNNAMED_CHANGES } from "../constants";
+import { type CortexNode, cortexNodeRevisions, cortexNodes } from "../db";
 import {
   CortexNodeType,
   CortexProtectionMode,
   type CortexProtectionModeValue,
   type CortexViewTypeValue,
-} from "./enum";
-import { scopedTranslation } from "./i18n";
-import { publishCortexListChange } from "./list-invalidation";
+} from "../enum";
+import { scopedTranslation } from "../i18n";
+import { publishCortexListChange } from "../list/list-invalidation";
 import {
   getVirtualTemplateEntries,
   normalizePath,
   parentPath,
   parseFrontmatter,
   type VirtualTemplateEntry,
-} from "./repository";
-import { CORTEX_REVISION_LIMITS_PER_FILE } from "./revisions/constants";
+} from "../repository";
+import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
 import {
   CortexRevisionOperation,
   type CortexRevisionOperationValue,
   CortexRevisionSource,
   type CortexRevisionSourceValue,
-} from "./revisions/enum";
+} from "../revisions/enum";
 import { atOrUnderPath } from "./workspace-index";
 
 export type CortexTransaction = Parameters<
@@ -171,7 +171,7 @@ export async function cortexCaller({
     actor === CortexRevisionSource.BACKGROUND
   ) {
     const { changesFilesUnasked, resolveActiveSkillGuardrails } =
-      await import("../../execute-tool/repository/skill-guardrails");
+      await import("../../../execute-tool/repository/skill-guardrails");
     const skill = {
       favoriteId: toolExecutionContext.favoriteId,
       skillId: toolExecutionContext.skillId,

@@ -170,7 +170,7 @@ for file in \
   src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts \
   src/vibe/agent/ai-stream/stream/stream.e2e.test.ts \
   src/vibe/agent/skills/favorites/sync-browser.test.ts \
-  src/vibe/agent/cortex/cortex-sync.test.ts \
+  src/vibe/agent/cortex/tests/cortex-sync.test.ts \
   src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts \
   src/_pages/story/story-pages.e2e.test.ts \
   src/_pages/seo-route-contract.e2e.test.ts \

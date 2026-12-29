@@ -24,7 +24,7 @@ import {
   indexStoredPath,
   type WorkspaceEntry,
   writtenFiles,
-} from "../../workspace-index";
+} from "../../store/workspace-index";
 import type { CortexListT } from "../i18n";
 import type {
   CortexOverviewFile,

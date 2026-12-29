@@ -1,6 +1,6 @@
 import "server-only";
 
-import { publishCortexListChange } from "../../agent/cortex/list-invalidation";
+import { publishCortexListChange } from "../../agent/cortex/list/list-invalidation";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";

@@ -40,7 +40,7 @@ import {
   isProtectionRefusal,
   refuseProtectedPath,
   refuseUnnamed,
-} from "../store";
+} from "../store/store";
 import moveDefinitions from "./definition";
 import { type CortexMoveT, scopedTranslation } from "./i18n";
 

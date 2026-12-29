@@ -28,7 +28,11 @@ import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../repository";
-import { commitCortex, cortexCaller, isProtectionRefusal } from "../store";
+import {
+  commitCortex,
+  cortexCaller,
+  isProtectionRefusal,
+} from "../store/store";
 import mkdirDefinitions from "./definition";
 import { type CortexMkdirT, scopedTranslation } from "./i18n";
 

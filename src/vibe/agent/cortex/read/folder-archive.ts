@@ -14,7 +14,7 @@ import {
 } from "../_shared/workspace-files";
 import { CortexNodeType } from "../enum";
 import { basename, isWritablePath } from "../repository";
-import { indexStoredPath } from "../workspace-index";
+import { indexStoredPath } from "../store/workspace-index";
 import type { CortexReadT } from "./i18n";
 
 const ZIP_MIME = "application/zip";
