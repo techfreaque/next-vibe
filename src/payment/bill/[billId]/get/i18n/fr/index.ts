@@ -106,7 +106,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     actualCost: "Coût réel",
-    creditNext: "Le fournisseur vous a envoyé un avoir ? Enregistrez-le ici.",
+    creditNext:
+      "Ton paiement est enregistré. Si le fournisseur t’a envoyé un avoir, saisis-le ici.",
     costBreakdown:
       "Facture {{original}} · Payé {{paid}} · Remboursé {{refunded}}",
     creditedAmount: "{{amount}} déduits de cette facture",
@@ -117,7 +118,8 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "Voir les factures ouvertes",
     paymentOn: "Paiement du {{date}}",
     approveNext: "Une fois approuvée, elle peut être payée.",
-    draftNext: "Comparez-la avec l’original, puis validez-la.",
+    draftNext:
+      "Ton brouillon est enregistré. Compare-le à la facture d’origine, puis valide-le.",
     stillOpen: "Il reste {{amount}} à payer.",
     overdueSince: "{{amount}} en retard depuis le {{date}}.",
     stillOpenDue: "Il reste {{amount}} à payer, échéance le {{date}}.",

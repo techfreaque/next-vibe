@@ -93,8 +93,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Setujui tagihan",
     titleShort: "Setujui tagihan",
-    description:
-      "Memperbarui status tagihan pemasok yang masih draf atau sudah diterima.",
+    description: "Periksa tagihan pemasok dan setujui untuk dibayar.",
     billId: { label: "ID tagihan", description: "Tagihan yang akan disetujui" },
     errors: {
       existingPosting:

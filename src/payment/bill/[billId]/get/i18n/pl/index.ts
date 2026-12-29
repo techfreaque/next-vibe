@@ -96,7 +96,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     actualCost: "Rzeczywisty koszt",
-    creditNext: "Dostawca przysłał korektę? Zarejestruj ją tutaj.",
+    creditNext:
+      "Płatność jest zapisana. Jeśli dostawca przysłał korektę, wpisz ją tutaj.",
     costBreakdown:
       "Faktura {{original}} · Zapłacono {{paid}} · Zwrócono {{refunded}}",
     creditedAmount: "{{amount}} odliczono od tej faktury",
@@ -106,7 +107,8 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "Pokaż otwarte faktury",
     paymentOn: "Płatność z {{date}}",
     approveNext: "Po zatwierdzeniu można ją opłacić.",
-    draftNext: "Porównaj z oryginałem, a potem zatwierdź.",
+    draftNext:
+      "Szkic jest zapisany. Porównaj go z oryginałem faktury i zatwierdź.",
     stillOpen: "Do zapłaty pozostało {{amount}}.",
     overdueSince: "{{amount}} po terminie od {{date}}.",
     stillOpenDue: "Do zapłaty pozostało {{amount}}, termin {{date}}.",

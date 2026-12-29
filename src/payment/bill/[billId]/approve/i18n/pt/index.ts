@@ -93,8 +93,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Aprovar conta",
     titleShort: "Aprovar conta",
-    description:
-      "Atualiza o status de uma conta de fornecedor em rascunho ou recebida.",
+    description: "Confere a fatura do fornecedor e aprova o pagamento.",
     billId: {
       label: "ID da conta",
       description: "Conta que você quer aprovar",

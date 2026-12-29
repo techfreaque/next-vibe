@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Schváliť faktúru",
     titleShort: "Schváliť faktúru",
-    description: "Zmeňte stav konceptu alebo prijatej faktúry.",
+    description: "Skontroluj faktúru od dodávateľa a schváľ ju na úhradu.",
     billId: {
       label: "ID dodávateľskej faktúry",
       description: "Dodávateľská faktúra na schválenie",

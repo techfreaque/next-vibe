@@ -102,7 +102,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     actualCost: "Biaya sebenarnya",
-    creditNext: "Pemasok mengirim nota kredit? Catat di sini.",
+    creditNext:
+      "Pembayaran sudah dicatat. Jika pemasok mengirim nota kredit, masukkan di sini.",
     costBreakdown:
       "Tagihan {{original}} · Dibayar {{paid}} · Dikembalikan {{refunded}}",
     creditedAmount: "{{amount}} dipakai untuk tagihan ini",
@@ -112,7 +113,8 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "Lihat tagihan terbuka",
     paymentOn: "Pembayaran {{date}}",
     approveNext: "Setelah disetujui, tagihan bisa dibayar.",
-    draftNext: "Bandingkan dengan aslinya, lalu setujui.",
+    draftNext:
+      "Draf sudah tersimpan. Periksa dengan tagihan aslinya, lalu setujui.",
     stillOpen: "{{amount}} belum dibayar.",
     overdueSince: "{{amount}} lewat jatuh tempo sejak {{date}}.",
     stillOpenDue: "{{amount}} belum dibayar, jatuh tempo {{date}}.",

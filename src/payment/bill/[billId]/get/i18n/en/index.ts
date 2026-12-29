@@ -84,7 +84,8 @@ export const translations = {
   },
   widget: {
     actualCost: "Actual cost",
-    creditNext: "Did the supplier give you a credit? Record it here.",
+    creditNext:
+      "Your payment is recorded. If the supplier sent a credit note, enter it here.",
     costBreakdown: "Bill {{original}} · Paid {{paid}} · Refunded {{refunded}}",
     creditedAmount: "{{amount}} used on this bill",
     refundedAmount: "{{amount}} refunded",
@@ -93,7 +94,8 @@ export const translations = {
     showSupplierOpen: "Show open bills",
     paymentOn: "Payment on {{date}}",
     approveNext: "Once it is approved, it can be paid.",
-    draftNext: "Compare it with the original, then approve it.",
+    draftNext:
+      "Your draft is saved. Check it against the original bill, then approve it.",
     stillOpen: "{{amount}} is still to pay.",
     overdueSince: "{{amount}} has been overdue since {{date}}.",
     stillOpenDue: "{{amount}} is still to pay, due {{date}}.",

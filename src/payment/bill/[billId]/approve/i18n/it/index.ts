@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     title: "Approva fattura",
     titleShort: "Approva fattura",
     description:
-      "Aggiorna lo stato di una fattura fornitore in bozza o ricevuta.",
+      "Controlla la fattura del fornitore e approvala per il pagamento.",
     billId: {
       label: "ID fattura",
       description: "Fattura da approvare",

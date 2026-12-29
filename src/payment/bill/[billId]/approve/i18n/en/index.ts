@@ -91,7 +91,7 @@ export const translations = {
   post: {
     title: "Approve bill",
     titleShort: "Approve bill",
-    description: "Updates the status of a draft or received supplier bill.",
+    description: "Check the supplier's bill and approve it for payment.",
     billId: { label: "Bill ID", description: "The bill to approve" },
     errors: {
       existingPosting:

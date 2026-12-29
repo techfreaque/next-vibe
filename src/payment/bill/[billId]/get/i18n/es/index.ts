@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   widget: {
     actualCost: "Coste real",
     creditNext:
-      "¿Te ha enviado el proveedor una nota de abono? Regístrala aquí.",
+      "El pago está registrado. Si el proveedor te envió un abono, regístralo aquí.",
     costBreakdown:
       "Factura {{original}} · Pagado {{paid}} · Reembolsado {{refunded}}",
     creditedAmount: "{{amount}} aplicados a esta factura",
@@ -110,7 +110,8 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "Ver facturas pendientes",
     paymentOn: "Pago del {{date}}",
     approveNext: "Una vez aprobada, se puede pagar.",
-    draftNext: "Compárala con el original y luego apruébala.",
+    draftNext:
+      "El borrador está guardado. Compruébalo con la factura original y apruébalo.",
     stillOpen: "Quedan {{amount}} por pagar.",
     overdueSince: "{{amount}} vencidos desde el {{date}}.",
     stillOpenDue: "Quedan {{amount}} por pagar, con vencimiento el {{date}}.",

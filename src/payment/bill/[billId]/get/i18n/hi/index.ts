@@ -87,7 +87,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     actualCost: "वास्तविक लागत",
-    creditNext: "क्या सप्लायर ने आपको क्रेडिट नोट भेजा? उसे यहाँ दर्ज करें।",
+    creditNext:
+      "भुगतान दर्ज हो गया है। आपूर्तिकर्ता ने क्रेडिट नोट भेजा है, तो उसे यहाँ दर्ज करें।",
     costBreakdown: "बिल {{original}} · चुकाया {{paid}} · वापस मिला {{refunded}}",
     creditedAmount: "इस बिल में {{amount}} घटाए गए",
     refundedAmount: "{{amount}} वापस मिले",
@@ -96,7 +97,7 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "बाकी बिल देखें",
     paymentOn: "{{date}} का भुगतान",
     approveNext: "मंज़ूरी के बाद इसका भुगतान हो सकता है।",
-    draftNext: "मूल बिल से मिलाएँ, फिर मंज़ूर करें।",
+    draftNext: "मसौदा सहेज दिया गया है। उसे मूल बिल से मिलाकर मंज़ूरी दें।",
     stillOpen: "{{amount}} चुकाना बाकी है।",
     overdueSince: "{{amount}} {{date}} से बकाया है।",
     stillOpenDue: "{{amount}} चुकाना बाकी है, देय तिथि {{date}}।",

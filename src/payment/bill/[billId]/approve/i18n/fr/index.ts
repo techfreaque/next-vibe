@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     title: "Valider la facture",
     titleShort: "Valider la facture",
     description:
-      "Met à jour le statut d’une facture fournisseur en brouillon ou reçue.",
+      "Vérifie la facture du fournisseur et valide-la pour le paiement.",
     billId: {
       label: "ID de la facture",
       description: "La facture à approuver",

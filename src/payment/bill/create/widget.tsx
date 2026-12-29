@@ -30,6 +30,7 @@ import {
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { isAdminAdvancedField } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-field-schema";
 import { AdminAdvancedFields } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-fields";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -339,14 +340,13 @@ export function BillCreateWidget({
           />
         </DocumentField>
 
-        <BillLineEditor money={money} lineSettlement={lineSettlement} />
-
         <Div className="flex min-w-0 flex-col gap-1">
-          <Div className="grid min-w-0 grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-4">
+          <Div className="grid min-w-0 grid-cols-2 gap-3">
             <DocumentField label={t("billDate.label")}>
               <DateFieldWidget
                 fieldName="billDate"
                 utcCalendarDay
+                localizedDate
                 field={{
                   ...field.children.billDate,
                   label: undefined,
@@ -358,19 +358,10 @@ export function BillCreateWidget({
               <DateFieldWidget
                 fieldName="dueDate"
                 utcCalendarDay
+                localizedDate
                 field={{
                   ...field.children.dueDate,
                   schema: dateSchema.optional(),
-                  label: undefined,
-                  description: undefined,
-                }}
-              />
-            </DocumentField>
-            <DocumentField label={t("currency.label")}>
-              <SelectFieldWidget
-                fieldName="currency"
-                field={{
-                  ...field.children.currency,
                   label: undefined,
                   description: undefined,
                 }}
@@ -393,21 +384,13 @@ export function BillCreateWidget({
             )}
         </Div>
 
-        {adminTool && isAdminAdvancedField(field.children.notes) ? (
-          <AdminAdvancedFields fieldNames={["notes", "purchaseOrderId"]}>
-            {advancedFields}
-          </AdminAdvancedFields>
-        ) : (
-          advancedFields
-        )}
+        <BillLineEditor money={money} lineSettlement={lineSettlement} />
 
-        {form.formState.isSubmitted &&
-          !summary.valid &&
-          !form.formState.errors.lineItems && (
-            <P className="text-sm text-destructive">
-              {t("post.errors.amounts")}
-            </P>
-          )}
+        {form.formState.isSubmitted && summary.exceedsLimit && (
+          <P role="alert" className="text-sm text-destructive">
+            {t("post.errors.amounts")}
+          </P>
+        )}
         {summary.valid && summary.total > 0 && (
           <P className="text-xs text-muted-foreground">
             {t("post.widget.supplierTotalReview")}
@@ -434,6 +417,28 @@ export function BillCreateWidget({
             field={{ text: "post.widget.submit" }}
           />
         </DocumentTotalBar>
+        <AdminFormMore
+          title={t("currency.label")}
+          expanded={Boolean(form.formState.errors.currency)}
+        >
+          <DocumentField label={t("currency.label")}>
+            <SelectFieldWidget
+              fieldName="currency"
+              field={{
+                ...field.children.currency,
+                label: undefined,
+                description: undefined,
+              }}
+            />
+          </DocumentField>
+        </AdminFormMore>
+        {adminTool && isAdminAdvancedField(field.children.notes) ? (
+          <AdminAdvancedFields fieldNames={["notes", "purchaseOrderId"]}>
+            {advancedFields}
+          </AdminAdvancedFields>
+        ) : (
+          advancedFields
+        )}
       </Div>
     </AdminRecordDetail>
   );

@@ -47,14 +47,14 @@ export const translations: typeof enTranslations = {
   },
   reverseCharge: {
     automatic:
-      "Für diesen Lieferanten sind 19 % Reverse Charge hinterlegt. Prüfe den Meldezeitpunkt und gegebenenfalls den Betrag in EUR.",
+      "Für diesen Lieferanten sind 19 % Umsatzsteuer hinterlegt, die du selbst abführen musst. Prüfe den Meldezeitpunkt und gegebenenfalls den Betrag in EUR.",
     eurBase:
       "Bemessungsgrundlage in EUR (Kurs nach § 16 Abs. 6 UStG für Leistung oder Anzahlung)",
     taxDate:
       "Maßgebliches Datum nach § 13b, falls abweichend vom Rechnungsdatum",
     review:
       "Prüfe das Land des Lieferanten. Wenn auf dem Beleg Steuer steht, trage die geprüfte Bemessungsgrundlage und den Steuersatz ein.",
-    title: "Reverse Charge (optional)",
+    title: "Umsatzsteuer selbst abführen (optional)",
     base: "Bemessungsgrundlage in Belegwährung",
     rate: "Umsatzsteuersatz (%)",
     help: "Gib bei einer empfangenen Rechnung beide Werte nur an, wenn die Steuerschuldnerschaft des deutschen Kleinunternehmers geklärt ist. Der Betrag wird als Aufwand und Umsatzsteuerverbindlichkeit gebucht.",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     title: "Rechnung freigeben",
     titleShort: "Rechnung freigeben",
     description:
-      "Ändert den Status einer Eingangsrechnung im Entwurf oder mit Status Erhalten.",
+      "Prüfe die Rechnung des Lieferanten und gib sie zur Zahlung frei.",
     billId: {
       label: "Rechnungs-ID",
       description: "Die freizugebende Rechnung",
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Rechnung freigegeben",
-      description: "Rechnungsstatus erfolgreich aktualisiert",
+      description: "Du kannst jetzt die Zahlung erfassen.",
     },
     response: {
       status: "Neuer Status",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       submit: "Rechnung freigeben",
       confirmTitle: "Rechnung freigeben?",
       confirmDescription:
-        "Die Rechnung wird als Kosten gebucht und kann danach bezahlt werden. Es wird kein Geld überwiesen.",
+        "Nach der Freigabe steht die Rechnung zur Zahlung bereit. Du erfasst die Überweisung danach separat.",
       confirmButton: "Ja, freigeben",
       cancelButton: "Abbrechen",
       approved: "Rechnungsstatus aktualisiert",

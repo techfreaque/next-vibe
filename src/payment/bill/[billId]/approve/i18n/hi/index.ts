@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "बिल मंज़ूर करें",
     titleShort: "बिल मंज़ूर करें",
-    description: "ड्राफ़्ट या प्राप्त सप्लायर बिल की स्थिति अपडेट करता है।",
+    description: "आपूर्तिकर्ता का बिल जाँचें और भुगतान के लिए मंज़ूरी दें।",
     billId: { label: "बिल ID", description: "मंज़ूर किया जाने वाला बिल" },
     errors: {
       existingPosting: "मंज़ूर करने से पहले इस बिल की मौजूदा पोस्टिंग का मिलान करें।",

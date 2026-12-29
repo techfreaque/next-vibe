@@ -94,8 +94,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Zatwierdź fakturę",
     titleShort: "Zatwierdź fakturę",
-    description:
-      "Zmienia status wersji roboczej lub otrzymanej faktury od dostawcy.",
+    description: "Sprawdź fakturę od dostawcy i zatwierdź ją do zapłaty.",
     billId: { label: "ID faktury", description: "Faktura do zatwierdzenia" },
     errors: {
       existingPosting:

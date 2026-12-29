@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
   widget: {
     actualCost: "Tatsächliche Kosten",
     creditNext:
-      "Hat dir der Lieferant eine Gutschrift geschickt? Erfasse sie hier.",
+      "Deine Zahlung ist erfasst. Wenn dir der Lieferant eine Gutschrift geschickt hat, erfasse sie hier.",
     costBreakdown:
       "Rechnung {{original}} · Bezahlt {{paid}} · Zurückbekommen {{refunded}}",
     creditedAmount: "{{amount}} auf diese Rechnung angerechnet",
@@ -108,7 +108,8 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "Offene Rechnungen zeigen",
     paymentOn: "Zahlung vom {{date}}",
     approveNext: "Nach der Freigabe kann sie bezahlt werden.",
-    draftNext: "Vergleiche sie mit dem Original und gib sie dann frei.",
+    draftNext:
+      "Dein Entwurf ist gespeichert. Vergleiche ihn mit der Rechnung und gib ihn frei.",
     stillOpen: "{{amount}} sind noch zu zahlen.",
     overdueSince: "{{amount}} sind seit {{date}} überfällig.",
     stillOpenDue: "{{amount}} sind noch zu zahlen, fällig am {{date}}.",
@@ -138,7 +139,7 @@ export const translations: typeof enTranslations = {
     linkBankDocument: "Lieferantenbeleg verknüpfen",
     inputVat: "Abziehbare Umsatzsteuer",
     taxIncludedCost: "Umsatzsteuer im Aufwand enthalten",
-    reverseCharge: "Steuerschuld aus Reverse Charge",
+    reverseCharge: "Umsatzsteuer, die du selbst abführst",
 
     back: "Zurück",
     submit: "Rechnung abrufen",

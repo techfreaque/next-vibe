@@ -92,8 +92,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Aprobar factura",
     titleShort: "Aprobar factura",
-    description:
-      "Actualiza el estado de una factura de proveedor en borrador o recibida.",
+    description: "Revisa la factura del proveedor y autoriza el pago.",
     billId: {
       label: "ID de factura",
       description: "Factura que quieres aprobar",

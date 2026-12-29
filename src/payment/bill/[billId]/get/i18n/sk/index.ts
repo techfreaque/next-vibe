@@ -102,7 +102,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     actualCost: "Skutočné náklady",
-    creditNext: "Poslal ti dodávateľ dobropis? Zaeviduj ho tu.",
+    creditNext:
+      "Platba je zaznamenaná. Ak ti dodávateľ poslal dobropis, zadaj ho tu.",
     costBreakdown:
       "Faktúra {{original}} · Zaplatené {{paid}} · Vrátené {{refunded}}",
     creditedAmount: "{{amount}} započítaných na túto faktúru",
@@ -112,7 +113,8 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "Zobraziť otvorené faktúry",
     paymentOn: "Platba z {{date}}",
     approveNext: "Po schválení ju možno zaplatiť.",
-    draftNext: "Porovnajte ju s originálom a potom ju schváľte.",
+    draftNext:
+      "Koncept je uložený. Porovnaj ho s pôvodnou faktúrou a schváľ ho.",
     stillOpen: "Ešte treba zaplatiť {{amount}}.",
     overdueSince: "{{amount}} po splatnosti od {{date}}.",
     stillOpenDue: "Ešte treba zaplatiť {{amount}}, splatnosť {{date}}.",

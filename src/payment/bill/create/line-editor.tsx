@@ -134,6 +134,7 @@ export function BillLineEditor({
             onChange={(rate) =>
               form.setValue(`lineItems.${index}.taxRate`, rate, {
                 shouldDirty: true,
+                shouldValidate: form.formState.isSubmitted,
               })
             }
           />

@@ -99,7 +99,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     actualCost: "Custo real",
-    creditNext: "O fornecedor enviou uma nota de crédito? Registe-a aqui.",
+    creditNext:
+      "O pagamento está registado. Se o fornecedor enviou uma nota de crédito, regista-a aqui.",
     costBreakdown:
       "Fatura {{original}} · Pago {{paid}} · Reembolsado {{refunded}}",
     creditedAmount: "{{amount}} usados nesta fatura",
@@ -110,7 +111,8 @@ export const translations: typeof enTranslations = {
     showSupplierOpen: "Ver contas em aberto",
     paymentOn: "Pagamento de {{date}}",
     approveNext: "Depois de aprovada, ela pode ser paga.",
-    draftNext: "Compare com o original e depois aprove.",
+    draftNext:
+      "O rascunho está guardado. Confere-o com a fatura original e aprova-o.",
     stillOpen: "Faltam {{amount}} para pagar.",
     overdueSince: "{{amount}} em atraso desde {{date}}.",
     stillOpenDue: "Faltam {{amount}} para pagar, com vencimento em {{date}}.",

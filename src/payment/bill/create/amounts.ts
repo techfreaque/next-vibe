@@ -63,6 +63,7 @@ export function summarizeBillLines(
   total: number;
   taxByRate: ReadonlyMap<number, number>;
   valid: boolean;
+  exceedsLimit: boolean;
 } {
   const taxUnitsByRate = new Map<number, number>();
   let grossUnits = 0;
@@ -86,6 +87,7 @@ export function summarizeBillLines(
       line.taxRate >= 0 &&
       line.taxRate <= 1;
   }
+  const exceedsLimit = grossUnits > 999_999_999_999;
   return {
     subtotal: (grossUnits - taxUnits) / 10_000,
     taxAmount: taxUnits / 10_000,
@@ -93,10 +95,8 @@ export function summarizeBillLines(
     taxByRate: new Map(
       [...taxUnitsByRate].map(([rate, units]) => [rate, units / 10_000]),
     ),
-    valid:
-      valid &&
-      Number.isSafeInteger(grossUnits) &&
-      grossUnits <= 999_999_999_999,
+    valid: valid && Number.isSafeInteger(grossUnits) && !exceedsLimit,
+    exceedsLimit,
   };
 }
 

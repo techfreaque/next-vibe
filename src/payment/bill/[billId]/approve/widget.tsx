@@ -119,7 +119,13 @@ export function BillApproveWidget({
       title={t(reviewingVat ? "vatReview.action" : "post.title")}
       description={
         bill
-          ? `${bill.supplierName} · ${bill.billNumber}`
+          ? [
+              bill.supplierName,
+              bill.billNumber,
+              formatMoney(bill.total, bill.currency, locale),
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : t(reviewingVat ? "vatReview.help" : "post.description")
       }
       backButton={backButton}

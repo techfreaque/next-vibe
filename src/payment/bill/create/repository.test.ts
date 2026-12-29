@@ -14,6 +14,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus } from "../../enum";
+import { calculateBillLine, summarizeBillLines } from "./amounts";
 import type { BillCreateRequestOutput } from "./definition";
 import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/partner/contact-partners-ddl";
 
@@ -85,6 +86,25 @@ function base(): BillCreateRequestOutput {
     billNumber: "BILL-42",
   };
 }
+
+it("distinguishes unfinished fields from a bill that exceeds the total limit", () => {
+  const withTax = (unitPrice: number, taxRate: number): ReturnType<typeof calculateBillLine> =>
+    calculateBillLine({ quantity: 1, unitPrice, taxRate }, LINE_SETTLEMENT_V1);
+
+  expect(summarizeBillLines([withTax(80, Number.NaN)])).toMatchObject({
+    valid: false,
+    exceedsLimit: false,
+  });
+  expect(summarizeBillLines([withTax(80, 0.19)])).toMatchObject({
+    valid: true,
+    exceedsLimit: false,
+    total: 95.2,
+  });
+  expect(summarizeBillLines([withTax(90_000_000, 0.19)])).toMatchObject({
+    valid: false,
+    exceedsLimit: true,
+  });
+});
 
 it("saves supplier snapshot, item rows and settled cent totals together", async () => {
   const { BillCreateRepository } = await import("./repository");
