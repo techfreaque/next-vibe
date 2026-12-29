@@ -93,14 +93,20 @@ function AccountBalance({ account }: { account: Account }): JSX.Element | null {
   const locale = useWidgetLocale();
   const debitNormal =
     account.type === AccountType.ASSET || account.type === AccountType.EXPENSE;
-  if (!account.balances?.length) {
+  const balances = account.balances ?? [];
+  if (balances.length === 0) {
     return null;
   }
   return (
     <Span className="text-right tabular-nums">
-      {account.balances.map(({ currency, amount }) => (
+      {balances.map(({ currency, amount }) => (
         <Span key={currency} className="block">
           {formatMoney(String(Math.abs(amount)), currency, locale)}
+          {balances.length > 1 && (
+            <Span className="ml-1 text-xs text-muted-foreground">
+              {currency}
+            </Span>
+          )}
           {amount !== 0 && (
             <Span className="ml-1 text-xs text-muted-foreground">
               {t(
