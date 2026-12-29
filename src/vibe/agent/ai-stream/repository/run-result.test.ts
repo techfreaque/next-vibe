@@ -451,7 +451,7 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
   const access = spyOn(
     ThreadsRepository,
     "verifyPostAccessIfThreadExists",
-  ).mockResolvedValue(success());
+  ).mockResolvedValue(success({ threadExists: false }));
   const setupSpy = spyOn(setupModule, "setupAiStream");
 
   const baseData = {
