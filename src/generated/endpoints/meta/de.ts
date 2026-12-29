@@ -40378,6 +40378,7 @@ const chunk3: EndpointMeta[] = [
         title: "orderNumber",
         presentation: {
           heading: "products",
+          wrapTitle: true,
           reference: "orderNumber",
           priority: [
             "createdAt",
