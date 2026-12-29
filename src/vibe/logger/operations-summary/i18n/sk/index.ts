@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/sk";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   snapshot: "Stav k {{date}}",
   reviewErrors: "Skontrolujte chyby",
   reviewTasks: "Skontrolujte zlyhané úlohy",
@@ -20,4 +23,9 @@ export const translations: typeof enTranslations = {
   recent: "Nedávna aktivita",
   loading: "Načítava sa stav systému",
   retry: "Skúste znova",
+  figures: {
+    occurrences: "Zaznamenané chyby a upozornenia",
+    onlyOpen: "Iba tie, ktoré ešte nikto nevyriešil",
+    withoutWarnings: "Bez upozornení",
+  },
 };

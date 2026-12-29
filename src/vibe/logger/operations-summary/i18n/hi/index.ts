@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/hi";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   snapshot: "{{date}} तक",
   reviewErrors: "एरर देखें",
   reviewTasks: "फ़ेल होने वाले टास्क देखें",
@@ -19,4 +22,9 @@ export const translations: typeof enTranslations = {
   recent: "हाल की गतिविधि",
   loading: "सिस्टम हेल्थ लोड हो रही है",
   retry: "रीट्राई",
+  figures: {
+    occurrences: "दर्ज एरर और चेतावनियाँ",
+    onlyOpen: "सिर्फ़ वे जो अब तक किसी ने हल नहीं कीं",
+    withoutWarnings: "चेतावनियाँ छोड़कर",
+  },
 };

@@ -1,0 +1,90 @@
+/** The health of the platform as results every dashboard can show. */
+
+import "server-only";
+
+import type { CountryLanguage } from "../../core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "../../core/route/response.schema";
+import { parseError } from "../../core/utils/parse-error";
+import {
+  analyticsLink,
+  analyticsSourceWindow,
+  comparedFigure,
+} from "../../dataflow/dashboard/analytics";
+import { countFigure, wantsFigure } from "../../dataflow/dashboard/figures";
+import { getUnhealthyConnectionCount } from "../../remote-connection/health-summary";
+import { getFailingTaskCount } from "../../tasks/cron/health-summary";
+import { ERROR_LOGS_ALIAS } from "../error-monitor/logs/constants";
+import { getErrorOccurrencesKpi } from "../error-monitor/overview";
+import { scopedTranslation } from "../operations-summary/i18n";
+import { countOpenErrors } from "../operations-summary/repository";
+import { openErrors } from "../operations-summary/summary";
+import type { EndpointLogger } from "../types";
+import type {
+  OperationsFiguresRequestOutput,
+  OperationsFiguresResponseOutput,
+} from "./definition";
+
+/** Without a range: what is wrong now, whatever period is shown. */
+function now(
+  count: number | undefined,
+  tool: string,
+  extras: Parameters<typeof countFigure>[1] = {},
+): ReturnType<typeof countFigure> | undefined {
+  return count === undefined
+    ? undefined
+    : countFigure(count, { better: "lower", link: { tool }, ...extras });
+}
+
+export class OperationsFiguresRepository {
+  static async read(
+    data: OperationsFiguresRequestOutput,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<OperationsFiguresResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const win = analyticsSourceWindow(data);
+    const wants = (name: keyof OperationsFiguresResponseOutput): boolean =>
+      wantsFigure(data.figures, name);
+    try {
+      const [errors, occurrences, tasks, connections] = await Promise.all([
+        wants("openErrors") ? countOpenErrors() : undefined,
+        wants("occurrences") ? getErrorOccurrencesKpi(win) : undefined,
+        wants("failingTasks") ? getFailingTaskCount() : undefined,
+        wants("unhealthyConnections")
+          ? getUnhealthyConnectionCount()
+          : undefined,
+      ]);
+      return success({
+        openErrors: now(errors, openErrors.alias, {
+          note: t("figures.withoutWarnings"),
+          link: { tool: openErrors.alias, data: openErrors.args },
+        }),
+        occurrences:
+          occurrences &&
+          comparedFigure(
+            occurrences,
+            { kind: "count" },
+            {
+              range: win,
+              better: "lower",
+              note: t("figures.onlyOpen"),
+              link: analyticsLink(win)(ERROR_LOGS_ALIAS),
+            },
+          ),
+        failingTasks: now(tasks, "task-health"),
+        unhealthyConnections: now(connections, "remote-connections"),
+      });
+    } catch (error) {
+      logger.error("Operations figures failed", parseError(error));
+      return fail({
+        message: t("unavailable"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+}
