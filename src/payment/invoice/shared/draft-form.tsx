@@ -434,6 +434,42 @@ export function InvoiceDraftForm({
           />
         )}
 
+        {exemptionNotice && (
+          <P className="rounded-md bg-muted/40 p-3 text-sm">
+            {exemptionNotice}
+          </P>
+        )}
+        <ProductDocumentLines
+          lines={lines}
+          errors={Array.isArray(lineErrors) ? lineErrors : undefined}
+          companyId={companyId}
+          disabled={disabled}
+          selling
+          discounts={false}
+          vatFree={vatFree}
+          startWithLine={!editing}
+          maxLines={100}
+          listPrice={listPrice}
+          money={money}
+          lineTotal={(line) =>
+            salesLinePreview(line, effectiveCurrency).lineTotal
+          }
+          onChange={(next, typed) =>
+            form.setValue("lineItems", next.map(invoiceLine), {
+              shouldDirty: typed,
+              shouldValidate: form.formState.isSubmitted,
+            })
+          }
+        />
+
+        <SalesLinesTotalBar
+          lines={lines}
+          currency={effectiveCurrency}
+          listPrice={listPrice}
+        >
+          {children}
+        </SalesLinesTotalBar>
+
         <Div className="flex min-w-0 flex-col gap-3">
           <Div className="grid min-w-0 grid-cols-1 gap-4 @md:grid-cols-2">
             <DocumentField label={t("paymentTermsId.label")}>
@@ -553,33 +589,6 @@ export function InvoiceDraftForm({
           )}
         </Div>
 
-        {exemptionNotice && (
-          <P className="rounded-md bg-muted/40 p-3 text-sm">
-            {exemptionNotice}
-          </P>
-        )}
-        <ProductDocumentLines
-          lines={lines}
-          errors={Array.isArray(lineErrors) ? lineErrors : undefined}
-          companyId={companyId}
-          disabled={disabled}
-          selling
-          discounts={false}
-          vatFree={vatFree}
-          startWithLine={!editing}
-          maxLines={100}
-          listPrice={listPrice}
-          money={money}
-          lineTotal={(line) =>
-            salesLinePreview(line, effectiveCurrency).lineTotal
-          }
-          onChange={(next, typed) =>
-            form.setValue("lineItems", next.map(invoiceLine), {
-              shouldDirty: typed,
-              shouldValidate: form.formState.isSubmitted,
-            })
-          }
-        />
         {adminTool && isAdminAdvancedField(fields.notes) ? (
           <AdminAdvancedFields fieldNames={["notes", "customerId"]}>
             <Div className="flex min-w-0 flex-col gap-4">
@@ -590,14 +599,6 @@ export function InvoiceDraftForm({
         ) : (
           notesField
         )}
-
-        <SalesLinesTotalBar
-          lines={lines}
-          currency={effectiveCurrency}
-          listPrice={listPrice}
-        >
-          {children}
-        </SalesLinesTotalBar>
       </Div>
     </AdminRecordDetail>
   );
