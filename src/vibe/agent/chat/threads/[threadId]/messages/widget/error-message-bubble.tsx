@@ -27,7 +27,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import type contactDefinitions from "@/contact/definition";
@@ -228,6 +228,7 @@ function VisibleErrorMessageBubble({
   const [contactPrefill, setContactPrefill] =
     useState<Partial<ContactRequest> | null>(null);
   const retryMessage = useErrorRetry();
+  const savedRetryInFlight = useRef(false);
   const continueAfterError = useErrorContinue();
   const setModelSelectorOpen = useModelSelectorState(
     (state) => state.setModelSelectorOpen,
@@ -420,12 +421,23 @@ function VisibleErrorMessageBubble({
     );
   }
 
-  // The turn that failed: nearest user message up the parent chain. Retry
-  // re-sends it through the same op as the user-message retry button.
+  const answerNotStarted =
+    message.errorType === StreamErrorType.ANSWER_NOT_STARTED;
   const handleRetry = (): void => {
-    if (retryMessage && failedUserMessageId) {
-      void retryMessage(failedUserMessageId, undefined);
+    if (!retryMessage || !failedUserMessageId) {
+      return;
     }
+    if (!answerNotStarted) {
+      void retryMessage(failedUserMessageId, undefined);
+      return;
+    }
+    if (savedRetryInFlight.current) {
+      return;
+    }
+    savedRetryInFlight.current = true;
+    void retryMessage(failedUserMessageId, undefined, true).finally(() => {
+      savedRetryInFlight.current = false;
+    });
   };
 
   // The turn broke off after writing something (time limit, malformed tool
@@ -490,10 +502,7 @@ function VisibleErrorMessageBubble({
   // Stopped streams (user stop, server restart mid-answer) get a compact
   // "stopped" indicator with a retry, not an error bubble.
   if (CUT_OFF_TURNS.has(message.errorType ?? "")) {
-    const notice =
-      message.errorType === StreamErrorType.ANSWER_NOT_STARTED
-        ? "answerNotStarted"
-        : "streamInterrupted";
+    const notice = answerNotStarted ? "answerNotStarted" : "streamInterrupted";
     return (
       <Div className={cn("flex items-start gap-3", group)}>
         <Div className="max-w-full">
@@ -509,7 +518,14 @@ function VisibleErrorMessageBubble({
                 <Span className="text-sm font-medium text-muted-foreground">
                   {ts(`${notice}.label`)}
                 </Span>
-                <Span className="text-xs text-muted-foreground/70 ml-2">
+                <Span
+                  className={cn(
+                    "text-xs ml-2",
+                    answerNotStarted
+                      ? "text-muted-foreground"
+                      : "text-muted-foreground/70",
+                  )}
+                >
                   {ts(`${notice}.hint`)}
                 </Span>
               </Div>

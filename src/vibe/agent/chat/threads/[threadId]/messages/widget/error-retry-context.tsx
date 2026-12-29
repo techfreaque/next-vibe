@@ -7,13 +7,13 @@ import { createContext, useContext } from "react";
  * view modes (linear, threaded, grouped); the messages widget provides its
  * existing retry operation here instead of threading it through every view.
  *
- * `retryMessage` takes the USER message to re-send (same op as the retry
- * button on user messages). null outside a messages widget (e.g. embedded
- * read-only renders) - the bubble then hides the retry actions.
+ * `retryMessage` takes the user message to retry. An answer that never started
+ * can use the saved message directly. Read-only renders hide the retry actions.
  */
 export type ErrorRetryFn = (
   userMessageId: string,
   attachments: File[] | undefined,
+  reuseSavedMessage?: boolean,
 ) => Promise<void>;
 
 /**

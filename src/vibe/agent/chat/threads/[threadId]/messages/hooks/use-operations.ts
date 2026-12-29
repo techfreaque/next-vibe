@@ -115,6 +115,7 @@ export interface MessageOperations {
   retryMessage: (
     messageId: string,
     attachments: File[] | undefined,
+    reuseSavedMessage?: boolean,
   ) => Promise<void>;
   branchMessage: (
     messageId: string,
@@ -432,6 +433,7 @@ export function useMessageOperations(
     async (
       messageId: string,
       attachments: File[] | undefined,
+      reuseSavedMessage?: boolean,
     ): Promise<void> => {
       const selectedModel = await modelForTurn();
       if (!selectedModel) {
@@ -452,7 +454,7 @@ export function useMessageOperations(
       ) {
         return;
       }
-      await retryMessageOp(messageId, attachments, {
+      const retryDeps = {
         logger,
         startStream: d.startStream,
         currentRootFolderId: d.currentRootFolderId,
@@ -464,7 +466,15 @@ export function useMessageOperations(
         setLeafMessageId,
         getLeafMessageId,
         locale,
-      });
+      };
+      if (reuseSavedMessage) {
+        await answerAsAIOp(messageId, "", undefined, {
+          ...retryDeps,
+          executionContext: { mode: "local" },
+        });
+        return;
+      }
+      await retryMessageOp(messageId, attachments, retryDeps);
     },
     [
       logger,
