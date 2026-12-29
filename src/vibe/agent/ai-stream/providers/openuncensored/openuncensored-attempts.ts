@@ -2,6 +2,8 @@
 
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import type { JSONValue } from "ai";
 import { z } from "zod";
 
@@ -17,8 +19,11 @@ import {
   type StreamTimeoutDetail,
 } from "../../repository/run-state/constants";
 import { isJsonRecord, parseJsonValue } from "../openrouter/routing";
+import { sseEventData, SseEventDecoder } from "../wire/sse-events";
 import { forwardWireObserver } from "../wire/stream-transport";
 import { readOpenUncensoredReceipt } from "../wire/upstream-cost";
+
+const RECEIPT_SLICE_MS = 20;
 
 function identifier(value: string | null | undefined): string | null {
   return value && /^[a-z0-9_.:-]{1,128}$/i.test(value) ? value : null;
@@ -532,39 +537,33 @@ export class OpenUncensoredAttempts {
             attempt.bodyKind = "sse";
             attempt.sawSseDone = false;
             const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = "";
-            let dataLines: string[] = [];
+            const events = new SseEventDecoder();
             let cancelled = false;
-            const readLines = (chunk: string): void => {
-              const text = buffer + chunk;
-              let start = 0;
-              let newline = text.indexOf("\n");
-              while (newline >= 0) {
-                const end = text[newline - 1] === "\r" ? newline - 1 : newline;
-                const line = text.slice(start, end);
-                start = newline + 1;
-                if (line.startsWith("data:")) {
-                  dataLines.push(line.slice(line[5] === " " ? 6 : 5));
-                } else if (line.length === 0 && dataLines.length > 0) {
-                  const data = dataLines.join("\n").trim();
-                  dataLines = [];
-                  if (data === "[DONE]") {
-                    attempt.sawSseDone = true;
-                    if (attempt.endedBy === "settlement") {
-                      finishAttempt(attempt, "body");
-                    }
-                  } else if (data.length > 0) {
-                    const payload = decodeJson(data);
-                    if (payload === undefined) {
-                      attempt.invalidDataEventCount++;
-                    }
-                    read(payload);
+            let sliceStartedAt = performance.now();
+            const readEvents = async (bytes?: Uint8Array): Promise<void> => {
+              for (const event of events.read(bytes)) {
+                // Buffered body reads can resolve continuously through microtasks.
+                if (performance.now() - sliceStartedAt >= RECEIPT_SLICE_MS) {
+                  await yieldToEventLoop();
+                  if (cancelled) {
+                    return;
                   }
+                  sliceStartedAt = performance.now();
                 }
-                newline = text.indexOf("\n", start);
+                const data = sseEventData(event);
+                if (data === "[DONE]") {
+                  attempt.sawSseDone = true;
+                  if (attempt.endedBy === "settlement") {
+                    finishAttempt(attempt, "body");
+                  }
+                } else if (data.length > 0) {
+                  const payload = decodeJson(data);
+                  if (payload === undefined) {
+                    attempt.invalidDataEventCount++;
+                  }
+                  read(payload);
+                }
               }
-              buffer = text.slice(start);
             };
             const body = new ReadableStream<Uint8Array>(
               {
@@ -575,7 +574,10 @@ export class OpenUncensoredAttempts {
                       return;
                     }
                     if (done) {
-                      readLines(`${decoder.decode()}\n\n`);
+                      await readEvents();
+                      if (cancelled) {
+                        return;
+                      }
                       if (attempt.endedBy === "settlement") {
                         finishAttempt(
                           attempt,
@@ -586,8 +588,10 @@ export class OpenUncensoredAttempts {
                       return;
                     }
                     attempt.wireBodyBytes += value.byteLength;
-                    readLines(decoder.decode(value, { stream: true }));
-                    controller.enqueue(value);
+                    await readEvents(value);
+                    if (!cancelled) {
+                      controller.enqueue(value);
+                    }
                   } catch (error) {
                     if (!cancelled) {
                       if (attempt.endedBy !== "body") {
@@ -600,8 +604,10 @@ export class OpenUncensoredAttempts {
                       // A reset can arrive between a complete usage payload and
                       // its blank SSE separator. Keep the receipt if it parses
                       // without changing the transport failure seen by callers.
-                      readLines(`${decoder.decode()}\n\n`);
-                      controller.error(error);
+                      await readEvents();
+                      if (!cancelled) {
+                        controller.error(error);
+                      }
                     }
                   }
                 },

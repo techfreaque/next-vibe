@@ -1,5 +1,5 @@
 import { generateText, streamText } from "ai";
-import { describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -63,6 +63,51 @@ function catalog(): Response {
 }
 
 describe("OpenUncensored attempt settlement", () => {
+  it("yields during a coalesced SSE read and keeps the original bytes and billing receipt", async () => {
+    const attempts = new OpenUncensoredAttempts();
+    const delta = 'data: {"choices":[{"delta":{"content":"ä"}}]}\r\n\r\n';
+    const wire = `${delta.repeat(80)}data: {"usage":{"completion_tokens":80}}\r\n\r\ndata: [DONE]`;
+    const bytes = new TextEncoder().encode(wire);
+    const fetchImpl = attempts.wrap(
+      fakeFetch(
+        () =>
+          new Response(bytes, {
+            headers: { "content-type": "text/event-stream" },
+          }),
+      ),
+    );
+    let tick = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => tick++);
+    let otherWorkRan = false;
+    const otherWork = setImmediate(() => {
+      otherWorkRan = true;
+    });
+    try {
+      const response = await fetchImpl("https://example.test/stream", {
+        method: "POST",
+      });
+      const reader = response.body?.getReader();
+      const firstRead = await reader?.read();
+      expect(otherWorkRan).toBe(true);
+      expect(firstRead?.value).toEqual(bytes);
+      expect((await reader?.read())?.done).toBe(true);
+    } finally {
+      clearImmediate(otherWork);
+      clock.mockRestore();
+    }
+    expect(attempts.take()).toMatchObject([
+      {
+        contentBytes: 160,
+        invalidDataEventCount: 0,
+        sawSseDone: true,
+        wireBodyBytes: bytes.byteLength,
+        endedBy: "body",
+        usage: { completion_tokens: 80 },
+        usagePayloadCount: 1,
+      },
+    ]);
+  });
+
   it.each([true, false])("retains only parseable usage before a stream reset (%s)", async (complete) => {
     const attempts = new OpenUncensoredAttempts();
     const payload = complete
