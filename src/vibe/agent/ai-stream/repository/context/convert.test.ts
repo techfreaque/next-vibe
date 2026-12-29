@@ -23,7 +23,7 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
 } from "../../models";
-import { estimateModelMessageTokens } from "../core/token-estimator";
+import { estimateModelMessageTokens } from "../billing/token-estimator";
 import {
   type MediaPreparation,
   toAiSdkMessage,

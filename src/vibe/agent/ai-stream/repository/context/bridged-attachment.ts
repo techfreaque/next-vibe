@@ -19,7 +19,7 @@ import {
   type AudioAttachmentMode,
   audioAttachmentModeSchema,
 } from "../../stream/audio-attachment-mode";
-import type { MessageVariant } from "../core/modality-resolver";
+import type { MessageVariant } from "../model-choice/modality-resolver";
 
 /** providerOptions namespace carrying our own per-part data (ignored by providers). */
 const PART_META_NAMESPACE = "vibe";

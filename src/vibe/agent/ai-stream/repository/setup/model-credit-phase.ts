@@ -51,22 +51,22 @@ import {
   isProviderQuotaOpen,
   isQuotaRouteOpen,
   isQuotaRouteShort,
-} from "../../providers/quota-routes";
-import { fasterHost } from "../../providers/route-speed";
+} from "../../providers/routing/quota-routes";
+import { fasterHost } from "../../providers/routing/route-speed";
 import {
   activeProviderModelHold,
   isRouteStalled,
-} from "../../providers/route-stall-breaker";
-import { isNanoGptClaude55 } from "../../providers/shared/claude-55-reasoning";
+} from "../../providers/routing/route-stall-breaker";
+import { isNanoGptClaude55 } from "../../providers/wire/claude-55-reasoning";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import {
   CreditValidatorHandler,
   type SetupCreditRefusal,
-} from "../core/credit-validator-handler";
-import { modelDownMessage } from "../core/route-refusal-failover";
-import type { ModelCreditStage } from "../core/turn-timing";
+} from "../billing/credit-validator-handler";
+import { modelDownMessage } from "../model-choice/route-refusal-failover";
+import type { ModelCreditStage } from "../timing/turn-timing";
 import { historyHoldsPicture } from "./history-picture";
 
 /**
@@ -276,7 +276,7 @@ export async function runModelCreditPhase(params: {
   // next route (route-stall-breaker.ts). Fixture replay keeps the recorded
   // route so ordinals stay deterministic.
   // A flat-rate plan route (Gab Plus, catalog `quotaFirst`) leads while its
-  // plan quota is above the reserve (providers/quota-routes.ts; never waits
+  // plan quota is above the reserve (providers/routing/quota-routes.ts; never waits
   // on the provider).
   // Routes only THIS thread saw fail are skipped for it, not for others.
   const stallRequester =

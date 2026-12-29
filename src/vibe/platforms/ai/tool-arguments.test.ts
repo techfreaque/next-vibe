@@ -19,8 +19,8 @@ import { z } from "zod";
 import * as endpoints from "@/generated/endpoints/endpoint";
 
 import { ChatModelId } from "../../agent/ai-stream/models";
-import { argumentKeyPaths } from "../../agent/ai-stream/providers/shared/tool-call-delta-buffer";
-import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
+import { argumentKeyPaths } from "../../agent/ai-stream/providers/wire/tool-call-delta-buffer";
+import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/tools/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import * as providerAvailability from "../../agent/availability/env-availability";
 import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";

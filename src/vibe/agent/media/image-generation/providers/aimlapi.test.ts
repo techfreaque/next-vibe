@@ -18,7 +18,7 @@ import { Environment } from "../../../../env/env-util";
 import {
   activeProviderFamilyHold,
   clearRouteStalls,
-} from "../../../ai-stream/providers/route-stall-breaker";
+} from "../../../ai-stream/providers/routing/route-stall-breaker";
 import { agentEnv } from "../../../env";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { requiresModelConsent } from "../../../models/uncensored-consent/constants";

@@ -25,24 +25,24 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
 import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import type { ChatModelId, ChatModelOption } from "../../models";
-import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
+import { isProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
+import { estimateModelMessageTokens } from "../billing/token-estimator";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
 } from "../context/token-budget";
+import { fetchAncestorBranch } from "../context/tree-walk";
+import { providerErrorTranslationKey } from "../errors/provider-error-key";
+import { advanceChainTip } from "../loop/chain-tip";
+import { modelFamilyPausedMessage } from "../model-choice/route-refusal-failover";
 import {
   AbortReason,
   getSlowRouteCap,
   isStreamAbort,
   StreamAbortError,
-} from "../core/constants";
-import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
-import type { ToolExecutionContextImpl } from "../core/stream";
-import { estimateModelMessageTokens } from "../core/token-estimator";
-import { fetchAncestorBranch } from "../core/tree-walk";
-import { providerErrorTranslationKey } from "../errors/provider-error-key";
-import { advanceChainTip } from "../loop/chain-tip";
+} from "../run-state/constants";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
 import {
   buildCompactingInstructions,
   runCompactingLLM,

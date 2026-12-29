@@ -15,7 +15,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 
 import { DefaultFolderId } from "../../../../../core/execution-context";
 import { chatThreads } from "../../../../chat/db";
-import { checkNativeAdmissionDecision } from "../../../repository/core/native-quota";
+import { checkNativeAdmissionDecision } from "../billing/native-quota";
 import { claudeAccountDir } from "../claude/accounts";
 import { resolveClaudeTranscriptPath } from "../claude-session";
 import { nativeAgentSessions } from "../db";

@@ -4,16 +4,11 @@ import { and, eq, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import type { ChatModelId } from "../../agent/ai-stream/models";
-import { buildSseMessageRow } from "../../agent/ai-stream/repository/core/db-writer/sse-row";
-import { resolveModelSkill } from "../../agent/ai-stream/repository/core/modality-resolver";
-import {
-  claimRevivalSlot,
-  releaseRevivalSlot,
-  resetStreamingToIdle as resetStreamingToIdleShared,
-} from "../../agent/ai-stream/repository/core/stream";
-import { walkToLeafMessage } from "../../agent/ai-stream/repository/core/tree-walk";
+import { walkToLeafMessage } from "../../agent/ai-stream/repository/context/tree-walk";
 import { serializeError } from "../../agent/ai-stream/repository/errors/error-utils";
 import { trackActiveRun } from "../../agent/ai-stream/repository/loop/active-loops";
+import { buildSseMessageRow } from "../../agent/ai-stream/repository/messages/db-writer/sse-row";
+import { resolveModelSkill } from "../../agent/ai-stream/repository/model-choice/modality-resolver";
 import { drainHandoffTaskId } from "../../agent/ai-stream/repository/revival/drain-handoff";
 import {
   emitStreamFinished,
@@ -23,6 +18,11 @@ import {
   publishWakeUpSignal,
   type WakeUpPayload,
 } from "../../agent/ai-stream/repository/revival/revival";
+import {
+  claimRevivalSlot,
+  releaseRevivalSlot,
+  resetStreamingToIdle as resetStreamingToIdleShared,
+} from "../../agent/ai-stream/repository/run-state/stream";
 import type { AiStreamT } from "../../agent/ai-stream/stream/i18n";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../agent/ai-stream/stream/i18n";
 import { chatMessages, chatThreads, type ToolCall } from "../../agent/chat/db";

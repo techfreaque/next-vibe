@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { AbortReason } from "../../agent/ai-stream/repository/core/constants";
+import { AbortReason } from "../../agent/ai-stream/repository/run-state/constants";
 import { BudgetScope, TaskIncidentType } from "./enum";
 
 const task = {

@@ -12,7 +12,7 @@ import {
 } from "@/products/constants";
 
 import type { ChatModelId, ChatModelOption } from "../ai-stream/models";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../ai-stream/providers/openuncensored-pricing";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../ai-stream/providers/openuncensored/openuncensored-pricing";
 import type {
   AudioVisionModelId,
   ImageVisionModelId,

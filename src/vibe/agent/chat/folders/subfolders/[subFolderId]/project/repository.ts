@@ -23,7 +23,7 @@ import {
 import {
   fetchAncestorBranch,
   findLatestThreadMessage,
-} from "../../../../../ai-stream/repository/core/tree-walk";
+} from "../../../../../ai-stream/repository/context/tree-walk";
 import { cortexNodes } from "../../../../../cortex/db";
 import { buildMessageEmbedText } from "../../../../../cortex/embeddings/message-embed";
 import { computeEmbeddingHash } from "../../../../../cortex/embeddings/service";

@@ -25,8 +25,8 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
 import { ChatModelId } from "../models";
-import { buildSseMessageRow } from "../repository/core/db-writer/sse-row";
-import { clearStreamingState } from "../repository/core/stream";
+import { buildSseMessageRow } from "../repository/messages/db-writer/sse-row";
+import { clearStreamingState } from "../repository/run-state/stream";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const MODEL = ChatModelId.QWEN_3_8_FLASH;

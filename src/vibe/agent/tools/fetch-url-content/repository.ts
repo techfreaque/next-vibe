@@ -48,7 +48,7 @@ import {
   realtimeRedisKv,
   type SharedExpiryStore,
 } from "../../../realtime/shared-expiry-store";
-import { toolCallLogTag } from "../../ai-stream/repository/core/tool-failure-log";
+import { toolCallLogTag } from "../../ai-stream/repository/tools/tool-failure-log";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { isStorageUrl } from "../../chat/storage/storage-url";

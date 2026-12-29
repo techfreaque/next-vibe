@@ -27,7 +27,6 @@ import {
   CONTEXT_LINE_PREFIX,
   formatAbsoluteTimestamp,
 } from "../../system-prompt/builder";
-import { fetchAncestorBranch } from "../core/tree-walk";
 import { stripAttachmentsFromMessages } from "./attachments";
 import { type MediaPreparation, toAiSdkMessages } from "./convert";
 import {
@@ -35,6 +34,7 @@ import {
   fetchFailedAttemptCalls,
 } from "./failed-attempt-calls";
 import { attachInlineMedia } from "./inline-media";
+import { fetchAncestorBranch } from "./tree-walk";
 
 // ─── Stage: fetch (history DB/incognito, branch walk) ───
 // Full-history fetch (DB via MessagesRepository / passed incognito history) lives

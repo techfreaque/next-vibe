@@ -1,5 +1,5 @@
 import { ChatModelId } from "../../../ai-stream/models";
-import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
+import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/run-state/constants";
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
 import { RUN_CODE_ALIAS } from "../../../tools/run-code/constants";

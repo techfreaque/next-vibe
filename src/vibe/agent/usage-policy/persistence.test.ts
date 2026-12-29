@@ -254,7 +254,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
       upsertUserSourceGrant,
     } = await import("./repository");
     const { evaluateNativeQuotaAdmission } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
     const { QuotaProvider } =
       await import("../ai-stream/providers/native-agent/quota/schema");
 
@@ -434,7 +434,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
 
   it("keeps concurrent reservations across database reopen and settles each run once", async () => {
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
     const { saveSourcePolicy, withSourcePolicyLock } =
       await import("./repository");
     const { finishPacingReservation, readWeeklySubscriptionValue } =
@@ -563,7 +563,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
 
   it("keeps customer grants separate from owner spend and fails closed on unknown value", async () => {
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
     const { finishPacingReservation } = await import("./reservations");
     const { saveSourcePolicy, upsertUserSourceGrant } =
       await import("./repository");
@@ -651,7 +651,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     const { readAllSourcePolicies, readSourcePolicy, saveSourcePolicy } =
       await import("./repository");
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
     const params = {
       providerModel: "codex:example",
       user: ownerUser,
@@ -754,7 +754,7 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     const { setUsagePolicyOverride } = await import("./override/repository");
     const { readSourcePolicy } = await import("./repository");
     const { checkNativeAdmissionDecision } =
-      await import("../ai-stream/repository/core/native-quota");
+      await import("../ai-stream/providers/native-agent/billing/native-quota");
 
     const nowMs = Date.parse("2026-12-13T12:00:00Z");
 

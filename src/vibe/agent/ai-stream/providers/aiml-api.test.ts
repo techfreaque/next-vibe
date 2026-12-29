@@ -27,7 +27,7 @@ import { chatModelDefinitions } from "../models-definitions";
 import {
   billsUpstreamCost,
   readStepUpstreamCost,
-} from "../repository/loop/token-accumulator";
+} from "../repository/billing/token-accumulator";
 import {
   AIML_API_BASE_URL,
   aimlApiErrorMessage,
@@ -35,14 +35,14 @@ import {
   createAimlApi,
   httpErrorShape,
 } from "./aiml-api";
-import { withContentRefusalFailover } from "./content-refusal-failover";
+import { withContentRefusalFailover } from "./routing/content-refusal-failover";
 import {
   activeProviderFamilyHold,
   activeProviderFamilyRouteHolds,
   clearRouteStalls,
   isRouteStalled,
-} from "./route-stall-breaker";
-import { readAimlApiCostUsd } from "./shared/upstream-cost";
+} from "./routing/route-stall-breaker";
+import { readAimlApiCostUsd } from "./wire/upstream-cost";
 
 const logger = createEndpointLogger(false, defaultLocale);
 

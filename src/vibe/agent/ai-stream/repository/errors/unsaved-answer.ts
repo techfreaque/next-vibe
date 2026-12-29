@@ -6,8 +6,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { AiStreamT } from "../../stream/i18n";
-import { StreamErrorType } from "../core/constants";
-import type { MessageDbWriter } from "../core/message-db-writer";
+import type { MessageDbWriter } from "../messages/message-db-writer";
+import { StreamErrorType } from "../run-state/constants";
 
 /**
  * Tell the person when a part of the answer is missing in the stored chat.

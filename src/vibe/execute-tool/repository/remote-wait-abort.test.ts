@@ -3,7 +3,7 @@ import { expect, it, mock, spyOn } from "bun:test";
 import {
   AbortReason,
   StreamAbortError,
-} from "../../agent/ai-stream/repository/core/constants";
+} from "../../agent/ai-stream/repository/run-state/constants";
 import { makeHeadlessContext } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../core/route/response.schema";

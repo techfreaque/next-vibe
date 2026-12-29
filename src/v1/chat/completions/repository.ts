@@ -10,7 +10,7 @@
 import "server-only";
 
 import type { AssistantContent, ModelMessage, TextPart, UserContent } from "ai";
-import { cacheOptions } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
+import { cacheOptions } from "next-vibe/agent/ai-stream/providers/wire/prompt-cache";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";

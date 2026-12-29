@@ -57,7 +57,7 @@ import {
   RecurringRevenue,
 } from "@/subscription/recurring-revenue";
 import { absorbedCostUsd } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
-import { loadQuotaRouteStatuses } from "@/vibe/agent/ai-stream/providers/quota-routes";
+import { loadQuotaRouteStatuses } from "@/vibe/agent/ai-stream/providers/routing/quota-routes";
 import {
   agentEnv,
   resolveUncensoredAiApiKey,

@@ -162,7 +162,7 @@ const PROXY_RENDERER_UNREACHABLE = new Set([
 const UPSTREAM_HTTP_FAILURE = "[Proxy] Upstream returned an HTTP failure";
 export const INVALID_MODEL_TOOL_ARGS =
   "[AI Stream] Invalid model tool arguments";
-/** Every failed AI tool call (agent/ai-stream/repository/core/tool-failure-log.ts). */
+/** Every failed AI tool call (agent/ai-stream/repository/tools/tool-failure-log.ts). */
 export const TOOL_CALL_FAILED = "[AI Tool] Tool call failed";
 const TOOL_CALLS_JSON_FAILURE = "Failed to parse tool calls JSON";
 const TOOL_MARKUP_UNPARSED = /^\[[\w. -]+\] Tool-call markup did not parse$/;

@@ -617,7 +617,7 @@ export class MusicGenerationRepository {
       const { resolveSkillFavoriteContext } =
         await import("../../skills/resolver");
       const { ModalityResolver } =
-        await import("../../ai-stream/repository/core/modality-resolver");
+        await import("../../ai-stream/repository/model-choice/modality-resolver");
       const { favorite, skill } = await resolveSkillFavoriteContext({
         favoriteId: ctx.toolExecutionContext.favoriteId ?? null,
         skillId: ctx.toolExecutionContext.skillId ?? null,

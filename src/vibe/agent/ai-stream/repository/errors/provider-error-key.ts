@@ -8,13 +8,13 @@
  * no hint whether to wait, retry, or switch model (prod 2026-11-17: 56 turns).
  */
 
-import { endedRouteCodeSchema } from "../../providers/ended-route-code";
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../providers/native-agent/antigravity/constants";
-import { isProviderCapacityRefusal } from "../../providers/shared/capacity-refusal";
-import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/shared/upstream-error";
+import { endedRouteCodeSchema } from "../../providers/routing/ended-route-code";
+import { isProviderCapacityRefusal } from "../../providers/wire/capacity-refusal";
+import { REQUEST_TEXT_FIREWALL_ERROR } from "../../providers/wire/upstream-error";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
-import type { ProviderFailureDetail } from "../core/turn-timing-schema";
 import { isContextOverflowText } from "../loop/prompt-size";
+import type { ProviderFailureDetail } from "../timing/turn-timing-schema";
 import { UPSTREAM_INTERRUPTED_PATTERN } from "./transient";
 
 // "The request is prohibited due to a violation of provider Terms Of Service"
@@ -121,7 +121,7 @@ const REASONING_BUDGET_EXHAUSTED_PATTERN =
  * inputs. A maximum of 10 image inputs is allowed per request", prod
  * 2026-12-18 on obliterated Kimi). Used to read the generic stream error;
  * chat requests go out once more within the stated limit
- * (providers/shared/request-media.ts). Venice words it "At most 10 image(s)
+ * (providers/wire/request-media.ts). Venice words it "At most 10 image(s)
  * may be provided in one request" (prod 2026-12-27).
  */
 const IMAGE_INPUT_LIMIT_PATTERN =

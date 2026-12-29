@@ -22,12 +22,12 @@
 import "server-only";
 
 import type { ChatModelOption } from "../../models";
-import { worstCaseInputCredits } from "../core/input-cost-gate";
+import { worstCaseInputCredits } from "../billing/input-cost-gate";
 import {
   minAffordableOutputTokens,
   worstCaseOutputCredits,
-} from "../core/output-cost-cap";
-import type { ToolExecutionContextImpl } from "../core/stream";
+} from "../billing/output-cost-cap";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
 import type { EndLoopVerdict } from "./end-loop";
 
 /** A limit of ours that ends the turn with an answer step. */

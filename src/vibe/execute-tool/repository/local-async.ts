@@ -29,7 +29,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import {
   AbortReason,
   StreamAbortError,
-} from "../../agent/ai-stream/repository/core/constants";
+} from "../../agent/ai-stream/repository/run-state/constants";
 import { getPreferredName } from "../../core/core-utils/path";
 import {
   cortexChangeScope,

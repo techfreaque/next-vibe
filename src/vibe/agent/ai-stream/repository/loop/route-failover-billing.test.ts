@@ -27,11 +27,11 @@ import { ThreadStreamingState } from "../../../chat/enum";
 import { OPENUNCENSORED_BASE_URL } from "../../../models/model-prices/providers/openuncensored";
 import { ApiProvider, calculateCreditCost, upstreamCostToCredits } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
-import { createNanoGPT } from "../../providers/nano-gpt";
-import { createOpenUncensored } from "../../providers/openuncensored";
-import { clearRouteStalls } from "../../providers/route-stall-breaker";
+import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
+import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
+import { clearRouteStalls } from "../../providers/routing/route-stall-breaker";
 import { scopedTranslation } from "../../stream/i18n";
-import * as stream from "../core/stream";
+import * as stream from "../run-state/stream";
 import { StreamLoop } from "./loop";
 
 const locale = "en-US";
@@ -166,7 +166,7 @@ it("bills the request a NanoGPT turn failed over to OpenUncensored as its own ro
     );
   };
   const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
-  // Same wiring as ProviderFactory (repository/core/infra.ts).
+  // Same wiring as ProviderFactory (repository/model-choice/infra.ts).
   const provider = createNanoGPT(logger, fetchImpl, undefined, NANO_ROUTE.id, {
     providerModel: NANO_ROUTE.providerModel,
     route: OU_ROUTE,

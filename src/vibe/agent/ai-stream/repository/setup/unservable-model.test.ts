@@ -44,11 +44,11 @@ import {
   clearRouteStalls,
   recordProviderAccountHold,
   recordProviderModelHold,
-} from "../../providers/route-stall-breaker";
+} from "../../providers/routing/route-stall-breaker";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { resolveModelSkill } from "../core/modality-resolver";
-import { modelDownMessage } from "../core/route-refusal-failover";
+import { resolveModelSkill } from "../model-choice/modality-resolver";
+import { modelDownMessage } from "../model-choice/route-refusal-failover";
 import { runModelCreditPhase } from "./model-credit-phase";
 
 const logger = createEndpointLogger(false, defaultLocale);

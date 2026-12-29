@@ -5,8 +5,8 @@ import "server-only";
 import type { JSONValue } from "ai";
 import { parseJsonData } from "next-vibe/core/utils/json";
 
-import { ROUTE_STALL_HOLD_MS } from "../route-stall-breaker";
-import type { ClientPromptCache } from "../shared/prompt-cache";
+import { ROUTE_STALL_HOLD_MS } from "../routing/route-stall-breaker";
+import type { ClientPromptCache } from "../wire/prompt-cache";
 
 /** Endpoint slugs paired with the published tariffs in the chat catalog. */
 const CATALOG_ENDPOINTS = new Map([

@@ -36,9 +36,9 @@ import { z } from "zod";
 
 import { CreditRepository } from "@/credits/repository";
 
-import { createNanoGPT } from "../../ai-stream/providers/nano-gpt";
-import { ProviderFactory } from "../../ai-stream/repository/core/infra";
-import { ModalityResolver } from "../../ai-stream/repository/core/modality-resolver";
+import { createNanoGPT } from "../../ai-stream/providers/nano-gpt/nano-gpt";
+import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import {
   createE2ECreditUser,
   type E2ECreditUser,

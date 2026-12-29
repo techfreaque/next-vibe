@@ -13,7 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   acknowledgeIncognitoDelivery,
   readIncognitoDelivery,
-} from "../repository/core/incognito-delivery";
+} from "../repository/messages/incognito-delivery";
 import type {
   ResumeGetRequestOutput,
   ResumeGetResponseOutput,

@@ -6,7 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { deliverStreamCancel } from "../../../ai-stream/cancel/cancel-signal";
-import { LocalStreamRuns } from "../../../ai-stream/repository/core/local-stream-runs";
+import { LocalStreamRuns } from "../../../ai-stream/repository/run-state/local-stream-runs";
 import { useAIStreamStore } from "../../../ai-stream/stream/hooks/store";
 import { ThreadStreamingState } from "../../enum";
 import { scopedTranslation } from "./i18n";

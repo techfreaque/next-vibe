@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, jest, mock, spyOn } from "bun:test";
 import { eq, getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
-import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import { scopedTranslation as aiStreamTranslation } from "../../agent/ai-stream/stream/i18n";
 import {
   type EnclosingCall,

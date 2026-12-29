@@ -75,7 +75,9 @@ import {
   nanoGptRouteFailoverCredits,
   nanoGptRouteFailoversStarted,
   takeNanoGptRouteFailoverCharges,
-} from "../../providers/nano-gpt";
+} from "../../providers/nano-gpt/nano-gpt";
+import { checkNativeTurnAdmission } from "../../providers/native-agent/billing/native-admission";
+import { takeNativeWireCharge } from "../../providers/native-agent/billing/native-run-meter";
 import { NativeGatewayPump } from "../../providers/native-agent/gateway-pump";
 import {
   ATTEMPT_REPLACE_HEADER,
@@ -91,30 +93,45 @@ import {
   type OpenUncensoredCharge,
   openUncensoredRouteFailoverCredits,
   takeOpenUncensoredCharge,
-} from "../../providers/openuncensored";
-import type { RouteFailoverCharge } from "../../providers/route-failover";
+} from "../../providers/openuncensored/openuncensored";
+import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
 import {
   activeProviderAccountHold,
   activeProviderFamilyHold,
   activeProviderModelHold,
-} from "../../providers/route-stall-breaker";
-import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
-import { readThoughtSignature } from "../../providers/shared/gemini-thought-signature";
+} from "../../providers/routing/route-stall-breaker";
+import { openCancellableStreamReader } from "../../providers/wire/cancellable-reader";
+import { readThoughtSignature } from "../../providers/wire/gemini-thought-signature";
 import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
   takeStreamFailureReceipt,
-} from "../../providers/shared/provider-failure-receipt";
-import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
+} from "../../providers/wire/provider-failure-receipt";
+import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
 import {
   surfaceMissingToolCall,
   toolInputPreviewSchema,
-} from "../../providers/shared/tool-call-delta-buffer";
+} from "../../providers/wire/tool-call-delta-buffer";
 import {
   readNanoGptRouteFailover,
   readNanoGptStreamReceiptId,
-} from "../../providers/shared/upstream-cost";
+} from "../../providers/wire/upstream-cost";
 import { createFixtureFetch } from "../../testing/fetch-cache";
+import {
+  type NativeGrantStop,
+  type RequestHoldOutcome,
+  TurnCreditHolds,
+} from "../billing/credit-holds";
+import { minimumInputCredits } from "../billing/input-cost-gate";
+import { computeOutputCap, type OutputCap } from "../billing/output-cost-cap";
+import {
+  estimatedContextOutputRoom,
+  stepOutputTokenLimit,
+} from "../billing/output-token-limit";
+import { estimateStepInputTokens } from "../billing/step-input-estimate";
+import { TokenAccumulator } from "../billing/token-accumulator";
+import { turnCreditsUsed } from "../billing/turn-meter";
+import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { rememberAnnouncedImageLimit } from "../context/media-limits";
 import { nameStepMedia } from "../context/step-media-names";
 import {
@@ -126,37 +143,6 @@ import {
   toolOutputForModel,
 } from "../context/tool-output";
 import { toolResultCharLimit } from "../context/tool-result-bound";
-import {
-  AbortReason,
-  StreamAbortError,
-  StreamErrorType,
-} from "../core/constants";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { settleInterruptedToolMessages } from "../core/db-writer/tools";
-import { ProviderFactory } from "../core/infra";
-import type { InlineThinkEvent } from "../core/inline-think-splitter";
-import { minimumInputCredits } from "../core/input-cost-gate";
-import { LocalStreamRuns } from "../core/local-stream-runs";
-import { takeNativeWireCharge } from "../core/native-run-meter";
-import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
-import {
-  estimatedContextOutputRoom,
-  stepOutputTokenLimit,
-} from "../core/output-token-limit";
-import {
-  hasRouteRefusalFailover,
-  isLoggedUncensoredRouteFilter,
-  nextRouteAfter,
-  nextWiderContextRoute,
-  withRouteRefusalFailover,
-} from "../core/route-refusal-failover";
-import {
-  claimResultToolCallId,
-  type PendingToolData,
-  QueueRegistry,
-  type ToolExecutionContextImpl,
-} from "../core/stream";
-import { parseToolResultOutput } from "../core/tool-failure-log";
 import { abortInterruptionMessage } from "../errors/abort-message";
 import {
   readOpenRouterGenerationId,
@@ -171,10 +157,51 @@ import {
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
+import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
+import { ProviderFactory } from "../model-choice/infra";
+import {
+  hasRouteRefusalFailover,
+  isLoggedUncensoredRouteFilter,
+  nextRouteAfter,
+  nextWiderContextRoute,
+  withRouteRefusalFailover,
+} from "../model-choice/route-refusal-failover";
 import {
   chatReasoningEffort,
   conciseReasoningEffort,
 } from "../reasoning-effort";
+import {
+  AbortReason,
+  StreamAbortError,
+  StreamErrorType,
+} from "../run-state/constants";
+import { LocalStreamRuns } from "../run-state/local-stream-runs";
+import {
+  claimResultToolCallId,
+  type PendingToolData,
+  QueueRegistry,
+  type ToolExecutionContextImpl,
+} from "../run-state/stream";
+import { modelDispatchControls } from "../tools/execute-tool-args";
+import { FallbackToolOutputs } from "../tools/fallback-tool-outputs";
+import { extractMediaPrompt, onFilePart } from "../tools/media-parts";
+import { searchProgressNote } from "../tools/search-progress";
+import { parseToolResultOutput } from "../tools/tool-failure-log";
+import {
+  answerMissingToolResults,
+  findUnansweredToolCalls,
+} from "../tools/tool-pairing";
+import {
+  onToolCall,
+  onToolError,
+  onToolResult,
+  type ToolCallResult,
+} from "../tools/tool-parts";
+import {
+  toolValidationIssues,
+  TruncatedToolCalls,
+} from "../tools/truncated-tool-calls";
 import {
   type ActiveLoopPhase,
   formatPendingToolLabel,
@@ -182,14 +209,7 @@ import {
 } from "./active-loops";
 import { reportMissingFileLinks } from "./answer-file-links";
 import { ConsumedSteps } from "./consumed-steps";
-import {
-  type NativeGrantStop,
-  type RequestHoldOutcome,
-  TurnCreditHolds,
-} from "./credit-holds";
 import { consumerEndLoopStops, endLoopVerdict } from "./end-loop";
-import { modelDispatchControls } from "./execute-tool-args";
-import { FallbackToolOutputs } from "./fallback-tool-outputs";
 import {
   abortReasonAsError,
   accruedModelCreditsForTask,
@@ -207,8 +227,6 @@ import {
   isThreadRenameCall,
   needsAnswerRetry,
 } from "./helpers";
-import { extractMediaPrompt, onFilePart } from "./media-parts";
-import { checkNativeTurnAdmission } from "./native-admission";
 import {
   isContextOverflowText,
   summarizePromptImages,
@@ -216,14 +234,12 @@ import {
   summarizePromptToolHistory,
 } from "./prompt-size";
 import { ReplacedAttempts, stepRequestSettings } from "./replaced-attempts";
-import { searchProgressNote } from "./search-progress";
 import type {
   AssistantPrepResult,
   ServedRouteSwitch,
   StreamLoopParams,
   StreamLoopState,
 } from "./state";
-import { estimateStepInputTokens } from "./step-input-estimate";
 import type { FinishedCall } from "./step-outcome";
 import {
   onFinishStep,
@@ -241,21 +257,6 @@ import {
   onTextDelta,
   type ReasoningProviderMetadata,
 } from "./text-parts";
-import { TokenAccumulator } from "./token-accumulator";
-import {
-  answerMissingToolResults,
-  findUnansweredToolCalls,
-} from "./tool-pairing";
-import {
-  onToolCall,
-  onToolError,
-  onToolResult,
-  type ToolCallResult,
-} from "./tool-parts";
-import {
-  toolValidationIssues,
-  TruncatedToolCalls,
-} from "./truncated-tool-calls";
 import {
   afterToolStep,
   beforeNextStep,
@@ -267,7 +268,6 @@ import {
   type TurnLimit,
   type TurnStopReason,
 } from "./turn-end";
-import { turnCreditsUsed } from "./turn-meter";
 
 /** What differs between the tool loop and the text-only answer step. */
 interface ModelRunInput {
@@ -657,10 +657,10 @@ export class StreamLoop implements StreamLoopState {
     return this.wireCharge;
   }
 
-  /** Per-request credit holds of this run (see ./credit-holds.ts). */
+  /** Per-request credit holds of this run (see ../billing/credit-holds.ts). */
   private readonly creditHolds = new TurnCreditHolds(this);
 
-  /** Outcomes of discovered tools the loop runs itself (./fallback-tool-outputs.ts). */
+  /** Outcomes of discovered tools the loop runs itself (../tools/fallback-tool-outputs.ts). */
   readonly fallbackToolOutputs = new FallbackToolOutputs();
 
   /** Steps whose rows the consumer has written (./consumed-steps.ts). */
@@ -3746,7 +3746,7 @@ export class StreamLoop implements StreamLoopState {
       return;
     }
     const { flushLocalNativeChatSteers } =
-      await import("../core/native-chat-lifecycle/steer");
+      await import("../../providers/native-agent/chat-lifecycle/steer");
     run.placedSteers ??= new Set();
     const last = await flushLocalNativeChatSteers(
       run.native.key,

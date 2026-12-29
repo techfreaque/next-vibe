@@ -15,12 +15,12 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { stableImportUuid } from "../../../chat/threads/import/parser";
 import { NO_SKILL_ID } from "../../../skills/constants";
-import { releaseThreadRun } from "../../repository/core/streaming-state";
 import { runAutoQueueBranch } from "../../repository/intake/queue";
 import {
   conversationTip,
   type TurnLease,
 } from "../../repository/intake/turn-admission";
+import { releaseThreadRun } from "../../repository/run-state/streaming-state";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { scopedTranslation as streamTranslation } from "../../stream/i18n";
 import {

@@ -1,6 +1,6 @@
 import { beforeAll, expect, it, mock } from "bun:test";
 
-import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import type { IDefinitionsRegistry } from "../../core/route/definitions-registry";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../platforms";

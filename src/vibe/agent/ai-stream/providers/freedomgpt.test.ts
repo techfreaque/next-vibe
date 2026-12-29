@@ -6,7 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { ApiProvider } from "../../models/models";
 import { providerErrorTranslationKey } from "../repository/errors/provider-error-key";
 import { createFreedomGPT } from "./freedomgpt";
-import { activeProviderModelHold } from "./route-stall-breaker";
+import { activeProviderModelHold } from "./routing/route-stall-breaker";
 
 it("reports a firewall refusal on its own request and sends the next request", async () => {
   const logger = createEndpointLogger(false, defaultLocale);

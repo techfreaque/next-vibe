@@ -10,12 +10,12 @@ import { z } from "zod";
 import { resolveWalletProviderApiKey } from "../../env";
 import { mediaResponseReceipt } from "../../media/shared/media-tool-timing";
 import { ApiProvider } from "../../models/models";
-import { sseEventData, SseEventDecoder } from "../providers/shared/sse-events";
+import { sseEventData, SseEventDecoder } from "../providers/wire/sse-events";
 import {
   describeProviderTransportError,
   forwardWireObserver,
-} from "../providers/shared/stream-transport";
-import { readNanoGptCostUsd } from "../providers/shared/upstream-cost";
+} from "../providers/wire/stream-transport";
+import { readNanoGptCostUsd } from "../providers/wire/upstream-cost";
 import { closedBodyEnd } from "./body-end";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,

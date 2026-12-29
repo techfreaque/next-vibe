@@ -6,7 +6,7 @@ import { EXECUTE_TOOL_ALIAS } from "../../../execute-tool/constants";
 import {
   logToolCallFailure,
   TOOL_CALL_FAILED,
-} from "../../ai-stream/repository/core/tool-failure-log";
+} from "../../ai-stream/repository/tools/tool-failure-log";
 import { ApiProvider } from "../../models/models";
 import { scopedTranslation } from "./i18n";
 import { musicProviderFailure } from "./provider-failure";

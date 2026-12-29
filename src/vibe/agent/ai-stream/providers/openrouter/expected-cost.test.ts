@@ -3,14 +3,14 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../../models/models";
-import { TurnTiming } from "../../repository/core/turn-timing";
-import { clearRouteSpeeds, recordRouteWait } from "../route-speed";
+import { TurnTiming } from "../../repository/timing/turn-timing";
+import { clearRouteSpeeds, recordRouteWait } from "../routing/route-speed";
 import {
   bindProviderRequestBody,
   reportWireOutput,
   reportWireServingHost,
   waitForProviderStream,
-} from "../shared/stream-transport";
+} from "../wire/stream-transport";
 import {
   applyExpectedCostRouting,
   endpointCost,

@@ -24,11 +24,11 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 
 import type { ChatModelId } from "../ai-stream/models";
 import { NATIVE_CLIS } from "../ai-stream/providers/native-agent/tool-name";
-import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
+import type { MessageVariant } from "../ai-stream/repository/model-choice/modality-resolver";
 import {
   providerFailureDetailSchema,
   turnTimingSchema,
-} from "../ai-stream/repository/core/turn-timing-schema";
+} from "../ai-stream/repository/timing/turn-timing-schema";
 import { audioAttachmentModeSchema } from "../ai-stream/stream/audio-attachment-mode";
 import { ttsLanguageSchema } from "../media/shared/speech-language";
 import type { Modality } from "../models/enum";

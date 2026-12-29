@@ -16,7 +16,7 @@ import type { AgentEnvAvailability } from "../../../availability/env-availabilit
 import { ApiProvider } from "../../../models/models";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
-import { ProviderFactory } from "../core/infra";
+import { ProviderFactory } from "../model-choice/infra";
 
 export interface CompactingModel {
   modelConfig: ChatModelOption;

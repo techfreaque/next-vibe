@@ -7,7 +7,7 @@
  * relayed and resumed turns run the same loop and the same rule.
  */
 
-import type { ToolExecutionContextImpl } from "../core/stream";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
 
 /** The tip fields of the stream context. */
 export type ChainTip = Pick<

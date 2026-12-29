@@ -24,7 +24,7 @@ import {
   spyOn,
 } from "bun:test";
 
-import { openCancellableStreamReader } from "../../agent/ai-stream/providers/shared/cancellable-reader";
+import { openCancellableStreamReader } from "../../agent/ai-stream/providers/wire/cancellable-reader";
 import {
   activeAiWork,
   activeLoopCount,

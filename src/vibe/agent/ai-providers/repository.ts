@@ -26,7 +26,7 @@ import {
 } from "@/finance/sources/provider-balance";
 
 import { readSubscriptions } from "../ai-stream/providers/native-agent/accounts/subscriptions";
-import { activeProviderAccountRouteHolds } from "../ai-stream/providers/route-stall-breaker";
+import { activeProviderAccountRouteHolds } from "../ai-stream/providers/routing/route-stall-breaker";
 import { agentEnv } from "../env";
 import { ApiProvider } from "../models/models";
 import type {

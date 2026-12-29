@@ -16,7 +16,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { NANO_GPT_CHAT_CATALOG_URL } from "../../../ai-stream/providers/nano-gpt-model-availability";
+import { NANO_GPT_CHAT_CATALOG_URL } from "../../../ai-stream/providers/nano-gpt/nano-gpt-model-availability";
 import { sttModelDefinitions } from "../../../media/speech-to-text/models";
 import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import type { Modality } from "../../enum";

@@ -40,8 +40,8 @@ import type {
   KeyedSignalSubscription,
 } from "../../../../realtime/server/keyed-signal";
 import { AcceptSignals } from "../../../../execute-tool/repository/accept-signals";
-import { beatOwnedRuns } from "../core/run-heartbeat";
-import { StreamControl } from "../core/stream-control";
+import { beatOwnedRuns } from "../run-state/run-heartbeat";
+import { StreamControl } from "../run-state/stream-control";
 import {
   type AcceptedTurn,
   admitReplacing,

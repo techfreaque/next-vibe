@@ -35,12 +35,12 @@ import { formatCreditAmount } from "@/products/credit-money";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
-} from "../../ai-stream/providers/openuncensored";
-import { ProviderFactory } from "../../ai-stream/repository/core/infra";
-import { ModalityResolver } from "../../ai-stream/repository/core/modality-resolver";
-import { describeMediaOptions } from "../../ai-stream/repository/handlers/description-options";
-import { describeWithVisionFallback } from "../../ai-stream/repository/handlers/vision-describe";
-import { TokenAccumulator } from "../../ai-stream/repository/loop/token-accumulator";
+} from "../../ai-stream/providers/openuncensored/openuncensored";
+import { describeWithVisionFallback } from "../../ai-stream/repository/attachments/vision-describe";
+import { TokenAccumulator } from "../../ai-stream/repository/billing/token-accumulator";
+import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
+import { describeMediaOptions } from "../../ai-stream/repository/setup/description-options";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../../availability/env-availability";
 import {

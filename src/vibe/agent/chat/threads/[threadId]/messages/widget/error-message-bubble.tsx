@@ -37,7 +37,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { useUser } from "@/user/private/me/hooks";
 
 import { getChatModelForUser } from "../../../../../ai-stream/models";
-import { StreamErrorType } from "../../../../../ai-stream/repository/core/constants";
+import { StreamErrorType } from "../../../../../ai-stream/repository/run-state/constants";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import { scopedTranslation as streamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
 import { InferenceAccessCard } from "../../../../../ai-stream/stream/widget/inference-access-card";

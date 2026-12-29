@@ -4,7 +4,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../models/models";
-import { createNanoGPT } from "../providers/nano-gpt";
+import { createNanoGPT } from "../providers/nano-gpt/nano-gpt";
 import { createVeniceAI } from "../providers/venice-ai";
 import {
   type CancelEstimateRoute,

@@ -29,7 +29,7 @@ import type { z } from "zod";
 import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
 import { paymentTransactions } from "../payment/db";
-import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/core/turn-timing-schema";
+import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/timing/turn-timing-schema";
 import type { ImageUpscaleModelId } from "../vibe/agent/media/image-upscale/models";
 import type { SoundEffectModelId } from "../vibe/agent/media/sound-effects/models";
 import type { VoiceCloneModelId } from "../vibe/agent/media/text-to-speech/voices/clone-models";
@@ -221,7 +221,7 @@ export interface UsageUpstreamCost {
   /**
    * Part of the cost (USD, no markup, inside the two costs above) that lies
    * over the price shown for the model: we sent the request to a dearer host
-   * and the person pays the shown price (ai-stream/providers/shown-price.ts).
+   * and the person pays the shown price (ai-stream/providers/routing/shown-price.ts).
    */
   shownPriceCarriedUsd?: number;
   /**

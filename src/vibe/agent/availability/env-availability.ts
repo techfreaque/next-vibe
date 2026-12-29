@@ -6,12 +6,12 @@ import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { isDegradedPublicDocument } from "../../platforms/web/middleware/public-document.server";
-import { refreshNanoGptCatalogModelHolds } from "../ai-stream/providers/nano-gpt-model-availability";
+import { refreshNanoGptCatalogModelHolds } from "../ai-stream/providers/nano-gpt/nano-gpt-model-availability";
 import {
   activeProviderAccountRouteHolds,
   activeProviderFamilyRouteHolds,
   activeProviderModelHolds,
-} from "../ai-stream/providers/route-stall-breaker";
+} from "../ai-stream/providers/routing/route-stall-breaker";
 import { agentPublicFlags, resolveWalletProviderApiKey } from "../env";
 import type { EndedRoute, HeldRoute } from "./route-availability";
 
@@ -277,7 +277,7 @@ export function buildMissingKeyMessage(
 async function getEndedRouteAvailability(): Promise<readonly EndedRoute[]> {
   try {
     const { getCachedEndedRoutes } =
-      await import("../ai-stream/providers/ended-route-cache");
+      await import("../ai-stream/providers/routing/ended-route-cache");
     return await getCachedEndedRoutes();
   } catch (error) {
     createEndpointLogger(false, defaultLocale).error(

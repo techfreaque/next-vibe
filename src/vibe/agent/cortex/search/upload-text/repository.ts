@@ -9,7 +9,7 @@ import {
   extractDocumentText,
   hasZipEndOfCentralDirectory,
   isDocumentMimeType,
-} from "../../../ai-stream/repository/handlers/attachments";
+} from "../../../ai-stream/repository/attachments/attachments";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { bufferStoredFile, getStorageAdapter } from "../../../chat/storage";

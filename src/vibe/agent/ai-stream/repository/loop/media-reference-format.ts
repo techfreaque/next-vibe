@@ -10,7 +10,7 @@ import {
   isStorageUrl,
   mediaUrlSchema,
 } from "../../../chat/storage/storage-url";
-import { describeToolArgShape } from "./execute-tool-args";
+import { describeToolArgShape } from "../tools/execute-tool-args";
 
 function isPlainRecord(
   v: WidgetData | undefined,

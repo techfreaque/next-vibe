@@ -24,7 +24,7 @@ import {
   type PublicUrlCheckProgress,
 } from "next-vibe/core/utils/ssrf-guard";
 
-import { extractPdfTextInWorker } from "../../ai-stream/repository/handlers/pdf-text";
+import { extractPdfTextInWorker } from "../../ai-stream/repository/attachments/pdf-text";
 import { FETCH_FILE_LIMIT_MB } from "./constants";
 import { type BotChallengeMarker, botChallengeMarker } from "./direct-first";
 import { hostedFetchBlock } from "./hosted-policy";

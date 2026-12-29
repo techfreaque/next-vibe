@@ -6,7 +6,7 @@ import {
   clearRouteStalls,
   PROVIDER_FAMILY_REPROBE_MS,
   recordProviderFamilyHold,
-} from "../../ai-stream/providers/route-stall-breaker";
+} from "../../ai-stream/providers/routing/route-stall-breaker";
 import { ApiProvider } from "../../models/models";
 import {
   isRouteProviderPaused,

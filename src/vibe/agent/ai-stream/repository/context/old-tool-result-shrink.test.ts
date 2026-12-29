@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { ModelMessage } from "ai";
 
-import { estimateModelMessageTokens } from "../core/token-estimator";
+import { estimateModelMessageTokens } from "../billing/token-estimator";
 import {
   KEEP_FULL_STEPS,
   SHRINK_EXCERPT_CHARS,

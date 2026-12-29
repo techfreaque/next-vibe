@@ -53,9 +53,9 @@ import type {
 import type { AiStreamT } from "../../stream/i18n";
 import { usesPlainHeadlessPrompt } from "../../system-prompt/builder";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
-import { controlAbort } from "../core/constants";
 import type { CreateAiStreamParams } from "../index";
 import type { AcceptedTurn } from "../intake/turn-admission";
+import { controlAbort } from "../run-state/constants";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
 import {
   RELAY_RECEIVER_NO_PROVIDER_KEY,

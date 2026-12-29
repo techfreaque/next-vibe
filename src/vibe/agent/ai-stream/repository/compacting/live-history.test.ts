@@ -269,8 +269,8 @@ async function compact(
 ): Promise<ModelMessage[]> {
   const core = await import("./core");
   const { MidStreamCompactingHandler } = await import("./mid-stream");
-  const { ToolExecutionContextImpl } = await import("../core/stream");
-  const { estimateModelMessageTokens } = await import("../core/token-estimator");
+  const { ToolExecutionContextImpl } = await import("../run-state/stream");
+  const { estimateModelMessageTokens } = await import("../billing/token-estimator");
   const ctx = new ToolExecutionContextImpl({
     sequenceId: crypto.randomUUID(),
     initialParentId: thread.tip,
@@ -543,7 +543,7 @@ it("a branch from before the summary reads its own full history", async () => {
 });
 
 it("leaves room below the trigger after rebuilding", async () => {
-  const { estimateModelMessageTokens } = await import("../core/token-estimator");
+  const { estimateModelMessageTokens } = await import("../billing/token-estimator");
   const thread = await longTurn(14);
   const full = await toPrompt(thread.rows);
   expect(estimateModelMessageTokens(full)).toBeGreaterThan(TRIGGER);
@@ -612,7 +612,7 @@ async function nextAttempt(
 }
 
 it("the attempt after a failed answer uses the paid summary of a confirmation", async () => {
-  const { walkToLeafMessage } = await import("../core/tree-walk");
+  const { walkToLeafMessage } = await import("../context/tree-walk");
   const { walkToLeaf } = await import("../../../chat/live-history");
   const thread = await longTurn();
   // The first call waited for the user, the rest of its batch had already run.

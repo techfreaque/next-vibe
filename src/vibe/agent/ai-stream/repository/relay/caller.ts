@@ -71,10 +71,6 @@ import {
   usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
 import { withUserWords } from "../compacting/user-words";
-import { controlAbort } from "../core/constants";
-import { stoppedBeforeListening } from "../core/early-stop";
-import { registerOwnedRun } from "../core/run-heartbeat";
-import { StreamControl } from "../core/stream-control";
 import { emitSetupError } from "../errors/errors";
 import { createUserMessageWithAttachments } from "../intake/messages";
 import {
@@ -82,6 +78,10 @@ import {
   conversationTip,
   type TurnLease,
 } from "../intake/turn-admission";
+import { controlAbort } from "../run-state/constants";
+import { registerOwnedRun } from "../run-state/run-heartbeat";
+import { StreamControl } from "../run-state/stream-control";
+import { stoppedBeforeListening } from "../setup/early-stop";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { settleInferenceRelay } from "./billing";
 import {
@@ -361,7 +361,7 @@ export async function runRelayBranch(
   const ownerOutbound = isOwnerMetered(user, executionLoad);
   if (relayModelInfo) {
     const { CreditValidatorHandler } =
-      await import("../core/credit-validator-handler");
+      await import("../billing/credit-validator-handler");
     const relayCreditCheck = await CreditValidatorHandler.validateCredits({
       executionLoad,
       user,
@@ -840,7 +840,8 @@ export async function runRelayBranch(
   }
   if (accepted) {
     if (params.lease.claim) {
-      const { emitStreamingState } = await import("../core/streaming-state");
+      const { emitStreamingState } =
+        await import("../run-state/streaming-state");
       await emitStreamingState({
         threadId: localThreadId,
         state: ThreadStreamingState.STREAMING,
@@ -857,7 +858,7 @@ export async function runRelayBranch(
   const relayResult = await answer;
   // The peer's own events do not touch a thread a run here holds.
   const settleThread = async (): Promise<void> => {
-    const { clearStreamingState } = await import("../core/stream");
+    const { clearStreamingState } = await import("../run-state/stream");
     const settled = await clearStreamingState(
       localThreadId,
       logger,

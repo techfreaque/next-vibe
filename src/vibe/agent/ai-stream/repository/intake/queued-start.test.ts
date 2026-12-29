@@ -25,8 +25,8 @@ import {
   stoppedBeforeListening,
   stopMessage,
   turnStoppedAt,
-} from "../core/early-stop";
-import { releaseOwnedRun } from "../core/run-heartbeat";
+} from "../setup/early-stop";
+import { releaseOwnedRun } from "../run-state/run-heartbeat";
 import { AiStreamRepository } from "../index";
 import { processNextQueuedMessage } from "./queue";
 import { endQueuedStart, refuseQueuedStart, requeueDeadStart } from "./queued-start";

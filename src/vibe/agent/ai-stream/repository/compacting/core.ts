@@ -53,52 +53,55 @@ import {
   getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
-} from "../../providers/openuncensored";
-import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
+} from "../../providers/openuncensored/openuncensored";
+import type { ProviderFamilyHold } from "../../providers/routing/route-stall-breaker";
 import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
   markProviderFailureLogged,
-} from "../../providers/shared/provider-failure-receipt";
-import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
-import { readNanoGptStreamReceiptId } from "../../providers/shared/upstream-cost";
-import { getModelCompactTriggerCap, isStreamAbort } from "../core/constants";
-import {
-  compactingDoneCharge,
-  type CompactingDoneParams,
-} from "../core/db-writer/compacting";
-import {
-  deductAndEmitCredits,
-  type DeductAndEmitCreditsParams,
-} from "../core/db-writer/credits";
-import { ProviderFactory } from "../core/infra";
-import {
-  type InlineThinkEvent,
-  InlineThinkSplitter,
-} from "../core/inline-think-splitter";
-import { worstCaseInputCredits } from "../core/input-cost-gate";
+} from "../../providers/wire/provider-failure-receipt";
+import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
+import { readNanoGptStreamReceiptId } from "../../providers/wire/upstream-cost";
+import { worstCaseInputCredits } from "../billing/input-cost-gate";
 import {
   affordableOutputTokens,
   minAffordableOutputTokens,
   worstCaseOutputCredits,
-} from "../core/output-cost-cap";
-import { estimatedContextOutputRoom } from "../core/output-token-limit";
-import { estimateRequestMessageTokens } from "../core/request-input";
+} from "../billing/output-cost-cap";
+import { estimatedContextOutputRoom } from "../billing/output-token-limit";
+import { readCacheUsage, TokenAccumulator } from "../billing/token-accumulator";
 import {
-  activeFamilyHoldForModel,
-  nextRouteAfter,
-  withRouteRefusalFailover,
-} from "../core/route-refusal-failover";
-import type { ToolExecutionContextImpl } from "../core/stream";
-import type { CompactionProviderTiming } from "../core/turn-timing";
+  type InlineThinkEvent,
+  InlineThinkSplitter,
+} from "../context/inline-think-splitter";
+import { estimateRequestMessageTokens } from "../context/request-input";
 import {
   upstreamConnectionCodes,
   upstreamDisconnectCode,
   upstreamHttpAttempt,
 } from "../errors/error-utils";
 import { chatSamplingParams } from "../loop/helpers";
-import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
+import {
+  compactingDoneCharge,
+  type CompactingDoneParams,
+} from "../messages/db-writer/compacting";
+import {
+  deductAndEmitCredits,
+  type DeductAndEmitCreditsParams,
+} from "../messages/db-writer/credits";
+import { ProviderFactory } from "../model-choice/infra";
+import {
+  activeFamilyHoldForModel,
+  nextRouteAfter,
+  withRouteRefusalFailover,
+} from "../model-choice/route-refusal-failover";
 import { summaryReasoningEffort } from "../reasoning-effort";
+import {
+  getModelCompactTriggerCap,
+  isStreamAbort,
+} from "../run-state/constants";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
+import type { CompactionProviderTiming } from "../timing/turn-timing";
 import {
   boundCompactingCode,
   compactedCodeBlocks,

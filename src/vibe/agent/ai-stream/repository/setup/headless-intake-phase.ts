@@ -19,7 +19,7 @@ import { chatMessages, type MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
-import { findLatestThreadMessage } from "../core/tree-walk";
+import { findLatestThreadMessage } from "../context/tree-walk";
 import {
   insertDeferredWakeUpMessage,
   type WakeUpPayload,

@@ -6,7 +6,7 @@
  * while the provider's own refusal holds it and leaves on the next success.
  */
 
-import type { EndedRouteCode } from "../ai-stream/providers/ended-route-code";
+import type { EndedRouteCode } from "../ai-stream/providers/routing/ended-route-code";
 
 export interface EndedRoute {
   readonly apiProvider: string;

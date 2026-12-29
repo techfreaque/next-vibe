@@ -8,7 +8,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { REBUILD_ALIAS } from "next-vibe/platforms/web/rebuild/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
-import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
+import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/run-state/constants";
 import {
   AGENT_LIST_ALIAS,
   AGENT_SAY_ALIAS,

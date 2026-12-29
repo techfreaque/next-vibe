@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { AbortReason, StreamAbortError } from "../core/constants";
+import { AbortReason, StreamAbortError } from "../run-state/constants";
 import { queueAfterTurn } from "./queue-action";
 
 const ended = { handedOff: false, superseded: false, abort: null };

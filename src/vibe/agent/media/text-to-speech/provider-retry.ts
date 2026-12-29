@@ -20,7 +20,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { summarizeUpstreamError } from "../../ai-stream/providers/shared/upstream-error";
+import { summarizeUpstreamError } from "../../ai-stream/providers/wire/upstream-error";
 import { pollDelay } from "../shared/poll-delay";
 import { extractHeaderRequestId } from "../shared/provider-job-id";
 import { parseRetryAfterMs } from "../shared/retry-after";

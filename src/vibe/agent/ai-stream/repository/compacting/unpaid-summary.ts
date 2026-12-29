@@ -19,8 +19,8 @@ import { ApiProvider } from "../../../models/models";
 import { type ChatModelOption, chatModelOptionsPool } from "../../models";
 import type { NewProviderGenerationAttempt } from "../../provider-costs/db";
 import { recordAbsorbedProviderCharge } from "../../provider-costs/recorder";
-import type { DeductAndEmitCreditsParams } from "../core/db-writer/credits";
 import { priceProviderCutStep, recordsOwnAttempts } from "../loop/provider-cut";
+import type { DeductAndEmitCreditsParams } from "../messages/db-writer/credits";
 
 /** Providers whose finished requests have an attempt row, or no invoice here. */
 const RECORDS_FINISHED_REQUESTS: ReadonlySet<string> = new Set([

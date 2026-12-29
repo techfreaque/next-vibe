@@ -22,7 +22,7 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { isReplaced } from "../../agent/ai-stream/repository/core/constants";
+import { isReplaced } from "../../agent/ai-stream/repository/run-state/constants";
 import { chatMediaNames } from "../../agent/chat/storage/chat-media-names";
 import { getPreferredName } from "../../core/core-utils/path";
 import {

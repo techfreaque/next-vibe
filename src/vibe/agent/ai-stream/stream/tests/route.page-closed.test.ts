@@ -27,7 +27,7 @@ import { scopedTranslation as cancelTranslation } from "../../cancel/i18n";
 import { cancelRepository } from "../../cancel/repository";
 import { ChatModelId } from "../../models";
 import { AiStreamRepository } from "../../repository";
-import { ProviderFactory } from "../../repository/core/infra";
+import { ProviderFactory } from "../../repository/model-choice/infra";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { scopedTranslation } from "../i18n";
 

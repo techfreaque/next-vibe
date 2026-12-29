@@ -18,8 +18,8 @@ import type { ApiProvider, ModelOptionBase } from "../../models/models";
 import {
   readProviderRequestBody,
   requestApiProvider,
-} from "../providers/shared/stream-transport";
-import { openAiRequestBodySchema } from "../providers/shared/tool-calling-prompt-engineering";
+} from "../providers/wire/stream-transport";
+import { openAiRequestBodySchema } from "../providers/wire/tool-calling-prompt-engineering";
 import {
   createUnreportedChatAttemptRecorder,
   estimateChatRequestChars,

@@ -10,8 +10,8 @@ import * as inferenceState from "next-vibe/remote-connection/inference-state";
 
 import { CreditRepository } from "@/credits/repository";
 
-import { ProviderFactory } from "../../ai-stream/repository/core/infra";
-import { ModalityResolver } from "../../ai-stream/repository/core/modality-resolver";
+import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import { audioVisionModelOptions } from "../../ai-stream/vision-models";
 import { scopedTranslation as agentScopedTranslation } from "../../i18n";
 import * as fixtureDownload from "../shared/fixture-download";

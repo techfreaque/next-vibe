@@ -3,7 +3,7 @@ import type { JSONValue } from "ai";
 import { ModelUtility } from "../../models/enum";
 import { ApiProvider, type ModelOptionBase } from "../../models/models";
 import { ChatModelId, type ChatModelOption } from "../models";
-import { claude55Effort } from "../providers/shared/claude-55-reasoning";
+import { claude55Effort } from "../providers/wire/claude-55-reasoning";
 
 export type ReasoningEffort = "none" | "low" | "medium" | "high";
 

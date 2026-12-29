@@ -28,7 +28,7 @@ import type { ChatModelId } from "../../../models";
 import {
   type BridgeContext,
   ModalityResolver,
-} from "../../../repository/core/modality-resolver";
+} from "../../../repository/model-choice/modality-resolver";
 
 /**
  * A resolved test favorite: its DB id plus the CONCRETE models the stream would

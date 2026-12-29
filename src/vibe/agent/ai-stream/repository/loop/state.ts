@@ -20,22 +20,22 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { PacingRunKey } from "../../../usage-policy/reservations";
 import type { ChatModelId, ChatModelOption } from "../../models";
+import type { NativeRunMeter } from "../../providers/native-agent/billing/native-run-meter";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
-import type { OpenUncensoredCharge } from "../../providers/openuncensored";
-import type { RouteFailoverCharge } from "../../providers/route-failover";
+import type { OpenUncensoredCharge } from "../../providers/openuncensored/openuncensored";
+import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
 import type { AiStreamT } from "../../stream/i18n";
 import type { SystemPromptParams } from "../../system-prompt/builder";
+import type { TokenCounters } from "../billing/token-accumulator";
 import type { DecideCompaction } from "../compacting/notice";
-import type { ProviderFactory } from "../core/infra";
-import type { NativeRunMeter } from "../core/native-run-meter";
-import type { ToolExecutionContextImpl } from "../core/stream";
 import type { StreamingTTSHandler } from "../core/streaming-tts";
-import type { TurnTiming } from "../core/turn-timing";
+import type { ProviderFactory } from "../model-choice/infra";
 import type { ReasoningEffort } from "../reasoning-effort";
-import type { FallbackToolOutputs } from "./fallback-tool-outputs";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
+import type { TurnTiming } from "../timing/turn-timing";
+import type { FallbackToolOutputs } from "../tools/fallback-tool-outputs";
+import type { TruncatedToolCalls } from "../tools/truncated-tool-calls";
 import type { onStepFinish } from "./steps";
-import type { TokenCounters } from "./token-accumulator";
-import type { TruncatedToolCalls } from "./truncated-tool-calls";
 
 export type ModelStepUsage = Pick<
   Parameters<typeof onStepFinish>[1],

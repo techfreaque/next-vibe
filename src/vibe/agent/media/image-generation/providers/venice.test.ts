@@ -26,8 +26,8 @@ import { deliverStreamCancel } from "../../../ai-stream/cancel/cancel-signal";
 import {
   AbortReason,
   StreamAbortError,
-} from "../../../ai-stream/repository/core/constants";
-import { LocalStreamRuns } from "../../../ai-stream/repository/core/local-stream-runs";
+} from "../../../ai-stream/repository/run-state/constants";
+import { LocalStreamRuns } from "../../../ai-stream/repository/run-state/local-stream-runs";
 import { scopedTranslation as aiStreamTranslation } from "../../../ai-stream/stream/i18n";
 import * as providerCostRecorder from "../../../ai-stream/provider-costs/recorder";
 import * as fetchCache from "../../../ai-stream/testing/fetch-cache";

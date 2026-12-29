@@ -37,6 +37,11 @@ import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/re
 import { sttLanguageSchema } from "../../../media/shared/speech-language";
 import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
+import { scopedTranslation as nativeLifecycleTranslation } from "../../providers/native-agent/chat-lifecycle/i18n";
+import {
+  savedNativeSteer,
+  steerNativeChat,
+} from "../../providers/native-agent/chat-lifecycle/steer";
 import { persistBackgroundQueuedMessage } from "../../run/scheduling/queue";
 import { storesUserMessage } from "../../stream/constants";
 import type {
@@ -44,16 +49,11 @@ import type {
   AiStreamPostResponseOutput,
 } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { turnStoppedAt } from "../core/early-stop";
-import { scopedTranslation as nativeLifecycleTranslation } from "../core/native-chat-lifecycle/i18n";
-import {
-  savedNativeSteer,
-  steerNativeChat,
-} from "../core/native-chat-lifecycle/steer";
-import { QueueRegistry } from "../core/stream";
-import { releaseThreadRun } from "../core/streaming-state";
-import { FileAttachmentHandler } from "../handlers/attachments";
+import { FileAttachmentHandler } from "../attachments/attachments";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
+import { QueueRegistry } from "../run-state/stream";
+import { releaseThreadRun } from "../run-state/streaming-state";
+import { turnStoppedAt } from "../setup/early-stop";
 import type { StoredAttachment } from "./attachment-upload";
 import { releaseQueuedRows, type ReleaseReason } from "./queue-release";
 import { refuseQueuedStart } from "./queued-start";

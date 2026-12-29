@@ -12,7 +12,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
-import { estimateRequestInputTokens } from "../core/request-input";
+import { estimateRequestInputTokens } from "./request-input";
 import { buildCurrentUserChatMessage, buildMessageContext } from "./history";
 import {
   decidePreStreamCompacting,

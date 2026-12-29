@@ -27,7 +27,7 @@ import {
   logToolCallFailure,
   parseToolFailureOutput,
   toolCallTarget,
-} from "../../agent/ai-stream/repository/core/tool-failure-log";
+} from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import { getEnvAvailability } from "../../agent/availability/env-availability";
 import type { MessageMetadata, ToolCall } from "../../agent/chat/db";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
@@ -495,7 +495,7 @@ export class TaskCompletion {
     ) {
       try {
         const { clearStreamingState } =
-          await import("../../agent/ai-stream/repository/core/stream");
+          await import("../../agent/ai-stream/repository/run-state/stream");
 
         // Skip if the parent stream is still active: a fast-completing detach
         // goroutine must not set the thread idle while the AI is still in its
@@ -862,7 +862,7 @@ export class TaskCompletion {
    * wakeUp context and schedule resume-stream.
    *
    * Stream-state wiring (waitingForRemoteResult, pendingTimeoutMs, WS events,
-   * cancel handler) remains in ai-stream/repository/core/escalation-handler.ts.
+   * cancel handler) remains in ai-stream/repository/setup/escalation-handler.ts.
    */
   static async createEscalationTask(
     opts: {
@@ -1204,7 +1204,7 @@ export class TaskCompletion {
     const { resolveSkillFavoriteContext } =
       await import("../../agent/skills/resolver");
     const { resolveChatModelId } =
-      await import("../../agent/ai-stream/repository/core/modality-resolver");
+      await import("../../agent/ai-stream/repository/model-choice/modality-resolver");
 
     const { favorite: fav, skill } = await resolveSkillFavoriteContext({
       favoriteId: toolExecutionContext.favoriteId,

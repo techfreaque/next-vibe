@@ -48,10 +48,10 @@ import {
   MID_STREAM_SUMMARY_PREFIX,
 } from "../compacting/mid-stream-partition";
 import { MidStreamCompactingHandler } from "../compacting/mid-stream";
-import * as stream from "../core/stream";
-import { requestHoldCredits } from "./credit-holds";
+import * as stream from "../run-state/stream";
+import { requestHoldCredits } from "../billing/credit-holds";
 import { StreamLoop } from "./loop";
-import * as stepEstimate from "./step-input-estimate";
+import * as stepEstimate from "../billing/step-input-estimate";
 
 const pg = new PGlite();
 const fixtureDb = drizzle(pg);

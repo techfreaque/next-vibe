@@ -38,20 +38,20 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
-import type { RouteRefusalKind } from "./content-refusal-failover";
+import type { RouteRefusalKind } from "./routing/content-refusal-failover";
 import {
   PROVIDER_BALANCE_REPROBE_MS,
   recordProviderAccountHold,
   recordRouteStall,
   routeStallRequester,
-} from "./route-stall-breaker";
-import { logProviderRequest } from "./shared/debug-file-logger";
-import { surfaceRefusalField } from "./shared/refusal-field";
-import { wireMediaChars } from "./shared/request-media";
+} from "./routing/route-stall-breaker";
+import { logProviderRequest } from "./wire/debug-file-logger";
+import { surfaceRefusalField } from "./wire/refusal-field";
+import { wireMediaChars } from "./wire/request-media";
 import {
   summarizeUpstreamError,
   upstreamErrorResponse,
-} from "./shared/upstream-error";
+} from "./wire/upstream-error";
 
 export const COMPUTE_CHEAP_BASE_URL = "https://api.compute.cheap/v1";
 

@@ -41,9 +41,9 @@ import {
 import { supportsAttachmentNatively } from "./repository/context/attachments";
 import { attachmentPartOptions } from "./repository/context/bridged-attachment";
 import { buildCurrentUserChatMessage } from "./repository/context/history";
-import { MessageDbWriter } from "./repository/core/message-db-writer";
-import { BridgeCall } from "./repository/handlers/bridge-call";
-import { GapFillExecutor } from "./repository/handlers/gap-fill-executor";
+import { MessageDbWriter } from "./repository/messages/message-db-writer";
+import { BridgeCall } from "./repository/attachments/bridge-call";
+import { GapFillExecutor } from "./repository/attachments/gap-fill-executor";
 import {
   getBestImageVisionModel,
   getBestVideoVisionModel,

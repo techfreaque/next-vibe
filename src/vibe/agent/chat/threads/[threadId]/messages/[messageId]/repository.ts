@@ -853,7 +853,7 @@ export class MessageRepository {
       // stream on this node does not wake another step for a vanished row.
       if (deletedMessage?.metadata?.isQueued === true) {
         const { QueueRegistry } =
-          await import("../../../../../ai-stream/repository/core/stream");
+          await import("../../../../../ai-stream/repository/run-state/stream");
         QueueRegistry.remove(urlPathParams.threadId, urlPathParams.messageId);
       }
 

@@ -225,9 +225,9 @@ it("shares provider retirement reads and retains them across independent availab
   const { getEnvAvailability } =
     await import("next-vibe/agent/availability/env-availability");
   const { rememberEndedRoute } =
-    await import("next-vibe/agent/ai-stream/providers/ended-route-cache");
+    await import("next-vibe/agent/ai-stream/providers/routing/ended-route-cache");
   const endedRouteState =
-    await import("next-vibe/agent/ai-stream/providers/ended-route-state");
+    await import("next-vibe/agent/ai-stream/providers/routing/ended-route-state");
   const inference = await import("next-vibe/remote-connection/inference-state");
   const logPersistence = await import("next-vibe/logger/db-persist");
   const retiredRoute = {

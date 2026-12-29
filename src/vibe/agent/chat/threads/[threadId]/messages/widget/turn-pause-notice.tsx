@@ -9,7 +9,7 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
-import { StreamErrorType } from "../../../../../ai-stream/repository/core/constants";
+import { StreamErrorType } from "../../../../../ai-stream/repository/run-state/constants";
 import { scopedTranslation as streamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
 import type { ChatMessage } from "../../../../db";
 import { scopedTranslation } from "../i18n";

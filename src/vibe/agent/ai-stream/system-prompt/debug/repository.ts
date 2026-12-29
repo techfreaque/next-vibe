@@ -53,7 +53,7 @@ import type { ChatModelId } from "../../models";
 import {
   type BridgeContext,
   ModalityResolver,
-} from "../../repository/core/modality-resolver";
+} from "../../repository/model-choice/modality-resolver";
 import { buildSystemPrompt, createMetadataSystemMessage } from "../builder";
 import type { SystemPromptDebugResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";

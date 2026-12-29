@@ -16,7 +16,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatModelId } from "../ai-stream/models";
 import { getBestChatModel, pickedChatModelId } from "../ai-stream/models";
-import type { BridgeSkill } from "../ai-stream/repository/core/modality-resolver";
+import type { BridgeSkill } from "../ai-stream/repository/model-choice/modality-resolver";
 import { getEnvAvailability } from "../availability/env-availability";
 import { isSkillVariantId, isUuid, parseSkillId } from "../chat/slugify";
 import type { Skill } from "./config";

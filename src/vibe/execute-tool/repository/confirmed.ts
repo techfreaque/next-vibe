@@ -24,7 +24,7 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import {
   logToolCallFailure,
   toolCallTarget,
-} from "../../agent/ai-stream/repository/core/tool-failure-log";
+} from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import type { ChatMessage, ToolCall } from "../../agent/chat/db";
 import { getValidationEvidence } from "../../core/core-utils/validation";
 import type { CountryLanguage } from "../../core/i18n/core/config";

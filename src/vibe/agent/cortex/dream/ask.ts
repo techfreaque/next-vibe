@@ -19,8 +19,8 @@ import {
   getChatModelForUser,
 } from "../../ai-stream/models";
 import { AiStreamRepository } from "../../ai-stream/repository";
-import { resolveModelSkill } from "../../ai-stream/repository/core/modality-resolver";
-import { estimateRequestMessageTokens } from "../../ai-stream/repository/core/request-input";
+import { estimateRequestMessageTokens } from "../../ai-stream/repository/context/request-input";
+import { resolveModelSkill } from "../../ai-stream/repository/model-choice/modality-resolver";
 import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
 import { resolveRunFavorite } from "../../ai-stream/run/run-favorite";
 import { getEnvAvailability } from "../../availability/env-availability";

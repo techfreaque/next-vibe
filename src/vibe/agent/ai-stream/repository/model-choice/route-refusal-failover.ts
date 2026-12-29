@@ -1,0 +1,834 @@
+/**
+ * Shared route-refusal failover for chat turns AND compaction: where a
+ * refused NanoGPT request continues (the model's next route that is not
+ * held) and the one error row per refused request
+ * (providers/routing/content-refusal-failover.ts decides WHEN to fail over).
+ *
+ * Owner 2026-12-11: a provider failure stays an ERROR even when the failover
+ * recovered the request; the row is grouped per provider, route and refusal
+ * kind and says whether it recovered. Content-policy refusals keep their
+ * existing info-level outcome (the provider refused this prompt, not the
+ * route), except on an uncensored model: its routes are chosen because they
+ * serve it unfiltered, so a filter there is the route failing (see
+ * `logRouteRefusalOutcome`).
+ */
+
+import "server-only";
+
+import {
+  APICallError,
+  type LanguageModelV4,
+  type LanguageModelV4CallOptions,
+} from "@ai-sdk/provider";
+import { isAbortError } from "@ai-sdk/provider-utils";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import type { ToolExecutionContext } from "../../../../core/execution-context";
+import {
+  type AgentEnvAvailability,
+  getEnvAvailability,
+} from "../../../availability/env-availability";
+import { endedProviderRoute } from "../../../availability/route-availability";
+import type { Modality } from "../../../models/enum";
+import { ApiProvider, apiProviderDisplayNames } from "../../../models/models";
+import { ContentLevel } from "../../../skills/enum";
+import {
+  type ChatModelId,
+  type ChatModelOption,
+  chatModelOptionsPool,
+  findChatModelRouteForUser,
+  getChatModelById,
+} from "../../models";
+import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
+import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
+import { classifyComputeCheapRouteRefusal } from "../../providers/compute-cheap";
+import {
+  classifyGabRouteRefusalPart,
+  classifyRouteRefusal,
+  classifyRouteRefusalPart,
+  type ContentRefusalFailoverTarget,
+  type RouteRefusalKind,
+  type RouteRefusalOutcome,
+  withContentRefusalFailover,
+} from "../../providers/routing/content-refusal-failover";
+import { endedRouteCode } from "../../providers/routing/ended-route-code";
+import { isQuotaRouteShort } from "../../providers/routing/quota-routes";
+import {
+  activeProviderAccountHold,
+  activeProviderFamilyHold,
+  activeProviderModelHold,
+  familyHoldDisplayName,
+  formatFamilyHoldEnd,
+  isRouteStalled,
+  type ProviderFamilyHold,
+  type ProviderModelHold,
+} from "../../providers/routing/route-stall-breaker";
+import {
+  isProviderFailureLogged,
+  isProviderRequestFailureLogged,
+  markProviderFailureLogged,
+  markProviderRequestFailureLogged,
+  PROVIDER_FAILURE_PENDING_HEADER,
+  settlePendingProviderReceipt,
+} from "../../providers/wire/provider-failure-receipt";
+import type { AiStreamT } from "../../stream/i18n";
+import {
+  minimumOutputTokens,
+  promptFitsContextWindow,
+} from "../context/token-budget";
+import { upstreamHttpAttempt } from "../errors/error-utils";
+import { promptOwesNoAnswer } from "../loop/helpers";
+import { isStreamAbort } from "../run-state/constants";
+import type { TurnTiming } from "../timing/turn-timing";
+import { ProviderFactory } from "./infra";
+import { suggestChatModels } from "./suggest-models";
+
+type RouteProvider = ReturnType<typeof ProviderFactory.getProviderForModel>;
+
+/** Where the refused request came from (log evidence only). */
+export type RouteRefusalSource = "chat" | "compaction";
+
+interface RouteRefusalContext {
+  readonly user: JwtPayloadType;
+  readonly logger: EndpointLogger;
+  readonly toolExecutionContext: ToolExecutionContext;
+  readonly threadId: string | null;
+  readonly source: RouteRefusalSource;
+  readonly timing?: TurnTiming;
+}
+
+/**
+ * The model's next configured route after `failed` refused or failed, for this
+ * user: another provider whose route is not held (stall breaker, quota). Shared
+ * by chat turns, compaction and /v1 calls (src/v1/shared/execution.ts), so all
+ * pick the same route. Undefined when no other route can serve.
+ */
+export async function nextRouteAfter(
+  failed: ChatModelOption,
+  user: JwtPayloadType,
+  threadId: string | null,
+  requiredInputs: boolean | readonly Modality[] = false,
+): Promise<ChatModelOption | undefined> {
+  const modalities: readonly Modality[] =
+    requiredInputs === true ? ["image"] : requiredInputs || [];
+  const availability = await getEnvAvailability();
+  const ended = endedProviderRoute(failed, availability);
+  const isUnsuitable = (option: ChatModelOption): boolean =>
+    (option.apiProvider === failed.apiProvider &&
+      (!ended || option.providerModel === failed.providerModel)) ||
+    modalities.some((modality) => !option.inputs.includes(modality)) ||
+    isRouteStalled(option, undefined, threadId ?? undefined) ||
+    isQuotaRouteShort(option, null);
+  return findChatModelRouteForUser(failed.id, user, availability, isUnsuitable);
+}
+
+/**
+ * A wider-context route of the SAME model when the current route's context
+ * window cannot fit `inputTokens` (prod 2026-12-21 d8L0nDBW: DeepSeek V4.1
+ * Flash 1214 on NanoGPT dealignai with 262,144 context refused a 266,198-token
+ * prompt while sibling 1,000,000-token routes of the same model were available).
+ */
+export async function nextWiderContextRoute(
+  current: ChatModelOption,
+  inputTokens: number,
+  user: JwtPayloadType,
+  threadId: string | null,
+  needsImageInput = false,
+): Promise<ChatModelOption | undefined> {
+  const isUnsuitable = (option: ChatModelOption): boolean =>
+    (option.apiProvider === current.apiProvider &&
+      option.providerModel === current.providerModel) ||
+    !promptFitsContextWindow(
+      inputTokens,
+      option.contextWindow,
+      minimumOutputTokens(option.maxOutputTokens),
+    ) ||
+    (needsImageInput && !option.inputs.includes("image")) ||
+    isRouteStalled(option, undefined, threadId ?? undefined) ||
+    isQuotaRouteShort(option, null);
+  return findChatModelRouteForUser(
+    current.id,
+    user,
+    await getEnvAvailability(),
+    isUnsuitable,
+  );
+}
+
+/**
+ * The route a refusal of `refused` continues on: the model's next configured
+ * route that is not held, for this user. `onServing` runs when the next
+ * route takes the request (ContentRefusalFailoverTarget.onFailover) so the
+ * caller bills and records that route.
+ */
+export async function resolveRouteRefusalFailover(
+  refused: ChatModelOption,
+  kind: RouteRefusalKind,
+  context: RouteRefusalContext,
+  onServing: (next: ChatModelOption, provider: RouteProvider) => void,
+  options?: LanguageModelV4CallOptions,
+): Promise<ContentRefusalFailoverTarget | undefined> {
+  const { user, logger, threadId, source } = context;
+  const requiredInputs = new Set<Modality>();
+  for (const message of options?.prompt ?? []) {
+    if (!Array.isArray(message.content)) {
+      continue;
+    }
+    for (const part of message.content) {
+      if (part.type !== "file") {
+        continue;
+      }
+      const modality = part.mediaType.split("/", 1)[0]?.toLowerCase();
+      if (
+        modality === "image" ||
+        modality === "audio" ||
+        modality === "video"
+      ) {
+        requiredInputs.add(modality);
+      }
+    }
+  }
+  const next = await nextRouteAfter(refused, user, threadId, [
+    ...requiredInputs,
+  ]);
+  if (!next) {
+    logger.info("[AI Stream] Route refusal: no other route", {
+      kind,
+      source,
+      model: refused.id,
+      apiProvider: refused.apiProvider,
+      providerModel: refused.providerModel,
+      threadId,
+    });
+    return undefined;
+  }
+  const provider = ProviderFactory.getProviderForModel(
+    next,
+    logger,
+    context.toolExecutionContext,
+    undefined,
+    source === "chat" ? "chat-stream" : undefined,
+    context.timing,
+  );
+  const nextModel = provider.chat(next.providerModel);
+  if (nextModel.specificationVersion !== "v4") {
+    return undefined;
+  }
+  return {
+    model: nextModel,
+    maxOutputTokens: next.maxOutputTokens,
+    onFailover: (): void => {
+      logger.info("[AI Stream] Route refusal: request sent to the next route", {
+        kind,
+        source,
+        model: refused.id,
+        refusedProvider: refused.apiProvider,
+        refusedProviderModel: refused.providerModel,
+        servingProvider: next.apiProvider,
+        servingProviderModel: next.providerModel,
+        threadId,
+      });
+      onServing(next, provider);
+    },
+  };
+}
+
+/** Providers whose fetch wrapper logs every SDK-retried request's outcome. */
+const PROVIDERS_WITH_RETRY_RECEIPTS: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.NANO_GPT,
+  ApiProvider.OPENUNCENSORED,
+]);
+
+/**
+ * One row per refused request. A paused model family is a provider failure:
+ * ERROR, recovered or not. A content-policy refusal stays info (the provider
+ * refused this prompt under its rules; the chat turn maps it to its
+ * content-filter outcome when no route took it), except on an uncensored
+ * model: we add no filter and list those routes as unfiltered, so a safety
+ * filter there is the route failing, an ERROR grouped per provider and route.
+ * Prod 2026-12-17 06:03 (IDDepH8IVg_TdrDO): NanoGPT answered the DealignAI
+ * Qwen4 abliterated route with 400 content_policy_violation "Your prompt was
+ * blocked by safety filters" (we never send NanoGPT's opt-in `moderation`
+ * header). NanoGPT is the only provider listing that checkpoint, so there was
+ * no next route; a model with another route continues there.
+ */
+export function logRouteRefusalOutcome(
+  refused: ChatModelOption,
+  outcome: RouteRefusalOutcome,
+  context: Pick<RouteRefusalContext, "logger" | "threadId" | "source">,
+  next: ChatModelOption | undefined,
+  /** The refused request only followed up on renames after the answer. */
+  promptOwedNoAnswer = false,
+): void {
+  const hold =
+    outcome.kind === "model-family-restricted"
+      ? activeProviderFamilyHold(refused.apiProvider, refused.providerModel)
+      : undefined;
+  const metadata = {
+    kind: outcome.kind,
+    source: context.source,
+    apiProvider: refused.apiProvider,
+    providerModel: refused.providerModel,
+    recovered: outcome.recovered,
+    ending: outcome.ending,
+    providerStepEvidence: {
+      model: refused.id,
+      threadId: context.threadId,
+      heldUntil: hold ? new Date(hold.until).toISOString() : null,
+      familyLabel: hold?.familyLabel ?? null,
+      nextRouteError: outcome.replacementStream
+        ? null
+        : (outcome.nextError?.message.slice(0, 300) ?? null),
+      refusedAttempt: APICallError.isInstance(outcome.error)
+        ? upstreamHttpAttempt(outcome.error)
+        : null,
+      refusedStream: outcome.refusedStream ?? null,
+      nextRoute: next
+        ? { apiProvider: next.apiProvider, providerModel: next.providerModel }
+        : null,
+      replacementStream: outcome.replacementStream ?? null,
+      brokenAnswerChars: outcome.brokenAnswer?.outputChars ?? null,
+      nextAttempt: APICallError.isInstance(outcome.nextError)
+        ? upstreamHttpAttempt(outcome.nextError)
+        : null,
+    },
+  };
+  const providerReceiptPending =
+    outcome.kind === "upstream-overloaded" &&
+    refused.apiProvider === ApiProvider.NANO_GPT &&
+    APICallError.isInstance(outcome.error) &&
+    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1";
+  if (
+    outcome.ending !== "no-other-route" &&
+    (refused.apiProvider === ApiProvider.NANO_GPT ||
+      refused.apiProvider === ApiProvider.OPENUNCENSORED) &&
+    APICallError.isInstance(outcome.error) &&
+    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1"
+  ) {
+    // Only an alternate route takes the receipt over. With no alternate,
+    // the SDK can still retry and the provider records whether it succeeded.
+    settlePendingProviderReceipt(
+      upstreamHttpAttempt(outcome.error).providerRequestId,
+      { recovered: outcome.recovered },
+    );
+  }
+  const refusedFailureLogged = isProviderFailureLogged(outcome.error);
+  const replacement = outcome.replacementStream;
+  if (
+    !promptOwedNoAnswer &&
+    outcome.ending === "next-route-empty" &&
+    next &&
+    replacement &&
+    (refusedFailureLogged || providerReceiptPending)
+  ) {
+    // The first provider records its own failure. Attribute the empty reply
+    // to the provider that served it, and give the finalizer the same receipt.
+    if (
+      isProviderRequestFailureLogged(replacement.responseId) ||
+      isProviderRequestFailureLogged(replacement.requestId)
+    ) {
+      context.logger.info(
+        "[Route failover] Both provider failures already recorded",
+        metadata,
+      );
+      return;
+    }
+    context.logger.error(
+      "[Route failover] Replacement provider returned no answer",
+      {
+        ...metadata,
+        kind: "upstream-empty-response",
+        apiProvider: next.apiProvider,
+        providerModel: next.providerModel,
+      },
+    );
+    markProviderRequestFailureLogged(replacement.responseId);
+    markProviderRequestFailureLogged(replacement.requestId);
+    return;
+  }
+  if (outcome.recovered && providerReceiptPending) {
+    // The failed request still belongs to the provider's retry receipt.
+    context.logger.info(
+      "[Route failover] Recovered a provider failure with a pending receipt",
+      metadata,
+    );
+    return;
+  }
+  if (
+    (outcome.kind === "insufficient-balance" ||
+      outcome.kind === "model-unavailable" ||
+      outcome.kind === "request-rejected" ||
+      outcome.kind === "upstream-overloaded" ||
+      outcome.kind === "answer-interrupted" ||
+      outcome.kind === "upstream-empty-response") &&
+    outcome.ending === "next-route-failed" &&
+    (refusedFailureLogged || providerReceiptPending) &&
+    isProviderFailureLogged(outcome.nextError)
+  ) {
+    // Both provider adapters own their respective failures. Keep the
+    // relationship even when NanoGPT still has to flush its retry receipt.
+    context.logger.info(
+      providerReceiptPending
+        ? "[Route failover] Both providers own the failure receipts"
+        : "[Route failover] Both provider failures already recorded",
+      metadata,
+    );
+    return;
+  }
+  if (
+    (outcome.ending === "no-other-route" || outcome.recovered) &&
+    refusedFailureLogged
+  ) {
+    // The failed request already has a provider error row. A successful
+    // replacement or lack of an alternate is the routing outcome for that
+    // same request. A failing replacement still needs its own failure record.
+    context.logger.info(
+      outcome.recovered
+        ? "[Route failover] Recovered the recorded provider failure"
+        : "[Route failover] No other route for the recorded provider failure",
+      metadata,
+    );
+    return;
+  }
+  // One event, one row: with no other route the AI SDK retries the same
+  // route, and the provider's own retry receipt ("[NanoGPT] API Error" with
+  // retryEvidence, or the turn's "Failed after N attempts") reports whether
+  // it recovered. Logging "not recovered" here before that retry ran gave the
+  // same request a second, contradicting error row (prod 2026-12-18 04:19,
+  // UZctLj2k3qGcI-em next to wewZA15oJ9m8jY0n: NanoGPT 503
+  // all_fallbacks_failed, recovered by the SDK retry 2.4 s later).
+  // Only routes whose provider writes that receipt: elsewhere this row is the
+  // failure's only record and stays an error.
+  if (
+    outcome.ending === "no-other-route" &&
+    outcome.sdkRetries === true &&
+    PROVIDERS_WITH_RETRY_RECEIPTS.has(refused.apiProvider)
+  ) {
+    context.logger.info(
+      "[Route failover] No other route: the same route is retried",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "answer-interrupted") {
+    context.logger.error(
+      outcome.ending === "next-route-failed"
+        ? "[Route failover] Provider broke off an answer and the next route failed"
+        : "[Route failover] Provider broke off an answer",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "model-family-restricted") {
+    context.logger.error(
+      "[Route failover] Provider paused the model family",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "model-unavailable") {
+    context.logger.error(
+      "[Route failover] Provider does not serve the model on this route",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "upstream-overloaded") {
+    context.logger.error(
+      "[Route failover] Provider overloaded on route",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "upstream-empty-response") {
+    if (outcome.ending === "no-other-route") {
+      context.logger.error(
+        "[Route failover] Provider returned an empty response with no eligible replacement",
+        metadata,
+      );
+      // The stream passes the same failed part to the chat loop. Let it
+      // correlate the receipt before it classifies the terminal error.
+      markProviderRequestFailureLogged(outcome.refusedStream?.requestId);
+      markProviderRequestFailureLogged(outcome.refusedStream?.responseId);
+      return;
+    }
+    if (outcome.ending === "next-route-failed") {
+      // The first provider returned an empty response. The replacement can
+      // fail differently, such as a 403 after a NanoGPT 502, and may not
+      // have written its own receipt.
+      context.logger.error(
+        "[Route failover] Replacement route failed after an empty response",
+        {
+          ...metadata,
+          apiProvider: next?.apiProvider ?? refused.apiProvider,
+          providerModel: next?.providerModel ?? refused.providerModel,
+        },
+      );
+      return;
+    }
+    // Prod 2026-12-18 11:02 XWzs9e8mACe9ARgP: GPT-6.1 Terra had written the
+    // answer and renamed the thread; NanoGPT answered the empty close with
+    // 502 empty_response and AI/ML API closed empty too. Nothing was owed,
+    // so both routes answered correctly (promptOwesNoAnswer).
+    if (
+      promptOwedNoAnswer &&
+      outcome.ending === "next-route-empty" &&
+      (outcome.replacementStream?.textChars ?? 0) === 0
+    ) {
+      context.logger.info(
+        "[Route failover] Empty close after the written answer: nothing was owed",
+        metadata,
+      );
+      return;
+    }
+    context.logger.error(
+      "[Route failover] Provider returned repeated empty responses",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "insufficient-balance") {
+    context.logger.error(
+      "[Route failover] Provider account balance too low",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "request-rejected") {
+    context.logger.error(
+      "[Route failover] Provider rejected the request on route",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "region-restricted") {
+    context.logger.error(
+      "[Route failover] Provider refused our region on route",
+      metadata,
+    );
+    return;
+  }
+  if (outcome.kind === "provider-unreachable") {
+    context.logger.error(
+      "[Route failover] Provider unavailable on route",
+      metadata,
+    );
+    return;
+  }
+  // The next route threw before any provider answered (request conversion,
+  // a local hold, no connection): our failover failed, not the provider's
+  // refusal. Logged as such, so the refusal is not the only trace of it.
+  if (
+    outcome.ending === "next-route-failed" &&
+    outcome.nextError !== null &&
+    outcome.replacementStream === undefined &&
+    !APICallError.isInstance(outcome.nextError) &&
+    // A stop or closed client while the next route started is no failure.
+    !isAbortError(outcome.nextError) &&
+    !isStreamAbort(outcome.nextError)
+  ) {
+    context.logger.error(
+      "[Route failover] Next route failed before its provider answered",
+      metadata,
+    );
+    return;
+  }
+  if (refused.content === ContentLevel.UNCENSORED) {
+    const refusedAttempt = metadata.providerStepEvidence.refusedAttempt;
+    context.logger.error(
+      "[Route failover] Provider filtered an uncensored route",
+      {
+        ...metadata,
+        ...(refused.apiProvider === ApiProvider.NANO_GPT && {
+          // A burst shares one group. Keep each refused request paired with
+          // its own ending even when the latest sample is from a later run.
+          occurrenceEvidence: {
+            providerRequestId: refusedAttempt?.providerRequestId ?? null,
+            upstreamStatus: refusedAttempt?.status ?? null,
+            replacementRequestId:
+              replacement?.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ??
+              null,
+            replacementFinish: replacement?.finishReason ?? null,
+            recovered: outcome.recovered,
+            ending: outcome.ending,
+          },
+        }),
+      },
+    );
+    return;
+  }
+  context.logger.info(
+    "[Route failover] Content-policy refusal outcome",
+    metadata,
+  );
+}
+
+/** Routes whose refusals go through `withRouteRefusalFailover`. */
+export function hasRouteRefusalFailover(
+  route: Pick<ChatModelOption, "apiProvider">,
+): boolean {
+  return (
+    route.apiProvider === ApiProvider.NANO_GPT ||
+    route.apiProvider === ApiProvider.GAB_AI ||
+    route.apiProvider === ApiProvider.VENICE_AI ||
+    route.apiProvider === ApiProvider.AIMLAPI ||
+    route.apiProvider === ApiProvider.COMPUTE_CHEAP
+  );
+}
+
+/**
+ * A content refusal on an uncensored model's route that the refusal failover
+ * already logged as an ERROR ("Provider filtered an uncensored route"): the
+ * chat turn's own error-part line is evidence next to it, not a second row.
+ */
+export function isLoggedUncensoredRouteFilter(
+  route: Pick<ChatModelOption, "apiProvider" | "content">,
+): boolean {
+  return (
+    route.content === ContentLevel.UNCENSORED && hasRouteRefusalFailover(route)
+  );
+}
+
+/**
+ * Wrap SDK routes for explicit lifecycle refusals. NanoGPT, Gab AI, Venice,
+ * AI/ML API and compute.cheap also handle temporary and content refusals. AI/ML API fails
+ * over by HTTP status (402, 429, 5xx), a network failure or a model refusal
+ * before any output (the `refusal` field, surfaced as a content-filter
+ * finish); compute.cheap the same way plus 401/403 (key or balance refused).
+ */
+export function withRouteRefusalFailover(
+  routeModel: LanguageModelV4,
+  refused: ChatModelOption,
+  context: RouteRefusalContext,
+  onServing: (next: ChatModelOption, provider: RouteProvider) => void,
+): LanguageModelV4 {
+  const handlesOtherRefusals = hasRouteRefusalFailover(refused);
+  let nextRoute: ChatModelOption | undefined;
+  let promptOwedNoAnswer = false;
+  // NanoGPT and OpenUncensored continue a broken stream in their own wire
+  // layer, which bills each attempt (route-failover.ts).
+  const continuesOnItsOwn =
+    refused.apiProvider === ApiProvider.NANO_GPT ||
+    refused.apiProvider === ApiProvider.OPENUNCENSORED;
+  return withContentRefusalFailover(
+    routeModel,
+    async (kind, options, error) => {
+      if (APICallError.isInstance(error) && !isProviderFailureLogged(error)) {
+        const code = endedRouteCode(error.statusCode, error.responseBody);
+        if (code) {
+          const { recordEndedRoute } =
+            await import("../../providers/routing/ended-route-state");
+          if (
+            await recordEndedRoute(
+              refused.apiProvider,
+              refused.providerModel,
+              code,
+              context.logger,
+            )
+          ) {
+            markProviderFailureLogged(error);
+          }
+        }
+      }
+      promptOwedNoAnswer = promptOwesNoAnswer(options.prompt);
+      return resolveRouteRefusalFailover(
+        refused,
+        kind,
+        context,
+        (next, provider) => {
+          nextRoute = next;
+          onServing(next, provider);
+        },
+        options,
+      );
+    },
+    (outcome) => {
+      logRouteRefusalOutcome(
+        refused,
+        outcome,
+        context,
+        nextRoute,
+        promptOwedNoAnswer,
+      );
+      recordReplacedAnswerCost(refused, outcome, context);
+    },
+    (error) => {
+      if (
+        APICallError.isInstance(error) &&
+        endedRouteCode(error.statusCode, error.responseBody)
+      ) {
+        return "model-unavailable";
+      }
+      if (!handlesOtherRefusals) {
+        return null;
+      }
+      switch (refused.apiProvider) {
+        case ApiProvider.AIMLAPI:
+          return classifyAimlApiRouteRefusal(error);
+        case ApiProvider.COMPUTE_CHEAP:
+          return classifyComputeCheapRouteRefusal(error);
+        default:
+          return classifyRouteRefusal(error);
+      }
+    },
+    // NanoGPT also sends refusals as the first event of an HTTP 200 stream;
+    // both answer a model's `refusal` field as a content-filter finish
+    // (shared/refusal-field.ts), which fails over before any output.
+    refused.apiProvider === ApiProvider.NANO_GPT ||
+      refused.apiProvider === ApiProvider.AIMLAPI ||
+      refused.apiProvider === ApiProvider.COMPUTE_CHEAP
+      ? classifyRouteRefusalPart
+      : refused.apiProvider === ApiProvider.GAB_AI
+        ? classifyGabRouteRefusalPart
+        : undefined,
+    handlesOtherRefusals && !continuesOnItsOwn,
+  );
+}
+
+/**
+ * The next route's answer is what the turn bills. The provider that broke off
+ * may charge for what it had sent, so that attempt is stored as absorbed cost.
+ * Venice's client records its own attempts without a reported cost.
+ */
+function recordReplacedAnswerCost(
+  refused: ChatModelOption,
+  outcome: RouteRefusalOutcome,
+  context: RouteRefusalContext,
+): void {
+  if (
+    outcome.brokenAnswer === undefined ||
+    outcome.replacementStream === undefined ||
+    refused.apiProvider === ApiProvider.VENICE_AI
+  ) {
+    return;
+  }
+  createUnreportedChatAttemptRecorder(refused, context.logger, {
+    threadId: context.threadId ?? undefined,
+    messageId: context.toolExecutionContext.aiMessageId,
+  })?.({
+    endedBy: "body-error",
+    finishReason: null,
+    requestChars: outcome.brokenAnswer.promptChars,
+    outputChars: outcome.brokenAnswer.outputChars,
+    startedAt: outcome.brokenAnswer.startedAt,
+  });
+}
+
+/**
+ * What the user reads when a paused model family has no other route: the
+ * family, until when, and to pick another model.
+ */
+export function modelFamilyPausedMessage(
+  t: AiStreamT,
+  hold: ProviderFamilyHold,
+  model: ChatModelId,
+): ReturnType<AiStreamT> {
+  return t("errors.providerModelFamilyPaused", {
+    family: familyHoldDisplayName(hold, getChatModelById(model).name),
+    until: formatFamilyHoldEnd(hold.until),
+  });
+}
+
+/**
+ * The active family hold on any route of `model`. A refused turn may end on
+ * the model's NEXT route (it failed too, e.g. OpenRouter's Terms of Service
+ * refusal of Anthropic models): the user still reads that the model's
+ * family is paused, not a content-filter or generic bubble.
+ */
+export function activeFamilyHoldForModel(
+  model: ChatModelId,
+  now: number = Date.now(),
+): ProviderFamilyHold | undefined {
+  for (const option of chatModelOptionsPool) {
+    if (option.id !== model) {
+      continue;
+    }
+    const hold = activeProviderFamilyHold(
+      option.apiProvider,
+      option.providerModel,
+      now,
+    );
+    if (hold) {
+      return hold;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The active model hold on any route of `model` (the provider reported it
+ * down). Set only when every route that took the request is held, the chat
+ * error names the model and when to try again.
+ */
+export function activeModelHoldForModel(
+  model: ChatModelId,
+  now: number = Date.now(),
+): ProviderModelHold | undefined {
+  for (const option of chatModelOptionsPool) {
+    if (option.id !== model) {
+      continue;
+    }
+    const hold = activeProviderModelHold(
+      option.apiProvider,
+      option.providerModel,
+      now,
+    );
+    if (hold) {
+      return hold;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * What the user reads when the host running `refused` turned the request
+ * down under its own content rules and no other route of the model took it:
+ * the host by name, that we filter nothing, and the models on other hosts
+ * that can take it (never a silent switch: Max 2026-12-18). Prod 2026-12-20
+ * gpapbgzermPl1Dhp: NanoGPT refused DealignAI Qwen4 (its only route) and the
+ * user read only "blocked by the provider's content filter".
+ */
+export function hostContentRefusalMessage(
+  t: AiStreamT,
+  refused: { id: ChatModelId; apiProvider: ApiProvider },
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): ReturnType<AiStreamT> {
+  const route =
+    chatModelOptionsPool.find(
+      (option) =>
+        option.id === refused.id && option.apiProvider === refused.apiProvider,
+    ) ?? getChatModelById(refused.id);
+  const alternatives = suggestChatModels({
+    current: route,
+    user,
+    availability,
+    qualifies: (option) =>
+      option.apiProvider !== refused.apiProvider &&
+      !activeProviderAccountHold(option.apiProvider) &&
+      !activeProviderFamilyHold(option.apiProvider, option.providerModel) &&
+      !activeProviderModelHold(option.apiProvider, option.providerModel),
+  });
+  const params = {
+    host: apiProviderDisplayNames[refused.apiProvider],
+    model: route.name,
+  };
+  return alternatives.length > 0
+    ? t("errors.contentFilteredByHost", {
+        ...params,
+        models: alternatives.map((option) => option.name).join(", "),
+      })
+    : t("errors.contentFilteredByHostRetry", params);
+}
+
+/** What the user reads when the provider reported the model down. */
+export function modelDownMessage(
+  t: AiStreamT,
+  hold: ProviderModelHold,
+  model: ChatModelId,
+): ReturnType<AiStreamT> {
+  return t("errors.providerModelDown", {
+    model: getChatModelById(model).name,
+    until: formatFamilyHoldEnd(hold.until),
+  });
+}

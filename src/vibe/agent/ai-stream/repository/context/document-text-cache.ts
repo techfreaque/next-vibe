@@ -7,7 +7,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   type DocumentText,
   extractDocumentText,
-} from "../handlers/attachments";
+} from "../attachments/attachments";
 
 /**
  * Extracted text of chat documents (PDF, DOCX, XLSX), keyed by the file's

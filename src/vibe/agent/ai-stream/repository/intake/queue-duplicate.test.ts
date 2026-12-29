@@ -22,9 +22,9 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { stopMessage } from "../core/early-stop";
-import { releaseOwnedRun } from "../core/run-heartbeat";
-import { QueueRegistry } from "../core/stream";
+import { stopMessage } from "../setup/early-stop";
+import { releaseOwnedRun } from "../run-state/run-heartbeat";
+import { QueueRegistry } from "../run-state/stream";
 import { runAutoQueueBranch } from "./queue";
 import { admitSend, type TurnLease } from "./turn-admission";
 

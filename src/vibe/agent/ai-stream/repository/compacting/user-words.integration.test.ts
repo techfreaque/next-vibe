@@ -32,7 +32,7 @@ import messageDefinitions from "../../../chat/threads/[threadId]/messages/[messa
 import threadDefinitions from "../../../chat/threads/[threadId]/definition";
 import { ChatModelId, getChatModelById } from "../../models";
 import { toAiSdkMessages } from "../context/convert";
-import { ToolExecutionContextImpl } from "../core/stream";
+import { ToolExecutionContextImpl } from "../run-state/stream";
 import { runCompactingLLM } from "./core";
 import {
   compactedUserMessageIds,

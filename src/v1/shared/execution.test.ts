@@ -3,19 +3,19 @@ import {
   ChatModelId,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
-import { createNanoGPT } from "next-vibe/agent/ai-stream/providers/nano-gpt";
-import { createOpenUncensored } from "next-vibe/agent/ai-stream/providers/openuncensored";
-import { markProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
+import { createNanoGPT } from "next-vibe/agent/ai-stream/providers/nano-gpt/nano-gpt";
+import { createOpenUncensored } from "next-vibe/agent/ai-stream/providers/openuncensored/openuncensored";
+import { markProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
 import {
   clearRouteStalls,
   recordProviderAccountHold,
-} from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
+} from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
 import {
   AbortReason,
   StreamAbortError,
-} from "next-vibe/agent/ai-stream/repository/core/constants";
-import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
-import { readStepUpstreamCost } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+} from "next-vibe/agent/ai-stream/repository/run-state/constants";
+import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/model-choice/infra";
+import { readStepUpstreamCost } from "next-vibe/agent/ai-stream/repository/billing/token-accumulator";
 import {
   ApiProvider,
   calculateTokenCostUsd,

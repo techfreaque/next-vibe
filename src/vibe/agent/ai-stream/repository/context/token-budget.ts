@@ -17,6 +17,10 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { isSummaryRow } from "../../../chat/live-history";
 import { type ChatModelOption, chatModelOptionsPool } from "../../models";
 import {
+  type TokenCalibration,
+  tokenCalibrationForCreator,
+} from "../billing/token-calibration";
+import {
   isPriorSummary,
   type MidStreamCompactingPlan,
   planMidStreamCompacting,
@@ -27,19 +31,15 @@ import {
   getModelCompactTriggerCap,
   getMustFitTokens,
   getSlowRouteCap,
-} from "../core/constants";
+} from "../run-state/constants";
+import { toAiSdkMessages } from "./convert";
+import { buildCurrentUserChatMessage, fetchBranchMessages } from "./history";
 import {
   estimateRequestInputTokens,
   estimateRequestMessageTokens,
   estimateRequestToolTokens,
   type RequestInputRoute,
-} from "../core/request-input";
-import {
-  type TokenCalibration,
-  tokenCalibrationForCreator,
-} from "../core/token-calibration";
-import { toAiSdkMessages } from "./convert";
-import { buildCurrentUserChatMessage, fetchBranchMessages } from "./history";
+} from "./request-input";
 
 /**
  * Result of compacting check
@@ -157,7 +157,7 @@ export const RESERVED_OUTPUT_TOKENS = 4096;
  * Output tokens a request on this route is always given room for: the
  * reserve, or the route's own output limit when that is lower. The pre-call
  * fit check, the per-step output budget (core/output-token-limit.ts) and the
- * context-overflow re-send (providers/shared/context-overflow-retry.ts) all
+ * context-overflow re-send (providers/wire/context-overflow-retry.ts) all
  * read this one number.
  */
 export function minimumOutputTokens(routeLimit: number | undefined): number {

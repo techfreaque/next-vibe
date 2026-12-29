@@ -18,7 +18,7 @@ import { type ToolCall } from "../../../chat/db";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
-import { ToolConfirmationProcessor } from "../handlers/tool-confirmation-handler";
+import { ToolConfirmationProcessor } from "./tool-confirmation-handler";
 
 /** Normalize DB tool config items - ensures requiresConfirmation is always boolean */
 interface ConfirmationsPhaseResult {

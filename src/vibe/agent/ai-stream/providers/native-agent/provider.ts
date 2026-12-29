@@ -14,14 +14,14 @@ import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals"
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
+import { LocalStreamRuns } from "../../repository/run-state/local-stream-runs";
+import { withPartsFixture } from "../../testing/claude-code-fixture-store";
+import { logProviderRequest } from "../wire/debug-file-logger";
+import { AntigravityResumeMismatchError } from "./antigravity/run";
 import {
   type NativeRunMeterPort,
   nativeTurnCostEvent,
-} from "../../repository/core/native-run-meter";
-import { withPartsFixture } from "../../testing/claude-code-fixture-store";
-import { logProviderRequest } from "../shared/debug-file-logger";
-import { AntigravityResumeMismatchError } from "./antigravity/run";
+} from "./billing/native-run-meter";
 import { claudeAccountDir, MAIN_CLAUDE_ACCOUNT } from "./claude/accounts";
 import { StructuredRun } from "./claude/structured-run";
 import { appendClaudeHistory, claudeTranscriptMatches } from "./claude-session";

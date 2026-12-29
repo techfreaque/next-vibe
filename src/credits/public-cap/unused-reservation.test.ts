@@ -7,7 +7,7 @@ import {
   ChatModelId,
   getChatModelById,
 } from "next-vibe/agent/ai-stream/models";
-import { TurnTiming } from "next-vibe/agent/ai-stream/repository/core/turn-timing";
+import { TurnTiming } from "next-vibe/agent/ai-stream/repository/timing/turn-timing";
 import * as intake from "next-vibe/agent/ai-stream/repository/intake/messages";
 import * as creditPhase from "next-vibe/agent/ai-stream/repository/setup/model-credit-phase";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";

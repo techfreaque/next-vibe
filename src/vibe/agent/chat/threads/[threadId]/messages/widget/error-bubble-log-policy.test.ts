@@ -7,7 +7,7 @@ import {
 import {
   CONTEXT_REFUSAL_CAUSES,
   StreamErrorType,
-} from "../../../../../ai-stream/repository/core/constants";
+} from "../../../../../ai-stream/repository/run-state/constants";
 import { ChatMessageRole } from "../../../../enum";
 import {
   canContinueFromError,

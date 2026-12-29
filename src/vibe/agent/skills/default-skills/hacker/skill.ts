@@ -1,5 +1,5 @@
 import { ChatModelId } from "../../../ai-stream/models";
-import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
+import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/run-state/constants";
 import type { Skill } from "../../config";
 import {
   ContentLevel,

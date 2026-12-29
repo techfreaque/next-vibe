@@ -14,8 +14,8 @@
 
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
-import { TurnTiming } from "next-vibe/agent/ai-stream/repository/core/turn-timing";
-import { ToolConfirmationProcessor } from "next-vibe/agent/ai-stream/repository/handlers/tool-confirmation-handler";
+import { TurnTiming } from "next-vibe/agent/ai-stream/repository/timing/turn-timing";
+import { ToolConfirmationProcessor } from "next-vibe/agent/ai-stream/repository/setup/tool-confirmation-handler";
 import cancelEndpoints from "next-vibe/agent/ai-stream/cancel/definition";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
 import { scopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";

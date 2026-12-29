@@ -22,7 +22,7 @@ import { UNCENSORED_CONSENT_VERSION } from "../../../models/uncensored-consent/c
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId } from "../../models";
 import { AiStreamRepository } from "../../repository";
-import { StreamErrorType } from "../../repository/core/constants";
+import { StreamErrorType } from "../../repository/run-state/constants";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { cacheDir, isFixtureReplayOnly } from "../../testing/fetch-cache";
 import { seedFixtureThread } from "../../testing/fixture-seed";

@@ -1,11 +1,11 @@
 import { expect, it } from "bun:test";
 
 import { ChatModelId, getChatModelById } from "../../models";
-import { worstCaseInputCredits } from "../core/input-cost-gate";
+import { worstCaseInputCredits } from "../billing/input-cost-gate";
 import {
   minAffordableOutputTokens,
   worstCaseOutputCredits,
-} from "../core/output-cost-cap";
+} from "../billing/output-cost-cap";
 import {
   afterToolStep,
   beforeNextStep,

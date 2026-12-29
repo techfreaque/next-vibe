@@ -30,7 +30,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { ChatModelId, getChatModelById } from "../ai-stream/models";
-import { ToolsSetupHandler } from "../ai-stream/repository/core/tools-setup-handler";
+import { ToolsSetupHandler } from "../ai-stream/repository/setup/tools-setup-handler";
 import { buildSystemPrompt } from "../ai-stream/system-prompt/builder";
 import { cortexNodes } from "./db";
 import editEndpoint from "./edit/definition";

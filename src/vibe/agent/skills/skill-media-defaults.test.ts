@@ -8,7 +8,7 @@ import { users } from "next-vibe/identity/user/db";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../ai-stream/constants";
-import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
+import { ModalityResolver } from "../ai-stream/repository/model-choice/modality-resolver";
 import { formatSkillId } from "../chat/slugify";
 import { ImageGenModelId } from "../media/image-generation/models";
 import { MusicGenModelId } from "../media/music-generation/models";

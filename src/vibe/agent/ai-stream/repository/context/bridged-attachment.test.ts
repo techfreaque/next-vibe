@@ -27,8 +27,8 @@ import type { AgentEnvAvailability } from "../../../availability/env-availabilit
 import { ApiProvider } from "../../../models/models";
 import { chatModelOptionsPool, getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
-import type { MessageVariant } from "../core/modality-resolver";
-import { toolResultMediaBytes } from "../handlers/bridge-call";
+import type { MessageVariant } from "../model-choice/modality-resolver";
+import { toolResultMediaBytes } from "../attachments/bridge-call";
 import {
   attachmentsOverNativeCap,
   supportsAttachmentNatively,

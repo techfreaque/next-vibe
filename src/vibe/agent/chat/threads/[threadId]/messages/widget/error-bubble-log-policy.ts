@@ -3,7 +3,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   isContextRefusalCause,
   StreamErrorType,
-} from "../../../../../ai-stream/repository/core/constants";
+} from "../../../../../ai-stream/repository/run-state/constants";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 

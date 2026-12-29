@@ -32,8 +32,8 @@ import {
   recordAbsorbedProviderCharge,
   scheduleUnchargedProviderReceipt,
 } from "../../provider-costs/recorder";
-import { estimateCompletionTokens } from "../core/token-estimator";
-import type { StepUpstreamCost } from "./token-accumulator";
+import type { StepUpstreamCost } from "../billing/token-accumulator";
+import { estimateCompletionTokens } from "../billing/token-estimator";
 
 /** Providers whose cut requests already leave their own absorbed row. */
 const RECORDS_OWN_ATTEMPTS: ReadonlySet<ApiProvider> = new Set([

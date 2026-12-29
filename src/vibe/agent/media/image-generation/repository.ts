@@ -36,8 +36,8 @@ import {
   trackOpenRouterFetch,
 } from "../../ai-stream/provider-costs/recorder";
 import { AiStreamRepository } from "../../ai-stream/repository";
-import { isStreamAbort } from "../../ai-stream/repository/core/constants";
 import { headlessCreditCost } from "../../ai-stream/repository/run-result";
+import { isStreamAbort } from "../../ai-stream/repository/run-state/constants";
 import type { HeadlessAiStreamResult } from "../../ai-stream/repository/setup/setup";
 import type { AiStreamPostRequestOutput } from "../../ai-stream/stream/definition";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../ai-stream/stream/i18n";
@@ -2254,7 +2254,7 @@ export class ImageGenerationRepository {
       const { resolveSkillFavoriteContext } =
         await import("../../skills/resolver");
       const { ModalityResolver } =
-        await import("../../ai-stream/repository/core/modality-resolver");
+        await import("../../ai-stream/repository/model-choice/modality-resolver");
       const { favorite, skill } = await resolveSkillFavoriteContext({
         favoriteId: ctx.toolExecutionContext.favoriteId ?? null,
         skillId: ctx.toolExecutionContext.skillId ?? null,

@@ -26,10 +26,10 @@ import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { toAiSdkMessages } from "../context/convert";
-import { isStreamAbort } from "../core/constants";
-import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
-import type { ToolExecutionContextImpl } from "../core/stream";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
+import { modelFamilyPausedMessage } from "../model-choice/route-refusal-failover";
+import { isStreamAbort } from "../run-state/constants";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
 import { compactedPrompt, publishCompactedCode } from "./artifacts";
 import {
   absorbUnusedSummary,

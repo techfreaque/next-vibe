@@ -19,12 +19,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
-import { StreamErrorType } from "../repository/core/constants";
+import { StreamErrorType } from "../repository/run-state/constants";
 import {
   beatOwnedRuns,
   registerOwnedRun,
   releaseOwnedRun,
-} from "../repository/core/run-heartbeat";
+} from "../repository/run-state/run-heartbeat";
 import {
   type ProcessQueuedFn,
   type StaleRunCandidate,

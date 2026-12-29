@@ -13,7 +13,7 @@ import {
   getChatModelById,
 } from "next-vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
-import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
+import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/billing/credit-holds";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {

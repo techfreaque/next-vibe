@@ -14,7 +14,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { createE2EUser } from "../../chat/testing/e2e-seed";
 import { AiStreamRepository } from "../repository";
-import { AbortControllerSetup } from "../repository/core/stream";
+import { AbortControllerSetup } from "../repository/run-state/stream";
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 import { ChatStreamRepository } from "./repository";

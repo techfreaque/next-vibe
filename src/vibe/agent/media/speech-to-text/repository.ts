@@ -34,7 +34,7 @@ import { z } from "zod";
 import { CreditRepository } from "@/credits/repository";
 
 import { trackOpenRouterFetch } from "../../ai-stream/provider-costs/recorder";
-import { observeMediaProviderFetch } from "../../ai-stream/providers/shared/stream-transport";
+import { observeMediaProviderFetch } from "../../ai-stream/providers/wire/stream-transport";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import {
   buildMissingKeyMessage,

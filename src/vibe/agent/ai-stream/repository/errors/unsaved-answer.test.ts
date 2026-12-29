@@ -8,8 +8,8 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { scopedTranslation } from "../../stream/i18n";
-import { ThrottleEngine } from "../core/db-writer/throttle-engine";
-import type { MessageDbWriter } from "../core/message-db-writer";
+import { ThrottleEngine } from "../messages/db-writer/throttle-engine";
+import type { MessageDbWriter } from "../messages/message-db-writer";
 import { reportUnsavedAnswer } from "./unsaved-answer";
 
 const logger = createEndpointLogger(false, defaultLocale);

@@ -6,7 +6,7 @@
 
 import { toLedgerCredits } from "@/credits/precision";
 
-import type { ToolExecutionContextImpl } from "../core/stream";
+import type { ToolExecutionContextImpl } from "../run-state/stream";
 
 export type TurnPause =
   | { kind: "steps"; steps: number }

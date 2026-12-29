@@ -15,7 +15,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../providers/native-agent/antigravity/constants";
 import { scopedTranslation } from "../stream/i18n";
-import { AbortReason } from "./core/constants";
+import { AbortReason } from "./run-state/constants";
 import type { shapeRunResult } from "./run-result";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
@@ -68,7 +68,7 @@ function result(
 
 it("uses the explicit skill for a missing legacy favorite and preserves an owned favorite", async () => {
   const { AiStreamRepository } = await import("./index");
-  const modality = await import("./core/modality-resolver");
+  const modality = await import("./model-choice/modality-resolver");
   const resolve = spyOn(modality, "resolveModelSkill").mockResolvedValue(
     fail({
       message: t("headless.errors.favoriteNotFound"),
@@ -433,7 +433,7 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
   const { ChatMessageRole } = await import("../../chat/enum");
   const { ChatModelId } = await import("../models");
   const { AiStreamRepository } = await import("./index");
-  const modality = await import("./core/modality-resolver");
+  const modality = await import("./model-choice/modality-resolver");
   const setupModule = await import("./setup/setup");
   const { ThreadsRepository } = await import("../../chat/threads/repository");
 

@@ -367,7 +367,7 @@ Blocks async and remote modes in incognito/public folders:
 
 ## Boundaries
 
-**`escalateToTask` wiring** lives in `agent/ai-stream/repository/core/escalation-handler.ts`.
+**`escalateToTask` wiring** lives in `agent/ai-stream/repository/setup/escalation-handler.ts`.
 It is an AI-stream concern: it connects the stream abort mechanism to the task row
 and revival flow. Execute-tool has no knowledge of stream abort reasons.
 

@@ -17,7 +17,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { ChatModelId } from "../models";
-import { AbortReason, StreamAbortError } from "../repository/core/constants";
+import { AbortReason, StreamAbortError } from "../repository/run-state/constants";
 import { scopedTranslation } from "../stream/i18n";
 import { hasAiRunModelSource } from "./constants";
 import endpoints from "./definition";

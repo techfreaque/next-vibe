@@ -10,7 +10,7 @@ import {
   spyOn,
 } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import * as quotaRoutes from "next-vibe/agent/ai-stream/providers/quota-routes";
+import * as quotaRoutes from "next-vibe/agent/ai-stream/providers/routing/quota-routes";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as realDatabase from "next-vibe/database";

@@ -27,7 +27,7 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import {
   AbortReason,
   StreamAbortError,
-} from "../../ai-stream/repository/core/constants";
+} from "../../ai-stream/repository/run-state/constants";
 import * as fixtureFetch from "../../ai-stream/testing/fetch-cache";
 import * as storageIndex from "../../chat/storage/index";
 import * as envAvailability from "../../availability/env-availability";

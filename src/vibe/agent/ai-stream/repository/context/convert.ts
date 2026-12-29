@@ -69,16 +69,16 @@ import {
 import { describeAudioContainer } from "../../../media/speech-to-text/audio-container";
 import { ApiProvider } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
-import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
-import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-signature";
+import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt/nano-gpt";
+import { thoughtSignatureOptions } from "../../providers/wire/gemini-thought-signature";
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
-import { compactedUserWordsPrompt } from "../compacting/user-words";
 import {
   isDocumentMimeType,
   unreadableDocumentNote,
-} from "../handlers/attachments";
+} from "../attachments/attachments";
+import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
+import { compactedUserWordsPrompt } from "../compacting/user-words";
 import {
   decodeAttachmentText,
   stripPromptUnsafeControls,

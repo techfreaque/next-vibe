@@ -19,12 +19,12 @@ import { agentEnv } from "../../../env";
 import * as envAvailability from "../../../availability/env-availability";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
-import { releaseOwnedRun } from "../core/run-heartbeat";
+import { releaseOwnedRun } from "../run-state/run-heartbeat";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { AiStreamRepository } from "../index";
-import { CreditValidatorHandler } from "../core/credit-validator-handler";
-import { StreamControl } from "../core/stream-control";
-import { clearStreamingState } from "../core/stream";
+import { CreditValidatorHandler } from "../billing/credit-validator-handler";
+import { StreamControl } from "../run-state/stream-control";
+import { clearStreamingState } from "../run-state/stream";
 import { createUserMessageWithAttachments } from "./messages";
 import { runAutoQueueBranch } from "./queue";
 import {

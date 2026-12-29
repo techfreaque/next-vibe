@@ -39,7 +39,7 @@ import {
 import {
   COMPACT_TRIGGER_MIN,
   getCompactTriggerCap,
-} from "./repository/core/constants";
+} from "./repository/run-state/constants";
 
 export { chatModelDefinitions, ChatModelId, chatModelSuccessors };
 export {
@@ -518,11 +518,11 @@ function optionHasReducedOutputLimit(option: ChatModelOption): boolean {
  * missing-key and admin-only guards still report against the model itself.
  *
  * `isRouteSkipped` (turn setup: routes with an evidenced upstream stall, see
- * providers/route-stall-breaker.ts) passes over a route while a later one
+ * providers/routing/route-stall-breaker.ts) passes over a route while a later one
  * still qualifies; when every route is skipped the first one serves anyway.
  *
  * `isQuotaOpen` (turn setup: the provider's plan quota is above its reserve,
- * providers/quota-routes.ts) moves a `quotaFirst` route ahead of every route
+ * providers/routing/quota-routes.ts) moves a `quotaFirst` route ahead of every route
  * of the same output length, the `preferred` one included: plan credits that
  * expire unused cost nothing. Without it, or once the quota is at the
  * reserve, the route keeps its price position (the failover of the route it

@@ -7,7 +7,7 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { getStorageAdapter } from "../../../chat/storage";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { ChatModelId } from "../../models";
-import type { CompactingDoneParams } from "../core/db-writer/compacting";
+import type { CompactingDoneParams } from "../messages/db-writer/compacting";
 import {
   boundCompactingCode,
   compactedCodeBlocks,

@@ -19,7 +19,7 @@ import { z } from "zod";
 import {
   PROVIDER_FAMILY_REPROBE_MS,
   recordProviderFamilyHold,
-} from "../../../ai-stream/providers/route-stall-breaker";
+} from "../../../ai-stream/providers/routing/route-stall-breaker";
 import { agentEnv } from "../../../env";
 import { ApiProvider } from "../../../models/models";
 import { aimlapiEndUserBlocks } from "../../image-generation/providers/aimlapi-end-user-block";

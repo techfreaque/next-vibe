@@ -21,7 +21,7 @@ import { z } from "zod";
 import {
   AbortReason,
   isStreamAbort,
-} from "../../../ai-stream/repository/core/constants";
+} from "../../../ai-stream/repository/run-state/constants";
 import { scopedTranslation as aiStreamTranslation } from "../../../ai-stream/stream/i18n";
 import { resolveWalletProviderApiKey } from "../../../env";
 import { compactImageForVision } from "../../shared/compact-vision-image";

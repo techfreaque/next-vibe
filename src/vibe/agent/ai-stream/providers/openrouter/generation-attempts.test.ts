@@ -21,7 +21,7 @@ import {
   inFlightGenerationId,
   recordBilledProviderRequestIds,
 } from "../../repository/loop/provider-request-ids";
-import { withBufferedToolCalls } from "../shared/tool-call-delta-buffer";
+import { withBufferedToolCalls } from "../wire/tool-call-delta-buffer";
 import { fetchWithReplacement } from "./replacement-attempts";
 import {
   type GenerationAttemptContext,

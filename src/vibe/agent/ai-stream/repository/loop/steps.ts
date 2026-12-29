@@ -16,22 +16,30 @@ import { TtsSynthesis } from "../../../media/text-to-speech/synthesis";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { isJsonRecord } from "../../providers/openrouter/routing";
+import { canFundCompaction } from "../billing/output-cost-cap";
+import {
+  producedImageFile,
+  readCacheUsage,
+  readImageOutputTokens,
+  readStepUpstreamCost,
+  TokenAccumulator,
+  withoutFailoverTokens,
+} from "../billing/token-accumulator";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
+import { splitInlineThink } from "../context/inline-think-splitter";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { noteRepeatedToolResults } from "../context/repeated-tool-result";
+import { estimateRequestInputTokens } from "../context/request-input";
 import { truncateToContextWindow } from "../context/token-budget";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
+import { injectPendingWakeUpResults } from "../revival/revival";
 import {
   AbortReason,
   getModelCompactTriggerCap,
   getMustFitTokens,
   StreamAbortError,
-} from "../core/constants";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { splitInlineThink } from "../core/inline-think-splitter";
-import { canFundCompaction } from "../core/output-cost-cap";
-import { estimateRequestInputTokens } from "../core/request-input";
-import { QueueRegistry } from "../core/stream";
-import { injectPendingWakeUpResults } from "../revival/revival";
+} from "../run-state/constants";
+import { QueueRegistry } from "../run-state/stream";
 import { advanceChainTip } from "./chain-tip";
 import { consumerEndLoopStops } from "./end-loop";
 import { accruedModelCreditsForTask } from "./finalize";
@@ -60,14 +68,6 @@ import {
   type FinishedCall,
   type FinishedStep,
 } from "./step-outcome";
-import {
-  producedImageFile,
-  readCacheUsage,
-  readImageOutputTokens,
-  readStepUpstreamCost,
-  TokenAccumulator,
-  withoutFailoverTokens,
-} from "./token-accumulator";
 import { cancelLimitAnswer, limitAnswerInstructions } from "./turn-end";
 
 export { sanitizeStepMessages } from "./step-message-normalization";

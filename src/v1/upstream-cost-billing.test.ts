@@ -8,14 +8,14 @@
  */
 
 import type { ProviderMetadata } from "ai";
-import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
+import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored/openuncensored";
 import { and, eq, inArray } from "drizzle-orm";
 import {
   type ChatModelOption,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "next-vibe/agent/ai-stream/providers/openrouter/pricing";
-import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/billing/token-accumulator";
 import {
   createE2ECreditUser,
   type E2ECreditUser,

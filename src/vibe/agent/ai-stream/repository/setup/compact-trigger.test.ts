@@ -20,7 +20,7 @@ import {
   CODING_COMPACT_TRIGGER,
   COMPACT_TRIGGER,
   getCompactTriggerCap,
-} from "../core/constants";
+} from "../run-state/constants";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 
 const CODER_MODELS = [

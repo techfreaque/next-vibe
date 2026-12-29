@@ -50,7 +50,7 @@ import {
   clearRouteStalls,
   PROVIDER_FAMILY_REPROBE_MS,
   recordProviderFamilyHold,
-} from "../../ai-stream/providers/route-stall-breaker";
+} from "../../ai-stream/providers/routing/route-stall-breaker";
 import { AIMLAPI_IMAGE_ACCOUNT_POLICY } from "./providers/aimlapi";
 import * as aimlapiProvider from "./providers/aimlapi";
 import * as modelsLabProvider from "./providers/modelslab";

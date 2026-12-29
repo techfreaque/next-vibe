@@ -52,14 +52,14 @@ import {
 import { chatModelDefinitions } from "../../models-definitions";
 import * as recorder from "../../provider-costs/recorder";
 import { createAimlApi } from "../../providers/aiml-api";
-import { createNanoGPT } from "../../providers/nano-gpt";
+import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import {
   type GenerationAttemptRecord,
   OpenRouterGenerationAttempts,
 } from "../../providers/openrouter/generation-attempts";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
-import { markProviderRequestFailureLogged } from "../../providers/shared/provider-failure-receipt";
-import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
+import { markProviderRequestFailureLogged } from "../../providers/wire/provider-failure-receipt";
+import { withBufferedToolCalls } from "../../providers/wire/tool-call-delta-buffer";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation } from "../../stream/i18n";
 import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
@@ -67,10 +67,10 @@ import {
   AbortReason,
   StreamAbortError,
   StreamErrorType,
-} from "../core/constants";
-import type { DeductAndEmitCreditsParams } from "../core/db-writer/credits";
-import { NativeRunMeter } from "../core/native-run-meter";
-import * as stream from "../core/stream";
+} from "../run-state/constants";
+import type { DeductAndEmitCreditsParams } from "../messages/db-writer/credits";
+import { NativeRunMeter } from "../../providers/native-agent/billing/native-run-meter";
+import * as stream from "../run-state/stream";
 import {
   readOpenRouterGenerationId,
   type reconcileCutOffStepCost,

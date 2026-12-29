@@ -1612,7 +1612,7 @@ export class ServerStartRepository {
       logger.info(formatDatabase("Database ready", "🗄️ "));
       void trackStartupPhase("native-chat-recovery", async () => {
         const { recoverNativeChatsAtBoot } =
-          await import("../../../agent/ai-stream/repository/core/native-chat-lifecycle/recovery");
+          await import("../../../agent/ai-stream/providers/native-agent/chat-lifecycle/recovery");
         await recoverNativeChatsAtBoot(locale, logger);
       }).catch((error: Error) => {
         logger.error("[NativeChat] Boot scan failed", {
@@ -2360,7 +2360,7 @@ export class ServerStartRepository {
       "bun",
       [
         "--preload",
-        "./src/vibe/agent/ai-stream/providers/shared/debug-file-logger.ts",
+        "./src/vibe/agent/ai-stream/providers/wire/debug-file-logger.ts",
         outputFile,
       ],
       {

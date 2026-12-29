@@ -767,9 +767,9 @@ test("the setup schema and normal filtered pulse use the durable schedule path",
 
 test("the scheduler wins admission once and a racing owner send is durably queued once", async () => {
   const { claimBackgroundMainStream, releaseThreadRun } =
-    await import("next-vibe/agent/ai-stream/repository/core/streaming-state");
+    await import("next-vibe/agent/ai-stream/repository/run-state/streaming-state");
   const { ownedRunIds } =
-    await import("next-vibe/agent/ai-stream/repository/core/run-heartbeat");
+    await import("next-vibe/agent/ai-stream/repository/run-state/run-heartbeat");
   const { persistBackgroundQueuedMessage } =
     await import("next-vibe/agent/ai-stream/run/scheduling/queue");
   const { runNextBackgroundDelivery } = await import("./deliveries");
@@ -995,9 +995,9 @@ test("the registered revival forwards the stable occurrence and owner to headles
 
 test("a stale scheduler attempt leaves its event pending and preserves a replacement owner's heartbeat", async () => {
   const { claimBackgroundMainStream, releaseThreadRun } =
-    await import("next-vibe/agent/ai-stream/repository/core/streaming-state");
+    await import("next-vibe/agent/ai-stream/repository/run-state/streaming-state");
   const { ownedRunIds, registerOwnedRun } =
-    await import("next-vibe/agent/ai-stream/repository/core/run-heartbeat");
+    await import("next-vibe/agent/ai-stream/repository/run-state/run-heartbeat");
   const { takeNextQueued } =
     await import("next-vibe/agent/ai-stream/repository/intake/turn-admission");
   const { persistBackgroundQueuedMessage } =

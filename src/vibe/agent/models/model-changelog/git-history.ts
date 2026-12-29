@@ -57,6 +57,9 @@ export const PRICE_FACTOR_FILES = {
   constants: "src/products/constants.ts",
   models: "src/vibe/agent/models/models.ts",
   openUncensored:
+    "src/vibe/agent/ai-stream/providers/openuncensored/openuncensored-pricing.ts",
+  /** The same file in commits before the supplier folders. */
+  openUncensoredBeforeMove:
     "src/vibe/agent/ai-stream/providers/openuncensored-pricing.ts",
   video: "src/vibe/agent/media/video-generation/models.ts",
   /** The same file in commits before the media folder. */
@@ -99,7 +102,9 @@ function readFactorsAt(root: string, commit: string): PriceFactors {
   return parsePriceFactors({
     constants: read(PRICE_FACTOR_FILES.constants),
     models: read(PRICE_FACTOR_FILES.models),
-    openUncensored: read(PRICE_FACTOR_FILES.openUncensored),
+    openUncensored:
+      read(PRICE_FACTOR_FILES.openUncensored) ||
+      read(PRICE_FACTOR_FILES.openUncensoredBeforeMove),
     video:
       read(PRICE_FACTOR_FILES.video) ||
       read(PRICE_FACTOR_FILES.videoBeforeMove),

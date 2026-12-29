@@ -27,23 +27,23 @@ import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
-import { stopMessage, turnStoppedAt } from "../repository/core/early-stop";
-import {
-  type LocalCancelResult,
-  LocalStreamRuns,
-} from "../repository/core/local-stream-runs";
-import { cancelNativeChat } from "../repository/core/native-chat-lifecycle/cancel";
+import { cancelNativeChat } from "../providers/native-agent/chat-lifecycle/cancel";
 import {
   nativeChatFence,
   nativeChatTargets,
   nativeClaimFields,
-} from "../repository/core/native-chat-lifecycle/claim";
-import { scopedTranslation as nativeLifecycleTranslation } from "../repository/core/native-chat-lifecycle/i18n";
-import { attachNativeChat } from "../repository/core/native-chat-lifecycle/recovery";
+} from "../providers/native-agent/chat-lifecycle/claim";
+import { scopedTranslation as nativeLifecycleTranslation } from "../providers/native-agent/chat-lifecycle/i18n";
+import { attachNativeChat } from "../providers/native-agent/chat-lifecycle/recovery";
+import {
+  type LocalCancelResult,
+  LocalStreamRuns,
+} from "../repository/run-state/local-stream-runs";
 import {
   clearStreamingState,
   setStreamingStateAborting,
-} from "../repository/core/stream";
+} from "../repository/run-state/stream";
+import { stopMessage, turnStoppedAt } from "../repository/setup/early-stop";
 import { withdrawMessage } from "../stream/withdraw-message";
 import {
   cancelRowlessStream,

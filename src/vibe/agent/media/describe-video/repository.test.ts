@@ -18,9 +18,9 @@ import * as inferenceState from "next-vibe/remote-connection/inference-state";
 import * as spending from "@/credits/anti-farming/spending";
 import { CreditRepository } from "@/credits/repository";
 
-import { createNanoGPT } from "../../ai-stream/providers/nano-gpt";
-import { ProviderFactory } from "../../ai-stream/repository/core/infra";
-import { ModalityResolver } from "../../ai-stream/repository/core/modality-resolver";
+import { createNanoGPT } from "../../ai-stream/providers/nano-gpt/nano-gpt";
+import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import {
   ImageVisionModelId,
   imageVisionModelOptions,

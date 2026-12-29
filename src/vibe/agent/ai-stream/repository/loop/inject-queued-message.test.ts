@@ -4,7 +4,7 @@ import { db as realDb } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
-import { QueueRegistry } from "../core/stream";
+import { QueueRegistry } from "../run-state/stream";
 import type { QueuedInjectState } from "./steps";
 
 const returning =

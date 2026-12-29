@@ -10,7 +10,7 @@ import { z } from "zod";
 import {
   logToolCallFailure,
   toolCallTarget,
-} from "../../agent/ai-stream/repository/core/tool-failure-log";
+} from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import { fetchStorageFileAsBase64 } from "../../agent/chat/storage/url-utils";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import {

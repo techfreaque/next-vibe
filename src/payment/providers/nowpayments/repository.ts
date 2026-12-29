@@ -10,7 +10,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { and, eq, sql } from "drizzle-orm";
-import { summarizeUpstreamError } from "next-vibe/agent/ai-stream/providers/shared/upstream-error";
+import { summarizeUpstreamError } from "next-vibe/agent/ai-stream/providers/wire/upstream-error";
 import { fetchProviderForRequest } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";

@@ -59,15 +59,15 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../chat/threads/[threadId]/messages/repository";
-import { StreamErrorType } from "../repository/core/constants";
-import { buildSseMessageRow } from "../repository/core/db-writer/sse-row";
-import { nativeClaimFields } from "../repository/core/native-chat-lifecycle/claim";
+import { nativeClaimFields } from "../providers/native-agent/chat-lifecycle/claim";
 import {
   attachNativeChat,
   recoverNativeChatsAtBoot,
-} from "../repository/core/native-chat-lifecycle/recovery";
-import { clearStreamingState } from "../repository/core/stream";
+} from "../providers/native-agent/chat-lifecycle/recovery";
 import { requeueDeadStart } from "../repository/intake/queued-start";
+import { buildSseMessageRow } from "../repository/messages/db-writer/sse-row";
+import { StreamErrorType } from "../repository/run-state/constants";
+import { clearStreamingState } from "../repository/run-state/stream";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
   STALE_RUN_QUEUED_MAX_AGE_MS,

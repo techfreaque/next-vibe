@@ -21,14 +21,14 @@ import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
 
-import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
-import { markToolFailureLogged } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/run-state/stream";
 import {
   nestedTargetName,
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
   unwrapSelfToolEnvelope,
-} from "../../agent/ai-stream/repository/loop/execute-tool-args";
+} from "../../agent/ai-stream/repository/tools/execute-tool-args";
+import { markToolFailureLogged } from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import {
   AI_RUN_ALIAS,
   hasAiRunModelSource,

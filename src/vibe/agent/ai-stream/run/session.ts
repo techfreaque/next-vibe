@@ -19,7 +19,7 @@ import {
   STEP_REPLACED,
   STEP_STOPPED_BY_USER,
   StreamErrorType,
-} from "../repository/core/constants";
+} from "../repository/run-state/constants";
 import { AgentStatus } from "./enum";
 import { aiRunNames } from "./names/db";
 

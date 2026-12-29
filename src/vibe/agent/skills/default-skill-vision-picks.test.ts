@@ -15,7 +15,7 @@ import {
   DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
 } from "../ai-stream/constants";
-import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
+import { ModalityResolver } from "../ai-stream/repository/model-choice/modality-resolver";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,

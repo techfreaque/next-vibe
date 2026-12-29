@@ -12,7 +12,7 @@ import "server-only";
 
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
-import { readGabAccountCredits } from "next-vibe/agent/ai-stream/providers/quota-routes";
+import { readGabAccountCredits } from "next-vibe/agent/ai-stream/providers/routing/quota-routes";
 import {
   ApiProvider,
   apiProviderDisplayNames,

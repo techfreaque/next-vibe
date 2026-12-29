@@ -28,9 +28,12 @@ import {
 import { ThreadStreamingState } from "../../chat/enum";
 import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { AiStreamRepository } from "../repository";
-import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import { checkRunRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
+import {
+  AbortReason,
+  StreamAbortError,
+} from "../repository/run-state/constants";
 import type { AiStreamT } from "../stream/i18n";
 import type { AiStreamRunPostResponseOutput } from "./definition";
 import { scopedTranslation as runTranslation } from "./i18n";

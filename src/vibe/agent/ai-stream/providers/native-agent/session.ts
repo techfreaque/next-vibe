@@ -7,7 +7,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type ChatMessage, chatThreads } from "../../../chat/db";
-import { fetchAncestorBranch } from "../../repository/core/tree-walk";
+import { fetchAncestorBranch } from "../../repository/context/tree-walk";
 import { nativeAgentSessions } from "./db";
 import type { NativeGatewayPump } from "./gateway-pump";
 import type { NativeEvent } from "./native-events";

@@ -24,15 +24,15 @@ import { formatContextWindow } from "../../../models/context-window";
 import { isModelProviderAvailable } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
+import { suggestChatModels } from "../model-choice/suggest-models";
 import {
   CONTEXT_REFUSAL_CAUSES,
   type ContextRefusalCause,
-} from "../core/constants";
-import { suggestChatModels } from "../core/suggest-models";
+} from "../run-state/constants";
 import { scopedTranslation } from "./i18n";
 import { minimumOutputTokens, promptFitsContextWindow } from "./token-budget";
 
-export { CONTEXT_REFUSAL_CAUSES } from "../core/constants";
+export { CONTEXT_REFUSAL_CAUSES } from "../run-state/constants";
 
 /**
  * Models this user may run here whose window fits `promptTokens` plus the

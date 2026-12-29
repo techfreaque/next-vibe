@@ -17,7 +17,7 @@ import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
 import { AUDIO_GEN_TOOL_NAME } from "../../../media/music-generation/constants";
 import { VIDEO_GEN_TOOL_NAME } from "../../../media/video-generation/constants";
 import type { ModelFeatures } from "../../../models/models";
-import { splitInlineThink } from "../core/inline-think-splitter";
+import { splitInlineThink } from "../context/inline-think-splitter";
 
 export const DEFAULT_TEMPERATURE = 0.7;
 

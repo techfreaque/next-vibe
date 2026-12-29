@@ -73,7 +73,7 @@ export interface PriceFactorTexts {
   constants: string;
   /** src/vibe/agent/models/models.ts */
   models: string;
-  /** src/vibe/agent/ai-stream/providers/openuncensored-pricing.ts */
+  /** src/vibe/agent/ai-stream/providers/openuncensored/openuncensored-pricing.ts */
   openUncensored: string;
   /** src/vibe/agent/media/video-generation/models.ts (pre-2026-12-06 failed-job table) */
   video: string;

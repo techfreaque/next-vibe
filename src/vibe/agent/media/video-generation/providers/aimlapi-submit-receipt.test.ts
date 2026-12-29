@@ -10,7 +10,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   activeProviderFamilyHold,
   clearRouteStalls,
-} from "../../../ai-stream/providers/route-stall-breaker";
+} from "../../../ai-stream/providers/routing/route-stall-breaker";
 import { agentEnv } from "../../../env";
 import { ApiProvider } from "../../../models/models";
 import { generateVideoWithAimlapi } from "./aimlapi";

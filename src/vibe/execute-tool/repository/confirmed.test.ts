@@ -11,7 +11,7 @@ import {
 } from "next-vibe/logger/security-event";
 import { z } from "zod";
 
-import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { TOOL_CALL_FAILED } from "../../agent/ai-stream/repository/tools/tool-failure-log";
 import type { ChatMessage } from "../../agent/chat/db";
 import { ChatMessageRole } from "../../agent/chat/enum";
 import videoEndpoints from "../../agent/media/video-generation/definition";

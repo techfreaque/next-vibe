@@ -2,7 +2,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
 
-import { bindProviderRequestBody } from "../shared/stream-transport";
+import { bindProviderRequestBody } from "../wire/stream-transport";
 import {
   applyPriceLimit,
   clearRestingLimits,

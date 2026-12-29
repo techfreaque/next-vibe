@@ -39,10 +39,13 @@ import {
   buildToolResultOutput,
   toolOutputForModel,
 } from "../context/tool-output";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { type ToolExecutionContextImpl } from "../core/stream";
-import { releaseThreadRun, type ThreadRunClaim } from "../core/streaming-state";
-import { walkToLeafMessage } from "../core/tree-walk";
+import { walkToLeafMessage } from "../context/tree-walk";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
+import { type ToolExecutionContextImpl } from "../run-state/stream";
+import {
+  releaseThreadRun,
+  type ThreadRunClaim,
+} from "../run-state/streaming-state";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { deliverRemoteWakeUp, listenForRemoteWakeUps } from "./wake-up-signal";
 

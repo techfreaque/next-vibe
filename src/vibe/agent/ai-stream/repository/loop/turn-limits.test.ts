@@ -47,8 +47,8 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
-import { logToolCallFailure } from "../core/tool-failure-log";
-import { ProviderFactory } from "../core/infra";
+import { logToolCallFailure } from "../tools/tool-failure-log";
+import { ProviderFactory } from "../model-choice/infra";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
@@ -74,14 +74,14 @@ import {
   chatModelOptionsPool,
   getChatModelById,
 } from "../../models";
-import { createNanoGPT } from "../../providers/nano-gpt";
+import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
-import { createOpenUncensored } from "../../providers/openuncensored";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
-import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
-import { waitForProviderStream } from "../../providers/shared/stream-transport";
-import * as toolCallWire from "../../providers/shared/tool-call-delta-buffer";
+import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored/openuncensored-pricing";
+import { markProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
+import { waitForProviderStream } from "../../providers/wire/stream-transport";
+import * as toolCallWire from "../../providers/wire/tool-call-delta-buffer";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { MidStreamCompactingHandler } from "../compacting/mid-stream";
@@ -90,26 +90,26 @@ import {
   AbortReason,
   StreamAbortError,
   StreamErrorType,
-} from "../core/constants";
-import { buildSseMessageRow } from "../core/db-writer/sse-row";
+} from "../run-state/constants";
+import { buildSseMessageRow } from "../messages/db-writer/sse-row";
 import {
   minAffordableOutputTokens,
   worstCaseOutputCredits,
-} from "../core/output-cost-cap";
-import * as stream from "../core/stream";
+} from "../billing/output-cost-cap";
+import * as stream from "../run-state/stream";
 import { StreamingTTSHandler } from "../core/streaming-tts";
-import { estimateInputTokens } from "../core/token-estimator";
-import { ToolsSetupHandler } from "../core/tools-setup-handler";
-import { TurnTiming } from "../core/turn-timing";
+import { estimateInputTokens } from "../billing/token-estimator";
+import { ToolsSetupHandler } from "../setup/tools-setup-handler";
+import { TurnTiming } from "../timing/turn-timing";
 import { StreamErrorCatchHandler } from "../errors/errors";
 import { accruedModelCreditsForTask } from "./finalize";
 import { StreamLoop } from "./loop";
-import { TokenAccumulator } from "./token-accumulator";
-import { onToolError, onToolResult, toolValidationCause } from "./tool-parts";
+import { TokenAccumulator } from "../billing/token-accumulator";
+import { onToolError, onToolResult, toolValidationCause } from "../tools/tool-parts";
 import {
   truncatedCallTarget,
   truncatedToolCallNote,
-} from "./truncated-tool-calls";
+} from "../tools/truncated-tool-calls";
 
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);

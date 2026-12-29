@@ -1,6 +1,6 @@
 import { expect, it, mock, spyOn } from "bun:test";
 
-import { buildSseMessageRow } from "../../agent/ai-stream/repository/core/db-writer/sse-row";
+import { buildSseMessageRow } from "../../agent/ai-stream/repository/messages/db-writer/sse-row";
 import { ChatMessageRole } from "../../agent/chat/enum";
 import messagesDefinition from "../../agent/chat/threads/[threadId]/messages/definition";
 import { DefaultFolderId } from "../../core/execution-context";

@@ -4,7 +4,7 @@ import { IdempotentRequestRepository } from "next-vibe/core/route/idempotency/re
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { stopMessage } from "../repository/core/early-stop";
+import { stopMessage } from "../repository/setup/early-stop";
 import definitions from "./definition";
 
 /** What a message is claimed under before anything of it is stored. */

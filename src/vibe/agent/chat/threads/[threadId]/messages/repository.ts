@@ -71,8 +71,8 @@ import { CronTaskStatus } from "next-vibe/tasks/enum";
 import { z } from "zod";
 
 import type { ChatModelId } from "../../../../ai-stream/models";
-import { fetchAncestorBranch } from "../../../../ai-stream/repository/core/tree-walk";
-import { normalizeWaitingExecuteToolCall } from "../../../../ai-stream/repository/loop/execute-tool-args";
+import { fetchAncestorBranch } from "../../../../ai-stream/repository/context/tree-walk";
+import { normalizeWaitingExecuteToolCall } from "../../../../ai-stream/repository/tools/execute-tool-args";
 import { SkillsRepository } from "../../../../skills/repository";
 import { clientPostedMetadata } from "../../../attachment-safety";
 import { bubbleFolderActivity } from "../../../bubble-folder-activity";

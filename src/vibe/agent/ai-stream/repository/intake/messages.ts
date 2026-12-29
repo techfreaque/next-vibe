@@ -44,9 +44,9 @@ import type { SttModelSelection } from "../../../media/speech-to-text/models";
 import { SpeechToTextRepository } from "../../../media/speech-to-text/repository";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
+import { FileAttachmentHandler } from "../attachments/attachments";
 import { incognitoAttachmentId } from "../context/bridged-attachment";
 import { attachInlineMedia } from "../context/inline-media";
-import { FileAttachmentHandler } from "../handlers/attachments";
 import {
   type AttachmentUploadOutcome,
   type AttachmentUploadResult,

@@ -26,8 +26,8 @@ import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/em
 import { ApiProvider, getFreeTierCreditRatio } from "../../models/models";
 import { ChatModelId } from "../models";
 import { scopedTranslation } from "../stream/i18n";
-import { deductAndEmitCredits } from "./core/db-writer/credits";
-import { MessageDbWriter } from "./core/message-db-writer";
+import { deductAndEmitCredits } from "./messages/db-writer/credits";
+import { MessageDbWriter } from "./messages/message-db-writer";
 import { shapeRunResult } from "./run-result";
 
 const logger = createEndpointLogger(false, defaultLocale);

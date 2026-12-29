@@ -22,29 +22,32 @@ import {
   isRetiredChatModel,
   routeLacksImageInput,
 } from "next-vibe/agent/ai-stream/models";
-import { isRegionRefusal as isRouteRegionRefusal } from "next-vibe/agent/ai-stream/providers/content-refusal-failover";
 import { verifiedModelEndpoints } from "next-vibe/agent/ai-stream/providers/openrouter/verified-endpoints";
-import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
-import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/quota-routes";
+import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored/openuncensored";
+import { isRegionRefusal as isRouteRegionRefusal } from "next-vibe/agent/ai-stream/providers/routing/content-refusal-failover";
+import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/routing/quota-routes";
 import {
   activeProviderAccountHold,
   isRouteStalled,
   providerAccountHoldRetryAfterSeconds,
-} from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
-import { isProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/shared/provider-failure-receipt";
+} from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
+import { isProviderRequestFailureLogged } from "next-vibe/agent/ai-stream/providers/wire/provider-failure-receipt";
+import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/billing/credit-holds";
+import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/billing/output-cost-cap";
+import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/billing/output-token-limit";
+import { PROVIDER_REQUEST_CONTEXT_CODE } from "next-vibe/agent/ai-stream/repository/billing/provider-request-budget";
+import {
+  chargeCutOffStep,
+  type CostStreamOutcome,
+  estimateCutOffStepCost,
+  readStepUpstreamCost,
+  TokenAccumulator,
+} from "next-vibe/agent/ai-stream/repository/billing/token-accumulator";
+import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/context/request-input";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
 } from "next-vibe/agent/ai-stream/repository/context/token-budget";
-import {
-  AbortReason,
-  StreamAbortError,
-} from "next-vibe/agent/ai-stream/repository/core/constants";
-import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
-import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/output-token-limit";
-import { PROVIDER_REQUEST_CONTEXT_CODE } from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
-import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/core/request-input";
-import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-refusal-failover";
 import {
   type CutOffCostResult,
   reconcileCutOffStepCost,
@@ -54,17 +57,14 @@ import {
   resolveCutOffUpstreamCost,
 } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
-import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
 import { cutOffPrompt } from "next-vibe/agent/ai-stream/repository/loop/cut-off-prompt";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { absorbProviderCutStep } from "next-vibe/agent/ai-stream/repository/loop/provider-cut";
+import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/model-choice/route-refusal-failover";
 import {
-  chargeCutOffStep,
-  type CostStreamOutcome,
-  estimateCutOffStepCost,
-  readStepUpstreamCost,
-  TokenAccumulator,
-} from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+  AbortReason,
+  StreamAbortError,
+} from "next-vibe/agent/ai-stream/repository/run-state/constants";
 import { scopedTranslation as streamScopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { aimlapiSafetyIdentifier } from "next-vibe/agent/media/shared/aimlapi-safety-identifier";

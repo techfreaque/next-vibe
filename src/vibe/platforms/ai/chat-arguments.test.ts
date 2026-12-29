@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
-} from "../../agent/ai-stream/repository/loop/execute-tool-args";
+} from "../../agent/ai-stream/repository/tools/execute-tool-args";
 import { planImageCrop } from "../../agent/media/image-crop/plan";
 import type { ChatMediaFile } from "./chat-arguments";
 import {

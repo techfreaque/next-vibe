@@ -25,8 +25,8 @@ import {
   type LocalCancelResult,
   type LocalStreamRun,
   LocalStreamRuns,
-} from "../repository/core/local-stream-runs";
-import { StreamControl } from "../repository/core/stream-control";
+} from "../repository/run-state/local-stream-runs";
+import { StreamControl } from "../repository/run-state/stream-control";
 
 /** How long a cancelled stream gets to finalize itself before the cancel
  *  path treats it as orphaned. Below the client's 15s safety timeout. */

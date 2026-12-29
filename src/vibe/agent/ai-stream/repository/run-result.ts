@@ -17,8 +17,8 @@ import { ChatMessageRole } from "../../chat/enum";
 import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import type { AiStreamRunPostResponseOutput } from "../run/definition";
 import type { AiStreamT } from "../stream/i18n";
-import { AbortReason } from "./core/constants";
 import { providerErrorTranslationKey } from "./errors/provider-error-key";
+import { AbortReason } from "./run-state/constants";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
 /** Return true when the parent explicitly stopped a child before it produced output. */

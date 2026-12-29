@@ -1,7 +1,7 @@
 /** The text an aborted turn leaves in the thread. */
 
 import type { AiStreamT } from "../../stream/i18n";
-import { AbortReason, type StreamAbortError } from "../core/constants";
+import { AbortReason, type StreamAbortError } from "../run-state/constants";
 
 export interface AbortMessageOptions {
   readonly modelName?: string;

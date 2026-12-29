@@ -50,7 +50,7 @@ import type { NativeRunOptions } from "../ai-stream/providers/native-agent/optio
 import type {
   ProviderFailureDetail,
   TurnTimingMetadata,
-} from "../ai-stream/repository/core/turn-timing-schema";
+} from "../ai-stream/repository/timing/turn-timing-schema";
 import type { AudioAttachmentMode } from "../ai-stream/stream/audio-attachment-mode";
 import { standardFolderKinds } from "./folders/standard-name";
 import { RecordedReportReasonDB } from "./moderation/report-reason";
@@ -88,7 +88,7 @@ import type { z } from "zod";
 
 import type { ChatModelId } from "../ai-stream/models";
 import type { NativeTool } from "../ai-stream/providers/native-agent/tool-name";
-import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
+import type { MessageVariant } from "../ai-stream/repository/model-choice/modality-resolver";
 import type { Modality } from "../models/enum";
 import type { FavoriteConfig } from "../skills/favorites/db";
 import type { UsageMeterMetadata } from "../usage-meter/schema";

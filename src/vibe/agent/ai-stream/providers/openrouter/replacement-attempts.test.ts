@@ -11,7 +11,7 @@ import { describe, expect, it, spyOn } from "bun:test";
 
 import { withVerifiedEndpointDispatch, applyExpectedCostRouting } from "./expected-cost";
 import { withPriceLimitFallback } from "./price-limit";
-import { ROUTE_STALL_HOLD_MS } from "../route-stall-breaker";
+import { ROUTE_STALL_HOLD_MS } from "../routing/route-stall-breaker";
 import {
   type FetchFn,
   fetchWithReplacement,

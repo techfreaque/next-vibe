@@ -617,11 +617,11 @@ it("settles the three sources against disposable wallets across local, hosted an
   const { createE2EUser } = await import("../chat/testing/e2e-seed");
   const { CreditRepository } = await import("@/credits/repository");
   const { CreditValidatorHandler } =
-    await import("../ai-stream/repository/core/credit-validator-handler");
+    await import("../ai-stream/repository/billing/credit-validator-handler");
   const { NativeRunMeter } =
-    await import("../ai-stream/repository/core/native-run-meter");
+    await import("../ai-stream/providers/native-agent/billing/native-run-meter");
   const { MessageDbWriter } =
-    await import("../ai-stream/repository/core/message-db-writer");
+    await import("../ai-stream/repository/messages/message-db-writer");
   const { bindOwnerUsageRun } = await import("./stream-meter");
   const { recordOwnerRemoteUsage } = await import("./remote");
   const { getOwnerNestedMeter, settleOwnerNestedUsage } =
@@ -968,7 +968,7 @@ it("settles the three sources against disposable wallets across local, hosted an
 
 it("bounds the native model's live list value independently of the wallet", async () => {
   const { NativeRunMeter } =
-    await import("../ai-stream/repository/core/native-run-meter");
+    await import("../ai-stream/providers/native-agent/billing/native-run-meter");
   const meter = new NativeRunMeter(nativeModel);
   const stop = mock(() => undefined);
   meter.enforceListValueLimit(0.01, stop);

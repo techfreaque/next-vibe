@@ -5,11 +5,11 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { scopedTranslation } from "../../stream/i18n";
-import { AbortReason, StreamAbortError } from "../core/constants";
+import { AbortReason, StreamAbortError } from "../run-state/constants";
 import { abortInterruptionMessage } from "./abort-message";
 import type { reconcileCutOffStepCost } from "./cut-off-cost";
 import { CUT_OFF_COST_LATE_RETRY_DELAYS_MS } from "./cut-off-cost";
-import type { CutOffStepEstimate } from "../loop/token-accumulator";
+import type { CutOffStepEstimate } from "../billing/token-accumulator";
 import { lateCutOffCostLookup, resolveCutOffUpstreamCost } from "./errors";
 
 const { t } = scopedTranslation.scopedT("en-US");

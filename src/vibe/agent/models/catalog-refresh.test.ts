@@ -10,7 +10,7 @@ import {
   chatModelOptionsPool,
   getChatModelById,
 } from "../ai-stream/models";
-import { ProviderFactory } from "../ai-stream/repository/core/infra";
+import { ProviderFactory } from "../ai-stream/repository/model-choice/infra";
 import { agentEnv } from "../env";
 import { getVideoGenRoutes, VideoGenModelId } from "../media/video-generation/models";
 import { generateVideoWithOpenRouter } from "../media/video-generation/providers/openrouter";

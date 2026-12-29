@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/core/request-input";
+import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/context/request-input";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";

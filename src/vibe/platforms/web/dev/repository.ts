@@ -367,7 +367,7 @@ export class DevRepository {
         if (!data.skipDbSetup) {
           try {
             const { recoverNativeChatsAtBoot } =
-              await import("../../../agent/ai-stream/repository/core/native-chat-lifecycle/recovery");
+              await import("../../../agent/ai-stream/providers/native-agent/chat-lifecycle/recovery");
             await recoverNativeChatsAtBoot(locale, logger);
           } catch (error) {
             logger.error("[NativeChat] Development boot scan failed", {

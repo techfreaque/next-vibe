@@ -21,13 +21,13 @@ import { CreditRepository } from "@/credits/repository";
 import {
   createNanoGPT,
   LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES,
-} from "../../ai-stream/providers/nano-gpt";
-import { ProviderFactory } from "../../ai-stream/repository/core/infra";
-import { ModalityResolver } from "../../ai-stream/repository/core/modality-resolver";
+} from "../../ai-stream/providers/nano-gpt/nano-gpt";
+import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import {
   logToolCallFailure,
   TOOL_CALL_FAILED,
-} from "../../ai-stream/repository/core/tool-failure-log";
+} from "../../ai-stream/repository/tools/tool-failure-log";
 import {
   ImageVisionModelId,
   imageVisionModelOptions,

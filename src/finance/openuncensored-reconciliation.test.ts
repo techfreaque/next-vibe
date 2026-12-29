@@ -3,7 +3,7 @@ import { describe, expect, it, mock } from "bun:test";
 import {
   createOpenUncensored,
   takeOpenUncensoredCharge,
-} from "next-vibe/agent/ai-stream/providers/openuncensored";
+} from "next-vibe/agent/ai-stream/providers/openuncensored/openuncensored";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 

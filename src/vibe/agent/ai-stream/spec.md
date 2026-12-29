@@ -313,7 +313,7 @@ For tools that may run longer than the configured timeout (SSH, coding-agent):
 
 **Escalation**: tool calls `context.escalateToTask(options?)` before long-running work:
 
-1. `wireEscalateToTask` (in `repository/core/escalation-handler.ts`) creates a
+1. `wireEscalateToTask` (in `repository/setup/escalation-handler.ts`) creates a
    RUNNING `cronTasks` row via `TaskCompletion.createEscalationTask`.
 2. Sets `toolExecutionContext.waitingForRemoteResult=true`, `pendingTimeoutMs` from
    endpoint config.

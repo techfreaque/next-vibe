@@ -9,15 +9,15 @@ import {
   type ChatModelOption,
   chatModelOptionsPool,
 } from "../ai-stream/models";
+import { nativeQuotaProvider } from "../ai-stream/providers/native-agent/billing/native-quota";
+import type { NativeMeterReading } from "../ai-stream/providers/native-agent/billing/native-run-meter";
 import { readSavedQuota } from "../ai-stream/providers/native-agent/quota/repository";
-import { nativeQuotaProvider } from "../ai-stream/repository/core/native-quota";
-import type { NativeMeterReading } from "../ai-stream/repository/core/native-run-meter";
-import type { ModelStepUsage } from "../ai-stream/repository/loop/state";
 import {
   producedImageFile,
   readCacheUsage,
   readImageOutputTokens,
-} from "../ai-stream/repository/loop/token-accumulator";
+} from "../ai-stream/repository/billing/token-accumulator";
+import type { ModelStepUsage } from "../ai-stream/repository/loop/state";
 import { meteredBudgetCredits } from "./budget";
 import {
   measureLocalUsage,

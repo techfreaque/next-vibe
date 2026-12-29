@@ -40,12 +40,12 @@ import {
   PROVIDER_SETTLEMENT_FACTORS,
   routeMaxOutputTokens,
 } from "./models";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./providers/openuncensored-pricing";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./providers/openuncensored/openuncensored-pricing";
 import {
   clearRouteStalls,
   isRouteStalled,
   recordRouteStall,
-} from "./providers/route-stall-breaker";
+} from "./providers/routing/route-stall-breaker";
 
 type Route = ModelDefinition["providers"][number];
 

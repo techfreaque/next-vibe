@@ -1139,7 +1139,7 @@ class ViteCompiler {
       "payment/refund/clawback.ts": "payment-clawback",
       "vibe/agent/ai-stream/repository/context/convert.ts": "stream-convert",
       "vibe/agent/ai-stream/repository/errors/errors.ts": "stream-errors",
-      "vibe/agent/ai-stream/repository/core/credit-validator-handler.ts":
+      "vibe/agent/ai-stream/repository/billing/credit-validator-handler.ts":
         "stream-credit-validator",
     }).map(([path, name]) => ({
       name,

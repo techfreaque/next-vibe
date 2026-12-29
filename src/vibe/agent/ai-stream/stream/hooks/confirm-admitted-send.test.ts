@@ -22,7 +22,7 @@ import {
   removeMessage,
   upsertMessage,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
-import { buildSseMessageRow } from "../../repository/core/db-writer/sse-row";
+import { buildSseMessageRow } from "../../repository/messages/db-writer/sse-row";
 import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../constants";
 import definitions from "../definition";
 import {

@@ -95,7 +95,7 @@ import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_MIN,
   getModelCompactTriggerCap,
-} from "../../ai-stream/repository/core/constants";
+} from "../../ai-stream/repository/run-state/constants";
 import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
 import cortexDreamDefinitions from "../../cortex/dream/definition";
 import { MemoryRunReceipt } from "../../cortex/dream/receipt";

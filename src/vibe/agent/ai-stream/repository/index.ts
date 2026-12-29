@@ -98,11 +98,15 @@ import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
+import {
+  formatNoEligibleNativeModelMessage,
+  resolveAutoNativeModelDetailed,
+} from "../providers/native-agent/native-auto-model";
 import { resolveTurnRunOptions } from "../providers/native-agent/options/resolve";
 import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { NativeTurnSession } from "../providers/native-agent/session";
 import { resolveNativeRepository } from "../providers/native-agent/workspace";
-import { isProviderRequestFailureLogged } from "../providers/shared/provider-failure-receipt";
+import { isProviderRequestFailureLogged } from "../providers/wire/provider-failure-receipt";
 import { headlessPlacement } from "../run/child-placement";
 import {
   hasAiRunModelSource,
@@ -121,6 +125,9 @@ import type {
 } from "../stream/definition";
 import type { AiStreamT } from "../stream/i18n";
 import { buildSystemPrompt } from "../system-prompt/builder";
+import { GapFillExecutor } from "./attachments/gap-fill-executor";
+import type { SetupCreditRefusal } from "./billing/credit-validator-handler";
+import { estimateModelMessageTokens } from "./billing/token-estimator";
 import {
   absorbUnusedSummary,
   backgroundSummaries,
@@ -135,6 +142,7 @@ import {
   largestAttachedFile,
 } from "./context/context-refusal";
 import { rebuildWithCompactedHistory } from "./context/history";
+import { estimateRequestInputTokens } from "./context/request-input";
 import {
   minimumOutputTokens,
   planContextTruncation,
@@ -143,55 +151,16 @@ import {
   tokenCalibrationForModel,
 } from "./context/token-budget";
 import {
-  AbortReason,
-  isStreamAbort,
-  StreamAbortError,
-  StreamErrorType,
-} from "./core/constants";
-import type { SetupCreditRefusal } from "./core/credit-validator-handler";
-import { turnStoppedAt } from "./core/early-stop";
-import {
-  IncognitoTurnDeliveryCollector,
-  NO_DELIVERY_STORE,
-} from "./core/incognito-delivery";
-import { ProviderFactory } from "./core/infra";
-import { LocalStreamRuns } from "./core/local-stream-runs";
-import { resolveModelSkill } from "./core/modality-resolver";
-import {
-  formatNoEligibleNativeModelMessage,
-  resolveAutoNativeModelDetailed,
-} from "./core/native-auto-model";
-import { estimateRequestInputTokens } from "./core/request-input";
-import { releaseOwnedRun } from "./core/run-heartbeat";
-import {
-  type ClearStreamingResult,
-  clearStreamingState,
-  QueueRegistry,
-  setStreamingStateWaiting,
-} from "./core/stream";
-import {
-  claimBackgroundMainStream,
-  clearSettledBackgroundHeartbeat,
-  emitStreamingState,
-  releaseThreadRun,
-  type ThreadRunClaim,
-} from "./core/streaming-state";
-import { estimateModelMessageTokens } from "./core/token-estimator";
-import {
   fetchAncestorBranch,
   findLatestThreadMessage,
   walkToLeafMessage,
-} from "./core/tree-walk";
-import { TurnTiming } from "./core/turn-timing";
+} from "./context/tree-walk";
 import {
   emitSetupError,
   emitStreamCreationError,
   StreamErrorCatchHandler,
 } from "./errors/errors";
 import { reportUnsavedAnswer } from "./errors/unsaved-answer";
-import { GapFillExecutor } from "./handlers/gap-fill-executor";
-import { InitialEventsHandler } from "./handlers/initial-events-handler";
-import { StreamStartHandler } from "./handlers/stream-start-handler";
 import { runAutoQueueBranch } from "./intake/queue";
 import { queueAfterTurn } from "./intake/queue-action";
 import {
@@ -208,6 +177,12 @@ import {
 import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
 import { measuredPromptOfHistory } from "./loop/cut-off-prompt";
 import { StreamLoop } from "./loop/loop";
+import {
+  IncognitoTurnDeliveryCollector,
+  NO_DELIVERY_STORE,
+} from "./messages/incognito-delivery";
+import { ProviderFactory } from "./model-choice/infra";
+import { resolveModelSkill } from "./model-choice/modality-resolver";
 import { type RelayBranchParams, runRelayBranch } from "./relay/caller";
 import { drainHandoffTaskId, parkDrainHandoff } from "./revival/drain-handoff";
 import {
@@ -222,12 +197,37 @@ import {
 } from "./revival/revival";
 import { logHeadlessMissingAssistant, shapeRunResult } from "./run-result";
 import {
+  AbortReason,
+  isStreamAbort,
+  StreamAbortError,
+  StreamErrorType,
+} from "./run-state/constants";
+import { LocalStreamRuns } from "./run-state/local-stream-runs";
+import { releaseOwnedRun } from "./run-state/run-heartbeat";
+import {
+  type ClearStreamingResult,
+  clearStreamingState,
+  QueueRegistry,
+  setStreamingStateWaiting,
+} from "./run-state/stream";
+import {
+  claimBackgroundMainStream,
+  clearSettledBackgroundHeartbeat,
+  emitStreamingState,
+  releaseThreadRun,
+  type ThreadRunClaim,
+} from "./run-state/streaming-state";
+import { turnStoppedAt } from "./setup/early-stop";
+import {
   type HeadlessIntake,
   type HeadlessPreCall,
   runHeadlessIntakePhase,
 } from "./setup/headless-intake-phase";
 import { restrictIncognitoHistoryStorage } from "./setup/incognito-storage-refs";
+import { InitialEventsHandler } from "./setup/initial-events-handler";
 import { type HeadlessAiStreamResult, setupAiStream } from "./setup/setup";
+import { StreamStartHandler } from "./setup/stream-start-handler";
+import { TurnTiming } from "./timing/turn-timing";
 
 /**
  * The single source of truth for createAiStream's parameters. The overloads
@@ -3664,7 +3664,7 @@ export class AiStreamRepository {
           localRun.runId === toolExecutionContext.streamRunId
         ) {
           const { flushLocalNativeChatSteers } =
-            await import("./core/native-chat-lifecycle/steer");
+            await import("../providers/native-agent/chat-lifecycle/steer");
           await flushLocalNativeChatSteers(localRun.native.key, user, logger);
         }
         const ownerRunId = toolExecutionContext.streamRunId;

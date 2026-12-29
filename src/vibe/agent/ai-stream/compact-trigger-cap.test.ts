@@ -27,7 +27,7 @@ import {
   COMPACT_TRIGGER_PERCENTAGE,
   getCompactTriggerCap,
   getModelCompactTriggerCap,
-} from "./repository/core/constants";
+} from "./repository/run-state/constants";
 
 describe("compact trigger cap", () => {
   it("matches the runtime clamp for GLM 5.3 Uncensored (1M context)", () => {

@@ -104,6 +104,10 @@ import { resolveSkillFavoriteContext } from "../../../skills/resolver";
 import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
 import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
 import { type ChatModelOption } from "../../models";
+import {
+  createNativeRunMeter,
+  type NativeRunMeter,
+} from "../../providers/native-agent/billing/native-run-meter";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import {
@@ -112,47 +116,47 @@ import {
   usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
-import { buildMessageContext } from "../context/history";
-import { mediaModelsNote } from "../context/media-models-note";
-import { AbortReason, controlAbort, isStreamAbort } from "../core/constants";
-import type { SetupCreditRefusal } from "../core/credit-validator-handler";
-import { stoppedBeforeListening } from "../core/early-stop";
-import { wireEscalateToTask } from "../core/escalation-handler";
-import { ProviderFactory as ProviderFactoryClass } from "../core/infra";
-import { checkInputCost } from "../core/input-cost-gate";
-import { LocalStreamRuns } from "../core/local-stream-runs";
-import {
-  type BridgeContext,
-  ModalityResolver,
-} from "../core/modality-resolver";
-import {
-  createNativeRunMeter,
-  type NativeRunMeter,
-} from "../core/native-run-meter";
+import type { SetupCreditRefusal } from "../billing/credit-validator-handler";
+import { checkInputCost } from "../billing/input-cost-gate";
 import {
   canFundCompaction,
   computeOutputCap,
   initialChatAdmissionCeiling,
-} from "../core/output-cost-cap";
-import { registerOwnedRun } from "../core/run-heartbeat";
-import { AbortControllerSetup, clearStreamingState } from "../core/stream";
-import { StreamControl } from "../core/stream-control";
-import {
-  clearSettledBackgroundHeartbeat,
-  emitStreamingState,
-  type ThreadRunClaim,
-} from "../core/streaming-state";
-import { ToolsSetupHandler } from "../core/tools-setup-handler";
-import type { TurnTiming } from "../core/turn-timing";
+} from "../billing/output-cost-cap";
+import { buildMessageContext } from "../context/history";
+import { mediaModelsNote } from "../context/media-models-note";
 import {
   createUserMessageWithAttachments,
   processOperation,
 } from "../intake/messages";
 import { type AcceptedTurn, admitReplacing } from "../intake/turn-admission";
+import { ProviderFactory as ProviderFactoryClass } from "../model-choice/infra";
+import {
+  type BridgeContext,
+  ModalityResolver,
+} from "../model-choice/modality-resolver";
 import { emitStreamFinished } from "../revival/revival";
+import {
+  AbortReason,
+  controlAbort,
+  isStreamAbort,
+} from "../run-state/constants";
+import { LocalStreamRuns } from "../run-state/local-stream-runs";
+import { registerOwnedRun } from "../run-state/run-heartbeat";
+import { AbortControllerSetup, clearStreamingState } from "../run-state/stream";
+import { StreamControl } from "../run-state/stream-control";
+import {
+  clearSettledBackgroundHeartbeat,
+  emitStreamingState,
+  type ThreadRunClaim,
+} from "../run-state/streaming-state";
+import type { TurnTiming } from "../timing/turn-timing";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
+import { stoppedBeforeListening } from "./early-stop";
+import { wireEscalateToTask } from "./escalation-handler";
 import { runModelCreditPhase } from "./model-credit-phase";
+import { ToolsSetupHandler } from "./tools-setup-handler";
 
 /**
  * Resolve bridge model selections via cascade: favorite → skill variant → system default.

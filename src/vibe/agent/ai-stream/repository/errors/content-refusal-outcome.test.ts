@@ -22,12 +22,12 @@ import {
   clearRouteStalls,
   isRouteStalled,
   recordProviderAccountHold,
-} from "../../providers/route-stall-breaker";
-import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
+} from "../../providers/routing/route-stall-breaker";
+import { markProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import { scopedTranslation } from "../../stream/i18n";
-import { StreamErrorType } from "../core/constants";
-import { MessageDbWriter } from "../core/message-db-writer";
-import { TurnTiming } from "../core/turn-timing";
+import { StreamErrorType } from "../run-state/constants";
+import { MessageDbWriter } from "../messages/message-db-writer";
+import { TurnTiming } from "../timing/turn-timing";
 import { StreamErrorHandler, TimeoutErrorHandler } from "./errors";
 
 const THREAD_ID = "00000000-0000-4000-8000-0000000000c1";

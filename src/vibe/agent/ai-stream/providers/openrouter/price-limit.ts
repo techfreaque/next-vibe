@@ -23,7 +23,7 @@ import type { ModelOptionTokenBased } from "../../../models/models";
 import {
   bindProviderRequestBody,
   readProviderRequestBody,
-} from "../shared/stream-transport";
+} from "../wire/stream-transport";
 import { readGenerationId } from "./generation-attempts";
 import { isJsonRecord, type JsonRecord } from "./routing";
 

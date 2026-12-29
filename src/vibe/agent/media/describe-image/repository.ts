@@ -29,19 +29,19 @@ import { CreditRepository } from "@/credits/repository";
 import { listedSpendable } from "@/credits/spendable";
 import { formatCreditAmount } from "@/products/credit-money";
 
-import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../ai-stream/providers/nano-gpt";
+import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../ai-stream/providers/nano-gpt/nano-gpt";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
-} from "../../ai-stream/providers/openuncensored";
+} from "../../ai-stream/providers/openuncensored/openuncensored";
+import { describeWithVisionFallback } from "../../ai-stream/repository/attachments/vision-describe";
+import { TokenAccumulator } from "../../ai-stream/repository/billing/token-accumulator";
 import {
   isPdfMedia,
   sniffImageMediaType,
 } from "../../ai-stream/repository/context/image-media-type";
-import { ProviderFactory } from "../../ai-stream/repository/core/infra";
-import { ModalityResolver } from "../../ai-stream/repository/core/modality-resolver";
-import { describeWithVisionFallback } from "../../ai-stream/repository/handlers/vision-describe";
-import { TokenAccumulator } from "../../ai-stream/repository/loop/token-accumulator";
+import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../../availability/env-availability";
 import { mimeFromUrl } from "../../chat/storage/url-utils";

@@ -9,7 +9,7 @@ import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import {
   clearRouteStalls,
   recordRouteStall,
-} from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
+} from "next-vibe/agent/ai-stream/providers/routing/route-stall-breaker";
 import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
