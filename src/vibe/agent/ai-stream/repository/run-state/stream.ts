@@ -149,6 +149,8 @@ export class ToolExecutionContextImpl {
    *  (non-whitespace text-delta; reasoning does not count). A turn that ends
    *  without it is an empty answer: see finalize.complete(). */
   turnHasAnswerText = false;
+  /** Content of the message that last showed answer text. */
+  answerContent: string | null = null;
   /** Consumer-side step diagnostic, reset after finish-step. */
   stepHasAnswerText = false;
   /** SDK side: a silent endLoop was ignored, the next step is told why. */

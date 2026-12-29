@@ -8,6 +8,7 @@ import "server-only";
 
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 
+import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import type { WakeUpPayload } from "../revival/revival";
 import type { ToolExecutionContextImpl } from "../run-state/stream";
@@ -61,8 +62,14 @@ export class TurnOutcome {
     if (dbWriter.lastAssistantMessageId) {
       this.assistantMessageWritten = true;
       this.lastAiMessageId = dbWriter.lastAssistantMessageId;
-      this.lastAiMessageContent =
+      const last =
         dbWriter.lastAssistantContent ?? (ctx.currentAssistantContent || null);
+      // A turn can close with an empty step after its answer, for example after
+      // the thread rename. Who waits for the turn gets the answer, not that.
+      this.lastAiMessageContent =
+        !stripThinkTags(last ?? "") && ctx.consumerEndLoop.hasCompletedAnswer()
+          ? (ctx.answerContent ?? last)
+          : last;
       this.lastGeneratedMediaUrl = dbWriter.lastGeneratedMediaUrl;
     }
   }

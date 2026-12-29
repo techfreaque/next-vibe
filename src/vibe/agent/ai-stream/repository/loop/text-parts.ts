@@ -107,6 +107,9 @@ export class AnswerText {
         ttsHandler?.setMessageId(messageId);
         ctx.lastEstimatedTokenEmitLength = 0;
       }
+      if (delta.trim().length > 0) {
+        ctx.answerContent = ctx.currentAssistantContent;
+      }
       ttsHandler?.addDelta(delta);
     }
     this.estimateTokens();
