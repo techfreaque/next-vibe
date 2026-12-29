@@ -3,10 +3,11 @@ import { mkdir } from "node:fs/promises";
 
 import { and, eq } from "drizzle-orm";
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
-import { EndpointErrorTypes } from "next-vibe/core/definition/enums";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { scopedTranslation as hookTranslation } from "next-vibe/unified-ui/hooks/i18n";
+import { scopedTranslation as controlPanelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
+import { scopedTranslation as stateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator, Page, Route } from "playwright";
 import { describe, expect } from "vitest";
@@ -19,6 +20,7 @@ import { companyMembers } from "@/companies/db";
 import transferGet from "@/inventory/transfer/[transferId]/get/definition";
 import { paymentInvoices } from "@/payment/db";
 import invoiceGet from "@/payment/invoice/[invoiceId]/get/definition";
+import invoiceList from "@/payment/invoice/list/definition";
 
 import { scopedTranslation } from "./i18n";
 
@@ -134,8 +136,12 @@ describe("Admin record recovery", () => {
 
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
-        const invoiceT = invoiceGet.GET.scopedTranslation.scopedT(locale).t;
-        const transferT = transferGet.GET.scopedTranslation.scopedT(locale).t;
+        const { t: hookT } = hookTranslation.scopedT(locale);
+        const { t: controlPanelT } = controlPanelTranslation.scopedT(locale);
+        const { t: stateT } = stateTranslation.scopedT(locale);
+        const invoiceListLabel = invoiceList.GET.scopedTranslation
+          .scopedT(locale)
+          .t(invoiceList.GET.title);
         const invoiceUrl = new URL(
           `/${locale}/tools/${endpointToUrlSegment(invoiceGet.GET)}`,
           baseUrl,
@@ -160,22 +166,33 @@ describe("Admin record recovery", () => {
         await openRecord(page, invoiceUrl);
         await waitForRecordError(
           page,
-          page.getByText(t("admin.recordAccessDenied"), { exact: true }),
+          page.getByText(hookT("widgets.toolUnavailable.permissionTitle"), {
+            exact: true,
+          }),
           retry,
           invoicePath,
         );
         await page
           .getByText(
-            invoiceT(
-              invoiceGet.GET.errorTypes[EndpointErrorTypes.FORBIDDEN]
-                .description,
-            ),
+            hookT("widgets.toolUnavailable.permissionMessage"),
             { exact: true },
           )
           .waitFor();
         expect(await retry.count()).toBe(0);
         await capture(page, "invoice-forbidden", locale);
-        await back.click();
+        const breadcrumbs = page.getByRole("navigation", {
+          name: controlPanelT("breadcrumbs"),
+          exact: true,
+        });
+        await breadcrumbs
+          .getByRole("button", { name: invoiceListLabel, exact: true })
+          .or(
+            breadcrumbs.getByRole("button", {
+              name: controlPanelT("backTo", { name: invoiceListLabel }),
+              exact: true,
+            }),
+          )
+          .click();
         await page.waitForURL((url) =>
           url.pathname.endsWith("/tools/payment-invoice-list"),
         );
@@ -214,12 +231,11 @@ describe("Admin record recovery", () => {
         if (locale === "de-DE") {
           await page
             .getByText(
-              hookTranslation
-                .scopedT(locale)
-                .t("apiUtils.errors.recordTimeout"),
+              hookT("apiUtils.errors.recordTimeout"),
               { exact: true },
             )
-            .waitFor();
+            .waitFor({ state: "attached" });
+          await page.getByText(stateT("failed"), { exact: true }).waitFor();
           await stalledRead?.abort().catch(() => undefined);
           await capture(page, "transfer-timeout", locale);
         }
@@ -233,12 +249,7 @@ describe("Admin record recovery", () => {
         }
         await waitForRecordError(
           page,
-          page.getByText(
-            transferT(
-              transferGet.GET.errorTypes[EndpointErrorTypes.NOT_FOUND].title,
-            ),
-            { exact: true },
-          ),
+          page.getByText(stateT("recordMissing"), { exact: true }),
           retry,
           transferPath,
         );
