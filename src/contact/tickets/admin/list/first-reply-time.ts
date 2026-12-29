@@ -7,6 +7,7 @@ import {
   type SensePeriod,
   sensePeriodRange,
 } from "next-vibe/dataflow/dashboard/schema";
+import type { TimeRange } from "next-vibe/dataflow/shared/fields";
 import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
 
 import { contacts } from "../../../db";
@@ -22,13 +23,14 @@ import type { SupportTicketsT } from "../../i18n";
 /** Time from opening an inquiry to the first public staff response. */
 export async function readFirstReplyTime(
   t: SupportTicketsT,
-  period: SensePeriod = FIRST_REPLY_DEFAULT_PERIOD,
+  period: SensePeriod | TimeRange = FIRST_REPLY_DEFAULT_PERIOD,
   now = new Date(),
 ): Promise<{
   summary: Scalar;
   longest: Extract<SenseResult, { kind: "records" }>;
 }> {
-  const range = sensePeriodRange(period, now);
+  const range =
+    typeof period === "string" ? sensePeriodRange(period, now) : period;
   const first = db
     .select({ at: contactTicketMessages.createdAt })
     .from(contactTicketMessages)

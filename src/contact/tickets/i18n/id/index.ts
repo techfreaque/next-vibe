@@ -335,6 +335,8 @@ export const translations: typeof enTranslations = {
       titleShort: "Antrean dukungan",
       description:
         "Semua tiket dukungan dari formulir kontak dan alat kontak AI. Saring menurut status, kategori, dan prioritas, lalu buka tiket untuk membalas.",
+      openTickets: "Tiket terbuka",
+      completedTickets: "Selesai atau ditutup",
       countsByStatus: "Tiket per status",
       summary:
         "{{open}} terbuka · {{waiting}} menunggu pelanggan · {{done}} selesai",

@@ -326,6 +326,8 @@ export const translations = {
       titleShort: "Support queue",
       description:
         "Every support ticket from the contact form and the AI's contact tool. Filter by status, category and priority; open one to reply.",
+      openTickets: "Open tickets",
+      completedTickets: "Resolved or closed",
       countsByStatus: "Tickets per status",
       summary:
         "{{open}} open · {{waiting}} waiting for customer · {{done}} done",

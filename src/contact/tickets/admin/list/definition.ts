@@ -12,8 +12,15 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
-import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
-import { sensePeriodSchema } from "next-vibe/dataflow/dashboard/schema";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import {
+  dashboardViewSchema,
+  sensePeriodSchema,
+} from "next-vibe/dataflow/dashboard/schema";
 import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -61,10 +68,20 @@ const SupportQueueControls = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SupportQueueControls })),
 );
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "admin.workflow.replyTimes",
+});
+
 const fields = customWidgetObject({
   render: SupportTicketsAdminListWidget,
   usage: { request: "data", response: true } as const,
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "admin.workflow.replyTimes",
+      figures: "admin.list.countsByStatus",
+    }),
     customerId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.UUID,
@@ -215,6 +232,18 @@ const fields = customWidgetObject({
     }),
     longestReplyTimes: senseFigureField(scopedTranslation, "records", {
       label: "admin.workflow.longestReplyTimes",
+    }),
+    openTickets: senseFigureField(scopedTranslation, "scalar", {
+      label: "admin.list.openTickets",
+    }),
+    waitingTickets: senseFigureField(scopedTranslation, "scalar", {
+      label: "admin.list.presets.waiting",
+    }),
+    closedTickets: senseFigureField(scopedTranslation, "scalar", {
+      label: "admin.list.completedTickets",
+    }),
+    ticketsNeedingReply: senseFigureField(scopedTranslation, "scalar", {
+      label: "admin.list.presets.needsReply",
     }),
     paginationInfo: paginationField({ order: 2 }),
   },

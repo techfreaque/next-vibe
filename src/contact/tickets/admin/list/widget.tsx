@@ -5,15 +5,8 @@
 
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
-import { scopedTranslation as senseTranslation } from "next-vibe/dataflow/dashboard/i18n";
-import {
-  SENSE_PERIODS,
-  type SensePeriod,
-} from "next-vibe/dataflow/dashboard/schema";
-import { Choice } from "next-vibe/dataflow/dashboard/widget/block-editor";
-import { BlockResult } from "next-vibe/dataflow/dashboard/widget/results";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
 import {
@@ -25,7 +18,6 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Inbox } from "next-vibe/ui/components/icons/Inbox";
-import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -42,50 +34,18 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { formatDuration } from "next-vibe/unified-ui/analytics/format";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
 import { type JSX, type ReactNode, useState } from "react";
 
 import { isCliPlatform, TicketStatusPill } from "../../[ticketId]/widget";
-import {
-  FIRST_REPLY_DEFAULT_PERIOD,
-  SUPPORT_TICKETS_ADMIN_ALIAS,
-} from "../../constants";
 import { scopedTranslation } from "../../i18n";
 import type { SupportTicketAdminRow } from "./definition";
 import definition from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
-}
-
-function FirstReplyTime({
-  result,
-  period,
-}: {
-  period?: SensePeriod;
-  result: NonNullable<
-    ReturnType<typeof useWidgetValue<typeof definition.GET>>
-  >["firstReplyTime"];
-}): JSX.Element | null {
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  return result ? (
-    <BlockResult
-      locale={locale}
-      period={period ?? FIRST_REPLY_DEFAULT_PERIOD}
-      block={{
-        id: "firstReplyTime",
-        source: { tool: SUPPORT_TICKETS_ADMIN_ALIAS, figure: "firstReplyTime" },
-        heading: t("admin.workflow.averageReplyTime"),
-        display: "tile",
-        width: 12,
-        result,
-      }}
-    />
-  ) : null;
 }
 
 export function SupportQueueControls({
@@ -98,30 +58,17 @@ export function SupportQueueControls({
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
-  const { t: senseT } = senseTranslation.scopedT(locale);
   const [showTimes, setShowTimes] = useState(false);
-  const [period, setPeriod] = useState<SensePeriod>(FIRST_REPLY_DEFAULT_PERIOD);
   const embedded = Boolean(
-    form?.watch("customerId") || form?.watch("partnerId"),
+    form?.watch("customerId") ||
+    form?.watch("partnerId") ||
+    form?.watch("beforeCreatedAt"),
   );
-  const selectedTime = useApiQuery({
-    endpoint: definition.GET,
-    user,
-    logger,
-    requestData: { replyPeriod: period, paginationInfo: { page: 1, limit: 1 } },
-    options: {
-      enabled: showTimes && !embedded && period !== FIRST_REPLY_DEFAULT_PERIOD,
-    },
-  });
   const openTicket = (ticketId: string): void => {
     void import("../[ticketId]/definition").then(({ default: detail }) =>
       navigation.push(detail.GET, { urlPathParams: { ticketId } }),
     );
   };
-  const times =
-    period === FIRST_REPLY_DEFAULT_PERIOD ? value : selectedTime.data;
   return (
     <CollectionSlots
       wrapPresetTabs
@@ -144,7 +91,7 @@ export function SupportQueueControls({
       }}
       toolbarLeading={
         !embedded &&
-        value?.firstReplyTime && (
+        value?.view && (
           <Button
             type="button"
             variant="outline"
@@ -156,56 +103,7 @@ export function SupportQueueControls({
           </Button>
         )
       }
-      header={
-        showTimes && (
-          <Div className="flex flex-col gap-2 pb-2">
-            <Div className="w-full max-w-56">
-              <Choice
-                label={senseT("view.period")}
-                value={period}
-                options={SENSE_PERIODS.map((option) => ({
-                  value: option,
-                  label: senseT(`view.periods.${option}`),
-                }))}
-                onSelect={setPeriod}
-              />
-            </Div>
-            {period !== FIRST_REPLY_DEFAULT_PERIOD && selectedTime.isLoading ? (
-              <LoadingBlock message={t("widget.loading")} />
-            ) : times?.firstReplyTime ? (
-              <>
-                <FirstReplyTime result={times.firstReplyTime} period={period} />
-                {times.longestReplyTimes &&
-                  times.longestReplyTimes.rows.length > 0 && (
-                    <BlockResult
-                      locale={locale}
-                      period={period}
-                      onOpen={(link) => {
-                        const ticketId = link.urlPathParams?.ticketId;
-                        if (ticketId) {
-                          openTicket(ticketId);
-                        }
-                      }}
-                      block={{
-                        id: "longestReplyTimes",
-                        source: {
-                          tool: SUPPORT_TICKETS_ADMIN_ALIAS,
-                          figure: "longestReplyTimes",
-                        },
-                        heading: t("admin.workflow.longestReplyTimes"),
-                        display: "table",
-                        width: 12,
-                        result: times.longestReplyTimes,
-                      }}
-                    />
-                  )}
-              </>
-            ) : (
-              <Span role="alert">{senseT("view.failed")}</Span>
-            )}
-          </Div>
-        )
-      }
+      header={showTimes && <SenseDashboardWidget inline />}
       rowActions={(row) => {
         if (
           row.waitingOnSupport !== true ||
@@ -239,7 +137,6 @@ export function SupportTicketsAdminListWidget({
   const platform = useWidgetPlatform();
   const navigation = useWidgetNavigation();
   const tickets = value?.tickets ?? [];
-  const counts = value?.countsByStatus;
 
   const open = (ticket: SupportTicketAdminRow): void => {
     void import("../[ticketId]/definition").then(({ default: detail }) =>
@@ -249,23 +146,10 @@ export function SupportTicketsAdminListWidget({
     );
   };
 
-  const summary = counts
-    ? t("admin.list.summary", {
-        open: counts.new + counts.inProgress,
-        waiting: counts.waitingForUser,
-        done: counts.resolved + counts.closed,
-      })
-    : undefined;
-
-  const needsReply = value
-    ? `${t("admin.list.presets.needsReply")} (${new Intl.NumberFormat(toIntlLocale(locale)).format(value.needsReplyCount)})`
-    : undefined;
-
   if (isCliPlatform(platform)) {
     return (
       <Div className="flex flex-col gap-1">
-        {summary && <Span className="text-muted-foreground">{summary}</Span>}
-        {needsReply && <Span>{needsReply}</Span>}
+        {value?.view && <SenseDashboardWidget inline />}
         {tickets.length === 0 && <Span>{t("admin.list.empty")}</Span>}
         {tickets.map((ticket) => (
           <Span key={ticket.id}>
@@ -278,11 +162,7 @@ export function SupportTicketsAdminListWidget({
 
   return (
     <WidgetShell className="gap-3">
-      {summary && (
-        <Span className="text-sm text-muted-foreground">{summary}</Span>
-      )}
-      {needsReply && <Span className="text-sm">{needsReply}</Span>}
-      <FirstReplyTime result={value?.firstReplyTime} />
+      {value?.view && <SenseDashboardWidget inline />}
       {tickets.length > 0 ? (
         <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border bg-card">
           {tickets.map((ticket) => (

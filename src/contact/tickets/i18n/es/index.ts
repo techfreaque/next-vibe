@@ -335,6 +335,8 @@ export const translations: typeof enTranslations = {
       titleShort: "Cola de soporte",
       description:
         "Todos los tickets del formulario de contacto y de la herramienta de contacto de la IA. Filtra por estado, categoría y prioridad; abre uno para responder.",
+      openTickets: "Solicitudes abiertas",
+      completedTickets: "Resueltas o cerradas",
       countsByStatus: "Tickets por estado",
       summary:
         "{{open}} abiertos · {{waiting}} esperando al cliente · {{done}} cerrados",

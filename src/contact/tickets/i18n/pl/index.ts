@@ -334,6 +334,8 @@ export const translations: typeof enTranslations = {
       titleShort: "Kolejka supportu",
       description:
         "Wszystkie zgłoszenia z formularza kontaktowego i z narzędzia kontaktu AI. Filtruj po statusie, kategorii i priorytecie; otwórz zgłoszenie, żeby odpowiedzieć.",
+      openTickets: "Otwarte zgłoszenia",
+      completedTickets: "Rozwiązane lub zamknięte",
       countsByStatus: "Zgłoszenia wg statusu",
       summary:
         "{{open}} otwarte · {{waiting}} czeka na klienta · {{done}} załatwione",

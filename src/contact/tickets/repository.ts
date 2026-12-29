@@ -42,6 +42,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { countFigure, wantsFigure } from "next-vibe/dataflow/dashboard/figures";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
@@ -943,7 +944,70 @@ export class SupportTicketRepository {
       const where = and(scope, statusFilter, replyFilter);
       const { limit, offset } = pageWindow(data.paginationInfo);
 
-      const [rows, [total], statusCounts, replyTimes] = await Promise.all([
+      const summarize = async (): Promise<
+        Pick<
+          SupportTicketsAdminListResponseOutput,
+          "needsReplyCount" | "countsByStatus"
+        >
+      > => {
+        const rows = await db
+          .select({
+            status: contacts.status,
+            value:
+              sql<number>`count(*) filter (where ${replyFilter ?? sql`true`})`.mapWith(
+                Number,
+              ),
+            needsReply:
+              sql<number>`count(*) filter (where ${needsReplyCondition})`.mapWith(
+                Number,
+              ),
+          })
+          .from(contacts)
+          .where(scope)
+          .groupBy(contacts.status);
+        const countFor = (status: TicketStatus): number =>
+          rows.find((row) => row.status === status)?.value ?? 0;
+        return {
+          needsReplyCount: rows.reduce((sum, row) => sum + row.needsReply, 0),
+          countsByStatus: {
+            new: countFor(ContactStatus.NEW),
+            inProgress: countFor(ContactStatus.IN_PROGRESS),
+            waitingForUser: countFor(ContactStatus.WAITING_FOR_USER),
+            resolved: countFor(ContactStatus.RESOLVED),
+            closed: countFor(ContactStatus.CLOSED),
+          },
+        };
+      };
+      const times = (): ReturnType<typeof readFirstReplyTime> | undefined =>
+        data.customerId || data.partnerId || data.beforeCreatedAt
+          ? undefined
+          : readFirstReplyTime(t, data.range ?? data.replyPeriod);
+      if (data.figures?.length) {
+        const [summary, replyTimes] = await Promise.all([
+          summarize(),
+          wantsFigure(data.figures, "firstReplyTime", "longestReplyTimes")
+            ? times()
+            : undefined,
+        ]);
+        const { countsByStatus, needsReplyCount } = summary;
+        return success({
+          tickets: [],
+          ...summary,
+          paginationInfo: { totalCount: 0, pageCount: 0 },
+          firstReplyTime: replyTimes?.summary,
+          longestReplyTimes: replyTimes?.longest,
+          openTickets: countFigure(
+            countsByStatus.new + countsByStatus.inProgress,
+          ),
+          waitingTickets: countFigure(countsByStatus.waitingForUser),
+          closedTickets: countFigure(
+            countsByStatus.resolved + countsByStatus.closed,
+          ),
+          ticketsNeedingReply: countFigure(needsReplyCount),
+        });
+      }
+
+      const [rows, [total], summary, replyTimes] = await Promise.all([
         db
           .select({
             contact: contacts,
@@ -968,24 +1032,8 @@ export class SupportTicketRepository {
           .limit(limit)
           .offset(offset),
         db.select({ value: count() }).from(contacts).where(where),
-        db
-          .select({
-            status: contacts.status,
-            value:
-              sql<number>`count(*) filter (where ${replyFilter ?? sql`true`})`.mapWith(
-                Number,
-              ),
-            needsReply:
-              sql<number>`count(*) filter (where ${needsReplyCondition})`.mapWith(
-                Number,
-              ),
-          })
-          .from(contacts)
-          .where(scope)
-          .groupBy(contacts.status),
-        data.customerId || data.partnerId || data.beforeCreatedAt
-          ? undefined
-          : readFirstReplyTime(t, data.replyPeriod),
+        summarize(),
+        times(),
       ]);
       const tickets = rows.map(({ contact }) => contact);
       const [stats, names, details] = await Promise.all([
@@ -993,8 +1041,6 @@ export class SupportTicketRepository {
         assigneeNames(tickets.map((row) => row.assignedToUserId)),
         feedbackDetails(tickets),
       ]);
-      const countFor = (status: TicketStatus): number =>
-        statusCounts.find((row) => row.status === status)?.value ?? 0;
       const totalCount = total?.value ?? 0;
       return success({
         tickets: rows.map(({ contact: row, needsReply, waitingSince }) => {
@@ -1009,19 +1055,9 @@ export class SupportTicketRepository {
             assigneeName: toAssignee(row.assignedToUserId, names)?.name ?? null,
           };
         }),
-        needsReplyCount: statusCounts.reduce(
-          (sum, row) => sum + row.needsReply,
-          0,
-        ),
+        ...summary,
         firstReplyTime: replyTimes?.summary,
         longestReplyTimes: replyTimes?.longest,
-        countsByStatus: {
-          new: countFor(ContactStatus.NEW),
-          inProgress: countFor(ContactStatus.IN_PROGRESS),
-          waitingForUser: countFor(ContactStatus.WAITING_FOR_USER),
-          resolved: countFor(ContactStatus.RESOLVED),
-          closed: countFor(ContactStatus.CLOSED),
-        },
         paginationInfo: {
           totalCount,
           pageCount: Math.ceil(totalCount / limit),

@@ -336,6 +336,8 @@ export const translations: typeof enTranslations = {
       titleShort: "Coda di assistenza",
       description:
         "Tutti i ticket arrivati dal modulo di contatto e dallo strumento di contatto dell'IA. Filtri per stato, categoria e priorità; ne apra uno per rispondere.",
+      openTickets: "Richieste aperte",
+      completedTickets: "Risolte o chiuse",
       countsByStatus: "Ticket per stato",
       summary:
         "{{open}} aperti · {{waiting}} in attesa del cliente · {{done}} chiusi",

@@ -337,6 +337,8 @@ export const translations: typeof enTranslations = {
       titleShort: "File du support",
       description:
         "Tous les tickets issus du formulaire de contact et de l'outil de contact de l'IA. Filtrez par statut, catégorie et priorité ; ouvrez un ticket pour répondre.",
+      openTickets: "Demandes ouvertes",
+      completedTickets: "Résolues ou fermées",
       countsByStatus: "Tickets par statut",
       summary:
         "{{open}} ouverts · {{waiting}} en attente du client · {{done}} traités",

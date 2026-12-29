@@ -330,6 +330,8 @@ export const translations: typeof enTranslations = {
       titleShort: "Fronta podpory",
       description:
         "Všetky tikety z kontaktného formulára a z kontaktného nástroja AI. Filtrujte podľa stavu, kategórie a priority, otvorte tiket a odpovedzte.",
+      openTickets: "Otvorené požiadavky",
+      completedTickets: "Vyriešené alebo uzavreté",
       countsByStatus: "Tikety podľa stavu",
       summary:
         "{{open}} otvorených · {{waiting}} čaká na zákazníka · {{done}} hotových",

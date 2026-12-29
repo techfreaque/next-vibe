@@ -326,6 +326,8 @@ export const translations: typeof enTranslations = {
       titleShort: "सपोर्ट क्यू",
       description:
         "कॉन्टैक्ट फ़ॉर्म और AI के कॉन्टैक्ट टूल से आए सभी सपोर्ट टिकट। स्टेटस, कैटेगरी और प्रायोरिटी से फ़िल्टर करें, जवाब देने के लिए टिकट खोलें।",
+      openTickets: "खुले अनुरोध",
+      completedTickets: "हल किए गए या बंद",
       countsByStatus: "हर स्टेटस में टिकट",
       summary: "{{open}} खुले · {{waiting}} ग्राहक के इंतज़ार में · {{done}} पूरे",
       empty: "इन फ़िल्टर से कोई टिकट नहीं मिला।",

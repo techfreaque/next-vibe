@@ -336,6 +336,8 @@ export const translations: typeof enTranslations = {
       titleShort: "Kundenanfragen",
       description:
         "Hier findest du Kundenanfragen. Öffne eine Anfrage, um zu antworten.",
+      openTickets: "Offene Anfragen",
+      completedTickets: "Gelöst oder geschlossen",
       countsByStatus: "Anfragen nach Bearbeitungsstand",
       summary:
         "{{open}} offen · {{waiting}} warten auf Kunden · {{done}} erledigt",

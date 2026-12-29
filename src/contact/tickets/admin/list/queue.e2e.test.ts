@@ -3,6 +3,8 @@ import "server-only";
 import { inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { scopedTranslation as senseCopy } from "next-vibe/dataflow/dashboard/i18n";
+import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { scopedTranslation as collectionCopy } from "next-vibe/unified-ui/templates/collection/i18n";
@@ -21,6 +23,7 @@ describe("E2E: support queue", () => {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const { t: collectionT } = collectionCopy.scopedT(defaultLocale);
   const { t: panelT } = panelCopy.scopedT(defaultLocale);
+  const { t: senseT } = senseCopy.scopedT(defaultLocale);
 
   e2e.it(
     "shows the count and filters to tickets that need a reply",
@@ -72,6 +75,21 @@ describe("E2E: support queue", () => {
       await page.getByRole("tab", { name: label, exact: true }).click();
       await answeredRow.waitFor({ state: "hidden" });
       expect(await unansweredRow.isVisible()).toBe(true);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page
+        .getByRole("button", { name: t("admin.workflow.replyTimes"), exact: true })
+        .click();
+      const needsReply = page.locator('[data-sense-block="ticketsNeedingReply"]');
+      await needsReply.getByText("1", { exact: true }).waitFor();
+      await saveAdminReviewScreenshots(page, "support-sense", "en-US");
+      await page
+        .getByRole("button", { name: senseT("edit.start"), exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: senseT("edit.add"), exact: true })
+        .waitFor();
+      await saveAdminReviewScreenshots(page, "support-sense-editor", "en-US");
     },
   );
 });
