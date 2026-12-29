@@ -17,13 +17,14 @@ export const translations: typeof enTranslations = {
     now: "{{percent}}% al contado",
     days: "{{percent}}% a {{days}} días",
     endOfMonth: "{{percent}}% a {{days}} días fin de mes",
-    discount: "{{discount}}% de descuento si paga en {{days}} días",
+    discount:
+      "{{discount}}% de descuento si pagas en un plazo de {{days}} días",
   },
   schedule: {
     heading: "Condiciones de pago: {{name}}",
-    instalment: "{{amount}} con vencimiento el {{date}}",
+    instalment: "{{amount}} vence el {{date}}",
     discount:
-      "Pague {{amount}} antes del {{date}} ({{percent}}% de descuento por pronto pago)",
+      "Paga {{amount}} como muy tarde el {{date}} ({{percent}}% de descuento por pronto pago)",
   },
   fields: {
     companyId: {
@@ -44,15 +45,15 @@ export const translations: typeof enTranslations = {
     note: {
       label: "Texto en documentos",
       description:
-        "Se imprime en las facturas. Déjelo vacío para imprimir los vencimientos.",
+        "Se imprime en las facturas. Deja el campo vacío para imprimir los vencimientos.",
       placeholder: "Pago a 30 días fecha factura, sin descuentos.",
     },
     lines: {
       label: "Vencimientos",
       description:
-        "Cada vencimiento es una parte del total que se paga tras un número de días. Las partes suman el 100%.",
+        "Indica qué porcentaje del total vence en cada plazo. Los porcentajes deben sumar el 100%.",
     },
-    percent: { label: "Parte (%)" },
+    percent: { label: "Porcentaje del total (%)" },
     days: { label: "Días" },
     endOfMonth: { label: "Fin de mes" },
     discountPercent: { label: "Descuento (%)" },
@@ -72,7 +73,7 @@ export const translations: typeof enTranslations = {
     title: "Condiciones de pago",
     titleShort: "Condiciones de pago",
     description:
-      "Plazos, vencimientos y descuentos por pronto pago que usan sus facturas.",
+      "Configura los vencimientos y los descuentos por pronto pago de tus facturas.",
     success: {
       title: "Condiciones de pago cargadas",
       description: "Se muestran las condiciones de pago de la empresa.",
@@ -131,11 +132,11 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     sumNot100:
-      "Las partes de los vencimientos deben sumar exactamente el 100%.",
+      "Los porcentajes de todos los vencimientos deben sumar exactamente el 100%.",
     discountDays:
-      "Los días para el descuento no pueden superar los días del vencimiento.",
+      "El plazo para aplicar el descuento no puede superar el plazo de pago.",
     termNotFound: "Estas condiciones de pago no existen en esta empresa.",
-    noCompany: "Todavía no pertenece a ninguna empresa.",
+    noCompany: "Todavía no perteneces a ninguna empresa.",
     validation: {
       title: "Revisa los datos",
       description: "Faltan algunos valores o están fuera de rango.",
@@ -151,7 +152,7 @@ export const translations: typeof enTranslations = {
     forbidden: {
       title: "Sin acceso",
       description:
-        "Su rol en esta empresa no permite cambiar las condiciones de pago.",
+        "Tu rol en esta empresa no te permite cambiar las condiciones de pago.",
     },
     notFound: {
       title: "No encontrado",

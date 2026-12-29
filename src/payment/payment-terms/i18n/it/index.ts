@@ -21,9 +21,9 @@ export const translations: typeof enTranslations = {
   },
   schedule: {
     heading: "Termini di pagamento: {{name}}",
-    instalment: "{{amount}} con scadenza il {{date}}",
+    instalment: "{{amount}} in scadenza il {{date}}",
     discount:
-      "Paghi {{amount}} entro il {{date}} (sconto {{percent}}% per pagamento anticipato)",
+      "Paga {{amount}} entro il {{date}} (sconto del {{percent}}% per pagamento anticipato)",
   },
   fields: {
     companyId: {
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     lines: {
       label: "Rate",
       description:
-        "Ogni rata è una quota del totale che scade dopo un certo numero di giorni. Le quote devono sommare al 100%.",
+        "Indica la quota del totale e il numero di giorni alla scadenza di ogni rata. Le quote devono sommare al 100%.",
     },
     percent: { label: "Quota (%)" },
     days: { label: "Giorni" },
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovi termini di pagamento",
     titleShort: "Nuovi termini",
     description:
-      "Imposti le rate ed eventualmente uno sconto per pagamento anticipato.",
+      "Imposta le rate e, se vuoi, uno sconto per pagamento anticipato.",
     success: {
       title: "Termini di pagamento creati",
       description:
@@ -132,9 +132,9 @@ export const translations: typeof enTranslations = {
   errors: {
     sumNot100: "Le quote delle rate devono sommare esattamente al 100%.",
     discountDays:
-      "I giorni per lo sconto non possono superare i giorni di scadenza della rata.",
+      "Il termine per usufruire dello sconto non può superare la scadenza della rata.",
     termNotFound: "Questi termini di pagamento non esistono in questa azienda.",
-    noCompany: "Non fa ancora parte di nessuna azienda.",
+    noCompany: "Non fai ancora parte di alcuna azienda.",
     validation: {
       title: "Controlla i dati",
       description: "Alcuni valori mancano o non rientrano nei limiti.",
