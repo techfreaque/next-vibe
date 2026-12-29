@@ -10,8 +10,8 @@ import { ErrorLogsRepository } from "./repository";
 export const { GET, PATCH, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: ({ data, t, logger }) =>
-      ErrorLogsRepository.getLogs(data, t, logger),
+    handler: ({ data, user, locale, t, logger }) =>
+      ErrorLogsRepository.openDashboard(data, user, locale, t, logger),
   },
   [Methods.PATCH]: {
     handler: ({ data, user, t, logger }) =>

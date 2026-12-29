@@ -14,6 +14,7 @@ import {
   WidgetType,
 } from "../../../core/definition/enums";
 import { WidgetDataSchema } from "../../../core/utils/json";
+import { dashboardFields } from "../../../dataflow/dashboard/fields";
 import { UserRole } from "../../../identity/roles/enum";
 import { lazyWidget } from "../../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../../unified-ui/_shared/utils";
@@ -55,6 +56,16 @@ const ErrorLogsContainer = lazyWidget(() =>
     default: m.ErrorLogsContainer,
   })),
 );
+
+const EXAMPLE_VIEW = {
+  dashboard: ERROR_LOGS_ALIAS,
+  title: "Error Logs",
+  companyId: null,
+  origin: "default",
+  canShare: true,
+  period: null,
+  range: null,
+} as const;
 
 const EXAMPLE_WINDOW = {
   from: "2026-11-19",
@@ -107,6 +118,114 @@ const logRowSchema = z.object({
   leadIds: z.array(z.string()),
 });
 
+export const errorStatsFilterFields = {
+  status: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.status.label",
+    description: "get.fields.status.description",
+    options: ErrorLogStatusFilterOptions,
+    schema: z.enum(ErrorLogStatusFilterDB).default(ErrorLogStatusFilter.ACTIVE),
+  }),
+  level: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.level.label",
+    description: "get.fields.level.description",
+    options: ErrorLogLevelFilterOptions,
+    schema: z.enum(ErrorLogLevelFilterDB).default(ErrorLogLevelFilter.ALL),
+  }),
+  source: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.source.label",
+    description: "get.fields.source.description",
+    options: ErrorLogSourceFilterOptions,
+    schema: z.enum(ErrorLogSourceFilterDB).default(ErrorLogSourceFilter.ALL),
+  }),
+  endpoint: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.endpoint.label",
+    description: "get.fields.endpoint.description",
+    placeholder: "get.fields.endpoint.placeholder",
+    schema: z.string().optional(),
+  }),
+  search: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.search.label",
+    description: "get.fields.search.description",
+    placeholder: "get.fields.search.placeholder",
+    schema: z.string().optional(),
+  }),
+  errorType: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.errorType.label",
+    description: "get.fields.errorType.description",
+    placeholder: "get.fields.errorType.placeholder",
+    schema: z.string().optional(),
+  }),
+  fingerprint: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.fingerprint.label",
+    description: "get.fields.fingerprint.description",
+    placeholder: "get.fields.fingerprint.placeholder",
+    schema: z.string().optional(),
+  }),
+  split: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.split.label",
+    description: "get.fields.split.description",
+    options: ErrorLogTrendSplitOptions,
+    schema: z
+      .enum(ErrorLogTrendSplitDB)
+      .default(ErrorLogTrendSplit.NEW_VS_RECURRING),
+  }),
+};
+
+export const errorLogsReadErrors = {
+  [EndpointErrorTypes.VALIDATION_FAILED]: {
+    title: "get.errors.validation.title",
+    description: "get.errors.validation.description",
+  },
+  [EndpointErrorTypes.NETWORK_ERROR]: {
+    title: "get.errors.network.title",
+    description: "get.errors.network.description",
+  },
+  [EndpointErrorTypes.UNAUTHORIZED]: {
+    title: "get.errors.unauthorized.title",
+    description: "get.errors.unauthorized.description",
+  },
+  [EndpointErrorTypes.FORBIDDEN]: {
+    title: "get.errors.forbidden.title",
+    description: "get.errors.forbidden.description",
+  },
+  [EndpointErrorTypes.NOT_FOUND]: {
+    title: "get.errors.notFound.title",
+    description: "get.errors.notFound.description",
+  },
+  [EndpointErrorTypes.SERVER_ERROR]: {
+    title: "get.errors.server.title",
+    description: "get.errors.server.description",
+  },
+  [EndpointErrorTypes.UNKNOWN_ERROR]: {
+    title: "get.errors.unknown.title",
+    description: "get.errors.unknown.description",
+  },
+  [EndpointErrorTypes.UNSAVED_CHANGES]: {
+    title: "get.errors.unsavedChanges.titleChanges",
+    description: "get.errors.unsavedChanges.titleChanges",
+  },
+  [EndpointErrorTypes.CONFLICT]: {
+    title: "get.errors.conflict.title",
+    description: "get.errors.conflict.description",
+  },
+} as const;
+
 export const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -128,82 +247,16 @@ export const { GET } = createEndpoint({
     children: {
       // === REQUEST FIELDS ===
       ...analyticsWindowFields,
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.status.label",
-        description: "get.fields.status.description",
-        options: ErrorLogStatusFilterOptions,
-        schema: z
-          .enum(ErrorLogStatusFilterDB)
-          .default(ErrorLogStatusFilter.ACTIVE),
+      ...dashboardFields(scopedTranslation, {
+        period: "get.response.window.title",
       }),
-      level: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.level.label",
-        description: "get.fields.level.description",
-        options: ErrorLogLevelFilterOptions,
-        schema: z.enum(ErrorLogLevelFilterDB).default(ErrorLogLevelFilter.ALL),
-      }),
-      source: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.source.label",
-        description: "get.fields.source.description",
-        options: ErrorLogSourceFilterOptions,
-        schema: z
-          .enum(ErrorLogSourceFilterDB)
-          .default(ErrorLogSourceFilter.ALL),
-      }),
-      endpoint: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.endpoint.label",
-        description: "get.fields.endpoint.description",
-        placeholder: "get.fields.endpoint.placeholder",
-        schema: z.string().optional(),
-      }),
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.search.label",
-        description: "get.fields.search.description",
-        placeholder: "get.fields.search.placeholder",
-        schema: z.string().optional(),
-      }),
-      errorType: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.errorType.label",
-        description: "get.fields.errorType.description",
-        placeholder: "get.fields.errorType.placeholder",
-        schema: z.string().optional(),
-      }),
-      fingerprint: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.fingerprint.label",
-        description: "get.fields.fingerprint.description",
-        placeholder: "get.fields.fingerprint.placeholder",
-        schema: z.string().optional(),
-      }),
+      ...errorStatsFilterFields,
       group: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "get.fields.group.label",
         description: "get.fields.group.description",
         schema: z.boolean().optional().default(true),
-      }),
-      split: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.split.label",
-        description: "get.fields.split.description",
-        options: ErrorLogTrendSplitOptions,
-        schema: z
-          .enum(ErrorLogTrendSplitDB)
-          .default(ErrorLogTrendSplit.NEW_VS_RECURRING),
       }),
       sort: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -314,44 +367,7 @@ export const { GET } = createEndpoint({
     description: "get.success.description",
   },
 
-  errorTypes: {
-    [EndpointErrorTypes.VALIDATION_FAILED]: {
-      title: "get.errors.validation.title",
-      description: "get.errors.validation.description",
-    },
-    [EndpointErrorTypes.NETWORK_ERROR]: {
-      title: "get.errors.network.title",
-      description: "get.errors.network.description",
-    },
-    [EndpointErrorTypes.UNAUTHORIZED]: {
-      title: "get.errors.unauthorized.title",
-      description: "get.errors.unauthorized.description",
-    },
-    [EndpointErrorTypes.FORBIDDEN]: {
-      title: "get.errors.forbidden.title",
-      description: "get.errors.forbidden.description",
-    },
-    [EndpointErrorTypes.NOT_FOUND]: {
-      title: "get.errors.notFound.title",
-      description: "get.errors.notFound.description",
-    },
-    [EndpointErrorTypes.SERVER_ERROR]: {
-      title: "get.errors.server.title",
-      description: "get.errors.server.description",
-    },
-    [EndpointErrorTypes.UNKNOWN_ERROR]: {
-      title: "get.errors.unknown.title",
-      description: "get.errors.unknown.description",
-    },
-    [EndpointErrorTypes.UNSAVED_CHANGES]: {
-      title: "get.errors.unsavedChanges.titleChanges",
-      description: "get.errors.unsavedChanges.titleChanges",
-    },
-    [EndpointErrorTypes.CONFLICT]: {
-      title: "get.errors.conflict.title",
-      description: "get.errors.conflict.description",
-    },
-  },
+  errorTypes: errorLogsReadErrors,
 
   examples: {
     requests: {
@@ -367,6 +383,7 @@ export const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: { ...EXAMPLE_VIEW, actions: [], links: [], blocks: [] },
         window: EXAMPLE_WINDOW,
         kpis: {
           unresolved: 0,
@@ -393,6 +410,7 @@ export const { GET } = createEndpoint({
         pageSize: 50,
       },
       filtered: {
+        view: { ...EXAMPLE_VIEW, actions: [], links: [], blocks: [] },
         window: EXAMPLE_WINDOW,
         kpis: {
           unresolved: 4,
@@ -719,3 +737,8 @@ export type ErrorLogsPatchResponseOutput = typeof PATCH.types.ResponseOutput;
 
 const endpoints = { GET, PATCH };
 export default endpoints;
+
+export type ErrorStatsFilters = Pick<
+  ErrorLogsRequestOutput,
+  keyof typeof errorStatsFilterFields
+>;

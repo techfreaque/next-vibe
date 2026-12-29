@@ -2,10 +2,10 @@
  * Open errors, failing tasks and broken connections. Dashboards pick from these
  * figures; the error log and the task report show the details.
  */
-
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -13,10 +13,15 @@ import {
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  objectField,
+  requestField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
 
-import { scopedTranslation } from "../operations-summary/i18n";
+import { errorStatsFilterFields } from "../error-monitor/logs/definition";
 import { OPERATIONS_FIGURES_ALIAS } from "./constants";
+import { scopedTranslation } from "./translations";
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -38,11 +43,40 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      ...errorStatsFilterFields,
+      allTimeFrom: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.response.window.title",
+        hidden: true,
+        schema: z.iso.date().optional(),
+      }),
       openErrors: senseFigureField(scopedTranslation, "scalar", {
         label: "errors",
       }),
       occurrences: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.occurrences",
+      }),
+      unresolvedInView: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.unresolvedInScope",
+      }),
+      newClasses: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.newClasses",
+      }),
+      affectedUsers: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.affectedUsers",
+      }),
+      affectedLeads: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.affectedLeads",
+      }),
+      trend: senseFigureField(scopedTranslation, "series", {
+        label: "widget.chart.trendTitle",
+      }),
+      byEndpoint: senseFigureField(scopedTranslation, "records", {
+        label: "widget.chart.endpointTitle",
+      }),
+      unresolved: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.unresolved",
       }),
       failingTasks: senseFigureField(scopedTranslation, "scalar", {
         label: "tasks",

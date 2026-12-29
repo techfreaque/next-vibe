@@ -20,6 +20,11 @@ import { getUnhealthyConnectionCount } from "../../remote-connection/health-summ
 import { getFailingTaskCount } from "../../tasks/cron/health-summary";
 import { dailyHistoryWindow } from "../error-monitor/daily";
 import { ERROR_LOGS_ALIAS } from "../error-monitor/logs/constants";
+import {
+  ErrorLogLevelFilter,
+  ErrorLogSourceFilter,
+  ErrorLogStatusFilter,
+} from "../error-monitor/logs/enum";
 import { getErrorOccurrencesKpi } from "../error-monitor/overview";
 import { scopedTranslation } from "../operations-summary/i18n";
 import { countOpenErrors } from "../operations-summary/repository";
@@ -29,6 +34,7 @@ import type {
   OperationsFiguresRequestOutput,
   OperationsFiguresResponseOutput,
 } from "./definition";
+import { readErrorFigures } from "./error-logs";
 
 /** Without a range: what is wrong now, whatever period is shown. */
 function now(
@@ -52,31 +58,57 @@ export class OperationsFiguresRepository {
     const wants = (name: keyof OperationsFiguresResponseOutput): boolean =>
       wantsFigure(data.figures, name);
     try {
-      const [errors, occurrences, tasks, connections] = await Promise.all([
-        wants("openErrors") ? countOpenErrors() : undefined,
-        wants("occurrences") ? getErrorOccurrencesKpi(win) : undefined,
-        wants("failingTasks") ? getFailingTaskCount() : undefined,
-        wants("unhealthyConnections")
-          ? getUnhealthyConnectionCount()
-          : undefined,
-      ]);
+      const filtered =
+        data.status !== ErrorLogStatusFilter.ACTIVE ||
+        data.level !== ErrorLogLevelFilter.ALL ||
+        data.source !== ErrorLogSourceFilter.ALL ||
+        Boolean(
+          data.search || data.endpoint || data.errorType || data.fingerprint,
+        );
+      const hasLogFigures =
+        (wants("occurrences") && (filtered || Boolean(data.allTimeFrom))) ||
+        wants("unresolvedInView") ||
+        wants("newClasses") ||
+        wants("affectedUsers") ||
+        wants("affectedLeads") ||
+        wants("trend") ||
+        wants("byEndpoint") ||
+        wants("unresolved");
+      const [errors, occurrences, tasks, connections, logs] = await Promise.all(
+        [
+          wants("openErrors") ? countOpenErrors() : undefined,
+          wants("occurrences") && !hasLogFigures
+            ? getErrorOccurrencesKpi(win)
+            : undefined,
+          wants("failingTasks") ? getFailingTaskCount() : undefined,
+          wants("unhealthyConnections")
+            ? getUnhealthyConnectionCount()
+            : undefined,
+          hasLogFigures ? readErrorFigures(data, locale, logger) : undefined,
+        ],
+      );
+      if (logs && !logs.success) {
+        return logs;
+      }
       return success({
+        ...logs?.data,
         openErrors: now(errors, openErrors.alias, {
           note: t("figures.withoutWarnings"),
           link: { tool: openErrors.alias, data: openErrors.args },
         }),
         occurrences:
-          occurrences &&
-          comparedFigure(
-            occurrences,
-            { kind: "count" },
-            {
-              range: dailyHistoryWindow(win),
-              better: "lower",
-              note: t("figures.onlyOpen"),
-              link: analyticsLink(win)(ERROR_LOGS_ALIAS),
-            },
-          ),
+          logs?.data.occurrences ??
+          (occurrences &&
+            comparedFigure(
+              occurrences,
+              { kind: "count" },
+              {
+                range: dailyHistoryWindow(win),
+                better: "lower",
+                note: t("figures.onlyOpen"),
+                link: analyticsLink(win)(ERROR_LOGS_ALIAS),
+              },
+            )),
         failingTasks: now(tasks, "task-health"),
         unhealthyConnections: now(connections, "remote-connections"),
       });

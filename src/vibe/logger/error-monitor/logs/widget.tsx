@@ -1,14 +1,12 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
+import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
   AnalyticsToolbar,
-  BreakdownTable,
-  KpiGrid,
-  KpiTile,
-  TimeSeriesChart,
 } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -82,7 +80,6 @@ import type {
 } from "./definition";
 import endpointDefinitions from "./definition";
 import {
-  ERROR_LOG_TREND_SERIES,
   ErrorLogLevelFilter,
   ErrorLogLevelFilterOptions,
   ErrorLogSort,
@@ -101,46 +98,9 @@ type SecondaryFilters = Pick<
 >;
 type GetT = ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const CLIENT_PREFIX = /^\[client\] /;
 /** CLI/MCP: up to this many classes print in full, more print one line each. */
 const CLI_DETAIL_THRESHOLD = 3;
-
-const SERIES_LABEL = {
-  [ERROR_LOG_TREND_SERIES.NEW]: "widget.series.new",
-  [ERROR_LOG_TREND_SERIES.RECURRING]: "widget.series.recurring",
-  [ERROR_LOG_TREND_SERIES.ERROR]: "widget.series.error",
-  [ERROR_LOG_TREND_SERIES.WARN]: "widget.series.warn",
-  [ERROR_LOG_TREND_SERIES.CLIENT]: "widget.series.client",
-  [ERROR_LOG_TREND_SERIES.SERVER]: "widget.series.server",
-} as const;
-
-const SERIES_COLOR = {
-  [ERROR_LOG_TREND_SERIES.NEW]: "negative",
-  [ERROR_LOG_TREND_SERIES.RECURRING]: "warning",
-  [ERROR_LOG_TREND_SERIES.ERROR]: "negative",
-  [ERROR_LOG_TREND_SERIES.WARN]: "warning",
-  [ERROR_LOG_TREND_SERIES.CLIENT]: 3,
-  [ERROR_LOG_TREND_SERIES.SERVER]: 1,
-} as const;
-
-function isSeriesKey(key: string): key is keyof typeof SERIES_LABEL {
-  return key in SERIES_LABEL;
-}
-
-/** Last day (YYYY-MM-DD) of the bucket that starts at `key`. */
-function bucketEnd(key: string, bucket: "day" | "week" | "month"): string {
-  const start = new Date(`${key}T00:00:00.000Z`);
-  if (bucket === "day") {
-    return key;
-  }
-  if (bucket === "week") {
-    return new Date(start.getTime() + 6 * DAY_MS).toISOString().slice(0, 10);
-  }
-  return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0))
-    .toISOString()
-    .slice(0, 10);
-}
 
 function relativeTime(iso: string, locale: string): string {
   const diffMs = new Date(iso).getTime() - Date.now();
@@ -1162,619 +1122,495 @@ export function ErrorLogsContainer(): JSX.Element {
     </>
   );
 
-  const kpis = data?.kpis;
-  const windowEcho = data?.window;
-  const occurrencesSeries = data?.trend.series ?? [];
-  const totalSpark = occurrencesSeries.reduce<number[]>(
-    (acc, s) => s.values.map((v, i) => v + (acc[i] ?? 0)),
-    [],
-  );
-  const hasTrend = totalSpark.some((count) => count > 0);
-  const historyNote =
-    data && windowEcho
-      ? data.historySince === null
-        ? t("widget.chart.historyNone")
-        : data.historySince > windowEcho.from
-          ? t("widget.chart.historyNote", {
-              date: new Date(data.historySince).toLocaleDateString(
-                stableIntlLocale(locale),
-                {
-                  month: "long",
-                  day: "numeric",
-                  timeZone: "UTC",
-                },
-              ),
-            })
-          : null
-      : null;
+  const openFigureLink = (link: SenseLink): boolean => {
+    if (link.tool !== ERROR_LOGS_ALIAS || !link.data) {
+      return false;
+    }
+    const target = link.data;
+    const allTime = target.range === AnalyticsRange.ALL_TIME;
+    if (allTime && target.endpoint === "" && target.sort === undefined) {
+      clearFilters();
+    }
+    setOffset(0);
+    form.setValue("period", undefined, { shouldDirty: true });
+    if (
+      target.range === AnalyticsRange.CUSTOM &&
+      typeof target.from === "string" &&
+      typeof target.to === "string"
+    ) {
+      form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
+      form.setValue("from", target.from, { shouldDirty: true });
+      form.setValue("to", target.to, { shouldDirty: true });
+    } else if (allTime) {
+      form.setValue("range", AnalyticsRange.ALL_TIME, { shouldDirty: true });
+    }
+    if (typeof target.endpoint === "string") {
+      form.setValue("endpoint", target.endpoint, { shouldDirty: true });
+    }
+    if (target.sort === ErrorLogSort.FIRST_SEEN) {
+      form.setValue("sort", ErrorLogSort.FIRST_SEEN, { shouldDirty: true });
+    }
+    return true;
+  };
 
-  return (
-    <WidgetShell layout="page" className="min-w-0">
-      <WidgetHeader
-        size="page"
-        title={t("widget.title")}
-        subtitle={isInteractive ? t("widget.subtitle") : undefined}
-        backButton={
-          canGoBack && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => pop()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("widget.header.back")}
-            </Button>
-          )
-        }
-      />
-      {isInteractive && (
-        <AnalyticsToolbar
-          locale={locale}
-          period={windowEcho}
-          value={{
-            range: form.watch("range"),
-            granularity: form.watch("granularity"),
-            from: form.watch("from"),
-            to: form.watch("to"),
-          }}
-          onChange={(patch) => {
-            setOffset(0);
-            if (patch.range !== undefined) {
-              form.setValue("range", patch.range, { shouldDirty: true });
-            }
-            if (patch.granularity !== undefined) {
-              form.setValue("granularity", patch.granularity, {
-                shouldDirty: true,
-              });
-            }
-            if (patch.from !== undefined) {
-              form.setValue("from", patch.from, { shouldDirty: true });
-            }
-            if (patch.to !== undefined) {
-              form.setValue("to", patch.to, { shouldDirty: true });
-            }
-          }}
-          onRefresh={() => {
-            setBulkReview(null);
-            void read?.refetch();
-          }}
-          isLoading={read?.isLoading}
-          filters={chips}
-          onClearFilters={hasFilters ? clearFilters : undefined}
-        >
-          {isText ? (
-            secondaryFilters(liveFilters, applySecondary, true)
-          ) : (
-            <>
-              <Div className="hidden flex-wrap items-center gap-2 @4xl:flex">
-                {secondaryFilters(liveFilters, applySecondary, false)}
-              </Div>
-              <Div className="@4xl:hidden">
-                <Sheet
-                  open={filterDraft !== null}
-                  onOpenChange={(open) =>
-                    setFilterDraft(open ? liveFilters : null)
-                  }
-                >
-                  <SheetTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5"
-                    >
-                      <Filter className="size-4" />
-                      {secondaryCount
-                        ? t("widget.filter.moreCount", {
-                            count: secondaryCount,
-                          })
-                        : t("widget.filter.more")}
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent
-                    side="bottom"
-                    className="max-h-[85dvh] overflow-y-auto bg-popover text-popover-foreground transition-[transform,translate] motion-reduce:transition-none motion-reduce:animate-none"
-                  >
-                    <SheetHeader>
-                      <SheetTitle className="text-popover-foreground">
-                        {t("widget.filter.more")}
-                      </SheetTitle>
-                      <SheetDescription>
-                        {t("widget.filter.moreDescription")}
-                      </SheetDescription>
-                    </SheetHeader>
-                    <Div className="flex flex-col items-start gap-4 px-4 pb-5">
-                      {filterDraft && (
-                        <>
-                          {secondaryFilters(
-                            filterDraft,
-                            (patch) =>
-                              setFilterDraft({ ...filterDraft, ...patch }),
-                            true,
-                          )}
-                          <Button
-                            type="button"
-                            onClick={() => {
-                              applySecondary(filterDraft);
-                              setFilterDraft(null);
-                            }}
-                          >
-                            {t("widget.filter.apply")}
-                          </Button>
-                        </>
-                      )}
-                    </Div>
-                  </SheetContent>
-                </Sheet>
-              </Div>
-            </>
-          )}
-        </AnalyticsToolbar>
+  const filters = isInteractive ? (
+    <>
+      {canGoBack && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => pop()}>
+          <ChevronLeft className="h-4 w-4" />
+          {t("widget.header.back")}
+        </Button>
       )}
-
-      {!hasError && <FormAlertWidget field={{}} />}
-      {isInteractive &&
-        lastAction?.settled &&
-        lastPatch?.success === false &&
-        !failedFingerprint && (
-          <Div role="alert" className="text-sm text-destructive">
-            {t("widget.list.resolveFailed")}
-          </Div>
-        )}
-      {hasError && (
-        <EmptyBlock
-          icon={<AlertTriangle className="size-7" />}
-          title={t("get.errors.server.title")}
-          message={t("get.errors.server.description")}
-          action={
-            isInteractive
-              ? {
-                  label: t("widget.header.refresh"),
-                  onClick: () => void read?.refetch(),
-                }
-              : undefined
+      <AnalyticsToolbar
+        locale={locale}
+        period={data?.window}
+        value={{
+          range: form.watch("range"),
+          granularity: form.watch("granularity"),
+          from: form.watch("from"),
+          to: form.watch("to"),
+        }}
+        onChange={(patch) => {
+          setOffset(0);
+          form.setValue("period", undefined, { shouldDirty: true });
+          if (patch.range !== undefined) {
+            form.setValue("range", patch.range, { shouldDirty: true });
           }
-        />
-      )}
-      {isLoading && (
-        <Div aria-live="polite">
-          <LoadingBlock message={t("widget.loading")} />
-        </Div>
-      )}
-      {data && kpis && windowEcho && !hasError && !isLoading && (
-        <>
-          <KpiGrid columns={5}>
-            {kpis.unresolvedInView !== undefined && (
-              <KpiTile
-                label={t("widget.kpi.unresolvedInScope")}
-                wrapLabel
-                value={kpis.unresolvedInView}
-                locale={locale}
-              />
-            )}
-            <KpiTile
-              label={t("widget.kpi.occurrences")}
-              value={kpis.occurrences.value}
-              previous={kpis.occurrences.previous}
-              invertDelta
-              sparkline={hasTrend ? totalSpark : undefined}
-              locale={locale}
-            />
-            <KpiTile
-              label={t("widget.kpi.newClasses")}
-              value={kpis.newClasses.value}
-              previous={kpis.newClasses.previous}
-              invertDelta
-              locale={locale}
-              onClick={
-                isInteractive
-                  ? () => {
-                      setOffset(0);
-                      form.setValue("sort", ErrorLogSort.FIRST_SEEN, {
-                        shouldDirty: true,
-                      });
-                    }
-                  : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.affectedUsers")}
-              value={kpis.affectedUsers.value}
-              previous={kpis.affectedUsers.previous}
-              invertDelta
-              locale={locale}
-            />
-            <KpiTile
-              label={t("widget.kpi.affectedLeads")}
-              value={kpis.affectedLeads.value}
-              previous={kpis.affectedLeads.previous}
-              invertDelta
-              locale={locale}
-            />
-          </KpiGrid>
-
-          {hasTrend && (
-            <TimeSeriesChart
-              title={t("widget.chart.trendTitle")}
-              subtitle={
-                historyNote ??
-                (isInteractive ? t("widget.chart.trendSubtitle") : undefined)
-              }
-              buckets={data.trend.buckets}
-              bucket={windowEcho.bucket}
-              series={data.trend.series.map((s) => ({
-                key: s.key,
-                label: isSeriesKey(s.key) ? t(SERIES_LABEL[s.key]) : s.key,
-                values: s.values,
-                color: isSeriesKey(s.key) ? SERIES_COLOR[s.key] : undefined,
-              }))}
-              variant="stacked-bar"
-              locale={locale}
-              height={180}
-              onBucketClick={
-                isInteractive
-                  ? (key) => {
-                      setOffset(0);
-                      form.setValue("range", AnalyticsRange.CUSTOM, {
-                        shouldDirty: true,
-                      });
-                      form.setValue("from", key, { shouldDirty: true });
-                      form.setValue("to", bucketEnd(key, windowEcho.bucket), {
-                        shouldDirty: true,
-                      });
-                    }
-                  : undefined
-              }
-              actions={
-                isInteractive && (
-                  <SegmentedFilter
-                    showLabel={false}
-                    label={t("get.fields.split.label")}
-                    value={split}
-                    onSelect={(value) =>
-                      form.setValue("split", value, { shouldDirty: true })
-                    }
-                    options={ErrorLogTrendSplitOptions.map((o) => ({
-                      value: o.value,
-                      label: t(o.label),
-                    }))}
-                  />
-                )
-              }
-            />
-          )}
-
-          {!fingerprint && data.byEndpoint.length > 0 && (
-            <BreakdownTable
-              title={t("widget.chart.endpointTitle")}
-              subtitle={t("widget.chart.endpointSubtitle")}
-              dimensionLabel={t("widget.chart.endpoint")}
-              columns={[
-                { key: "occurrences", label: t("widget.chart.occurrences") },
-                {
-                  key: "classes",
-                  label: t("widget.chart.classes"),
-                  secondary: true,
-                },
-                { key: "unresolved", label: t("widget.chart.unresolved") },
-              ]}
-              rows={data.byEndpoint.map((row) => ({
-                id: row.key ?? "none",
-                label: row.key ?? t("widget.chart.noEndpoint"),
-                values: row.metrics,
-                onClick:
-                  isInteractive && row.key
-                    ? () => setText("endpoint", row.key ?? "")
-                    : undefined,
-              }))}
-              showShare={false}
-              limit={isText ? 8 : 6}
-              locale={locale}
-            />
-          )}
-
-          {isInteractive && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-auto self-start whitespace-normal px-0 text-start text-xs text-muted-foreground"
-              onClick={() => {
-                clearFilters();
-                form.setValue("range", AnalyticsRange.ALL_TIME, {
-                  shouldDirty: true,
-                });
-              }}
-            >
-              {t("widget.kpi.unresolvedAllTimeLink", {
-                count: kpis.unresolved.toLocaleString(stableIntlLocale(locale)),
-              })}
-            </Button>
-          )}
-
-          <Div className="flex min-w-0 flex-col gap-2">
-            <Div className="flex flex-wrap items-end justify-between gap-2">
-              <Div className="flex min-w-0 flex-col">
-                <Span className="text-sm font-semibold">
-                  {t("widget.list.title")}
-                </Span>
-                <Span
-                  aria-live="polite"
-                  className="text-xs text-muted-foreground"
-                >
-                  {t(
-                    grouped
-                      ? "widget.list.subtitleGrouped"
-                      : "widget.list.subtitle",
-                    {
-                      count: data.totalCount.toLocaleString(
-                        stableIntlLocale(locale),
-                      ),
-                    },
-                  )}
-                </Span>
-              </Div>
-              {isInteractive && (
-                <Div className="flex min-w-0 flex-wrap items-center gap-2">
+          if (patch.granularity !== undefined) {
+            form.setValue("granularity", patch.granularity, {
+              shouldDirty: true,
+            });
+          }
+          if (patch.from !== undefined) {
+            form.setValue("from", patch.from, { shouldDirty: true });
+          }
+          if (patch.to !== undefined) {
+            form.setValue("to", patch.to, { shouldDirty: true });
+          }
+        }}
+        onRefresh={() => {
+          setBulkReview(null);
+          void read?.refetch();
+        }}
+        isLoading={read?.isLoading}
+        filters={chips}
+        onClearFilters={hasFilters ? clearFilters : undefined}
+      >
+        {isText ? (
+          secondaryFilters(liveFilters, applySecondary, true)
+        ) : (
+          <>
+            <Div className="hidden flex-wrap items-center gap-2 @4xl:flex">
+              {secondaryFilters(liveFilters, applySecondary, false)}
+            </Div>
+            <Div className="@4xl:hidden">
+              <Sheet
+                open={filterDraft !== null}
+                onOpenChange={(open) =>
+                  setFilterDraft(open ? liveFilters : null)
+                }
+              >
+                <SheetTrigger asChild>
                   <Button
                     type="button"
+                    variant="outline"
                     size="sm"
-                    variant={grouped ? "default" : "outline"}
-                    aria-pressed={grouped}
-                    className="h-8 text-xs"
-                    onClick={() => {
-                      setOffset(0);
-                      form.setValue("group", !grouped, { shouldDirty: true });
-                    }}
+                    className="gap-1.5"
                   >
-                    {t("get.fields.group.label")}
+                    <Filter className="size-4" />
+                    {secondaryCount
+                      ? t("widget.filter.moreCount", {
+                          count: secondaryCount,
+                        })
+                      : t("widget.filter.more")}
                   </Button>
-                  {status === ErrorLogStatusFilter.ACTIVE &&
-                    !grouped &&
-                    hasFilters &&
-                    data.logs.length > 1 && (
+                </SheetTrigger>
+                <SheetContent
+                  side="bottom"
+                  className="max-h-[85dvh] overflow-y-auto bg-popover text-popover-foreground transition-[transform,translate] motion-reduce:transition-none motion-reduce:animate-none"
+                >
+                  <SheetHeader>
+                    <SheetTitle className="text-popover-foreground">
+                      {t("widget.filter.more")}
+                    </SheetTitle>
+                    <SheetDescription>
+                      {t("widget.filter.moreDescription")}
+                    </SheetDescription>
+                  </SheetHeader>
+                  <Div className="flex flex-col items-start gap-4 px-4 pb-5">
+                    {filterDraft && (
+                      <>
+                        {secondaryFilters(
+                          filterDraft,
+                          (patch) =>
+                            setFilterDraft({ ...filterDraft, ...patch }),
+                          true,
+                        )}
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            applySecondary(filterDraft);
+                            setFilterDraft(null);
+                          }}
+                        >
+                          {t("widget.filter.apply")}
+                        </Button>
+                      </>
+                    )}
+                  </Div>
+                </SheetContent>
+              </Sheet>
+            </Div>
+          </>
+        )}
+        <SegmentedFilter
+          showLabel={false}
+          label={t("get.fields.split.label")}
+          value={split}
+          onSelect={(value) =>
+            form.setValue("split", value, { shouldDirty: true })
+          }
+          options={ErrorLogTrendSplitOptions.map((option) => ({
+            value: option.value,
+            label: t(option.label),
+          }))}
+        />
+      </AnalyticsToolbar>
+    </>
+  ) : undefined;
+
+  if (isLoading) {
+    return <LoadingBlock message={t("widget.loading")} />;
+  }
+  return (
+    <SenseDashboardWidget
+      filters={filters}
+      onOpenLink={openFigureLink}
+      visibleBlock={(block) => {
+        const result = data?.view.blocks.find(
+          ({ id }) => id === block.id,
+        )?.result;
+        if (
+          result?.kind === "records" &&
+          block.source.figure === "byEndpoint"
+        ) {
+          return !fingerprint && result.rows.length > 0;
+        }
+        if (result?.kind === "series" && block.source.figure === "trend") {
+          return result.lines.some(({ points }) =>
+            points.some(({ value }) => Number(value) > 0),
+          );
+        }
+        return true;
+      }}
+      footer={
+        data && !hasError ? (
+          <>
+            <FormAlertWidget field={{}} />
+            {isInteractive &&
+              lastAction?.settled &&
+              lastPatch?.success === false &&
+              !failedFingerprint && (
+                <Div role="alert" className="text-sm text-destructive">
+                  {t("widget.list.resolveFailed")}
+                </Div>
+              )}
+            <Div className="flex min-w-0 flex-col gap-2">
+              <Div className="flex flex-wrap items-end justify-between gap-2">
+                <Div className="flex min-w-0 flex-col">
+                  <Span className="text-sm font-semibold">
+                    {t("widget.list.title")}
+                  </Span>
+                  <Span
+                    aria-live="polite"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {t(
+                      grouped
+                        ? "widget.list.subtitleGrouped"
+                        : "widget.list.subtitle",
+                      {
+                        count: data.totalCount.toLocaleString(
+                          stableIntlLocale(locale),
+                        ),
+                      },
+                    )}
+                  </Span>
+                </Div>
+                {isInteractive && (
+                  <Div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={grouped ? "default" : "outline"}
+                      aria-pressed={grouped}
+                      className="h-8 text-xs"
+                      onClick={() => {
+                        setOffset(0);
+                        form.setValue("group", !grouped, { shouldDirty: true });
+                      }}
+                    >
+                      {t("get.fields.group.label")}
+                    </Button>
+                    {status === ErrorLogStatusFilter.ACTIVE &&
+                      !grouped &&
+                      hasFilters &&
+                      data.logs.length > 1 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={
+                            reviewedFingerprints ? "destructive" : "outline"
+                          }
+                          className="h-8 text-xs"
+                          disabled={
+                            patchEndpoint.update?.isSubmitting ||
+                            read?.isFetching
+                          }
+                          onClick={() =>
+                            reviewedFingerprints
+                              ? resolveShown(reviewedFingerprints)
+                              : setBulkReview(
+                                  data.logs.map((l) => l.fingerprint),
+                                )
+                          }
+                        >
+                          {reviewedFingerprints
+                            ? t("widget.list.bulkConfirm", {
+                                count: reviewedFingerprints.length,
+                              })
+                            : t("widget.list.bulkResolveOf", {
+                                shown: data.logs.length,
+                                total: data.totalCount,
+                              })}
+                        </Button>
+                      )}
+                    {reviewedFingerprints && (
                       <Button
                         type="button"
+                        variant="ghost"
                         size="sm"
-                        variant={
-                          reviewedFingerprints ? "destructive" : "outline"
-                        }
-                        className="h-8 text-xs"
-                        disabled={
-                          patchEndpoint.update?.isSubmitting || read?.isFetching
-                        }
-                        onClick={() =>
-                          reviewedFingerprints
-                            ? resolveShown(reviewedFingerprints)
-                            : setBulkReview(data.logs.map((l) => l.fingerprint))
-                        }
+                        onClick={() => setBulkReview(null)}
                       >
-                        {reviewedFingerprints
-                          ? t("widget.list.bulkConfirm", {
-                              count: reviewedFingerprints.length,
-                            })
-                          : t("widget.list.bulkResolveOf", {
-                              shown: data.logs.length,
-                              total: data.totalCount,
-                            })}
+                        {t("widget.list.dismiss")}
                       </Button>
                     )}
-                  {reviewedFingerprints && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setBulkReview(null)}
+                    <Input
+                      type="text"
+                      name="search"
+                      className="h-8 w-full text-xs @sm:w-56"
+                      aria-label={t("get.fields.search.label")}
+                      placeholder={t("get.fields.search.placeholder")}
+                      value={search}
+                      onChangeText={(value) => setText("search", value)}
+                    />
+                    <Input
+                      type="text"
+                      name="endpoint"
+                      className="h-8 w-full text-xs @sm:w-48"
+                      aria-label={t("get.fields.endpoint.label")}
+                      placeholder={t("get.fields.endpoint.label")}
+                      value={endpointFilter}
+                      onChangeText={(value) => setText("endpoint", value)}
+                    />
+                    <Select
+                      value={sort}
+                      onValueChange={(value) => {
+                        const next = ErrorLogSortOptions.find(
+                          (o) => o.value === value,
+                        );
+                        if (next) {
+                          setOffset(0);
+                          form.setValue("sort", next.value, {
+                            shouldDirty: true,
+                          });
+                        }
+                      }}
                     >
-                      {t("widget.list.dismiss")}
-                    </Button>
-                  )}
-                  <Input
-                    type="text"
-                    name="search"
-                    className="h-8 w-full text-xs @sm:w-56"
-                    aria-label={t("get.fields.search.label")}
-                    placeholder={t("get.fields.search.placeholder")}
-                    value={search}
-                    onChangeText={(value) => setText("search", value)}
-                  />
-                  <Input
-                    type="text"
-                    name="endpoint"
-                    className="h-8 w-full text-xs @sm:w-48"
-                    aria-label={t("get.fields.endpoint.label")}
-                    placeholder={t("get.fields.endpoint.label")}
-                    value={endpointFilter}
-                    onChangeText={(value) => setText("endpoint", value)}
-                  />
-                  <Select
-                    value={sort}
-                    onValueChange={(value) => {
-                      const next = ErrorLogSortOptions.find(
-                        (o) => o.value === value,
-                      );
-                      if (next) {
-                        setOffset(0);
-                        form.setValue("sort", next.value, {
-                          shouldDirty: true,
-                        });
-                      }
-                    }}
+                      <SelectTrigger
+                        className="h-8 w-auto text-xs"
+                        aria-label={t("get.fields.sort.label")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ErrorLogSortOptions.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {t(o.label)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Div>
+                )}
+              </Div>
+              {isInteractive && actionDone && lastAction && (
+                <Div
+                  aria-live="polite"
+                  className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+                >
+                  <Span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {lastAction.label
+                      ? t(
+                          lastAction.resolved
+                            ? "widget.list.doneResolved"
+                            : "widget.list.doneReopened",
+                          { label: lastAction.label },
+                        )
+                      : t(
+                          lastAction.resolved
+                            ? "widget.list.doneResolvedMany"
+                            : "widget.list.doneReopenedMany",
+                          { count: lastAction.fingerprints.length },
+                        )}
+                  </Span>
+                  {changedFingerprints &&
+                    changedFingerprints.length > 0 &&
+                    changedFingerprints.length <= 200 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2.5 text-xs"
+                        disabled={patchEndpoint.update?.isSubmitting}
+                        onClick={undoLastAction}
+                      >
+                        {t("widget.list.undo")}
+                      </Button>
+                    )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2.5 text-xs"
+                    onClick={() => setLastAction(null)}
                   >
-                    <SelectTrigger
-                      className="h-8 w-auto text-xs"
-                      aria-label={t("get.fields.sort.label")}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ErrorLogSortOptions.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                          {t(o.label)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    {t("widget.list.dismiss")}
+                  </Button>
+                </Div>
+              )}
+              {data.logs.length === 0 && actionDone ? (
+                <EmptyBlock
+                  icon={<CheckCircle2 className="size-8" />}
+                  title={t("widget.list.allClear")}
+                  message={
+                    hasFilters ? t("widget.list.allClearHint") : undefined
+                  }
+                  action={
+                    isInteractive && hasFilters
+                      ? {
+                          label: t("widget.action.clear"),
+                          onClick: clearFilters,
+                        }
+                      : undefined
+                  }
+                />
+              ) : data.logs.length === 0 ? (
+                <EmptyBlock
+                  icon={<AlertTriangle className="size-8" />}
+                  title={t("widget.empty")}
+                  message={
+                    hasFilters
+                      ? t("widget.emptyFiltered")
+                      : t("widget.emptyActive")
+                  }
+                  action={
+                    isInteractive && hasFilters
+                      ? {
+                          label: t("widget.action.clear"),
+                          onClick: clearFilters,
+                        }
+                      : undefined
+                  }
+                />
+              ) : isText && data.logs.length > CLI_DETAIL_THRESHOLD ? (
+                <Div className="flex flex-col">
+                  {data.logs.map((log) => (
+                    <Span key={log.id}>
+                      {logLine(log, t, locale, data.window.from, grouped)}
+                    </Span>
+                  ))}
+                  <Span>{t("widget.list.cliFilters")}</Span>
+                  <Span>
+                    {t("widget.list.cliHint", {
+                      next: offset + data.logs.length,
+                    })}
+                  </Span>
+                </Div>
+              ) : (
+                <Div className="flex min-w-0 flex-col gap-2">
+                  {data.logs.map((log) => (
+                    <ErrorLogRow
+                      key={log.id}
+                      log={withConfirmed(log)}
+                      isFocused={!!fingerprint || isText}
+                      pending={pendingFingerprint === log.fingerprint}
+                      isNew={log.firstSeen.slice(0, 10) >= data.window.from}
+                      grouped={grouped}
+                      saveDirectoryHistory={saveDirectoryHistory}
+                      failed={
+                        lastPatch?.success === false &&
+                        pendingFingerprint === null &&
+                        failedFingerprint === log.fingerprint
+                      }
+                      onToggleResolved={() =>
+                        toggleResolved(withConfirmed(log))
+                      }
+                      onSaveNote={(note) => saveHandoverNote(log, note)}
+                      onClearDetails={(message) => clearDetails(log, message)}
+                      onFocus={() => {
+                        form.setValue("search", "", { shouldDirty: true });
+                        setText("fingerprint", log.fingerprint);
+                      }}
+                      onSimilar={() => {
+                        form.setValue("group", false, { shouldDirty: true });
+                        setText("search", log.message.slice(0, 120));
+                      }}
+                    />
+                  ))}
                 </Div>
               )}
             </Div>
-            {isInteractive && actionDone && lastAction && (
-              <Div
-                aria-live="polite"
-                className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
-              >
-                <Span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  {lastAction.label
-                    ? t(
-                        lastAction.resolved
-                          ? "widget.list.doneResolved"
-                          : "widget.list.doneReopened",
-                        { label: lastAction.label },
-                      )
-                    : t(
-                        lastAction.resolved
-                          ? "widget.list.doneResolvedMany"
-                          : "widget.list.doneReopenedMany",
-                        { count: lastAction.fingerprints.length },
-                      )}
+            {(offset > 0 || data.hasMore) && (
+              <Div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                <Span className="text-sm text-muted-foreground">
+                  {t("widget.pagination.info", {
+                    page: Math.floor(offset / pageSize) + 1,
+                    totalPages: Math.max(
+                      1,
+                      Math.ceil(data.totalCount / pageSize),
+                    ),
+                    total: data.totalCount,
+                  })}
                 </Span>
-                {changedFingerprints &&
-                  changedFingerprints.length > 0 &&
-                  changedFingerprints.length <= 200 && (
+                {isInteractive && (
+                  <Div className="flex gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 px-2.5 text-xs"
-                      disabled={patchEndpoint.update?.isSubmitting}
-                      onClick={undoLastAction}
+                      disabled={offset <= 0}
+                      onClick={() => setOffset(Math.max(0, offset - pageSize))}
                     >
-                      {t("widget.list.undo")}
+                      {t("widget.pagination.prev")}
                     </Button>
-                  )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 px-2.5 text-xs"
-                  onClick={() => setLastAction(null)}
-                >
-                  {t("widget.list.dismiss")}
-                </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!data.hasMore}
+                      onClick={() => setOffset(offset + pageSize)}
+                    >
+                      {t("widget.pagination.next")}
+                    </Button>
+                  </Div>
+                )}
               </Div>
             )}
-            {data.logs.length === 0 && actionDone ? (
-              <EmptyBlock
-                icon={<CheckCircle2 className="size-8" />}
-                title={t("widget.list.allClear")}
-                message={hasFilters ? t("widget.list.allClearHint") : undefined}
-                action={
-                  isInteractive && hasFilters
-                    ? { label: t("widget.action.clear"), onClick: clearFilters }
-                    : undefined
-                }
-              />
-            ) : data.logs.length === 0 ? (
-              <EmptyBlock
-                icon={<AlertTriangle className="size-8" />}
-                title={t("widget.empty")}
-                message={
-                  hasFilters
-                    ? t("widget.emptyFiltered")
-                    : t("widget.emptyActive")
-                }
-                action={
-                  isInteractive && hasFilters
-                    ? { label: t("widget.action.clear"), onClick: clearFilters }
-                    : undefined
-                }
-              />
-            ) : isText && data.logs.length > CLI_DETAIL_THRESHOLD ? (
-              <Div className="flex flex-col">
-                {data.logs.map((log) => (
-                  <Span key={log.id}>
-                    {logLine(log, t, locale, windowEcho.from, grouped)}
-                  </Span>
-                ))}
-                <Span>{t("widget.list.cliFilters")}</Span>
-                <Span>
-                  {t("widget.list.cliHint", {
-                    next: offset + data.logs.length,
-                  })}
-                </Span>
-              </Div>
-            ) : (
-              <Div className="flex min-w-0 flex-col gap-2">
-                {data.logs.map((log) => (
-                  <ErrorLogRow
-                    key={log.id}
-                    log={withConfirmed(log)}
-                    isFocused={!!fingerprint || isText}
-                    pending={pendingFingerprint === log.fingerprint}
-                    isNew={log.firstSeen.slice(0, 10) >= windowEcho.from}
-                    grouped={grouped}
-                    saveDirectoryHistory={saveDirectoryHistory}
-                    failed={
-                      lastPatch?.success === false &&
-                      pendingFingerprint === null &&
-                      failedFingerprint === log.fingerprint
-                    }
-                    onToggleResolved={() => toggleResolved(withConfirmed(log))}
-                    onSaveNote={(note) => saveHandoverNote(log, note)}
-                    onClearDetails={(message) => clearDetails(log, message)}
-                    onFocus={() => {
-                      form.setValue("search", "", { shouldDirty: true });
-                      setText("fingerprint", log.fingerprint);
-                    }}
-                    onSimilar={() => {
-                      form.setValue("group", false, { shouldDirty: true });
-                      setText("search", log.message.slice(0, 120));
-                    }}
-                  />
-                ))}
-              </Div>
-            )}
-          </Div>
-          {(offset > 0 || data.hasMore) && (
-            <Div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-              <Span className="text-sm text-muted-foreground">
-                {t("widget.pagination.info", {
-                  page: Math.floor(offset / pageSize) + 1,
-                  totalPages: Math.max(
-                    1,
-                    Math.ceil(data.totalCount / pageSize),
-                  ),
-                  total: data.totalCount,
-                })}
-              </Span>
-              {isInteractive && (
-                <Div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={offset <= 0}
-                    onClick={() => setOffset(Math.max(0, offset - pageSize))}
-                  >
-                    {t("widget.pagination.prev")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!data.hasMore}
-                    onClick={() => setOffset(offset + pageSize)}
-                  >
-                    {t("widget.pagination.next")}
-                  </Button>
-                </Div>
-              )}
-            </Div>
-          )}
-        </>
-      )}
-    </WidgetShell>
+          </>
+        ) : undefined
+      }
+    />
   );
 }
 

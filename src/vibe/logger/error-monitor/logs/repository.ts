@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm";
 import type { QueryResultRow } from "pg";
 
+import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -30,12 +31,19 @@ import type { WidgetData } from "../../../core/utils/json";
 import { WidgetDataSchema } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
+import { SenseDashboardRepository } from "../../../dataflow/dashboard/repository";
+import { sensePeriodRange } from "../../../dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "../../../identity/auth/types";
+import { AnalyticsRange } from "../../../unified-ui/analytics/enum";
 import type { Kpi } from "../../../unified-ui/analytics/schema";
 import type { AnalyticsWindow } from "../../../unified-ui/analytics/window";
 import {
+  type AnalyticsWindowInput,
   fillBuckets,
+  nextBucket,
   resolveAnalyticsWindow,
   serializeWindow,
+  toDayKey,
 } from "../../../unified-ui/analytics/window";
 import {
   bucketSql,
@@ -55,6 +63,7 @@ import {
 import { dailyHistoryWindow, ERROR_LOG_DAILY_SINCE } from "../daily";
 import { errorLogDaily, errorLogs } from "../db";
 import { errorLogResolution } from "../resolution";
+import { readErrorOccurrenceTotals } from "../statistics";
 import {
   ERROR_LOGS_ENDPOINT_LIMIT,
   ERROR_LOGS_PAGE_SIZE,
@@ -65,6 +74,7 @@ import type {
   ErrorLogsPatchResponseOutput,
   ErrorLogsRequestOutput,
   ErrorLogsResponseOutput,
+  ErrorStatsFilters,
 } from "./definition";
 import {
   ERROR_LOG_TREND_SERIES,
@@ -75,6 +85,7 @@ import {
   ErrorLogTrendSplit,
 } from "./enum";
 import type { ErrorLogsT } from "./i18n";
+import { errorDashboard } from "./layout";
 
 /** Escape LIKE wildcards in user input. */
 function escapeLike(v: string): string {
@@ -96,6 +107,12 @@ function idsForAll(
   }
   return [...out].toSorted();
 }
+
+type ErrorLogReport = Omit<ErrorLogsResponseOutput, "view">;
+type ErrorStats = Pick<
+  ErrorLogReport,
+  "kpis" | "trend" | "byEndpoint" | "historySince"
+>;
 
 export class ErrorLogsRepository {
   /**
@@ -129,7 +146,7 @@ export class ErrorLogsRepository {
   }
 
   /** Every filter except the period, applied to error_logs columns. */
-  private static buildFilters(data: ErrorLogsRequestOutput): SQL[] {
+  private static buildFilters(data: ErrorStatsFilters): SQL[] {
     const conditions: SQL[] = [];
     if (data.status === ErrorLogStatusFilter.ACTIVE) {
       conditions.push(eq(errorLogs.resolved, false));
@@ -200,23 +217,233 @@ export class ErrorLogsRepository {
     }
   }
 
+  static async window(data: AnalyticsWindowInput): Promise<AnalyticsWindow> {
+    const floor =
+      data.range === AnalyticsRange.ALL_TIME
+        ? (
+            await db.select({ floor: min(errorLogs.firstSeen) }).from(errorLogs)
+          )[0]?.floor
+        : null;
+    return resolveAnalyticsWindow(data, new Date(), floor);
+  }
+
+  static async stats(
+    data: ErrorStatsFilters,
+    win: AnalyticsWindow,
+  ): Promise<ErrorStats> {
+    const filters = this.buildFilters(data);
+    const filterSql = filters.length > 0 ? and(...filters) : sql`TRUE`;
+    const listWhere = and(filterSql, this.seenInWindowSql(win));
+    const endpointKey = this.endpointKeySql();
+    const dailyWin = dailyHistoryWindow(win);
+    const dailyJoin = eq(errorLogDaily.fingerprint, errorLogs.fingerprint);
+    // Per-day numbers only from live daily history (see ERROR_LOG_DAILY_SINCE).
+    const dailyInWindow = sql`${inWindowSql(errorLogDaily.day, dailyWin)}`;
+    const hasPrevious = win.previousFrom !== null;
+    const kpi = (current: number, previous: number): Kpi => ({
+      value: current,
+      previous: hasPrevious ? previous : null,
+    });
+    const dailyKpi = (current: number, previous: number): Kpi => ({
+      value: current,
+      previous: dailyWin.previousFrom !== null ? previous : null,
+    });
+
+    const [
+      [unresolvedRow],
+      occurrenceTotals,
+      [newClassesRow],
+      [affectedUsersRow],
+      [affectedLeadsRow],
+      trendRows,
+      endpointRows,
+      [historyRow],
+    ] = await Promise.all([
+      db
+        .select({
+          unresolved: count(),
+          occurrences: sql<string>`COALESCE(SUM(${errorLogs.occurrences}), 0)`,
+          outside: sql<string>`COUNT(*) FILTER (WHERE NOT ${ErrorLogsRepository.seenInWindowSql(win)})`,
+          messages: sql<string>`COUNT(DISTINCT ${errorLogs.message})`,
+          matching: sql<string>`COUNT(*) FILTER (WHERE ${filterSql})`,
+          inView: sql<string>`COUNT(*) FILTER (WHERE ${listWhere})`,
+        })
+        .from(errorLogs)
+        .where(eq(errorLogs.resolved, false)),
+      readErrorOccurrenceTotals(dailyWin, filterSql),
+      db
+        .select({
+          current: sql<string>`COUNT(*) FILTER (WHERE ${inWindowSql(errorLogs.firstSeen, win)})`,
+          previous: sql<string>`COUNT(*) FILTER (WHERE ${inPreviousWindowSql(errorLogs.firstSeen, win)})`,
+        })
+        .from(errorLogs)
+        .where(filterSql),
+      ErrorLogsRepository.affectedKpi("user_ids", filterSql, dailyWin),
+      ErrorLogsRepository.affectedKpi("lead_ids", filterSql, dailyWin),
+      db
+        .select({
+          bucket: bucketSql(errorLogDaily.day, win.bucket),
+          series: ErrorLogsRepository.seriesKeySql(data.split),
+          value: sql<string>`SUM(${errorLogDaily.occurrences})`,
+        })
+        .from(errorLogDaily)
+        .innerJoin(errorLogs, dailyJoin)
+        .where(and(filterSql, dailyInWindow))
+        .groupBy(sql`1`, sql`2`),
+      db
+        .select({
+          key: endpointKey,
+          occurrences: sql<string>`SUM(${errorLogDaily.occurrences})`,
+          classes: sql<string>`COUNT(DISTINCT ${errorLogs.fingerprint})`,
+          unresolved: sql<string>`COUNT(DISTINCT ${errorLogs.fingerprint}) FILTER (WHERE NOT ${errorLogs.resolved})`,
+        })
+        .from(errorLogDaily)
+        .innerJoin(errorLogs, dailyJoin)
+        .where(and(filterSql, dailyInWindow))
+        .groupBy(sql`1`)
+        .orderBy(sql`2 DESC`)
+        .limit(ERROR_LOGS_ENDPOINT_LIMIT),
+      db.select({ since: min(errorLogDaily.day) }).from(errorLogDaily),
+    ]);
+    const series = ErrorLogsRepository.seriesKeys(data.split).map((key) => ({
+      key,
+      values: fillBuckets(
+        win.buckets,
+        trendRows
+          .filter((r) => r.series === key)
+          .map((r) => ({ bucket: r.bucket, value: Number(r.value) })),
+      ),
+    }));
+
+    return {
+      kpis: {
+        unresolved: unresolvedRow?.unresolved ?? 0,
+        unresolvedOccurrences: Number(unresolvedRow?.occurrences ?? 0),
+        unresolvedOutsideWindow: Number(unresolvedRow?.outside ?? 0),
+        unresolvedMessages: Number(unresolvedRow?.messages ?? 0),
+        unresolvedMatching: Number(unresolvedRow?.matching ?? 0),
+        unresolvedInView: Number(unresolvedRow?.inView ?? 0),
+        occurrences: dailyKpi(
+          occurrenceTotals.current,
+          occurrenceTotals.previous,
+        ),
+        newClasses: kpi(
+          Number(newClassesRow?.current ?? 0),
+          Number(newClassesRow?.previous ?? 0),
+        ),
+        activeClasses: dailyKpi(
+          occurrenceTotals.activeCurrent,
+          occurrenceTotals.activePrevious,
+        ),
+        affectedUsers: dailyKpi(
+          Number(affectedUsersRow?.current ?? 0),
+          Number(affectedUsersRow?.previous ?? 0),
+        ),
+        affectedLeads: dailyKpi(
+          Number(affectedLeadsRow?.current ?? 0),
+          Number(affectedLeadsRow?.previous ?? 0),
+        ),
+      },
+      trend: { buckets: win.buckets, series },
+      byEndpoint: endpointRows.map((r) => ({
+        key: r.key,
+        metrics: {
+          occurrences: Number(r.occurrences),
+          classes: Number(r.classes),
+          unresolved: Number(r.unresolved),
+        },
+      })),
+      historySince: historyRow?.since
+        ? new Date(
+            Math.max(
+              historyRow.since.getTime(),
+              ERROR_LOG_DAILY_SINCE.getTime(),
+            ),
+          )
+            .toISOString()
+            .slice(0, 10)
+        : null,
+    };
+  }
+
+  static async openDashboard(
+    data: ErrorLogsRequestOutput,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    t: ErrorLogsT,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<ErrorLogsResponseOutput>> {
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const report = await ErrorLogsRepository.getLogs(
+      preset
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: toDayKey(preset.from),
+            to: toDayKey(new Date(preset.to.getTime() - 1)),
+          }
+        : data,
+      t,
+      logger,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const reportRange = report.data.window;
+    const {
+      level,
+      status,
+      source,
+      search,
+      endpoint,
+      errorType,
+      fingerprint,
+      split,
+      granularity,
+    } = data;
+    const opened = await SenseDashboardRepository.open({
+      shipped: errorDashboard,
+      title: t("widget.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(reportRange.from),
+        to: nextBucket(new Date(reportRange.to), "day"),
+      },
+      sourceParams: {
+        level,
+        status,
+        source,
+        ...(search ? { search } : {}),
+        ...(endpoint ? { endpoint } : {}),
+        ...(errorType ? { errorType } : {}),
+        ...(fingerprint ? { fingerprint } : {}),
+        split,
+        granularity,
+        ...(reportRange.previousFrom === null
+          ? { allTimeFrom: reportRange.from }
+          : {}),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async getLogs(
     data: ErrorLogsRequestOutput,
     t: ErrorLogsT,
     logger: EndpointLogger,
-  ): Promise<ResponseType<ErrorLogsResponseOutput>> {
+  ): Promise<ResponseType<ErrorLogReport>> {
     try {
       const limit = data.limit || ERROR_LOGS_PAGE_SIZE;
       const offset = data.offset ?? 0;
 
-      const [floorRow] = await db
-        .select({ floor: min(errorLogs.firstSeen) })
-        .from(errorLogs);
-      const win = resolveAnalyticsWindow(
-        data,
-        new Date(),
-        floorRow?.floor ?? null,
-      );
+      const win = await this.window(data);
 
       const filters = ErrorLogsRepository.buildFilters(data);
       const filterSql = filters.length > 0 ? and(...filters) : sql`TRUE`;
@@ -224,20 +451,8 @@ export class ErrorLogsRepository {
         filterSql,
         ErrorLogsRepository.seenInWindowSql(win),
       );
-      const dailyJoin = eq(errorLogDaily.fingerprint, errorLogs.fingerprint);
-      // Per-day numbers only from live daily history (see ERROR_LOG_DAILY_SINCE).
       const dailyWin = dailyHistoryWindow(win);
-      const dailyInWindow = sql`${inWindowSql(errorLogDaily.day, dailyWin)}`;
-      const dailyInPrevious = sql`${inPreviousWindowSql(errorLogDaily.day, dailyWin)}`;
-      const hasPrevious = win.previousFrom !== null;
-      const kpi = (current: number, previous: number): Kpi => ({
-        value: current,
-        previous: hasPrevious ? previous : null,
-      });
-      const dailyKpi = (current: number, previous: number): Kpi => ({
-        value: current,
-        previous: dailyWin.previousFrom !== null ? previous : null,
-      });
+      const dailyInWindow = inWindowSql(errorLogDaily.day, dailyWin);
 
       const grouped = data.group;
       const windowOccurrences = sql<number>`COALESCE((SELECT SUM(d.occurrences) FROM ${errorLogDaily} d WHERE d.fingerprint = "error_logs"."fingerprint" AND ${inWindowSql(sql`d.day`, dailyWin)}), 0)::int`;
@@ -261,18 +476,7 @@ export class ErrorLogsRepository {
         : listWhere;
       const endpointKey = ErrorLogsRepository.endpointKeySql();
 
-      const [
-        unorderedRows,
-        [countResult],
-        [unresolvedRow],
-        [occurrenceRow],
-        [newClassesRow],
-        [affectedUsersRow],
-        [affectedLeadsRow],
-        trendRows,
-        endpointRows,
-        [historyRow],
-      ] = await Promise.all([
+      const [unorderedRows, [countResult], statistics] = await Promise.all([
         db
           .select({
             id: errorLogs.id,
@@ -311,60 +515,7 @@ export class ErrorLogsRepository {
           .limit(limit)
           .offset(groupPage ? 0 : offset),
         db.select({ count: count() }).from(errorLogs).where(listWhereFinal),
-        db
-          .select({
-            unresolved: count(),
-            occurrences: sql<string>`COALESCE(SUM(${errorLogs.occurrences}), 0)`,
-            outside: sql<string>`COUNT(*) FILTER (WHERE NOT ${ErrorLogsRepository.seenInWindowSql(win)})`,
-            messages: sql<string>`COUNT(DISTINCT ${errorLogs.message})`,
-            matching: sql<string>`COUNT(*) FILTER (WHERE ${filterSql})`,
-            inView: sql<string>`COUNT(*) FILTER (WHERE ${listWhere})`,
-          })
-          .from(errorLogs)
-          .where(eq(errorLogs.resolved, false)),
-        db
-          .select({
-            current: sql<string>`COALESCE(SUM(${errorLogDaily.occurrences}) FILTER (WHERE ${dailyInWindow}), 0)`,
-            previous: sql<string>`COALESCE(SUM(${errorLogDaily.occurrences}) FILTER (WHERE ${dailyInPrevious}), 0)`,
-            activeCurrent: sql<string>`COUNT(DISTINCT ${errorLogDaily.fingerprint}) FILTER (WHERE ${dailyInWindow})`,
-            activePrevious: sql<string>`COUNT(DISTINCT ${errorLogDaily.fingerprint}) FILTER (WHERE ${dailyInPrevious})`,
-          })
-          .from(errorLogDaily)
-          .innerJoin(errorLogs, dailyJoin)
-          .where(filterSql),
-        db
-          .select({
-            current: sql<string>`COUNT(*) FILTER (WHERE ${inWindowSql(errorLogs.firstSeen, win)})`,
-            previous: sql<string>`COUNT(*) FILTER (WHERE ${inPreviousWindowSql(errorLogs.firstSeen, win)})`,
-          })
-          .from(errorLogs)
-          .where(filterSql),
-        ErrorLogsRepository.affectedKpi("user_ids", filterSql, dailyWin),
-        ErrorLogsRepository.affectedKpi("lead_ids", filterSql, dailyWin),
-        db
-          .select({
-            bucket: bucketSql(errorLogDaily.day, win.bucket),
-            series: ErrorLogsRepository.seriesKeySql(data.split),
-            value: sql<string>`SUM(${errorLogDaily.occurrences})`,
-          })
-          .from(errorLogDaily)
-          .innerJoin(errorLogs, dailyJoin)
-          .where(and(filterSql, dailyInWindow))
-          .groupBy(sql`1`, sql`2`),
-        db
-          .select({
-            key: endpointKey,
-            occurrences: sql<string>`SUM(${errorLogDaily.occurrences})`,
-            classes: sql<string>`COUNT(DISTINCT ${errorLogs.fingerprint})`,
-            unresolved: sql<string>`COUNT(DISTINCT ${errorLogs.fingerprint}) FILTER (WHERE NOT ${errorLogs.resolved})`,
-          })
-          .from(errorLogDaily)
-          .innerJoin(errorLogs, dailyJoin)
-          .where(and(filterSql, dailyInWindow))
-          .groupBy(sql`1`)
-          .orderBy(sql`2 DESC`)
-          .limit(ERROR_LOGS_ENDPOINT_LIMIT),
-        db.select({ since: min(errorLogDaily.day) }).from(errorLogDaily),
+        this.stats(data, win),
       ]);
 
       const rows = groupPage
@@ -440,67 +591,11 @@ export class ErrorLogsRepository {
               ),
             ]);
 
-      const series = ErrorLogsRepository.seriesKeys(data.split).map((key) => ({
-        key,
-        values: fillBuckets(
-          win.buckets,
-          trendRows
-            .filter((r) => r.series === key)
-            .map((r) => ({ bucket: r.bucket, value: Number(r.value) })),
-        ),
-      }));
-
       logger.debug(`Fetched ${rows.length.toString()} error log entries`);
 
-      const response: ErrorLogsResponseOutput = {
+      const response: ErrorLogReport = {
         window: serializeWindow(win),
-        kpis: {
-          unresolved: unresolvedRow?.unresolved ?? 0,
-          unresolvedOccurrences: Number(unresolvedRow?.occurrences ?? 0),
-          unresolvedOutsideWindow: Number(unresolvedRow?.outside ?? 0),
-          unresolvedMessages: Number(unresolvedRow?.messages ?? 0),
-          unresolvedMatching: Number(unresolvedRow?.matching ?? 0),
-          unresolvedInView: Number(unresolvedRow?.inView ?? 0),
-          occurrences: dailyKpi(
-            Number(occurrenceRow?.current ?? 0),
-            Number(occurrenceRow?.previous ?? 0),
-          ),
-          newClasses: kpi(
-            Number(newClassesRow?.current ?? 0),
-            Number(newClassesRow?.previous ?? 0),
-          ),
-          activeClasses: dailyKpi(
-            Number(occurrenceRow?.activeCurrent ?? 0),
-            Number(occurrenceRow?.activePrevious ?? 0),
-          ),
-          affectedUsers: dailyKpi(
-            Number(affectedUsersRow?.current ?? 0),
-            Number(affectedUsersRow?.previous ?? 0),
-          ),
-          affectedLeads: dailyKpi(
-            Number(affectedLeadsRow?.current ?? 0),
-            Number(affectedLeadsRow?.previous ?? 0),
-          ),
-        },
-        trend: { buckets: win.buckets, series },
-        byEndpoint: endpointRows.map((r) => ({
-          key: r.key,
-          metrics: {
-            occurrences: Number(r.occurrences),
-            classes: Number(r.classes),
-            unresolved: Number(r.unresolved),
-          },
-        })),
-        historySince: historyRow?.since
-          ? new Date(
-              Math.max(
-                historyRow.since.getTime(),
-                ERROR_LOG_DAILY_SINCE.getTime(),
-              ),
-            )
-              .toISOString()
-              .slice(0, 10)
-          : null,
+        ...statistics,
         logs: rows.map((row) => {
           const members = membersOf(row);
           const userIds = idsForAll(userRows, members);
@@ -561,7 +656,7 @@ export class ErrorLogsRepository {
         }),
         totalCount,
         hasMore: totalCount > offset + limit,
-        unresolvedCount: unresolvedRow?.unresolved ?? 0,
+        unresolvedCount: statistics.kpis.unresolved,
         pageSize: limit,
       };
 

@@ -23,15 +23,12 @@ import { getUnhealthyConnectionCount } from "../../remote-connection/health-summ
 import { getFailingTaskCount } from "../../tasks/cron/health-summary";
 import type { Kpi } from "../../unified-ui/analytics/schema";
 import type { AnalyticsWindow } from "../../unified-ui/analytics/window";
-import {
-  inPreviousWindowSql,
-  inWindowSql,
-} from "../../unified-ui/analytics/window-sql";
 import { OperationalOutcome } from "../operational-outcomes";
 import type { EndpointLogger } from "../types";
 import { dailyHistoryWindow } from "./daily";
-import { errorLogDaily, errorLogs, operationalOutcomeHourly } from "./db";
+import { errorLogs, operationalOutcomeHourly } from "./db";
 import { scopedTranslation } from "./logs/i18n";
+import { readErrorOccurrenceTotals } from "./statistics";
 
 export interface OpsOverview {
   /** Unresolved error classes (fingerprints), all time. */
@@ -60,17 +57,13 @@ export async function getErrorOccurrencesKpi(
   win: Pick<AnalyticsWindow, "from" | "to" | "previousFrom" | "previousTo">,
 ): Promise<Kpi> {
   const daily = dailyHistoryWindow(win);
-  const [row] = await db
-    .select({
-      current: sql<string>`COALESCE(SUM(${errorLogDaily.occurrences}) FILTER (WHERE ${inWindowSql(errorLogDaily.day, daily)}), 0)`,
-      previous: sql<string>`COALESCE(SUM(${errorLogDaily.occurrences}) FILTER (WHERE ${inPreviousWindowSql(errorLogDaily.day, daily)}), 0)`,
-    })
-    .from(errorLogDaily)
-    .innerJoin(errorLogs, eq(errorLogs.fingerprint, errorLogDaily.fingerprint))
-    .where(eq(errorLogs.resolved, false));
+  const totals = await readErrorOccurrenceTotals(
+    daily,
+    eq(errorLogs.resolved, false),
+  );
   return {
-    value: Number(row?.current ?? 0),
-    previous: daily.previousFrom ? Number(row?.previous ?? 0) : null,
+    value: totals.current,
+    previous: daily.previousFrom ? totals.previous : null,
   };
 }
 
