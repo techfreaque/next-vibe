@@ -30,36 +30,40 @@ export const translations: typeof enTranslations = {
     empty: "Nichts zu bezahlen",
     emptyMessage:
       "Es sind keine erfassten oder freigegebenen Lieferantenrechnungen offen.",
-    notApproved: "noch nicht freigegeben",
-    change: "Ändern",
-    hold: "Zurückstellen",
-    unhold: "Freigeben",
     addIban: "Bankkonto eintragen",
+    dueBy: "Zu zahlen bis {{date}}",
   },
   schedule: {
     title: "Zahlung ändern",
-    titleShort: "Zahlung",
+    titleShort: "Ändern",
     description:
       "Zahltag verschieben, nur einen Teil zahlen oder die Rechnung zurückstellen. Leere Felder bleiben unverändert.",
     success: "Gespeichert",
     submit: "Speichern",
+    noIban: "Für diesen Lieferanten fehlt das Bankkonto",
+    noIbanHint:
+      "Die Rechnung bleibt aus jedem Zahlungslauf draußen, bis Sie es eintragen. Danach gilt es für alle Rechnungen dieses Lieferanten.",
   },
   release: {
     title: "Zahlungslauf erstellen",
     titleShort: "Zahlungslauf",
     description:
-      "Nimmt alle freigegebenen Rechnungen, die bis zum Zahltag geplant sind, in einen Zahlungslauf. Eine zweite Person gibt ihn frei, bevor die Bankdatei exportiert werden kann.",
+      "Die angehakten Rechnungen kommen in einen Zahlungslauf. Eine zweite Person gibt ihn frei, erst dann lässt sich die Bankdatei exportieren.",
     success: "Zahlungslauf erstellt",
     submit: "Zahlungslauf erstellen",
     created:
-      "{{count}} Rechnungen, {{amount}}, Ausführung am {{date}}. Er wartet jetzt auf Freigabe.",
+      "Rechnungen: {{count}}, {{amount}}, Ausführung am {{date}}. Der Zahlungslauf wartet jetzt auf Freigabe.",
     openBatch: "Zahlungslauf öffnen",
-    skippedTitle: "{{count}} Rechnungen nicht aufgenommen",
     reasons: {
       held: "zurückgestellt",
       notApproved: "noch nicht freigegeben",
-      noIban: "keine IBAN für diesen Lieferanten",
+      noIban: "Bankkonto fehlt",
     },
+    summary: "Rechnungen: {{count}}, {{amount}}",
+    nothing: "Bis zu diesem Tag lässt sich keine Rechnung zahlen",
+    nothingHint:
+      "Die Rechnung muss freigegeben und bis zu diesem Tag geplant sein, und der Lieferant braucht ein Bankkonto.",
+    leftOut: "Nicht dabei: {{count}}",
   },
   fields: {
     companyId: "Unternehmen",
@@ -83,9 +87,9 @@ export const translations: typeof enTranslations = {
     reset: "Wieder automatisch",
     resetHint:
       "Verwirft Ihre Änderungen; der Plan nimmt wieder Fälligkeit oder Skontofrist.",
-    payDate: "Alles zahlen, was geplant ist bis",
+    payDate: "Zahlen am",
     payDateHint:
-      "Alle freigegebenen Rechnungen mit Zahltag an oder vor diesem Tag.",
+      "Tag, an dem die Bank das Geld überweist. Zeigt alle Rechnungen, die bis dahin geplant sind.",
     currency: "Währung",
     currencyHint:
       "Ein Zahlungslauf je Währung. Leer heißt Unternehmenswährung.",
@@ -103,6 +107,11 @@ export const translations: typeof enTranslations = {
     open: "Noch offen",
     dateSource: "Warum dieser Tag",
     status: "Status",
+    blocked: "Noch nicht zahlbar",
+    blockedHint:
+      "Rechnungen, die zurückgestellt oder nicht freigegeben sind oder bei denen das Bankkonto fehlt.",
+    billIdsHint:
+      "Nur diese Rechnungen, egal wann sie geplant sind. Leer nimmt alles, was bis zum Zahltag geplant ist.",
   },
   errors: {
     validation: {

@@ -513,6 +513,70 @@ describe("payment plan", () => {
     expect(rows.rows[0]?.n).toBe(0);
   });
 
+  it("counts every bill but lists only the filtered ones", async () => {
+    const { PaymentPlanRepository } = await import("./repository");
+    const { PaymentPlanScheduleRepository } =
+      await import("./schedule/repository");
+    const hold = (onHold: boolean): Promise<{ success: boolean }> =>
+      PaymentPlanScheduleRepository.schedule(
+        onHold
+          ? { billId: noIbanBill, onHold, holdReason: "Wrong price" }
+          : { billId: noIbanBill, reset: true },
+        accountantId,
+        logger,
+        locale,
+      );
+    expect((await hold(true)).success).toBe(true);
+    const load = (
+      filter: { status?: typeof PlanStatus.HELD; blocked?: boolean },
+      userId = accountantId,
+    ): ReturnType<typeof PaymentPlanRepository.plan> =>
+      PaymentPlanRepository.plan(
+        { companyId, ...filter },
+        userId,
+        logger,
+        locale,
+      );
+
+    const held = await load({ status: PlanStatus.HELD });
+    const blocked = await load({ blocked: true });
+    const readOnly = await load({}, viewerId);
+    expect(held.success && blocked.success && readOnly.success).toBe(true);
+    if (!held.success || !blocked.success || !readOnly.success) {
+      return;
+    }
+    expect(held.data.rows.map((row) => row.billId)).toEqual([noIbanBill]);
+    expect(held.data.rows[0]?.canChange).toBe(true);
+    expect(held.data.heldCount).toBe(1);
+    expect(held.data.blockedCount).toBe(2);
+    expect(held.data.companyCurrency).toBe("EUR");
+    expect(held.data.totals).toEqual(blocked.data.totals);
+    expect(
+      blocked.data.rows.map((row) => row.billId).toSorted(),
+    ).toEqual([receivedBill, noIbanBill].toSorted());
+    expect(readOnly.data.rows.some((row) => row.canChange)).toBe(false);
+    expect((await hold(false)).success).toBe(true);
+  });
+
+  it("releases only the chosen bills, whatever their pay date", async () => {
+    const { PaymentPlanReleaseRepository } =
+      await import("./release/repository");
+    const chosen = await PaymentPlanReleaseRepository.release(
+      { companyId, payDate: day(1), billIds: [laterBill, receivedBill] },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(chosen.success).toBe(true);
+    if (!chosen.success) {
+      return;
+    }
+    expect(chosen.data.controlSum).toBe("999.00");
+    expect(chosen.data.skipped.map((bill) => bill.reason)).toEqual([
+      "notApproved",
+    ]);
+  });
+
   it("releases approved planned bills into one payment batch", async () => {
     const { PaymentPlanReleaseRepository } =
       await import("./release/repository");

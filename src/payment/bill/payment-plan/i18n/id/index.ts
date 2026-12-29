@@ -30,36 +30,40 @@ export const translations: typeof enTranslations = {
     empty: "Tidak ada yang perlu dibayar",
     emptyMessage:
       "Tidak ada tagihan pemasok yang diterima atau disetujui yang masih terbuka.",
-    notApproved: "belum disetujui",
-    change: "Ubah",
-    hold: "Tahan",
-    unhold: "Lepas tahanan",
     addIban: "Tambah rekening bank",
+    dueBy: "Harus dibayar sampai {{date}}",
   },
   schedule: {
     title: "Ubah pembayaran",
-    titleShort: "Pembayaran",
+    titleShort: "Ubah",
     description:
       "Geser tanggal bayar, bayar sebagian, atau tahan tagihan. Kolom kosong tidak berubah.",
     success: "Tersimpan",
     submit: "Simpan",
+    noIban: "Pemasok ini belum punya rekening bank",
+    noIbanHint:
+      "Tagihan tidak masuk batch apa pun sampai Anda menambahkannya. Setelah itu berlaku untuk semua tagihan pemasok ini.",
   },
   release: {
     title: "Buat batch pembayaran",
     titleShort: "Batch pembayaran",
     description:
-      "Semua tagihan yang disetujui dan dijadwalkan sampai tanggal pilihan masuk ke satu batch. Orang kedua menyetujuinya sebelum file bank bisa diekspor.",
+      "Tagihan yang dicentang masuk ke satu batch. Orang kedua menyetujuinya sebelum file bank bisa diekspor.",
     success: "Batch pembayaran dibuat",
     submit: "Buat batch",
     created:
-      "{{count}} tagihan, {{amount}}, tanggal eksekusi {{date}}. Sekarang menunggu persetujuan.",
+      "Tagihan: {{count}}, {{amount}}, tanggal eksekusi {{date}}. Sekarang menunggu persetujuan.",
     openBatch: "Buka batch",
-    skippedTitle: "{{count}} tagihan tidak dimasukkan",
     reasons: {
       held: "ditahan",
       notApproved: "belum disetujui",
-      noIban: "IBAN pemasok ini belum ada",
+      noIban: "rekening bank belum ada",
     },
+    summary: "Tagihan: {{count}}, {{amount}}",
+    nothing: "Tidak ada tagihan yang bisa dibayar sampai hari ini",
+    nothingHint:
+      "Tagihan harus sudah disetujui dan dijadwalkan sampai hari ini, dan pemasoknya punya rekening bank.",
+    leftOut: "Tidak dimasukkan: {{count}}",
   },
   fields: {
     companyId: "Perusahaan",
@@ -84,9 +88,9 @@ export const translations: typeof enTranslations = {
     reset: "Kembali otomatis",
     resetHint:
       "Menghapus perubahan Anda; rencana kembali memakai jatuh tempo atau batas diskon.",
-    payDate: "Bayar semua yang dijadwalkan sampai",
+    payDate: "Bayar pada",
     payDateHint:
-      "Semua tagihan disetujui yang dijadwalkan pada hari ini atau sebelumnya.",
+      "Hari bank mengirim uangnya. Menampilkan semua tagihan yang dijadwalkan sampai hari ini.",
     currency: "Mata uang",
     currencyHint:
       "Satu batch per mata uang. Kosong berarti mata uang perusahaan.",
@@ -104,6 +108,11 @@ export const translations: typeof enTranslations = {
     open: "Sisa tagihan",
     dateSource: "Kenapa hari ini",
     status: "Status",
+    blocked: "Belum bisa dibayar",
+    blockedHint:
+      "Tagihan yang ditahan, belum disetujui, atau tanpa rekening bank.",
+    billIdsHint:
+      "Hanya tagihan ini, kapan pun jadwal bayarnya. Kosong mengambil semua yang dijadwalkan sampai tanggal pilihan.",
   },
   errors: {
     validation: {

@@ -1,8 +1,10 @@
 import "server-only";
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import { db } from "next-vibe/database";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
 import { paymentBills } from "@/payment/db";
 import { BillStatus, type BillStatusDBType } from "@/payment/enum";
@@ -221,6 +223,16 @@ export async function loadPaymentPlan(
       left.plannedDate.localeCompare(right.plannedDate) ||
       left.supplierName.localeCompare(right.supplierName),
   );
+}
+
+/** The currency a payment run uses unless someone picks another one. */
+export async function loadCompanyCurrency(companyId: string): Promise<string> {
+  const [company] = await db
+    .select({ currency: companies.currency })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  return (company?.currency ?? "EUR").toUpperCase();
 }
 
 export function centsToAmount(cents: number): string {

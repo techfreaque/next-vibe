@@ -1,6 +1,6 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -13,6 +13,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -25,9 +26,11 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import billGet from "../../[billId]/get/definition";
+import { PlanDateSource, PlanStatus } from "../enum";
+import { useOpenBills } from "../shared/use-open-bills";
 import type definition from "./definition";
 
 export function PaymentPlanScheduleWidget({
@@ -38,12 +41,10 @@ export function PaymentPlanScheduleWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const intlLocale = toIntlLocale(locale);
   const interactive = useWidgetIsInteractive();
-  const [billId, onHold] = useWidgetForm<typeof definition.POST>().watch([
-    "billId",
-    "onHold",
-  ]);
+  const { push } = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.POST>();
+  const [billId, onHold] = form.watch(["billId", "onHold"]);
   const bill = useApiQuery({
     endpoint: billGet.GET,
     urlPathParams: { billId: billId ?? "" },
@@ -53,10 +54,48 @@ export function PaymentPlanScheduleWidget({
   }).data;
   const c = field.children;
   const row = data?.row;
+  const plan = useOpenBills(bill?.companyId, !row);
+  const planned = plan?.rows.find((entry) => entry.billId === billId);
+  // Starts from what is set. An automatic day stays out of the date field:
+  // sending it back would turn it into one set by hand.
+  const startedFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!planned || startedFor.current === planned.billId) {
+      return;
+    }
+    startedFor.current = planned.billId;
+    form.setValue("onHold", planned.status === PlanStatus.HELD);
+    form.setValue("holdReason", planned.holdReason ?? undefined);
+    form.setValue("note", planned.note ?? undefined);
+    if (planned.manualAmount) {
+      form.setValue("amount", Number(planned.plannedAmount));
+    }
+    if (
+      planned.dateSource === PlanDateSource.MANUAL &&
+      plan &&
+      planned.plannedDate >= plan.today
+    ) {
+      form.setValue("plannedDate", planned.plannedDate);
+    }
+  }, [form, plan, planned]);
+  const changed =
+    planned?.manualAmount === true ||
+    planned?.dateSource === PlanDateSource.MANUAL ||
+    planned?.status === PlanStatus.HELD;
+  const openSupplier = (partnerId: string): void => {
+    void import("@/contacts/partner/[partnerId]/update/definition").then(
+      ({ default: supplier }) =>
+        push(supplier.PATCH, {
+          urlPathParams: { partnerId },
+          popNavigationOnSuccess: 1,
+        }),
+    );
+  };
 
   return (
     <AdminForm
       title={t("schedule.title")}
+      about={bill?.supplierName}
       description={t("schedule.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
@@ -69,14 +108,13 @@ export function PaymentPlanScheduleWidget({
           <ResultBanner
             variant="success"
             title={`${t("schedule.success")}: ${row.supplierName} ${row.billNumber ?? ""}`}
-            message={`${formatDocDate(row.plannedDate, locale)} · ${formatMoney(row.plannedAmount, row.currency, intlLocale)} · ${t(row.status)}`}
+            message={`${formatDocDate(row.plannedDate, locale)} · ${formatMoney(row.plannedAmount, row.currency, locale)} · ${t(row.status)}`}
           />
         ) : undefined
       }
     >
       {bill ? (
         <DetailGrid columns={2}>
-          <DetailField label={t("fields.supplier")} value={bill.supplierName} />
           <DetailField label={t("fields.billNumber")} value={bill.billNumber} />
           <DetailField
             label={t("fields.dueDate")}
@@ -87,10 +125,32 @@ export function PaymentPlanScheduleWidget({
             value={
               bill.openAmount === null
                 ? "-"
-                : formatMoney(bill.openAmount, bill.currency, intlLocale)
+                : formatMoney(bill.openAmount, bill.currency, locale)
             }
           />
+          {planned ? (
+            <DetailField
+              label={t("fields.plannedDate")}
+              value={`${formatDocDate(planned.plannedDate, locale)} (${t(planned.dateSource)})`}
+            />
+          ) : null}
         </DetailGrid>
+      ) : null}
+      {planned?.vendorId && !planned.hasIban && !row ? (
+        <ResultBanner
+          variant="warning"
+          title={t("schedule.noIban")}
+          message={t("schedule.noIbanHint")}
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={(): void => openSupplier(planned.vendorId ?? "")}
+          >
+            {t("plan.addIban")}
+          </Button>
+        </ResultBanner>
       ) : null}
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <TextFieldWidget fieldName="plannedDate" field={c.plannedDate} />
@@ -105,9 +165,11 @@ export function PaymentPlanScheduleWidget({
         <TextFieldWidget fieldName="holdReason" field={c.holdReason} />
       ) : null}
       <TextareaFieldWidget fieldName="note" field={c.note} />
-      <AdminFormMore title={t("fields.reset")}>
-        <BooleanFieldWidget fieldName="reset" field={c.reset} />
-      </AdminFormMore>
+      {interactive && !changed ? null : (
+        <AdminFormMore title={t("fields.reset")}>
+          <BooleanFieldWidget fieldName="reset" field={c.reset} />
+        </AdminFormMore>
+      )}
     </AdminForm>
   );
 }

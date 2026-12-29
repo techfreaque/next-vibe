@@ -29,36 +29,40 @@ export const translations: typeof enTranslations = {
     batches: "Lots de paiement",
     empty: "Rien à payer",
     emptyMessage: "Aucune facture fournisseur reçue ou validée n'est ouverte.",
-    notApproved: "pas encore validée",
-    change: "Modifier",
-    hold: "Suspendre",
-    unhold: "Lever la suspension",
     addIban: "Ajouter le compte bancaire",
+    dueBy: "À payer jusqu’au {{date}}",
   },
   schedule: {
     title: "Modifier le paiement",
-    titleShort: "Paiement",
+    titleShort: "Modifier",
     description:
       "Déplacez la date de paiement, payez une partie ou suspendez la facture. Un champ vide reste inchangé.",
     success: "Enregistré",
     submit: "Enregistrer",
+    noIban: "Ce fournisseur n’a pas encore de compte bancaire",
+    noIbanHint:
+      "La facture reste hors des lots tant qu’il manque. Une fois ajouté, il sert pour toutes les factures de ce fournisseur.",
   },
   release: {
     title: "Créer un lot de paiement",
     titleShort: "Lot de paiement",
     description:
-      "Place toutes les factures validées prévues jusqu'à la date choisie dans un seul lot. Une deuxième personne le valide avant l'export du fichier bancaire.",
+      "Les factures cochées partent dans un seul lot. Une deuxième personne le valide avant l’export du fichier bancaire.",
     success: "Lot de paiement créé",
     submit: "Créer le lot",
     created:
-      "{{count}} factures, {{amount}}, exécution le {{date}}. Il attend maintenant la validation.",
+      "Factures : {{count}}, {{amount}}, exécution le {{date}}. Le lot attend maintenant la validation.",
     openBatch: "Ouvrir le lot",
-    skippedTitle: "{{count}} factures écartées",
     reasons: {
       held: "suspendue",
       notApproved: "pas encore validée",
-      noIban: "pas d'IBAN pour ce fournisseur",
+      noIban: "compte bancaire manquant",
     },
+    summary: "Factures : {{count}}, {{amount}}",
+    nothing: "Aucune facture ne peut être payée d’ici ce jour",
+    nothingHint:
+      "La facture doit être validée et prévue d’ici ce jour, et le fournisseur doit avoir un compte bancaire.",
+    leftOut: "Écartées : {{count}}",
   },
   fields: {
     companyId: "Entreprise",
@@ -82,8 +86,9 @@ export const translations: typeof enTranslations = {
     reset: "Revenir à l'automatique",
     resetHint:
       "Annule vos changements ; le plan reprend l'échéance ou la date d'escompte.",
-    payDate: "Payer tout ce qui est prévu jusqu'au",
-    payDateHint: "Toutes les factures validées prévues ce jour ou avant.",
+    payDate: "Payer le",
+    payDateHint:
+      "Jour où la banque envoie l’argent. Affiche toutes les factures prévues jusqu’à ce jour.",
     currency: "Devise",
     currencyHint: "Un lot par devise. Vide signifie la devise de l'entreprise.",
     batchNumber: "Lot de paiement",
@@ -100,6 +105,10 @@ export const translations: typeof enTranslations = {
     open: "Reste à payer",
     dateSource: "Pourquoi ce jour",
     status: "Statut",
+    blocked: "Pas encore payable",
+    blockedHint: "Factures suspendues, non validées ou sans compte bancaire.",
+    billIdsHint:
+      "Seulement ces factures, quelle que soit leur date de paiement. Vide prend tout ce qui est prévu jusqu’à la date choisie.",
   },
   errors: {
     validation: {

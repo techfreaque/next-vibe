@@ -1,7 +1,7 @@
 /**
  * Turn the plan into a payment run: every approved bill planned up to the
- * pay date goes into one payment batch, which then needs a second person's
- * approval before the bank file can be exported.
+ * pay date, or the chosen bills, go into one payment batch. It then needs a
+ * second person's approval before the bank file can be exported.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -19,6 +19,7 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "../i18n";
+import { PLAN_BLOCKERS } from "../shared/blockers";
 import {
   EXAMPLE_BATCH_ID,
   EXAMPLE_COMPANY_ID,
@@ -31,11 +32,11 @@ const PaymentPlanReleaseWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentPlanReleaseWidget })),
 );
 
-export const skippedBillSchema = z.object({
+const skippedBillSchema = z.object({
   billId: z.uuid(),
   billNumber: z.string().nullable(),
   supplierName: z.string(),
-  reason: z.enum(["notApproved", "noIban", "held"]),
+  reason: z.enum(PLAN_BLOCKERS),
 });
 
 const { POST } = createEndpoint({
@@ -100,6 +101,13 @@ const { POST } = createEndpoint({
           .regex(/^[A-Za-z]{3}$/)
           .transform((value) => value.toUpperCase())
           .optional(),
+      }),
+      billIds: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT_ARRAY,
+        label: "fields.bills" as const,
+        description: "fields.billIdsHint" as const,
+        schema: z.array(z.uuid()).max(500).optional(),
       }),
 
       batchId: responseField(scopedTranslation, {
