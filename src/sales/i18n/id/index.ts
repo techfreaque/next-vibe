@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Faktur",
   },
   enums: {
+    deliveryKind: { delivery: "Pengiriman", return: "Retur" },
+    returnSettlement: {
+      credit: "Nota kredit",
+      replace: "Kirim pengganti",
+      stockOnly: "Hanya kembali ke stok",
+    },
+    saleStep: {
+      deal: "Peluang",
+      quote: "Penawaran harga",
+      order: "Pesanan",
+      delivery: "Pengiriman",
+      return: "Retur",
+      invoice: "Faktur",
+      creditNote: "Nota kredit",
+    },
+    saleStepStatus: {
+      running: "Berjalan",
+      won: "Menang",
+      lost: "Kalah",
+      draft: "Draf",
+      withCustomer: "Di tangan pelanggan",
+      accepted: "Diterima",
+      declined: "Ditolak",
+      expired: "Kedaluwarsa",
+      unpaid: "Belum dibayar",
+      partlyPaid: "Dibayar sebagian",
+      paid: "Lunas",
+    },
     orderStatus: {
       draft: "Draf",
       confirmed: "Dikonfirmasi",
@@ -33,6 +61,17 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: Anda ingin mengirim {{needed}}, tetapi di {{warehouse}} hanya tersedia {{available}}.",
+    stockShortElsewhere:
+      "{{product}}: Anda ingin mengirim {{needed}}, tetapi di {{warehouse}} hanya tersedia {{available}}. {{other}} punya {{otherAvailable}}. Pilih gudang itu atau kirim lebih sedikit.",
+    overReturn:
+      "Anda hanya bisa menerima kembali barang yang sudah diterima pelanggan dan belum dikembalikan.",
+    returnReplay: "ID retur ini sudah dipakai dengan jumlah lain.",
+    returnDraftInvoice:
+      "Barang ini ada di draf faktur. Terbitkan fakturnya dulu atau hapus drafnya.",
+    returnNoInvoice:
+      'Tidak ada faktur yang cocok dengan barang ini. Pilih "Hanya kembali ke stok" dan buat nota kredit dari fakturnya.',
     validation: {
       title: "Periksa pesanan",
       description: "Ada data yang kosong atau di luar batas.",
@@ -99,6 +138,36 @@ export const translations: typeof enTranslations = {
       "ID pengiriman ini sudah dipakai dengan jumlah yang berbeda.",
   },
   fields: {
+    returnId: {
+      label: "ID retur",
+      description:
+        "Kirim ID yang sama untuk mengulang retur tanpa mencatatnya dua kali.",
+    },
+    returnLines: {
+      label: "Jumlah yang dikembalikan",
+      description: "Baris pesanan dan jumlah yang dikembalikan pelanggan.",
+    },
+    returnReason: {
+      label: "Alasan",
+      description: "Tercetak di nota kredit.",
+      placeholder: "mis. Tergores saat tiba",
+    },
+    settlement: {
+      label: "Apa yang didapat pelanggan?",
+      description: "Nota kredit, barang pengganti, atau tidak ada.",
+    },
+    returnWarehouseId: {
+      label: "Kembali ke",
+      description: "Kosongkan agar barang kembali ke gudang asalnya.",
+    },
+    recordType: {
+      label: "Jenis dokumen",
+      description: "Dokumen tempat Anda mulai.",
+    },
+    recordId: {
+      label: "Dokumen",
+      description: "ID dokumen tempat Anda mulai.",
+    },
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan yang menjual.",
@@ -245,6 +314,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Retur",
+    creditNotes: "Nota kredit",
+    steps: "Langkah",
     id: "ID pesanan",
     orderNumber: "Pesanan",
     partnerName: "Pelanggan",
@@ -334,6 +406,16 @@ export const translations: typeof enTranslations = {
       description: "Pesanan sudah terbaru.",
     },
     widget: {
+      takeBack: "Terima barang kembali",
+      colReturned: "Dikembalikan",
+      openQuote: "Buka penawaran",
+      nextConfirm:
+        "Konfirmasi pesanan. Setelah itu Anda bisa mengirim dan menagihnya.",
+      nextAddLine: "Tambahkan baris pertama.",
+      nextDeliver: "Masih ada barang yang harus dikirim.",
+      nextInvoice: "Pelanggan memegang barang yang belum masuk faktur.",
+      nextIssue: "Draf faktur belum diterbitkan.",
+      nextPayment: "Pelanggan masih berutang {{amount}} kepada Anda.",
       select: "Buka pesanan",
       back: "Kembali",
       edit: "Ubah",
@@ -453,12 +535,47 @@ export const translations: typeof enTranslations = {
       description: "Stok keluar dan HPP sudah dibukukan.",
     },
     widget: {
+      inStock: "di stok",
       open: "sisa",
       submit: "Catat pengiriman",
       nothingOpen: "Semua barang di pesanan ini sudah dikirim.",
-      consequence:
-        "Barang stok keluar dari gudang dengan harga rata-rata. Nilainya dibukukan sebagai harga pokok penjualan.",
+      consequence: "Barang keluar dari stok. Pembukuannya dibuat otomatis.",
     },
+  },
+  orderReturn: {
+    title: "Terima barang kembali",
+    titleShort: "Retur",
+    description:
+      "Terima kembali barang yang sudah dikirim. Barang masuk stok lagi dan pelanggan mendapat nota kredit atau pengganti.",
+    success: {
+      title: "Barang diterima kembali",
+      description: "Stok dan pesanan sudah sesuai lagi.",
+    },
+    widget: {
+      origin: "Gudang asalnya",
+      submit: "Terima barang kembali",
+      open: "di tangan pelanggan",
+      nothingOpen:
+        "Tidak ada barang dari pesanan ini di pelanggan yang bisa Anda terima kembali.",
+      openCreditNote: "Buka nota kredit",
+      consequenceCredit:
+        "Barang kembali ke stok. Bagian yang sudah difakturkan dibuatkan nota kredit.",
+      consequenceReplace:
+        "Barang kembali ke stok. Di pesanan statusnya terbuka lagi supaya Anda bisa mengirim pengganti.",
+      consequenceStock:
+        "Barang kembali ke stok. Pelanggan tidak mendapat nota kredit.",
+    },
+  },
+  saleTrail: {
+    title: "Alur penjualan",
+    titleShort: "Alur",
+    description:
+      "Menampilkan semua dokumen penjualan secara berurutan: peluang, penawaran, pesanan, pengiriman, faktur, dan nota kredit.",
+    success: {
+      title: "Alur dimuat",
+      description: "Semua dokumen penjualan ini ada di sini.",
+    },
+    widget: { heading: "Penjualan ini" },
   },
   orderInvoice: {
     title: "Buat faktur dari pesanan",

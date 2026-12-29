@@ -56,6 +56,8 @@ import invoiceVoidDefinitions from "@/payment/invoice/[invoiceId]/void/definitio
 import invoiceLineRemoveDefinitions from "@/payment/invoice/line/[lineId]/remove/definition";
 import invoiceLineAddDefinitions from "@/payment/invoice/line/add/definition";
 import { scopedTranslation as reminderTranslation } from "@/payment/invoice/reminders/i18n";
+import { SaleStepKind } from "@/sales/enum";
+import { SaleTrail } from "@/sales/trail/widget";
 
 import { InvoiceMailGap } from "../../shared/mail-gap-widget";
 import type definition from "./definition";
@@ -786,6 +788,9 @@ export function InvoiceGetWidget({
         }
       >
         <Div className="flex min-w-0 flex-col gap-4">
+          {isInteractive && data.canManage && (
+            <SaleTrail recordType={SaleStepKind.INVOICE} recordId={data.id} />
+          )}
           <Div className="flex min-w-0 flex-col gap-4">
             {data.lines.length > 0 && (
               <DocumentLineItems

@@ -107,6 +107,24 @@ export const translations: typeof enTranslations = {
     description: "Firma wystawiająca tę ofertę",
     placeholder: "Wprowadź ID firmy",
   },
+  opportunityId: {
+    label: "Szansa sprzedaży",
+    description:
+      "Szansa, do której należy oferta. Przesuwa się dalej, gdy wyślesz ofertę, a wygrywasz ją, gdy klient ofertę przyjmie.",
+  },
+  update: {
+    title: "Edytuj ofertę",
+    titleShort: "Edytuj",
+    description:
+      "Zmień klienta, pozycje, ceny i notatki. Możesz to robić do wysłania oferty.",
+    linesDescription:
+      "Wszystkie pozycje oferty. Czego tu nie ma, zostanie usunięte.",
+    success: "Oferta zapisana",
+    submit: "Zapisz ofertę",
+    notFound: "Tej oferty już nie ma.",
+    onlyDrafts:
+      "Ta oferta jest już u klienta. Chcesz coś zmienić? Zduplikuj ją.",
+  },
   partnerId: {
     label: "Klient",
     description:

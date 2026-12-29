@@ -67,6 +67,8 @@ export const translations: typeof enTranslations = {
     accepted: "Devis marqué comme accepté.",
     orderCreated: "Commande {{orderNumber}} créée et confirmée.",
     openOrder: "Ouvrir la commande",
+    confirmOrder:
+      "Enregistrez l’accord de votre client. La commande est créée aussitôt.",
     confirmMessage: "Le devis sera marqué comme accepté par le client.",
   },
 };

@@ -19,6 +19,9 @@ export async function refreshCrm(
       import("../opportunity/[opportunityId]/get/definition"),
     ]);
   await Promise.all([
+    import("@/sales/trail/refresh").then(({ refreshSaleTrail }) =>
+      refreshSaleTrail(logger),
+    ),
     apiClient.refetchEndpointVariants(stages.default.GET, logger),
     apiClient.refetchEndpointVariants(pipeline.default.GET, logger),
     apiClient.refetchEndpointVariants(activities.default.GET, logger),

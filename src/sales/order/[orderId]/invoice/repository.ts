@@ -51,6 +51,7 @@ import {
   fromUnits,
   invoiceableUnits,
   isSalesCurrency,
+  keptUnits,
   OPEN_ORDER_STATUSES,
   physicalProductIds,
   refreshInvoiceStatus,
@@ -196,8 +197,7 @@ export class SalesOrderInvoiceRepository {
         );
         const fullyInvoiced = lines.every(
           (line) =>
-            Math.round(line.quantityInvoiced * 10_000) >=
-            Math.round(line.quantity * 10_000),
+            Math.round(line.quantityInvoiced * 10_000) >= keptUnits(line),
         );
         if (fullyInvoiced) {
           return conflict("errors.nothingToInvoice");
@@ -279,8 +279,7 @@ export class SalesOrderInvoiceRepository {
         } else {
           for (const line of lines) {
             const open =
-              Math.round(line.quantity * 10_000) -
-              Math.round(line.quantityInvoiced * 10_000);
+              keptUnits(line) - Math.round(line.quantityInvoiced * 10_000);
             let units = 0;
             if (data.mode === SalesInvoiceMode.LINES) {
               units = requested.get(line.id) ?? 0;
@@ -319,7 +318,7 @@ export class SalesOrderInvoiceRepository {
             (line) =>
               Math.round(line.quantityInvoiced * 10_000) +
                 (invoicedUnits.get(line.id) ?? 0) >=
-              Math.round(line.quantity * 10_000),
+              keptUnits(line),
           );
           if (completes && priorDownPayments.length) {
             const downPaymentLines = await tx

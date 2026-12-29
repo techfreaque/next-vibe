@@ -25,6 +25,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { moveDealWithQuote } from "@/crm/opportunity/shared/quote";
 import { salesOrders } from "@/sales/db";
 import { SalesOrderStatus } from "@/sales/enum";
 import {
@@ -254,6 +255,12 @@ export class EstimateAcceptRepository {
               order = { id: created.id, orderNumber: created.orderNumber };
             }
           }
+
+          await moveDealWithQuote(
+            tx,
+            { id: updated.id, companyId: estimate.companyId },
+            "accepted",
+          );
 
           logger.debug("Estimate accepted", {
             estimateId,

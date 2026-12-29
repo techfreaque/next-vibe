@@ -108,6 +108,23 @@ export const translations: typeof enTranslations = {
     description: "L'entreprise qui émet ce devis",
     placeholder: "Saisissez l'ID de l'entreprise",
   },
+  opportunityId: {
+    label: "Opportunité",
+    description:
+      "L'opportunité liée à ce devis. Elle avance quand vous envoyez le devis et elle est gagnée quand le client accepte.",
+  },
+  update: {
+    title: "Modifier le devis",
+    titleShort: "Modifier",
+    description:
+      "Changez le client, les lignes, les prix et les notes. C'est possible jusqu'à l'envoi du devis.",
+    linesDescription:
+      "Toutes les lignes du devis. Celles que vous omettez sont supprimées.",
+    success: "Devis enregistré",
+    submit: "Enregistrer le devis",
+    notFound: "Ce devis n'existe plus.",
+    onlyDrafts: "Ce devis est déjà envoyé. Dupliquez-le pour le modifier.",
+  },
   partnerId: {
     label: "Client",
     description:

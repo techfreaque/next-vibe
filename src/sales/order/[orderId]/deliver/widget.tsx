@@ -1,10 +1,8 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Label } from "next-vibe/ui/components/label";
-import { NumberInput } from "next-vibe/ui/components/number-input";
-import { Span } from "next-vibe/ui/components/span";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -19,8 +17,41 @@ import {
   SalesOrderActionPage,
   useSalesOrder,
 } from "../../shared/action-confirm";
+import {
+  OrderLineQuantities,
+  quantityLeft,
+} from "../../shared/line-quantities";
 import { SALES_OPEN_STATUSES } from "../../shared/status";
+import { WarehouseChoice } from "../../shared/warehouse-choice";
+import type { SalesOrderGetResponseOutput } from "../get/definition";
 import type definition from "./definition";
+
+type Order = SalesOrderGetResponseOutput;
+
+function openLines(
+  order: Order,
+): (Order["lines"][number] & { open: number })[] {
+  return order.lines
+    .map((line) => ({
+      ...line,
+      open: quantityLeft(line.quantity, line.quantityDelivered),
+    }))
+    .filter((line) => line.open > 0);
+}
+
+/** Units the warehouse lets go: all of them unless it blocks a shortage. */
+function shippable(
+  warehouse: Order["warehouses"][number] | undefined,
+  line: { productId: string | null; open: number },
+): number {
+  if (!warehouse?.blocksShortage) {
+    return line.open;
+  }
+  const free =
+    warehouse.stock.find(({ productId }) => productId === line.productId)
+      ?.available ?? 0;
+  return Math.max(0, Math.min(line.open, free));
+}
 
 export function SalesOrderDeliverWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
@@ -29,46 +60,50 @@ export function SalesOrderDeliverWidget(): JSX.Element {
   const form = useWidgetForm<typeof definition.POST>();
   const orderId = form?.watch("orderId") ?? "";
   const chosen = form?.watch("lines") ?? [];
+  const warehouseId = form?.watch("warehouseId");
   const { order } = useSalesOrder(orderId);
-  const open = (order?.lines ?? [])
-    .map((line) => ({
-      ...line,
-      open:
-        Math.round(line.quantity * 10_000) -
-        Math.round(line.quantityDelivered * 10_000),
-    }))
-    .filter((line) => line.open > 0);
+  const warehouse = order?.warehouses.find(({ id }) => id === warehouseId);
 
-  // One delivery id per form: a double submit replays instead of shipping twice.
-  const prepared = useRef<string | null>(null);
+  // One delivery id per form: a double submit replays instead of shipping
+  // twice. The warehouse starts where most of the open goods are.
+  const prepared = useRef<{ order: string; warehouse?: string } | null>(null);
   useEffect(() => {
-    if (!order || !form || prepared.current === order.id) {
+    if (!order || !form) {
       return;
     }
-    prepared.current = order.id;
-    form.setValue("deliveryId", crypto.randomUUID(), { shouldDirty: false });
+    const lines = openLines(order).filter((line) => line.stocked);
+    const coverage = (candidate: Order["warehouses"][number]): number =>
+      lines.reduce((sum, line) => sum + shippable(candidate, line), 0);
+    let current = warehouseId;
+    if (prepared.current?.order !== order.id) {
+      form.setValue("deliveryId", crypto.randomUUID(), { shouldDirty: false });
+      const usual =
+        order.warehouses.find(({ id }) => id === order.warehouseId) ??
+        order.warehouses[0];
+      const best = order.warehouses.toSorted(
+        (a, b) => coverage(b) - coverage(a),
+      )[0];
+      current ??=
+        usual && best && coverage(usual) < coverage(best) ? best.id : usual?.id;
+      form.setValue("warehouseId", current, { shouldDirty: false });
+    } else if (prepared.current.warehouse === current) {
+      return;
+    }
+    prepared.current = { order: order.id, warehouse: current };
+    const from = order.warehouses.find(({ id }) => id === current);
     form.setValue(
       "lines",
-      open
-        .filter((line) => line.stocked)
-        .map((line) => ({
-          orderLineId: line.id,
-          quantity: line.open / 10_000,
-        })),
+      lines.flatMap((line) => {
+        const quantity = shippable(from, line);
+        return quantity > 0 ? [{ orderLineId: line.id, quantity }] : [];
+      }),
       { shouldDirty: false },
     );
-  }, [order, form, open]);
+  }, [order, form, warehouseId]);
 
-  const setQuantity = (orderLineId: string, quantity: number): void => {
-    const rest = chosen.filter((line) => line.orderLineId !== orderLineId);
-    form?.setValue(
-      "lines",
-      Number.isFinite(quantity) && quantity > 0
-        ? [...rest, { orderLineId, quantity }]
-        : rest,
-      { shouldDirty: true },
-    );
-  };
+  const number = new Intl.NumberFormat(stableIntlLocale(locale), {
+    maximumFractionDigits: 4,
+  });
 
   return (
     <SalesOrderActionPage
@@ -82,9 +117,15 @@ export function SalesOrderDeliverWidget(): JSX.Element {
       }
       blockedMessage={t("orderDeliver.widget.nothingOpen")}
       primaryAction={
-        <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "orderDeliver.widget.submit" }}
-        />
+        chosen.length > 0 ? (
+          <SubmitButtonWidget<typeof definition.POST>
+            field={{ text: "orderDeliver.widget.submit" }}
+          />
+        ) : (
+          <Button type="button" disabled>
+            {t("orderDeliver.widget.submit")}
+          </Button>
+        )
       }
       done={data?.delivery !== undefined}
       doneTitle={
@@ -98,39 +139,42 @@ export function SalesOrderDeliverWidget(): JSX.Element {
           : t("orderDeliver.success.description")
       }
     >
-      {() => (
-        <Div className="flex flex-col gap-3">
-          {open.map((line) => {
-            const value =
-              chosen.find((entry) => entry.orderLineId === line.id)?.quantity ??
-              0;
-            const inputId = `deliver-${line.id}`;
-            return (
-              <Div
-                key={line.id}
-                className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3"
-              >
-                <Div className="flex min-w-0 flex-col">
-                  <Label htmlFor={inputId}>{line.description}</Label>
-                  <Span className="text-xs text-muted-foreground">
-                    {new Intl.NumberFormat(stableIntlLocale(locale), {
-                      maximumFractionDigits: 4,
-                    }).format(line.open / 10_000)}{" "}
-                    {t("orderDeliver.widget.open")}
-                  </Span>
-                </Div>
-                <NumberInput
-                  id={inputId}
-                  min={0}
-                  max={line.open / 10_000}
-                  step={0.0001}
-                  locale={locale}
-                  value={value}
-                  onChange={(quantity) => setQuantity(line.id, quantity)}
-                />
-              </Div>
-            );
-          })}
+      {(current) => (
+        <Div className="flex flex-col gap-4">
+          <WarehouseChoice
+            label={t("fields.warehouseId.label")}
+            placeholder={t("fields.warehouseId.placeholder")}
+            warehouses={current.warehouses}
+            value={warehouseId}
+            onChange={(id) =>
+              form?.setValue("warehouseId", id, { shouldDirty: true })
+            }
+          />
+          <OrderLineQuantities
+            openLabel={t("orderDeliver.widget.open")}
+            lines={openLines(current).map((line) => {
+              const free =
+                line.stocked && warehouse
+                  ? (warehouse.stock.find(
+                      ({ productId }) => productId === line.productId,
+                    )?.available ?? 0)
+                  : undefined;
+              return {
+                id: line.id,
+                description: line.description,
+                open: line.open,
+                hint:
+                  free === undefined
+                    ? undefined
+                    : `${number.format(free)} ${t("orderDeliver.widget.inStock")}`,
+                warning: free !== undefined && free < line.open,
+              };
+            })}
+            value={chosen}
+            onChange={(lines) =>
+              form?.setValue("lines", lines, { shouldDirty: true })
+            }
+          />
         </Div>
       )}
     </SalesOrderActionPage>

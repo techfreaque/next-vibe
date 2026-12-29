@@ -106,6 +106,23 @@ export const translations = {
     description: "The company issuing this quote",
     placeholder: "Enter company ID",
   },
+  opportunityId: {
+    label: "Deal",
+    description:
+      "The deal this quote belongs to. It moves along when you send the quote and is won when the customer accepts.",
+  },
+  update: {
+    title: "Edit quote",
+    titleShort: "Edit",
+    description:
+      "Change customer, items, prices and notes. This works until you send the quote.",
+    linesDescription: "All items of the quote. What you leave out is removed.",
+    success: "Quote saved",
+    submit: "Save quote",
+    notFound: "This quote does not exist anymore.",
+    onlyDrafts:
+      "This quote is already sent. Duplicate it if you want to change something.",
+  },
   partnerId: {
     label: "Customer",
     description:

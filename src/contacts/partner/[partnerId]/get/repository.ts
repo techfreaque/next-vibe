@@ -294,13 +294,27 @@ export class PartnerGetRepository {
               ),
             )
         : [];
-      const [customerTermsName, vendorTermsName, supportTickets, workspace] =
-        await Promise.all([
-          termNameFor(db, partner.customerPaymentTermsId, locale),
-          termNameFor(db, partner.vendorPaymentTermsId, locale),
-          readSupportTicketActivity(db, user, partner.companyId, partner.id),
-          contactWorkspace(partner.companyId, partner.id, locale),
-        ]);
+      const [
+        customerTermsName,
+        vendorTermsName,
+        supportTickets,
+        workspace,
+        [deals],
+      ] = await Promise.all([
+        termNameFor(db, partner.customerPaymentTermsId, locale),
+        termNameFor(db, partner.vendorPaymentTermsId, locale),
+        readSupportTicketActivity(db, user, partner.companyId, partner.id),
+        contactWorkspace(partner.companyId, partner.id, locale),
+        db
+          .select({ value: count() })
+          .from(crmOpportunities)
+          .where(
+            and(
+              eq(crmOpportunities.partnerId, partner.id),
+              eq(crmOpportunities.companyId, partner.companyId),
+            ),
+          ),
+      ]);
 
       return success({
         ...partner,
@@ -312,6 +326,7 @@ export class PartnerGetRepository {
         children,
         supportTickets,
         workspace,
+        dealCount: deals?.value ?? 0,
         quoteCount: quotes?.value ?? 0,
         invoiceCount: invoices?.value ?? 0,
         billCount: bills?.value ?? 0,

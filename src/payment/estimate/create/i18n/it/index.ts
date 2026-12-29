@@ -108,6 +108,24 @@ export const translations: typeof enTranslations = {
     description: "Azienda che emette il preventivo.",
     placeholder: "Inserisci l’ID dell’azienda",
   },
+  opportunityId: {
+    label: "Opportunità",
+    description:
+      "L'opportunità a cui appartiene il preventivo. Avanza quando lo invii ed è vinta quando il cliente accetta.",
+  },
+  update: {
+    title: "Modifica preventivo",
+    titleShort: "Modifica",
+    description:
+      "Cambia cliente, voci, prezzi e note. Puoi farlo finché non invii il preventivo.",
+    linesDescription:
+      "Tutte le voci del preventivo. Quelle che mancano vengono eliminate.",
+    success: "Preventivo salvato",
+    submit: "Salva preventivo",
+    notFound: "Questo preventivo non esiste più.",
+    onlyDrafts:
+      "Questo preventivo è già stato inviato. Duplicalo se vuoi cambiare qualcosa.",
+  },
   partnerId: {
     label: "Cliente",
     description:

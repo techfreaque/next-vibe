@@ -1,0 +1,2 @@
+ALTER TABLE "sales_deliveries" ADD COLUMN "kind" text DEFAULT 'enums.deliveryKind.delivery' NOT NULL;--> statement-breakpoint
+ALTER TABLE "sales_order_lines" ADD COLUMN "quantity_returned" numeric(12, 4) DEFAULT 0 NOT NULL;

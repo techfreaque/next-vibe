@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Fattura",
   },
   enums: {
+    deliveryKind: { delivery: "Consegna", return: "Reso" },
+    returnSettlement: {
+      credit: "Nota di credito",
+      replace: "Invia una sostituzione",
+      stockOnly: "Solo rientro a magazzino",
+    },
+    saleStep: {
+      deal: "Opportunità",
+      quote: "Preventivo",
+      order: "Ordine",
+      delivery: "Consegna",
+      return: "Reso",
+      invoice: "Fattura",
+      creditNote: "Nota di credito",
+    },
+    saleStepStatus: {
+      running: "In corso",
+      won: "Vinta",
+      lost: "Persa",
+      draft: "Bozza",
+      withCustomer: "Dal cliente",
+      accepted: "Accettato",
+      declined: "Rifiutato",
+      expired: "Scaduto",
+      unpaid: "Da pagare",
+      partlyPaid: "Pagata in parte",
+      paid: "Pagata",
+    },
     orderStatus: {
       draft: "Bozza",
       confirmed: "Confermato",
@@ -33,6 +61,17 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: vuoi consegnare {{needed}}, ma in {{warehouse}} ne sono disponibili solo {{available}}.",
+    stockShortElsewhere:
+      "{{product}}: vuoi consegnare {{needed}}, ma in {{warehouse}} ne sono disponibili solo {{available}}. In {{other}} ce ne sono {{otherAvailable}}. Scegli quel magazzino o consegna di meno.",
+    overReturn:
+      "Puoi riprendere solo ciò che il cliente ha ricevuto e non ha ancora reso.",
+    returnReplay: "Questo ID del reso è già stato usato con altre quantità.",
+    returnDraftInvoice:
+      "Questa merce è su una bozza di fattura. Emetti prima la fattura o elimina la bozza.",
+    returnNoInvoice:
+      "Nessuna fattura corrisponde a questa merce. Scegli «Solo rientro a magazzino» e crea la nota di credito dalla fattura.",
     validation: {
       title: "Controlla l'ordine",
       description: "Alcuni valori mancano o non rientrano nei limiti.",
@@ -102,6 +141,37 @@ export const translations: typeof enTranslations = {
       "Questo ID consegna è già stato usato con quantità diverse.",
   },
   fields: {
+    returnId: {
+      label: "ID del reso",
+      description:
+        "Invia lo stesso ID per ripetere un reso senza registrarlo due volte.",
+    },
+    returnLines: {
+      label: "Quantità rese",
+      description: "Riga dell’ordine e quantità che il cliente restituisce.",
+    },
+    returnReason: {
+      label: "Motivo",
+      description: "Compare sulla nota di credito.",
+      placeholder: "es. Graffiato all’arrivo",
+    },
+    settlement: {
+      label: "Che cosa riceve il cliente?",
+      description: "Una nota di credito, una sostituzione o niente.",
+    },
+    returnWarehouseId: {
+      label: "Rientra in",
+      description:
+        "Se lo lasci vuoto, la merce torna nel magazzino da cui è uscita.",
+    },
+    recordType: {
+      label: "Tipo di documento",
+      description: "Il documento da cui parti.",
+    },
+    recordId: {
+      label: "Documento",
+      description: "ID del documento da cui parti.",
+    },
     companyId: {
       label: "Azienda",
       description: "L'azienda che vende.",
@@ -250,6 +320,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Reso",
+    creditNotes: "Note di credito",
+    steps: "Passaggi",
     id: "ID ordine",
     orderNumber: "Ordine",
     partnerName: "Cliente",
@@ -338,6 +411,15 @@ export const translations: typeof enTranslations = {
       description: "L'ordine è aggiornato.",
     },
     widget: {
+      takeBack: "Riprendi la merce",
+      colReturned: "Reso",
+      openQuote: "Apri preventivo",
+      nextConfirm: "Conferma l’ordine. Poi puoi consegnarlo e fatturarlo.",
+      nextAddLine: "Aggiungi la prima riga.",
+      nextDeliver: "C’è ancora merce da consegnare.",
+      nextInvoice: "Il cliente ha merce che non è ancora su nessuna fattura.",
+      nextIssue: "La bozza di fattura non è ancora stata emessa.",
+      nextPayment: "Il cliente ti deve ancora {{amount}}.",
       select: "Apri ordine",
       back: "Indietro",
       edit: "Modifica",
@@ -458,12 +540,48 @@ export const translations: typeof enTranslations = {
       description: "Scarico di magazzino e costo del venduto sono registrati.",
     },
     widget: {
+      inStock: "a magazzino",
       open: "aperto",
       submit: "Registra consegna",
       nothingOpen: "L'ordine è stato consegnato per intero.",
       consequence:
-        "Gli articoli a magazzino escono al costo medio ponderato. L'importo viene registrato come costo del venduto.",
+        "La merce esce dal magazzino. La registrazione si crea da sola.",
     },
+  },
+  orderReturn: {
+    title: "Riprendi la merce",
+    titleShort: "Reso",
+    description:
+      "Riprendi merce già consegnata. Torna a magazzino e il cliente riceve una nota di credito o una sostituzione.",
+    success: {
+      title: "Merce ripresa",
+      description: "Magazzino e ordine tornano corretti.",
+    },
+    widget: {
+      origin: "Da dove è uscita",
+      submit: "Riprendi la merce",
+      open: "dal cliente",
+      nothingOpen:
+        "Il cliente non ha merce di questo ordine che puoi riprendere.",
+      openCreditNote: "Apri nota di credito",
+      consequenceCredit:
+        "La merce torna a magazzino. Per quanto già fatturato nasce una nota di credito.",
+      consequenceReplace:
+        "La merce torna a magazzino. Nell’ordine risulta di nuovo da consegnare, così puoi inviare la sostituzione.",
+      consequenceStock:
+        "La merce torna a magazzino. Il cliente non riceve nessuna nota di credito.",
+    },
+  },
+  saleTrail: {
+    title: "Percorso di una vendita",
+    titleShort: "Percorso",
+    description:
+      "Mostra tutti i documenti di una vendita in ordine: opportunità, preventivo, ordine, consegne, fatture e note di credito.",
+    success: {
+      title: "Percorso caricato",
+      description: "Ci sono tutti i documenti di questa vendita.",
+    },
+    widget: { heading: "Questa vendita" },
   },
   orderInvoice: {
     title: "Fattura da ordine",

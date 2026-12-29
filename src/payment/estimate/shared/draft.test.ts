@@ -5,6 +5,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { CompanyMemberRole } from "@/companies/enum";
+import { crmOpportunities, crmStages } from "@/crm/db";
 import { EstimateStatus } from "../../enum";
 import createDefinition from "../create/definition";
 import lineDefinition from "../line/add/definition";
@@ -28,6 +29,8 @@ beforeAll(async () => {
  create table payment_estimates(id uuid primary key default gen_random_uuid(),partner_id uuid,pricelist_id uuid,company_id uuid,estimate_number text,status text,customer_id uuid,customer_email text,customer_name text,currency text,valid_until timestamp,title text,notes text,terms text,subtotal numeric(12,4),tax_amount numeric(12,4),total numeric(12,4),sent_at timestamp,accepted_at timestamp,declined_at timestamp,invoice_id uuid,metadata jsonb,created_at timestamp default now(),updated_at timestamp default now(), unique(company_id,estimate_number));
  create table payment_estimate_lines(id uuid primary key default gen_random_uuid(),estimate_id uuid references payment_estimates(id),description text check(description<>'Broken row'),product_id uuid,quantity numeric(12,4),unit_price numeric(12,4),tax_rate numeric(12,4),tax_amount numeric(12,4),line_total numeric(12,4),sort_order int,created_at timestamp default now(),updated_at timestamp default now());
  ${looseTable(paymentInvoices)}
+ ${looseTable(crmOpportunities)}
+ ${looseTable(crmStages)}
  create table payment_invoice_lines(id uuid default gen_random_uuid(),invoice_id uuid,description text,product_id uuid,revenue_account_id uuid,dimension_id uuid,quantity numeric(12,4),unit_price numeric(12,4),tax_rate numeric(12,4),tax_amount numeric(12,4),line_total numeric(12,4),sort_order int,created_at timestamp,updated_at timestamp);
  insert into companies values ('${company}','Our company','PLN',true),('${other}','Other','EUR',true);
  insert into company_members(company_id,user_id,role,is_active) values ('${company}','${user}','${CompanyMemberRole.ACCOUNTANT}',true);

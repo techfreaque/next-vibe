@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
     orderCreated:
       "Zamówienie {{orderNumber}} zostało utworzone i potwierdzone.",
     openOrder: "Otwórz zamówienie",
+    confirmOrder: "Zapisz zgodę klienta. Zamówienie powstanie od razu.",
     confirmMessage:
       "Oferta zostanie oznaczona jako zaakceptowana przez klienta.",
   },

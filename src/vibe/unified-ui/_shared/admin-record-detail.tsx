@@ -32,7 +32,7 @@ import {
   StatusPill,
   type StatusPillProps,
 } from "next-vibe/ui/components/status-pill";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { type JSX, type ReactNode, useState } from "react";
@@ -41,7 +41,7 @@ import type { CountryLanguage } from "../../core/i18n/core/config";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { scopedTranslation } from "../hooks/i18n";
 import { useDeclaredRecordStatusShown } from "../templates/record/declared-status-context";
-import { scopedTranslation as recordTranslation } from "../templates/record/i18n";
+import { RecordNextStep } from "../templates/record/next-step";
 import { useRecordPage } from "../templates/record/page-context";
 import { cn } from "./cn";
 import { useOptionalWidgetLocale } from "./use-widget-context";
@@ -243,9 +243,6 @@ export function AdminRecordDetail({
   const { t } = scopedTranslation.scopedT(
     localeProp ?? contextLocale ?? defaultLocale,
   );
-  const { t: recordT } = recordTranslation.scopedT(
-    localeProp ?? contextLocale ?? defaultLocale,
-  );
   const [pending, setPending] = useState<AdminRecordAction | null>(null);
 
   const request = (action: AdminRecordAction): void => {
@@ -440,24 +437,17 @@ export function AdminRecordDetail({
             </Div>
           )}
           {nextAction && (
-            <Div
-              data-record-next-action=""
-              className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4"
-            >
-              <Div className="flex min-w-0 flex-col gap-1">
-                <P className="text-xs font-medium text-muted-foreground">
-                  {recordT("nextStep")}
-                </P>
-                {nextAction.detail && (
-                  <H3 className="text-sm font-semibold">{nextAction.detail}</H3>
-                )}
-              </Div>
-              <RecordActionButton
-                action={nextAction}
-                variant="default"
-                onRequest={request}
-              />
-            </Div>
+            <RecordNextStep
+              locale={localeProp ?? contextLocale ?? defaultLocale}
+              detail={nextAction.detail}
+              action={
+                <RecordActionButton
+                  action={nextAction}
+                  variant="default"
+                  onRequest={request}
+                />
+              }
+            />
           )}
           {overview}
           {split ? (

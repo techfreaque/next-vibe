@@ -108,6 +108,24 @@ export const translations: typeof enTranslations = {
     description: "Perusahaan yang menerbitkan penawaran harga ini",
     placeholder: "Masukkan ID perusahaan",
   },
+  opportunityId: {
+    label: "Peluang",
+    description:
+      "Peluang tempat penawaran ini berada. Peluang maju saat penawaran dikirim dan dimenangkan saat pelanggan menerima.",
+  },
+  update: {
+    title: "Ubah penawaran",
+    titleShort: "Ubah",
+    description:
+      "Ubah pelanggan, item, harga, dan catatan. Bisa dilakukan sampai penawaran dikirim.",
+    linesDescription:
+      "Semua item penawaran. Yang tidak disertakan akan dihapus.",
+    success: "Penawaran disimpan",
+    submit: "Simpan penawaran",
+    notFound: "Penawaran ini sudah tidak ada.",
+    onlyDrafts:
+      "Penawaran ini sudah dikirim. Duplikat jika Anda ingin mengubahnya.",
+  },
   partnerId: {
     label: "Pelanggan",
     description:

@@ -19,6 +19,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { contactPartners } from "@/contacts/db";
 import { readSupportTicketActivity } from "@/crm/activity/shared/support-tickets";
 import { paymentEstimates } from "@/payment/db";
 
@@ -87,7 +88,22 @@ export class CrmOpportunityGetRepository {
               ),
             )
         : [];
-      const [stages, supportTickets] = await Promise.all([
+      const [contacts, stages, supportTickets] = await Promise.all([
+        opportunity.partnerId
+          ? db
+              .select({
+                name: contactPartners.name,
+                email: contactPartners.email,
+                phone: contactPartners.phone,
+              })
+              .from(contactPartners)
+              .where(
+                and(
+                  eq(contactPartners.id, opportunity.partnerId),
+                  eq(contactPartners.companyId, companyId),
+                ),
+              )
+          : [],
         activeStages(db, companyId),
         readSupportTicketActivity(db, user, companyId, opportunity.partnerId),
       ]);
@@ -104,6 +120,8 @@ export class CrmOpportunityGetRepository {
           sql`${crmActivities.dueDate} asc nulls last`,
           asc(crmActivities.createdAt),
         );
+      // What the deal does not say itself, its contact does.
+      const contact = contacts[0];
       const today = todayDay();
       return success({
         id: opportunity.id,
@@ -115,9 +133,9 @@ export class CrmOpportunityGetRepository {
         customer: row.customer,
         partnerId: opportunity.partnerId,
         contactName: opportunity.contactName,
-        companyName: opportunity.companyName,
-        email: opportunity.email,
-        phone: opportunity.phone,
+        companyName: opportunity.companyName ?? contact?.name ?? null,
+        email: opportunity.email ?? contact?.email ?? null,
+        phone: opportunity.phone ?? contact?.phone ?? null,
         expectedRevenue: row.expectedRevenue,
         weightedRevenue: row.weightedRevenue,
         currency: opportunity.currency,

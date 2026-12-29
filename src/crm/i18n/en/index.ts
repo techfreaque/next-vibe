@@ -457,6 +457,10 @@ export const translations = {
       description: "The deal is up to date.",
     },
     widget: {
+      nextQuote:
+        "Send the customer a quote. Contact and title are filled in for you.",
+      nextSend: "The quote is not with the customer yet.",
+      nextAnswer: "The customer has the quote. Did they agree?",
       select: "Open",
       edit: "Edit",
       markWon: "Mark won",

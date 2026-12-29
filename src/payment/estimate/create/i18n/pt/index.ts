@@ -109,6 +109,24 @@ export const translations: typeof enTranslations = {
     description: "Empresa que emite o orçamento",
     placeholder: "Informe o ID da empresa",
   },
+  opportunityId: {
+    label: "Oportunidade",
+    description:
+      "A oportunidade deste orçamento. Ela avança quando você envia e é ganha quando o cliente aceita.",
+  },
+  update: {
+    title: "Editar orçamento",
+    titleShort: "Editar",
+    description:
+      "Altere cliente, itens, preços e observações. Dá para fazer isso até enviar o orçamento.",
+    linesDescription:
+      "Todos os itens do orçamento. O que ficar de fora é removido.",
+    success: "Orçamento salvo",
+    submit: "Salvar orçamento",
+    notFound: "Este orçamento não existe mais.",
+    onlyDrafts:
+      "Este orçamento já foi enviado. Duplique-o se quiser mudar algo.",
+  },
   partnerId: {
     label: "Cliente",
     description: "Escolha o cliente nos seus contatos. Nome e e-mail vêm dele.",

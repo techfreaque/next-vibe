@@ -108,6 +108,23 @@ export const translations: typeof enTranslations = {
     description: "Firma, ktorá vystavuje cenovú ponuku",
     placeholder: "Zadajte ID firmy",
   },
+  opportunityId: {
+    label: "Príležitosť",
+    description:
+      "Príležitosť, ku ktorej ponuka patrí. Posunie sa, keď ponuku odošlete, a je vyhraná, keď ju zákazník prijme.",
+  },
+  update: {
+    title: "Upraviť ponuku",
+    titleShort: "Upraviť",
+    description:
+      "Zmeňte odberateľa, položky, ceny a poznámky. Dá sa to, kým ponuku neodošlete.",
+    linesDescription: "Všetky položky ponuky. Čo tu chýba, sa odstráni.",
+    success: "Ponuka uložená",
+    submit: "Uložiť ponuku",
+    notFound: "Táto ponuka už neexistuje.",
+    onlyDrafts:
+      "Táto ponuka je už odoslaná. Ak chcete niečo zmeniť, vytvorte jej kópiu.",
+  },
   partnerId: {
     label: "Odberateľ",
     description: "Vyberte odberateľa z kontaktov. Názov a e-mail sa prevezmú.",

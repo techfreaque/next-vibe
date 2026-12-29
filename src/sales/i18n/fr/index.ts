@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Facture",
   },
   enums: {
+    deliveryKind: { delivery: "Livraison", return: "Retour" },
+    returnSettlement: {
+      credit: "Avoir",
+      replace: "Envoyer un remplacement",
+      stockOnly: "Retour en stock uniquement",
+    },
+    saleStep: {
+      deal: "Opportunité",
+      quote: "Devis",
+      order: "Commande",
+      delivery: "Livraison",
+      return: "Retour",
+      invoice: "Facture",
+      creditNote: "Avoir",
+    },
+    saleStepStatus: {
+      running: "En cours",
+      won: "Gagnée",
+      lost: "Perdue",
+      draft: "Brouillon",
+      withCustomer: "Chez le client",
+      accepted: "Accepté",
+      declined: "Refusé",
+      expired: "Expiré",
+      unpaid: "Impayée",
+      partlyPaid: "Payée en partie",
+      paid: "Payée",
+    },
     orderStatus: {
       draft: "Brouillon",
       confirmed: "Confirmée",
@@ -33,6 +61,17 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}} : vous voulez livrer {{needed}}, mais seulement {{available}} sont disponibles dans {{warehouse}}.",
+    stockShortElsewhere:
+      "{{product}} : vous voulez livrer {{needed}}, mais seulement {{available}} sont disponibles dans {{warehouse}}. {{other}} en a {{otherAvailable}}. Choisissez cet entrepôt ou livrez moins.",
+    overReturn:
+      "Vous pouvez seulement reprendre ce que le client a reçu et pas encore rendu.",
+    returnReplay: "Cet ID de retour a déjà servi avec d’autres quantités.",
+    returnDraftInvoice:
+      "Cette marchandise figure sur un brouillon de facture. Émettez d’abord la facture ou supprimez le brouillon.",
+    returnNoInvoice:
+      "Aucune facture ne correspond à cette marchandise. Choisissez « Retour en stock uniquement » et créez l’avoir depuis la facture.",
     validation: {
       title: "Vérifiez la commande",
       description: "Certaines valeurs manquent ou sont hors limites.",
@@ -105,6 +144,34 @@ export const translations: typeof enTranslations = {
       "Cet identifiant de livraison a déjà servi avec d'autres quantités.",
   },
   fields: {
+    returnId: {
+      label: "ID du retour",
+      description:
+        "Renvoyez le même ID pour répéter un retour sans l’enregistrer deux fois.",
+    },
+    returnLines: {
+      label: "Quantités rendues",
+      description: "Ligne de commande et quantité rendue par le client.",
+    },
+    returnReason: {
+      label: "Motif",
+      description: "Figure sur l’avoir.",
+      placeholder: "p. ex. Rayé à l’arrivée",
+    },
+    settlement: {
+      label: "Que reçoit le client ?",
+      description: "Un avoir, un remplacement ou rien.",
+    },
+    returnWarehouseId: {
+      label: "Remettre dans",
+      description:
+        "Laissez vide pour remettre la marchandise dans son entrepôt d’origine.",
+    },
+    recordType: {
+      label: "Type de document",
+      description: "Le document de départ.",
+    },
+    recordId: { label: "Document", description: "ID du document de départ." },
     companyId: {
       label: "Entreprise",
       description: "L'entreprise qui vend.",
@@ -253,6 +320,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Retour",
+    creditNotes: "Avoirs",
+    steps: "Étapes",
     id: "Identifiant de commande",
     orderNumber: "Commande",
     partnerName: "Client",
@@ -341,6 +411,17 @@ export const translations: typeof enTranslations = {
       description: "La commande est à jour.",
     },
     widget: {
+      takeBack: "Reprendre la marchandise",
+      colReturned: "Rendu",
+      openQuote: "Ouvrir le devis",
+      nextConfirm:
+        "Confirmez la commande. Vous pourrez ensuite la livrer et la facturer.",
+      nextAddLine: "Ajoutez la première ligne.",
+      nextDeliver: "Il reste de la marchandise à livrer.",
+      nextInvoice:
+        "Le client a de la marchandise qui ne figure sur aucune facture.",
+      nextIssue: "Le brouillon de facture n’est pas encore émis.",
+      nextPayment: "Le client vous doit encore {{amount}}.",
       select: "Ouvrir la commande",
       back: "Retour",
       edit: "Modifier",
@@ -462,12 +543,48 @@ export const translations: typeof enTranslations = {
         "La sortie de stock et le coût des marchandises vendues sont comptabilisés.",
     },
     widget: {
+      inStock: "en stock",
       open: "reste",
       submit: "Enregistrer la livraison",
       nothingOpen: "Toute la commande est livrée.",
       consequence:
-        "Les articles stockés sortent de l'entrepôt au coût moyen pondéré. Ce coût est comptabilisé en coût des marchandises vendues.",
+        "La marchandise sort du stock. L’écriture se crée toute seule.",
     },
+  },
+  orderReturn: {
+    title: "Reprendre la marchandise",
+    titleShort: "Retour",
+    description:
+      "Reprenez de la marchandise livrée. Elle retourne en stock et le client reçoit un avoir ou un remplacement.",
+    success: {
+      title: "Marchandise reprise",
+      description: "Le stock et la commande sont de nouveau justes.",
+    },
+    widget: {
+      origin: "D’où elle vient",
+      submit: "Reprendre la marchandise",
+      open: "chez le client",
+      nothingOpen:
+        "Le client n’a aucune marchandise de cette commande à reprendre.",
+      openCreditNote: "Ouvrir l’avoir",
+      consequenceCredit:
+        "La marchandise retourne en stock. Ce qui est déjà facturé donne lieu à un avoir.",
+      consequenceReplace:
+        "La marchandise retourne en stock. Elle redevient à livrer dans la commande pour que vous envoyiez le remplacement.",
+      consequenceStock:
+        "La marchandise retourne en stock. Le client ne reçoit pas d’avoir.",
+    },
+  },
+  saleTrail: {
+    title: "Parcours d’une vente",
+    titleShort: "Parcours",
+    description:
+      "Montre tous les documents d’une vente dans l’ordre : opportunité, devis, commande, livraisons, factures et avoirs.",
+    success: {
+      title: "Parcours chargé",
+      description: "Tous les documents de cette vente sont là.",
+    },
+    widget: { heading: "Cette vente" },
   },
   orderInvoice: {
     title: "Facturer la commande",

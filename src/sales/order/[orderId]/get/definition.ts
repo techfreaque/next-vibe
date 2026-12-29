@@ -20,6 +20,8 @@ import {
 import { z } from "zod";
 
 import {
+  SalesDeliveryKind,
+  SalesDeliveryKindDB,
   SalesInvoiceStatus,
   SalesInvoiceStatusDB,
   SalesInvoiceStatusOptions,
@@ -51,12 +53,16 @@ const lineSchema = z.object({
   lineTotal: z.number(),
   quantityDelivered: z.number(),
   quantityInvoiced: z.number(),
+  /** Came back without a replacement. */
+  quantityReturned: z.number(),
   /** Physical product: ships from stock, invoiced by delivered quantity. */
   stocked: z.boolean(),
 });
 
 const deliverySchema = z.object({
   id: z.uuid(),
+  /** DELIVERY to the customer or RETURN from them. */
+  kind: z.enum(SalesDeliveryKindDB),
   deliveryNumber: z.string(),
   deliveredAt: dateSchema,
   warehouseName: z.string().nullable(),
@@ -79,7 +85,18 @@ const invoiceSchema = z.object({
   invoiceNumber: z.string().nullable(),
   invoiceStatus: z.string().nullable(),
   invoiceTotal: z.number().nullable(),
+  /** What the customer still owes on it, null while it is a draft. */
+  openAmount: z.number().nullable(),
   createdAt: dateSchema,
+});
+
+/** Where the order can ship from, with the free stock of its goods. */
+const warehouseSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  isDefault: z.boolean(),
+  blocksShortage: z.boolean(),
+  stock: z.array(z.object({ productId: z.uuid(), available: z.number() })),
 });
 
 const { GET } = createEndpoint({
@@ -267,6 +284,12 @@ const { GET } = createEndpoint({
         label: "response.invoices" as const,
         schema: z.array(invoiceSchema),
       }),
+      warehouses: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.warehouseName" as const,
+        hidden: true,
+        schema: z.array(warehouseSchema),
+      }),
     },
   }),
 
@@ -318,12 +341,14 @@ const { GET } = createEndpoint({
             lineTotal: 810,
             quantityDelivered: 1,
             quantityInvoiced: 0,
+            quantityReturned: 0,
             stocked: true,
           },
         ],
         deliveries: [
           {
             id: SALES_EXAMPLE_IDS.delivery,
+            kind: SalesDeliveryKind.DELIVERY,
             deliveryNumber: "DN-2026-0001",
             deliveredAt: new Date("2026-12-08T10:00:00.000Z"),
             warehouseName: "Main warehouse",
@@ -340,6 +365,15 @@ const { GET } = createEndpoint({
           },
         ],
         invoices: [],
+        warehouses: [
+          {
+            id: SALES_EXAMPLE_IDS.warehouse,
+            name: "Main warehouse",
+            isDefault: true,
+            blocksShortage: true,
+            stock: [{ productId: SALES_EXAMPLE_IDS.product, available: 4 }],
+          },
+        ],
       },
     },
   },

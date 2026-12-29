@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
     accepted: "Estimasi ditandai sebagai diterima.",
     orderCreated: "Pesanan {{orderNumber}} sudah dibuat dan dikonfirmasi.",
     openOrder: "Buka pesanan",
+    confirmOrder: "Catat persetujuan pelanggan Anda. Pesanan langsung dibuat.",
     confirmMessage:
       "Tindakan ini akan menandai estimasi sebagai diterima oleh pelanggan.",
   },

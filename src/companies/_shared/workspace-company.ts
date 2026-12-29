@@ -4,6 +4,8 @@ export interface WorkspaceCompany {
   id: string;
   name: string;
   currency: string | null;
+  /** Where the company sits, as a code; new addresses start with it. */
+  country?: string | null;
   role?: typeof CompanyMemberRoleValue;
 }
 

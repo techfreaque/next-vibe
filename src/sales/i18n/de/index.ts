@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Rechnung",
   },
   enums: {
+    deliveryKind: { delivery: "Lieferung", return: "Rücknahme" },
+    returnSettlement: {
+      credit: "Gutschrift",
+      replace: "Ersatz liefern",
+      stockOnly: "Nur zurück ins Lager",
+    },
+    saleStep: {
+      deal: "Verkaufschance",
+      quote: "Angebot",
+      order: "Auftrag",
+      delivery: "Lieferung",
+      return: "Rücknahme",
+      invoice: "Rechnung",
+      creditNote: "Gutschrift",
+    },
+    saleStepStatus: {
+      running: "Läuft",
+      won: "Gewonnen",
+      lost: "Verloren",
+      draft: "Entwurf",
+      withCustomer: "Beim Kunden",
+      accepted: "Angenommen",
+      declined: "Abgelehnt",
+      expired: "Abgelaufen",
+      unpaid: "Unbezahlt",
+      partlyPaid: "Teilweise bezahlt",
+      paid: "Bezahlt",
+    },
     orderStatus: {
       draft: "Entwurf",
       confirmed: "Bestätigt",
@@ -33,6 +61,18 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: Du willst {{needed}} liefern, im Lager {{warehouse}} sind aber nur {{available}} frei.",
+    stockShortElsewhere:
+      "{{product}}: Du willst {{needed}} liefern, im Lager {{warehouse}} sind aber nur {{available}} frei. Im Lager {{other}} liegen {{otherAvailable}}. Wähle dieses Lager oder liefere weniger.",
+    overReturn:
+      "Du kannst höchstens zurücknehmen, was der Kunde bekommen und noch nicht zurückgegeben hat.",
+    returnReplay:
+      "Diese Rücknahme-ID wurde bereits mit anderen Mengen verwendet.",
+    returnDraftInvoice:
+      "Die Ware steht auf einem Rechnungsentwurf. Stelle die Rechnung zuerst aus oder lösche den Entwurf.",
+    returnNoInvoice:
+      "Zu dieser Ware gibt es keine passende Rechnung. Wähle „Nur zurück ins Lager“ und schreibe die Gutschrift auf der Rechnung.",
     validation: {
       title: "Auftrag prüfen",
       description:
@@ -108,6 +148,37 @@ export const translations: typeof enTranslations = {
       "Diese Liefer-ID wurde bereits mit anderen Mengen verwendet.",
   },
   fields: {
+    returnId: {
+      label: "Rücknahme-ID",
+      description:
+        "Mit derselben ID kannst du eine Rücknahme erneut senden, ohne sie doppelt zu erfassen.",
+    },
+    returnLines: {
+      label: "Zurückgegebene Mengen",
+      description: "Auftragsposition und die Menge, die der Kunde zurückgibt.",
+    },
+    returnReason: {
+      label: "Grund",
+      description: "Steht auf der Gutschrift.",
+      placeholder: "z. B. Kratzer bei Ankunft",
+    },
+    settlement: {
+      label: "Was bekommt der Kunde?",
+      description: "Eine Gutschrift, Ersatz oder nichts.",
+    },
+    returnWarehouseId: {
+      label: "Zurück ins Lager",
+      description:
+        "Lässt du das Feld leer, geht die Ware in das Lager, aus dem sie kam.",
+    },
+    recordType: {
+      label: "Art des Belegs",
+      description: "Der Beleg, von dem du ausgehst.",
+    },
+    recordId: {
+      label: "Beleg",
+      description: "Die ID des Belegs, von dem du ausgehst.",
+    },
     companyId: {
       label: "Unternehmen",
       description: "Das verkaufende Unternehmen.",
@@ -256,6 +327,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Rücknahme",
+    creditNotes: "Gutschriften",
+    steps: "Schritte",
     id: "Auftrags-ID",
     orderNumber: "Auftrag",
     partnerName: "Kunde",
@@ -345,6 +419,16 @@ export const translations: typeof enTranslations = {
       description: "Der Auftrag ist aktuell.",
     },
     widget: {
+      takeBack: "Ware zurücknehmen",
+      colReturned: "Zurückgegeben",
+      openQuote: "Angebot öffnen",
+      nextConfirm:
+        "Bestätige den Auftrag. Danach kannst du liefern und abrechnen.",
+      nextAddLine: "Füge die erste Position hinzu.",
+      nextDeliver: "Es ist noch Ware zu liefern.",
+      nextInvoice: "Der Kunde hat Ware, die noch auf keiner Rechnung steht.",
+      nextIssue: "Der Rechnungsentwurf ist noch nicht ausgestellt.",
+      nextPayment: "Der Kunde schuldet dir noch {{amount}}.",
       select: "Auftrag öffnen",
       back: "Zurück",
       edit: "Bearbeiten",
@@ -467,12 +551,48 @@ export const translations: typeof enTranslations = {
       description: "Lagerabgang und Wareneinsatz sind gebucht.",
     },
     widget: {
+      inStock: "auf Lager",
       open: "offen",
       submit: "Lieferung erfassen",
       nothingOpen: "Dieser Auftrag ist vollständig geliefert.",
       consequence:
-        "Lagerartikel gehen zum Durchschnittspreis vom Lager ab. Der Betrag wird als Wareneinsatz gebucht.",
+        "Die Ware geht vom Lager ab. Die Buchung dazu entsteht von selbst.",
     },
+  },
+  orderReturn: {
+    title: "Ware zurücknehmen",
+    titleShort: "Rücknahme",
+    description:
+      "Nimm gelieferte Ware zurück. Sie geht wieder ins Lager, und der Kunde bekommt eine Gutschrift oder Ersatz.",
+    success: {
+      title: "Ware zurückgenommen",
+      description: "Lager und Auftrag stimmen wieder.",
+    },
+    widget: {
+      origin: "Woher sie kam",
+      submit: "Ware zurücknehmen",
+      open: "beim Kunden",
+      nothingOpen:
+        "Der Kunde hat keine Ware aus diesem Auftrag, die du zurücknehmen kannst.",
+      openCreditNote: "Gutschrift öffnen",
+      consequenceCredit:
+        "Die Ware geht zurück ins Lager. Was davon schon auf einer Rechnung steht, wird gutgeschrieben.",
+      consequenceReplace:
+        "Die Ware geht zurück ins Lager. Im Auftrag ist sie wieder offen, damit du Ersatz liefern kannst.",
+      consequenceStock:
+        "Die Ware geht zurück ins Lager. Der Kunde bekommt keine Gutschrift.",
+    },
+  },
+  saleTrail: {
+    title: "Verlauf eines Verkaufs",
+    titleShort: "Verlauf",
+    description:
+      "Zeigt alle Belege eines Verkaufs in ihrer Reihenfolge: Verkaufschance, Angebot, Auftrag, Lieferungen, Rechnungen und Gutschriften.",
+    success: {
+      title: "Verlauf geladen",
+      description: "Alle Belege dieses Verkaufs sind da.",
+    },
+    widget: { heading: "Dieser Verkauf" },
   },
   orderInvoice: {
     title: "Rechnung aus Auftrag erstellen",

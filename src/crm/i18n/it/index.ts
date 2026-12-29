@@ -463,6 +463,10 @@ export const translations: typeof enTranslations = {
       description: "L'opportunità è aggiornata.",
     },
     widget: {
+      nextQuote:
+        "Manda un preventivo al cliente. Contatto e titolo sono già inseriti.",
+      nextSend: "Il cliente non ha ancora il preventivo.",
+      nextAnswer: "Il cliente ha il preventivo. Ha accettato?",
       select: "Apri",
       edit: "Modifica",
       markWon: "Segna come vinta",

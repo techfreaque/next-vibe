@@ -28,6 +28,9 @@ export async function refreshInvoiceDocuments(
     import("@/payment/invoice/[invoiceId]/get/definition"),
   ]);
   await Promise.all([
+    import("@/sales/trail/refresh").then(({ refreshSaleTrail }) =>
+      refreshSaleTrail(logger),
+    ),
     refreshDashboards(logger),
     apiClient.refetchEndpoint(list.default.GET, logger, {
       requestData: { selection: undefined },
@@ -73,6 +76,9 @@ export async function refreshEstimateDocuments(
     import("@/payment/estimate/[estimateId]/get/definition"),
   ]);
   await Promise.all([
+    import("@/sales/trail/refresh").then(({ refreshSaleTrail }) =>
+      refreshSaleTrail(logger),
+    ),
     refreshDashboards(logger),
     apiClient.refetchEndpoint(list.default.GET, logger),
     estimateId

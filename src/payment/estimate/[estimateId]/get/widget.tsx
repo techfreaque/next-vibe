@@ -36,6 +36,8 @@ import { DocumentLineItems } from "@/finance/document-line-items";
 import { documentStatusVariant } from "@/finance/document-status";
 import { scopedTranslation as deliveryScopedTranslation } from "@/payment/document-delivery/i18n";
 import { EstimateStatus } from "@/payment/enum";
+import { SaleStepKind } from "@/sales/enum";
+import { SaleTrail } from "@/sales/trail/widget";
 
 import type definition from "./definition";
 
@@ -131,12 +133,36 @@ export function EstimateGetWidget({
 
   const openStatusAction = (kind: "send" | "accept" | "decline"): void => {
     void (async (): Promise<void> => {
+      if (kind === "accept") {
+        // Accepting makes the order: go on there. Without a customer contact
+        // there is none, and the quote stays open.
+        const [accept, order] = await Promise.all([
+          import("../accept/definition"),
+          import("@/sales/order/[orderId]/get/definition"),
+        ]);
+        navigate(accept.default.POST, {
+          urlPathParams: { estimateId: data.id },
+          renderInModal: true,
+          ...(data.partnerId
+            ? {
+                replaceOnSuccess: {
+                  endpoint: order.default.GET,
+                  getUrlPathParams: (
+                    accepted,
+                  ): { orderId: string } | undefined =>
+                    accepted.orderId
+                      ? { orderId: accepted.orderId }
+                      : undefined,
+                },
+              }
+            : { popNavigationOnSuccess: 1 }),
+        });
+        return;
+      }
       const actionDefinition =
         kind === "send"
           ? await import("../send/definition")
-          : kind === "accept"
-            ? await import("../accept/definition")
-            : await import("../decline/definition");
+          : await import("../decline/definition");
       navigate(actionDefinition.default.POST, {
         urlPathParams: { estimateId: data.id },
         renderInModal: true,
@@ -145,15 +171,26 @@ export function EstimateGetWidget({
     })();
   };
 
-  const addLine = (): void => {
-    void import("../../line/add/definition").then((module) => {
-      navigate(module.default.POST, {
-        data: { estimateId: data.id },
-        renderInModal: true,
+  // Lines, customer and terms are edited in one form, not line by line.
+  const edit = (): void => {
+    void import("../update/definition").then((module) => {
+      navigate(module.default.PATCH, {
+        urlPathParams: { estimateId: data.id },
         popNavigationOnSuccess: 1,
       });
       return undefined;
     });
+  };
+  const partnerId = data.partnerId;
+  const openCustomer = (): void => {
+    if (partnerId) {
+      void import("@/contacts/partner/[partnerId]/get/definition").then(
+        (module) => {
+          navigate(module.default.GET, { urlPathParams: { partnerId } });
+          return undefined;
+        },
+      );
+    }
   };
 
   const invoiceId = data.invoiceId;
@@ -236,48 +273,51 @@ export function EstimateGetWidget({
   );
   const canConvert =
     canManage && !orderId && !invoiceId && (isSent || isAccepted);
-  const addLineAction = action("addLine", t("widget.addLine"), addLine);
-  const sendAction = action("send", t("widget.send"), () =>
-    openStatusAction("send"),
+  const editAction = action("edit", t("widget.edit"), edit);
+  const convertAction = action(
+    "convert",
+    t("widget.convertToInvoice"),
+    handleConvertToInvoice,
   );
   const orderAction = action("openOrder", t("widget.openOrder"), openOrder);
-  let primaryAction: AdminRecordAction | undefined;
+  let nextAction: (AdminRecordAction & { detail: string }) | undefined;
   if (isInteractive && orderId && !invoiceId) {
-    primaryAction = orderAction;
-  } else if (canManage) {
-    if (isDraft) {
-      primaryAction = data.lines.length > 0 ? sendAction : addLineAction;
-    } else if (isSent) {
-      primaryAction = action("accept", t("widget.accept"), () =>
-        openStatusAction("accept"),
-      );
-    } else if (canConvert) {
-      primaryAction = action(
-        "convert",
-        t("widget.convertToInvoice"),
-        handleConvertToInvoice,
-      );
-    } else if (!invoiceId) {
-      primaryAction = duplicateAction;
-    }
+    nextAction = { ...orderAction, detail: t("widget.nextOrder") };
+  } else if (canManage && isDraft) {
+    nextAction =
+      data.lines.length > 0
+        ? {
+            ...action("send", t("widget.send"), () => openStatusAction("send")),
+            detail: t("widget.nextSend"),
+          }
+        : {
+            ...action("addLine", t("widget.addLine"), edit),
+            detail: t("widget.nextLines"),
+          };
+  } else if (canManage && isSent) {
+    nextAction = {
+      ...action("accept", t("widget.accept"), () => openStatusAction("accept")),
+      detail: t("widget.nextAccept"),
+    };
+  } else if (canConvert) {
+    nextAction = { ...convertAction, detail: t("widget.nextInvoice") };
   }
+  const primaryAction =
+    canManage && !nextAction && !invoiceId ? duplicateAction : undefined;
   const secondaryActions: AdminRecordAction[] = [
-    ...(canManage && isDraft
-      ? [primaryAction?.key === "addLine" ? sendAction : addLineAction]
-      : []),
-    ...(canConvert && isSent
+    ...(canManage && isDraft ? [editAction] : []),
+    ...(canManage && isSent
       ? [
-          action(
-            "convert",
-            t("widget.convertToInvoice"),
-            handleConvertToInvoice,
+          action("decline", t("widget.decline"), () =>
+            openStatusAction("decline"),
           ),
         ]
       : []),
+    ...(canConvert && isSent ? [convertAction] : []),
     ...(isInteractive && invoiceId
       ? [action("openInvoice", t("widget.openInvoice"), openInvoice)]
       : []),
-    ...(isInteractive && orderId && primaryAction?.key !== "openOrder"
+    ...(isInteractive && orderId && nextAction?.key !== "openOrder"
       ? [orderAction]
       : []),
     ...(isInteractive
@@ -321,16 +361,7 @@ export function EstimateGetWidget({
           ),
         ]
       : []),
-    ...(canManage && primaryAction?.key !== "duplicate"
-      ? [duplicateAction]
-      : []),
-    ...(canManage && isSent
-      ? [
-          action("decline", t("widget.decline"), () =>
-            openStatusAction("decline"),
-          ),
-        ]
-      : []),
+    ...(canManage && !primaryAction ? [duplicateAction] : []),
   ];
 
   const title = `${t("widget.estimateNumber")} ${data.estimateNumber}`;
@@ -341,7 +372,19 @@ export function EstimateGetWidget({
           {
             key: "customer",
             label: t("widget.customer"),
-            value: data.customerName ?? data.customerEmail,
+            value:
+              isInteractive && partnerId ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto justify-start p-0 text-left whitespace-normal"
+                  onClick={openCustomer}
+                >
+                  {data.customerName ?? data.customerEmail}
+                </Button>
+              ) : (
+                (data.customerName ?? data.customerEmail)
+              ),
           },
         ]
       : []),
@@ -394,9 +437,13 @@ export function EstimateGetWidget({
           )
         }
         primaryAction={primaryAction}
+        nextAction={nextAction}
         secondaryActions={secondaryActions}
         moreActions={moreActions}
       >
+        {isInteractive && (
+          <SaleTrail recordType={SaleStepKind.QUOTE} recordId={data.id} />
+        )}
         {portalOutcome && (
           <Div className="flex flex-col gap-1 rounded-lg border bg-muted/30 px-4 py-3">
             <Span className="text-sm font-medium">{portalOutcome}</Span>

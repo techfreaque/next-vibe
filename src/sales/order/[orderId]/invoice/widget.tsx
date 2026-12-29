@@ -1,10 +1,7 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Label } from "next-vibe/ui/components/label";
-import { NumberInput } from "next-vibe/ui/components/number-input";
 import { Span } from "next-vibe/ui/components/span";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -26,6 +23,10 @@ import {
   SalesOrderActionPage,
   useSalesOrder,
 } from "../../shared/action-confirm";
+import {
+  OrderLineQuantities,
+  quantityLeft,
+} from "../../shared/line-quantities";
 import { SALES_OPEN_STATUSES } from "../../shared/status";
 import type definition from "./definition";
 
@@ -43,18 +44,6 @@ export function SalesOrderInvoiceWidget({
   const mode = form?.watch("mode") ?? SalesInvoiceMode.DELIVERED;
   const chosen = form?.watch("lines") ?? [];
   const { order } = useSalesOrder(orderId);
-  const number = new Intl.NumberFormat(stableIntlLocale(locale), {
-    maximumFractionDigits: 4,
-  });
-
-  const setQuantity = (orderLineId: string, quantity: number): void => {
-    const rest = chosen.filter((line) => line.orderLineId !== orderLineId);
-    form?.setValue(
-      "lines",
-      quantity > 0 ? [...rest, { orderLineId, quantity }] : rest,
-      { shouldDirty: true },
-    );
-  };
   const invoiceId = data?.invoice?.invoiceId;
   const openInvoice = (): void => {
     if (!invoiceId) {
@@ -126,41 +115,25 @@ export function SalesOrderInvoiceWidget({
               </Div>
             </Div>
           )}
-          {mode === SalesInvoiceMode.LINES &&
-            current.lines
-              .filter((line) => line.quantityInvoiced < line.quantity)
-              .map((line) => {
-                const open =
-                  (Math.round(line.quantity * 10_000) -
-                    Math.round(line.quantityInvoiced * 10_000)) /
-                  10_000;
-                const inputId = `invoice-${line.id}`;
-                return (
-                  <Div
-                    key={line.id}
-                    className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3"
-                  >
-                    <Div className="flex min-w-0 flex-col">
-                      <Label htmlFor={inputId}>{line.description}</Label>
-                      <Span className="text-xs text-muted-foreground">
-                        {number.format(open)} {t("orderInvoice.widget.open")}
-                      </Span>
-                    </Div>
-                    <NumberInput
-                      id={inputId}
-                      min={0}
-                      max={open}
-                      step={0.0001}
-                      locale={locale}
-                      value={
-                        chosen.find((entry) => entry.orderLineId === line.id)
-                          ?.quantity ?? 0
-                      }
-                      onChange={(quantity) => setQuantity(line.id, quantity)}
-                    />
-                  </Div>
-                );
-              })}
+          {mode === SalesInvoiceMode.LINES && (
+            <OrderLineQuantities
+              openLabel={t("orderInvoice.widget.open")}
+              lines={current.lines
+                .map((line) => ({
+                  id: line.id,
+                  description: line.description,
+                  open: quantityLeft(
+                    line.quantity,
+                    line.quantityInvoiced + line.quantityReturned,
+                  ),
+                }))
+                .filter((line) => line.open > 0)}
+              value={chosen}
+              onChange={(lines) =>
+                form?.setValue("lines", lines, { shouldDirty: true })
+              }
+            />
+          )}
           <DateFieldWidget
             fieldName="dueDate"
             utcCalendarDay

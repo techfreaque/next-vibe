@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "इनवॉइस",
   },
   enums: {
+    deliveryKind: { delivery: "डिलीवरी", return: "वापसी" },
+    returnSettlement: {
+      credit: "क्रेडिट नोट",
+      replace: "बदले में नया सामान भेजें",
+      stockOnly: "सिर्फ़ स्टॉक में वापस",
+    },
+    saleStep: {
+      deal: "डील",
+      quote: "कोटेशन",
+      order: "ऑर्डर",
+      delivery: "डिलीवरी",
+      return: "वापसी",
+      invoice: "इनवॉइस",
+      creditNote: "क्रेडिट नोट",
+    },
+    saleStepStatus: {
+      running: "जारी है",
+      won: "जीती",
+      lost: "हारी",
+      draft: "ड्राफ़्ट",
+      withCustomer: "ग्राहक के पास",
+      accepted: "स्वीकृत",
+      declined: "अस्वीकृत",
+      expired: "समय समाप्त",
+      unpaid: "भुगतान बाकी",
+      partlyPaid: "आंशिक भुगतान",
+      paid: "भुगतान हो गया",
+    },
     orderStatus: {
       draft: "ड्राफ़्ट",
       confirmed: "कन्फ़र्म",
@@ -33,6 +61,17 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: आप {{needed}} देना चाहते हैं, लेकिन {{warehouse}} में सिर्फ़ {{available}} उपलब्ध हैं।",
+    stockShortElsewhere:
+      "{{product}}: आप {{needed}} देना चाहते हैं, लेकिन {{warehouse}} में सिर्फ़ {{available}} उपलब्ध हैं। {{other}} में {{otherAvailable}} हैं। वह गोदाम चुनें या कम दें।",
+    overReturn:
+      "आप सिर्फ़ वही वापस ले सकते हैं जो ग्राहक को मिला और अभी तक लौटाया नहीं गया।",
+    returnReplay: "यह वापसी ID पहले ही दूसरी मात्राओं के साथ इस्तेमाल हो चुकी है।",
+    returnDraftInvoice:
+      "यह सामान एक ड्राफ़्ट इनवॉइस पर है। पहले इनवॉइस जारी करें या ड्राफ़्ट हटाएँ।",
+    returnNoInvoice:
+      'इस सामान से मेल खाता कोई इनवॉइस नहीं मिला। "सिर्फ़ स्टॉक में वापस" चुनें और क्रेडिट नोट इनवॉइस से बनाएँ।',
     validation: {
       title: "ऑर्डर जाँचें",
       description: "कुछ जानकारी छूटी है या तय सीमा से बाहर है।",
@@ -95,6 +134,35 @@ export const translations: typeof enTranslations = {
       "यह डिलीवरी आईडी पहले किसी दूसरी मात्रा के साथ इस्तेमाल हो चुकी है।",
   },
   fields: {
+    returnId: {
+      label: "वापसी ID",
+      description: "वही ID दोबारा भेजें, वापसी दो बार दर्ज नहीं होगी।",
+    },
+    returnLines: {
+      label: "लौटाई गई मात्राएँ",
+      description: "ऑर्डर की पंक्ति और वह मात्रा जो ग्राहक लौटा रहा है।",
+    },
+    returnReason: {
+      label: "कारण",
+      description: "क्रेडिट नोट पर छपता है।",
+      placeholder: "जैसे: पहुँचते समय खरोंच थी",
+    },
+    settlement: {
+      label: "ग्राहक को क्या मिलेगा?",
+      description: "क्रेडिट नोट, नया सामान या कुछ नहीं।",
+    },
+    returnWarehouseId: {
+      label: "यहाँ वापस रखें",
+      description: "खाली छोड़ें तो सामान उसी गोदाम में जाएगा जहाँ से निकला था।",
+    },
+    recordType: {
+      label: "दस्तावेज़ का प्रकार",
+      description: "जिस दस्तावेज़ से आप शुरू करते हैं।",
+    },
+    recordId: {
+      label: "दस्तावेज़",
+      description: "जिस दस्तावेज़ से आप शुरू करते हैं, उसकी ID।",
+    },
     companyId: {
       label: "कंपनी",
       description: "बेचने वाली कंपनी।",
@@ -237,6 +305,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "वापसी",
+    creditNotes: "क्रेडिट नोट",
+    steps: "चरण",
     id: "ऑर्डर आईडी",
     orderNumber: "ऑर्डर",
     partnerName: "ग्राहक",
@@ -324,6 +395,15 @@ export const translations: typeof enTranslations = {
       description: "ऑर्डर अपडेट है।",
     },
     widget: {
+      takeBack: "सामान वापस लें",
+      colReturned: "लौटाया गया",
+      openQuote: "कोटेशन खोलें",
+      nextConfirm: "ऑर्डर की पुष्टि करें। फिर आप डिलीवरी और इनवॉइस कर सकते हैं।",
+      nextAddLine: "पहली पंक्ति जोड़ें।",
+      nextDeliver: "अभी कुछ सामान देना बाकी है।",
+      nextInvoice: "ग्राहक के पास ऐसा सामान है जो अभी किसी इनवॉइस पर नहीं है।",
+      nextIssue: "ड्राफ़्ट इनवॉइस अभी जारी नहीं हुआ है।",
+      nextPayment: "ग्राहक पर अभी {{amount}} बाकी हैं।",
       select: "ऑर्डर खोलें",
       back: "वापस",
       edit: "एडिट करें",
@@ -440,12 +520,46 @@ export const translations: typeof enTranslations = {
       description: "स्टॉक और बेचे गए माल की लागत बुक हो गई है।",
     },
     widget: {
+      inStock: "स्टॉक में",
       open: "बाकी",
       submit: "डिलीवरी दर्ज करें",
       nothingOpen: "इस ऑर्डर का सारा माल डिलीवर हो चुका है।",
-      consequence:
-        "स्टॉक वाले प्रोडक्ट औसत लागत पर वेयरहाउस से निकलते हैं। यह लागत बेचे गए माल की लागत में बुक होती है।",
+      consequence: "सामान स्टॉक से निकलता है। लेखा प्रविष्टि अपने आप बनती है।",
     },
+  },
+  orderReturn: {
+    title: "सामान वापस लें",
+    titleShort: "वापसी",
+    description:
+      "डिलीवर किया सामान वापस लें। वह स्टॉक में लौटता है और ग्राहक को क्रेडिट नोट या नया सामान मिलता है।",
+    success: {
+      title: "सामान वापस लिया गया",
+      description: "स्टॉक और ऑर्डर फिर से सही हैं।",
+    },
+    widget: {
+      origin: "जहाँ से निकला था",
+      submit: "सामान वापस लें",
+      open: "ग्राहक के पास",
+      nothingOpen:
+        "ग्राहक के पास इस ऑर्डर का ऐसा कोई सामान नहीं है जिसे वापस लिया जा सके।",
+      openCreditNote: "क्रेडिट नोट खोलें",
+      consequenceCredit:
+        "सामान स्टॉक में लौटता है। जो हिस्सा इनवॉइस पर है, उसका क्रेडिट नोट बनता है।",
+      consequenceReplace:
+        "सामान स्टॉक में लौटता है। ऑर्डर में वह फिर से बाकी दिखेगा, ताकि आप नया सामान भेज सकें।",
+      consequenceStock: "सामान स्टॉक में लौटता है। ग्राहक को क्रेडिट नोट नहीं मिलता।",
+    },
+  },
+  saleTrail: {
+    title: "बिक्री का सफ़र",
+    titleShort: "सफ़र",
+    description:
+      "बिक्री के सभी दस्तावेज़ क्रम से दिखाता है: डील, कोटेशन, ऑर्डर, डिलीवरी, इनवॉइस और क्रेडिट नोट।",
+    success: {
+      title: "बिक्री लोड हुई",
+      description: "इस बिक्री के सभी दस्तावेज़ यहाँ हैं।",
+    },
+    widget: { heading: "यह बिक्री" },
   },
   orderInvoice: {
     title: "ऑर्डर से इनवॉइस बनाएँ",

@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
     accepted: "Preventivo contrassegnato come accettato.",
     orderCreated: "Ordine {{orderNumber}} creato e confermato.",
     openOrder: "Apri ordine",
+    confirmOrder: "Registra il sì del cliente. L’ordine viene creato subito.",
     confirmMessage: "Il preventivo risulterà accettato dal cliente.",
   },
 };

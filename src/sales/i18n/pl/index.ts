@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Faktura",
   },
   enums: {
+    deliveryKind: { delivery: "Dostawa", return: "Zwrot" },
+    returnSettlement: {
+      credit: "Faktura korygująca",
+      replace: "Wyślij nowy towar",
+      stockOnly: "Tylko zwrot do magazynu",
+    },
+    saleStep: {
+      deal: "Szansa sprzedaży",
+      quote: "Oferta",
+      order: "Zamówienie",
+      delivery: "Dostawa",
+      return: "Zwrot",
+      invoice: "Faktura",
+      creditNote: "Faktura korygująca",
+    },
+    saleStepStatus: {
+      running: "W toku",
+      won: "Wygrana",
+      lost: "Przegrana",
+      draft: "Szkic",
+      withCustomer: "U klienta",
+      accepted: "Przyjęta",
+      declined: "Odrzucona",
+      expired: "Wygasła",
+      unpaid: "Niezapłacona",
+      partlyPaid: "Częściowo zapłacona",
+      paid: "Zapłacona",
+    },
     orderStatus: {
       draft: "Szkic",
       confirmed: "Potwierdzone",
@@ -33,6 +61,18 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: chcesz wydać {{needed}}, ale w magazynie {{warehouse}} wolne są tylko {{available}}.",
+    stockShortElsewhere:
+      "{{product}}: chcesz wydać {{needed}}, ale w magazynie {{warehouse}} wolne są tylko {{available}}. W magazynie {{other}} jest {{otherAvailable}}. Wybierz ten magazyn albo wydaj mniej.",
+    overReturn:
+      "Możesz przyjąć z powrotem tylko to, co klient dostał i czego jeszcze nie zwrócił.",
+    returnReplay:
+      "Ten identyfikator zwrotu został już użyty z innymi ilościami.",
+    returnDraftInvoice:
+      "Ten towar jest na szkicu faktury. Najpierw wystaw fakturę albo usuń szkic.",
+    returnNoInvoice:
+      "Nie ma faktury, która pasuje do tego towaru. Wybierz „Tylko zwrot do magazynu” i wystaw korektę z poziomu faktury.",
     validation: {
       title: "Sprawdź zamówienie",
       description: "Brakuje niektórych danych albo mają niedozwolone wartości.",
@@ -100,6 +140,37 @@ export const translations: typeof enTranslations = {
       "Ten identyfikator wydania był już użyty z innymi ilościami.",
   },
   fields: {
+    returnId: {
+      label: "ID zwrotu",
+      description:
+        "Wyślij ten sam identyfikator, aby powtórzyć zwrot bez podwójnego zapisu.",
+    },
+    returnLines: {
+      label: "Zwrócone ilości",
+      description: "Pozycja zamówienia i ilość, którą klient zwraca.",
+    },
+    returnReason: {
+      label: "Powód",
+      description: "Trafia na fakturę korygującą.",
+      placeholder: "np. Rysa przy odbiorze",
+    },
+    settlement: {
+      label: "Co dostaje klient?",
+      description: "Korektę, nowy towar albo nic.",
+    },
+    returnWarehouseId: {
+      label: "Zwrot do",
+      description:
+        "Zostaw puste, a towar wróci do magazynu, z którego wyszedł.",
+    },
+    recordType: {
+      label: "Rodzaj dokumentu",
+      description: "Dokument, od którego zaczynasz.",
+    },
+    recordId: {
+      label: "Dokument",
+      description: "ID dokumentu, od którego zaczynasz.",
+    },
     companyId: {
       label: "Firma",
       description: "Firma, która sprzedaje.",
@@ -246,6 +317,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Zwrot",
+    creditNotes: "Faktury korygujące",
+    steps: "Kroki",
     id: "Identyfikator zamówienia",
     orderNumber: "Zamówienie",
     partnerName: "Klient",
@@ -334,6 +408,17 @@ export const translations: typeof enTranslations = {
       description: "Zamówienie jest aktualne.",
     },
     widget: {
+      takeBack: "Przyjmij zwrot",
+      colReturned: "Zwrócono",
+      openQuote: "Otwórz ofertę",
+      nextConfirm:
+        "Potwierdź zamówienie. Potem możesz je wydać i zafakturować.",
+      nextAddLine: "Dodaj pierwszą pozycję.",
+      nextDeliver: "Został jeszcze towar do wydania.",
+      nextInvoice:
+        "Klient ma towar, którego nie ma jeszcze na żadnej fakturze.",
+      nextIssue: "Szkic faktury nie jest jeszcze wystawiony.",
+      nextPayment: "Klient jest ci jeszcze winien {{amount}}.",
       select: "Otwórz zamówienie",
       back: "Wstecz",
       edit: "Edytuj",
@@ -453,12 +538,46 @@ export const translations: typeof enTranslations = {
       description: "Stan magazynu i koszt własny sprzedaży są zaksięgowane.",
     },
     widget: {
+      inStock: "na stanie",
       open: "otwarte",
       submit: "Zarejestruj wydanie",
       nothingOpen: "Całe zamówienie jest już wydane.",
-      consequence:
-        "Produkty magazynowe schodzą ze stanu po średniej cenie zakupu. Ta kwota trafia w koszt własny sprzedaży.",
+      consequence: "Towar schodzi ze stanu. Księgowanie powstaje samo.",
     },
+  },
+  orderReturn: {
+    title: "Przyjmij zwrot",
+    titleShort: "Zwrot",
+    description:
+      "Przyjmij z powrotem wydany towar. Wraca do magazynu, a klient dostaje korektę albo nowy towar.",
+    success: {
+      title: "Zwrot przyjęty",
+      description: "Magazyn i zamówienie znów się zgadzają.",
+    },
+    widget: {
+      origin: "Skąd wyszedł",
+      submit: "Przyjmij zwrot",
+      open: "u klienta",
+      nothingOpen:
+        "Klient nie ma towaru z tego zamówienia, który można przyjąć z powrotem.",
+      openCreditNote: "Otwórz korektę",
+      consequenceCredit:
+        "Towar wraca do magazynu. To, co jest już na fakturze, zostanie skorygowane.",
+      consequenceReplace:
+        "Towar wraca do magazynu. W zamówieniu znów czeka na wydanie, więc możesz wysłać nowy.",
+      consequenceStock: "Towar wraca do magazynu. Klient nie dostaje korekty.",
+    },
+  },
+  saleTrail: {
+    title: "Przebieg sprzedaży",
+    titleShort: "Przebieg",
+    description:
+      "Pokazuje po kolei wszystkie dokumenty sprzedaży: szansę, ofertę, zamówienie, dostawy, faktury i korekty.",
+    success: {
+      title: "Przebieg wczytany",
+      description: "Są tu wszystkie dokumenty tej sprzedaży.",
+    },
+    widget: { heading: "Ta sprzedaż" },
   },
   orderInvoice: {
     title: "Wystaw fakturę do zamówienia",

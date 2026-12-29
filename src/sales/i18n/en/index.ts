@@ -7,6 +7,34 @@ export const translations = {
     invoice: "Invoice",
   },
   enums: {
+    deliveryKind: { delivery: "Delivery", return: "Return" },
+    returnSettlement: {
+      credit: "Credit note",
+      replace: "Send a replacement",
+      stockOnly: "Back to stock only",
+    },
+    saleStep: {
+      deal: "Deal",
+      quote: "Quote",
+      order: "Order",
+      delivery: "Delivery",
+      return: "Return",
+      invoice: "Invoice",
+      creditNote: "Credit note",
+    },
+    saleStepStatus: {
+      running: "In progress",
+      won: "Won",
+      lost: "Lost",
+      draft: "Draft",
+      withCustomer: "With the customer",
+      accepted: "Accepted",
+      declined: "Declined",
+      expired: "Expired",
+      unpaid: "Unpaid",
+      partlyPaid: "Partly paid",
+      paid: "Paid",
+    },
     orderStatus: {
       draft: "Draft",
       confirmed: "Confirmed",
@@ -31,6 +59,17 @@ export const translations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: you want to deliver {{needed}}, but only {{available}} are free in {{warehouse}}.",
+    stockShortElsewhere:
+      "{{product}}: you want to deliver {{needed}}, but only {{available}} are free in {{warehouse}}. {{other}} has {{otherAvailable}}. Pick that warehouse or deliver less.",
+    overReturn:
+      "You can only take back what the customer received and has not returned yet.",
+    returnReplay: "This return ID was already used with other quantities.",
+    returnDraftInvoice:
+      "These goods are on a draft invoice. Issue the invoice first or delete the draft.",
+    returnNoInvoice:
+      'No matching invoice was found for these goods. Choose "Back to stock only" and credit the amount on the invoice.',
     validation: {
       title: "Check the order",
       description: "Some values are missing or out of range.",
@@ -97,6 +136,36 @@ export const translations = {
       "This delivery id was already used with different quantities.",
   },
   fields: {
+    returnId: {
+      label: "Return ID",
+      description: "Send the same ID again to repeat a return safely.",
+    },
+    returnLines: {
+      label: "Returned quantities",
+      description: "Order line and the quantity the customer returns.",
+    },
+    returnReason: {
+      label: "Reason",
+      description: "Printed on the credit note.",
+      placeholder: "e.g. Scratched on arrival",
+    },
+    settlement: {
+      label: "What does the customer get?",
+      description: "A credit note, a replacement or nothing.",
+    },
+    returnWarehouseId: {
+      label: "Back into",
+      description:
+        "Leave it empty to put the goods into the warehouse they came from.",
+    },
+    recordType: {
+      label: "Record type",
+      description: "The record you start from.",
+    },
+    recordId: {
+      label: "Record",
+      description: "ID of the record you start from.",
+    },
     companyId: {
       label: "Company",
       description: "The company that sells.",
@@ -242,6 +311,9 @@ export const translations = {
     },
   },
   response: {
+    returnNumber: "Return",
+    creditNotes: "Credit notes",
+    steps: "Steps",
     id: "Order id",
     orderNumber: "Order",
     partnerName: "Customer",
@@ -330,6 +402,15 @@ export const translations = {
       description: "The order is up to date.",
     },
     widget: {
+      takeBack: "Take goods back",
+      colReturned: "Returned",
+      openQuote: "Open quote",
+      nextConfirm: "Confirm the order. Then you can deliver and invoice it.",
+      nextAddLine: "Add the first line.",
+      nextDeliver: "There are goods left to deliver.",
+      nextInvoice: "The customer has goods that are not on an invoice yet.",
+      nextIssue: "The draft invoice has not been issued yet.",
+      nextPayment: "The customer still owes you {{amount}}.",
       select: "Open order",
       back: "Back",
       edit: "Edit",
@@ -447,12 +528,47 @@ export const translations = {
       description: "Stock and cost of goods sold are booked.",
     },
     widget: {
+      inStock: "in stock",
       open: "open",
       submit: "Record delivery",
       nothingOpen: "Everything on this order is delivered.",
-      consequence:
-        "Stocked products leave the warehouse at their average cost. The cost is booked to cost of goods sold.",
+      consequence: "The goods leave your stock. The booking is made for you.",
     },
+  },
+  orderReturn: {
+    title: "Take goods back",
+    titleShort: "Return",
+    description:
+      "Take delivered goods back. They go into stock again, and the customer gets a credit note or a replacement.",
+    success: {
+      title: "Goods taken back",
+      description: "Stock and order are right again.",
+    },
+    widget: {
+      origin: "Where they came from",
+      submit: "Take goods back",
+      open: "with the customer",
+      nothingOpen:
+        "The customer has no goods from this order that you could take back.",
+      openCreditNote: "Open credit note",
+      consequenceCredit:
+        "The goods go back into stock. Whatever is already on an invoice is credited.",
+      consequenceReplace:
+        "The goods go back into stock. The order opens them again, so you can deliver a replacement.",
+      consequenceStock:
+        "The goods go back into stock. The customer gets no credit note.",
+    },
+  },
+  saleTrail: {
+    title: "Course of a sale",
+    titleShort: "Course",
+    description:
+      "Shows every record of a sale in order: deal, quote, order, deliveries, invoices and credit notes.",
+    success: {
+      title: "Course loaded",
+      description: "Every record of this sale is here.",
+    },
+    widget: { heading: "This sale" },
   },
   orderInvoice: {
     title: "Create invoice from order",

@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Faktúra",
   },
   enums: {
+    deliveryKind: { delivery: "Dodávka", return: "Vrátenie" },
+    returnSettlement: {
+      credit: "Dobropis",
+      replace: "Poslať náhradu",
+      stockOnly: "Iba späť na sklad",
+    },
+    saleStep: {
+      deal: "Príležitosť",
+      quote: "Cenová ponuka",
+      order: "Objednávka",
+      delivery: "Dodávka",
+      return: "Vrátenie",
+      invoice: "Faktúra",
+      creditNote: "Dobropis",
+    },
+    saleStepStatus: {
+      running: "Prebieha",
+      won: "Vyhraná",
+      lost: "Prehraná",
+      draft: "Koncept",
+      withCustomer: "U zákazníka",
+      accepted: "Prijatá",
+      declined: "Odmietnutá",
+      expired: "Vypršala",
+      unpaid: "Nezaplatená",
+      partlyPaid: "Čiastočne zaplatená",
+      paid: "Zaplatená",
+    },
     orderStatus: {
       draft: "Koncept",
       confirmed: "Potvrdená",
@@ -33,6 +61,17 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: chcete dodať {{needed}}, ale v sklade {{warehouse}} je voľných iba {{available}}.",
+    stockShortElsewhere:
+      "{{product}}: chcete dodať {{needed}}, ale v sklade {{warehouse}} je voľných iba {{available}}. V sklade {{other}} je {{otherAvailable}}. Vyberte tento sklad alebo dodajte menej.",
+    overReturn:
+      "Späť môžete prijať iba to, čo zákazník dostal a ešte nevrátil.",
+    returnReplay: "Toto ID vrátenia sa už použilo s inými množstvami.",
+    returnDraftInvoice:
+      "Tento tovar je na koncepte faktúry. Najprv faktúru vystavte alebo koncept vymažte.",
+    returnNoInvoice:
+      "K tomuto tovaru sa nenašla faktúra. Vyberte „Iba späť na sklad“ a dobropis vystavte z faktúry.",
     validation: {
       title: "Skontrolujte objednávku",
       description: "Niektoré údaje chýbajú alebo sú mimo povoleného rozsahu.",
@@ -98,6 +137,37 @@ export const translations: typeof enTranslations = {
     deliveryReplay: "Toto ID dodávky už bolo použité s inými množstvami.",
   },
   fields: {
+    returnId: {
+      label: "ID vrátenia",
+      description:
+        "Pošlite to isté ID, ak chcete vrátenie zopakovať bez dvojitého zápisu.",
+    },
+    returnLines: {
+      label: "Vrátené množstvá",
+      description: "Položka objednávky a množstvo, ktoré zákazník vracia.",
+    },
+    returnReason: {
+      label: "Dôvod",
+      description: "Bude na dobropise.",
+      placeholder: "napr. Poškriabané pri doručení",
+    },
+    settlement: {
+      label: "Čo dostane zákazník?",
+      description: "Dobropis, náhradu alebo nič.",
+    },
+    returnWarehouseId: {
+      label: "Späť do skladu",
+      description:
+        "Nechajte prázdne a tovar sa vráti do skladu, z ktorého odišiel.",
+    },
+    recordType: {
+      label: "Typ dokladu",
+      description: "Doklad, od ktorého začínate.",
+    },
+    recordId: {
+      label: "Doklad",
+      description: "ID dokladu, od ktorého začínate.",
+    },
     companyId: {
       label: "Firma",
       description: "Firma, ktorá predáva.",
@@ -245,6 +315,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Vrátenie",
+    creditNotes: "Dobropisy",
+    steps: "Kroky",
     id: "ID objednávky",
     orderNumber: "Objednávka",
     partnerName: "Odberateľ",
@@ -332,6 +405,15 @@ export const translations: typeof enTranslations = {
       description: "Objednávka je aktuálna.",
     },
     widget: {
+      takeBack: "Prijať tovar späť",
+      colReturned: "Vrátené",
+      openQuote: "Otvoriť ponuku",
+      nextConfirm: "Potvrďte objednávku. Potom ju môžete dodať a fakturovať.",
+      nextAddLine: "Pridajte prvú položku.",
+      nextDeliver: "Ešte zostáva dodať tovar.",
+      nextInvoice: "Zákazník má tovar, ktorý ešte nie je na žiadnej faktúre.",
+      nextIssue: "Koncept faktúry ešte nie je vystavený.",
+      nextPayment: "Zákazník vám ešte dlhuje {{amount}}.",
       select: "Otvoriť objednávku",
       back: "Späť",
       edit: "Upraviť",
@@ -451,12 +533,46 @@ export const translations: typeof enTranslations = {
       description: "Výdaj zo skladu a náklady na predaný tovar sú zaúčtované.",
     },
     widget: {
+      inStock: "na sklade",
       open: "zostáva",
       submit: "Zaznamenať dodávku",
       nothingOpen: "Celá objednávka je dodaná.",
-      consequence:
-        "Skladové produkty sa vydajú v priemernej obstarávacej cene. Táto suma sa zaúčtuje do nákladov na predaný tovar.",
+      consequence: "Tovar odíde zo skladu. Účtovný zápis vznikne sám.",
     },
+  },
+  orderReturn: {
+    title: "Prijať tovar späť",
+    titleShort: "Vrátenie",
+    description:
+      "Prijmite späť dodaný tovar. Vráti sa na sklad a zákazník dostane dobropis alebo náhradu.",
+    success: {
+      title: "Tovar prijatý späť",
+      description: "Sklad aj objednávka opäť sedia.",
+    },
+    widget: {
+      origin: "Odkiaľ odišiel",
+      submit: "Prijať tovar späť",
+      open: "u zákazníka",
+      nothingOpen:
+        "Zákazník nemá z tejto objednávky tovar, ktorý by ste mohli prijať späť.",
+      openCreditNote: "Otvoriť dobropis",
+      consequenceCredit:
+        "Tovar sa vráti na sklad. Na to, čo je už na faktúre, vznikne dobropis.",
+      consequenceReplace:
+        "Tovar sa vráti na sklad. V objednávke opäť čaká na dodanie, takže môžete poslať náhradu.",
+      consequenceStock: "Tovar sa vráti na sklad. Zákazník nedostane dobropis.",
+    },
+  },
+  saleTrail: {
+    title: "Priebeh predaja",
+    titleShort: "Priebeh",
+    description:
+      "Ukáže všetky doklady predaja v poradí: príležitosť, ponuku, objednávku, dodávky, faktúry a dobropisy.",
+    success: {
+      title: "Priebeh načítaný",
+      description: "Sú tu všetky doklady tohto predaja.",
+    },
+    widget: { heading: "Tento predaj" },
   },
   orderInvoice: {
     title: "Vystaviť faktúru z objednávky",

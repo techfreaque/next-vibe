@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
     accepted: "Angebot als angenommen markiert.",
     orderCreated: "Auftrag {{orderNumber}} ist angelegt und bestätigt.",
     openOrder: "Auftrag öffnen",
+    confirmOrder:
+      "Halte die Zusage deines Kunden fest. Der Auftrag entsteht sofort daraus.",
     confirmMessage: "Das Angebot wird als vom Kunden angenommen markiert.",
   },
 };

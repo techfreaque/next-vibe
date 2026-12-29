@@ -6,7 +6,6 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -16,28 +15,20 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { UserRole, type UserRoleValue } from "next-vibe/identity/roles/enum";
+import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
-import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-customer";
 import {
-  canNameUserAsCustomer,
-  getDocumentAccess,
-} from "@/finance/document-company-scope";
-import { resolveOrderLineUnitPrice } from "@/sales/pricelist/shared/pricing";
-import {
-  LINE_SETTLEMENT_V1,
-  supportsLineCentSettlement,
-} from "@/tax/line-settlement";
+  ensureDealCustomer,
+  linkQuoteToDeal,
+  lockDealForQuote,
+} from "@/crm/opportunity/shared/quote";
+import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { paymentEstimateLines, paymentEstimates } from "../../db";
 import { EstimateStatus } from "../../enum";
-import {
-  estimateLine,
-  estimateProductScope,
-  nextEstimateNumber,
-} from "../shared/draft";
+import { nextEstimateNumber, prepareEstimateDraft } from "../shared/draft";
 import type {
   EstimateCreateRequestOutput,
   EstimateCreateResponseOutput,
@@ -55,6 +46,28 @@ export class EstimateCreateRepository {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
+      // A deal without a contact gets one from its own name and address.
+      let partnerId = data.partnerId;
+      if (data.opportunityId && !partnerId) {
+        const scope = { companyId: data.companyId };
+        if (!(await getDocumentAccess(userId, scope))?.canManage) {
+          return fail({
+            message: t("post.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        const customer = await ensureDealCustomer(
+          data.companyId,
+          data.opportunityId,
+          userId,
+          logger,
+          locale,
+        );
+        if (!customer.success) {
+          return customer;
+        }
+        partnerId = customer.data.partnerId;
+      }
       return await db.transaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
@@ -74,95 +87,34 @@ export class EstimateCreateRepository {
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }
-        const partner = data.partnerId
-          ? await resolveDocumentCustomer(tx, data.partnerId, data.companyId)
+        const deal = data.opportunityId
+          ? await lockDealForQuote(
+              tx,
+              data.companyId,
+              data.opportunityId,
+              locale,
+            )
           : null;
-        if (data.partnerId && !partner) {
-          return fail({
-            message: t("post.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+        if (deal && !deal.success) {
+          return deal;
         }
-        if (
-          data.customerId &&
-          !(await canNameUserAsCustomer(tx, {
-            companyId: data.companyId,
-            customerId: data.customerId,
-            callerId: userId,
-            callerIsPlatformAdmin: callerRoles.includes(UserRole.ADMIN),
-          }))
-        ) {
-          return fail({
-            message: t("post.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+        const draft = await prepareEstimateDraft(tx, {
+          companyId: data.companyId,
+          userId,
+          callerRoles,
+          data: {
+            ...data,
+            partnerId,
+            currency: data.currency ?? deal?.data.currency,
+            title: data.title ?? deal?.data.title,
+          },
+          companyCurrency: company.currency,
+          locale,
+        });
+        if (!draft.success) {
+          return draft;
         }
-        const currency = CurrenciesArr.find(
-          (code) =>
-            code ===
-            (data.currency ??
-              partner?.defaultCurrency ??
-              company.currency ??
-              "EUR"),
-        );
-        if (!currency) {
-          return fail({
-            message: t("post.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        const settlement = supportsLineCentSettlement(currency)
-          ? LINE_SETTLEMENT_V1
-          : undefined;
-        const inputs = data.lines ?? [];
-        // Product scope first: no price lookup on another company's product.
-        if (
-          !(await estimateProductScope(
-            tx,
-            data.companyId,
-            userId,
-            inputs.flatMap(({ productId }) => (productId ? [productId] : [])),
-          ))
-        ) {
-          return fail({
-            message: t("post.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        const lines = [];
-        let grossUnits = 0,
-          taxUnits = 0;
-        for (const [index, input] of inputs.entries()) {
-          const unitPrice = await resolveOrderLineUnitPrice(tx, {
-            companyId: data.companyId,
-            userId,
-            partnerId: partner?.id,
-            pricelistId: partner?.pricelistId,
-            productId: input.productId,
-            quantity: input.quantity,
-            currency,
-            unitPrice: input.unitPrice,
-          });
-          const line =
-            unitPrice === undefined
-              ? null
-              : estimateLine({ ...input, unitPrice }, index, settlement);
-          if (!line) {
-            return fail({
-              message: t("post.errors.validation.title"),
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
-            });
-          }
-          grossUnits += Math.round(line.lineTotal * 10_000);
-          taxUnits += Math.round(line.taxAmount * 10_000);
-          lines.push(line);
-        }
-        if (grossUnits >= 1_000_000_000_000) {
-          return fail({
-            message: t("post.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
+        const { values, lines } = draft.data;
         const estimateNumber = await nextEstimateNumber(tx, data.companyId);
         const [estimate] = await tx
           .insert(paymentEstimates)
@@ -170,21 +122,7 @@ export class EstimateCreateRepository {
             companyId: data.companyId,
             estimateNumber,
             status: EstimateStatus.DRAFT,
-            currency,
-            metadata: settlement ? { lineSettlement: settlement } : null,
-            partnerId: partner?.id ?? null,
-            // New lines without a price take it from this pricelist.
-            pricelistId: partner?.pricelistId ?? null,
-            customerId: data.customerId,
-            customerEmail: data.customerEmail ?? partner?.email ?? undefined,
-            customerName: data.customerName ?? partner?.name,
-            validUntil: data.validUntil ? new Date(data.validUntil) : null,
-            title: data.title,
-            notes: data.notes,
-            terms: data.terms,
-            subtotal: (grossUnits - taxUnits) / 10_000,
-            taxAmount: taxUnits / 10_000,
-            total: grossUnits / 10_000,
+            ...values,
           })
           .returning();
         if (!estimate) {
@@ -199,6 +137,9 @@ export class EstimateCreateRepository {
             .values(
               lines.map((line) => ({ ...line, estimateId: estimate.id })),
             );
+        }
+        if (deal) {
+          await linkQuoteToDeal(tx, deal.data, estimate);
         }
         logger.debug("Estimate created", {
           estimateId: estimate.id,

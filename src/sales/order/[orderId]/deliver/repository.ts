@@ -20,17 +20,10 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { withTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { accountNodes } from "@/chart-of-accounts/db";
-import { JournalSourceType } from "@/chart-of-accounts/enum";
-import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
-import { stockLevels, stockMovements, warehouses } from "@/inventory/db";
+import { stockLevels, warehouses } from "@/inventory/db";
 import { applyStockMovement } from "@/inventory/stock/shared-helpers";
-import {
-  buildPosCogsLines,
-  hasCogsAndInventoryAccounts,
-} from "@/pos/order/shared/stock";
 
 import {
   salesDeliveries,
@@ -38,10 +31,15 @@ import {
   salesOrderLines,
   salesOrders,
 } from "../../../db";
-import { SalesOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
+  cogsFromLines,
+  postGoodsCost,
+  SALES_DELIVERY_SOURCE,
+} from "../../shared/cogs";
+import {
   authorizeOrder,
+  deliveryStatus,
   fromUnits,
   nextSalesNumber,
   OPEN_ORDER_STATUSES,
@@ -49,23 +47,11 @@ import {
   refreshInvoiceStatus,
   toUnits,
 } from "../../shared/orders";
+import { shortageMessage } from "../../shared/shipping";
 import type {
   SalesOrderDeliverRequestOutput,
   SalesOrderDeliverResponseOutput,
 } from "./definition";
-
-export const SALES_DELIVERY_SOURCE = "SALES_DELIVERY";
-
-function cogsFromLines(
-  lines: readonly { quantity: number; unitCost: number | null }[],
-): number {
-  const units = lines.reduce(
-    (sum, line) =>
-      sum + Math.round(line.quantity * (line.unitCost ?? 0) * 10_000),
-    0,
-  );
-  return Math.round(units / 100) / 100;
-}
 
 export class SalesOrderDeliverRepository {
   static async deliver(
@@ -309,7 +295,17 @@ export class SalesOrderDeliverRepository {
                 tx,
               );
               if (!movement.success) {
-                rolledBack = conflict("errors.insufficientStock");
+                rolledBack = fail({
+                  message: await shortageMessage(tx, t, {
+                    companyId,
+                    warehouseId,
+                    productId: line.productId,
+                    description: line.description,
+                    quantity,
+                    locale,
+                  }),
+                  errorType: ErrorResponseTypes.CONFLICT,
+                });
                 return tx.rollback();
               }
               unitCost = movement.data.unitCost;
@@ -335,73 +331,30 @@ export class SalesOrderDeliverRepository {
           }
 
           const totalCogs = Math.round(cogsUnits / 100) / 100;
-          let journalEntryId: string | null = null;
-          if (totalCogs > 0) {
-            const [chart] = await tx
-              .select({ id: accountNodes.id })
-              .from(accountNodes)
-              .where(eq(accountNodes.companyId, companyId))
-              .limit(1);
-            if (chart) {
-              if (!(await hasCogsAndInventoryAccounts(tx, companyId))) {
-                rolledBack = conflict("errors.noCogsAccounts");
-                return tx.rollback();
-              }
-              const description = `${order.orderNumber} ${deliveryNumber} COGS`;
-              journalEntryId = await postJournalEntry(
-                {
-                  companyId,
-                  date: new Date(),
-                  description,
-                  sourceType: JournalSourceType.SALES_DELIVERY,
-                  sourceId: deliveryId,
-                  postedByUserId: userId,
-                  lines: buildPosCogsLines({
-                    totalCogs,
-                    currency: (company.currency ?? "EUR").toUpperCase(),
-                    description,
-                  }),
-                  logger,
-                },
-                tx,
-              );
-              if (!journalEntryId) {
-                rolledBack = conflict("errors.posting");
-                return tx.rollback();
-              }
-              await tx
-                .update(salesDeliveries)
-                .set({ journalEntryId })
-                .where(eq(salesDeliveries.id, deliveryId));
-              await tx
-                .update(stockMovements)
-                .set({ journalEntryId })
-                .where(
-                  and(
-                    eq(stockMovements.sourceId, deliveryId),
-                    eq(stockMovements.sourceType, SALES_DELIVERY_SOURCE),
-                  ),
-                );
-            }
+          const posted = await postGoodsCost(tx, {
+            companyId,
+            currency: (company.currency ?? "EUR").toUpperCase(),
+            deliveryId,
+            description: `${order.orderNumber} ${deliveryNumber} COGS`,
+            totalCogs,
+            userId,
+            logger,
+          });
+          if (posted.error) {
+            rolledBack = conflict(posted.error);
+            return tx.rollback();
           }
 
-          // Goods decide the delivery status; an order without goods is
-          // delivered when every line is.
-          const after = lines.map((line) => ({
-            ...line,
-            delivered:
-              Math.round(line.quantityDelivered * 10_000) +
-              Math.round((requested.get(line.id) ?? 0) * 10_000),
-          }));
-          const goods = after.filter(
-            (line) => line.productId && physical.has(line.productId),
+          const status = deliveryStatus(
+            lines.map((line) => ({
+              ...line,
+              quantityDelivered: fromUnits(
+                Math.round(line.quantityDelivered * 10_000) +
+                  Math.round((requested.get(line.id) ?? 0) * 10_000),
+              ),
+            })),
+            physical,
           );
-          const relevant = goods.length ? goods : after;
-          const status = relevant.every(
-            (line) => line.delivered >= Math.round(line.quantity * 10_000),
-          )
-            ? SalesOrderStatus.DELIVERED
-            : SalesOrderStatus.PARTIALLY_DELIVERED;
           await tx
             .update(salesOrders)
             .set({ status, updatedAt: new Date() })
@@ -420,7 +373,7 @@ export class SalesOrderDeliverRepository {
               status,
               invoiceStatus,
               totalCogs,
-              journalEntryId,
+              journalEntryId: posted.journalEntryId,
               replay: false,
             },
           });

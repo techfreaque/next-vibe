@@ -32,6 +32,7 @@ import {
   RecordSheet,
   RecordSheetTitle,
 } from "next-vibe/unified-ui/templates/record/form-view";
+import { RecordNextStep } from "next-vibe/unified-ui/templates/record/next-step";
 import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -41,13 +42,17 @@ import { type JSX, type ReactNode, useState } from "react";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 import { OrderLinesTable } from "@/finance/order-lines-table";
+import { InvoiceStatus } from "@/payment/enum";
 
 import {
+  SalesDeliveryKind,
   SalesInvoiceMode,
   SalesInvoiceStatus,
   SalesOrderInvoiceKind,
   SalesOrderStatus,
+  SaleStepKind,
 } from "../../../enum";
+import { SaleTrail } from "../../../trail/widget";
 import {
   SALES_OPEN_STATUSES,
   salesInvoiceStatus,
@@ -187,6 +192,20 @@ export function SalesOrderGetWidget({
       }),
     );
   };
+  const openReturn = (): void => {
+    void import("../return/definition").then((def) =>
+      navigation.push(def.default.POST, pushOptions),
+    );
+  };
+  const estimateId = order.estimateId;
+  const openQuote = (): void => {
+    if (estimateId) {
+      void import("@/payment/estimate/[estimateId]/get/definition").then(
+        (def) =>
+          navigation.push(def.default.GET, { urlPathParams: { estimateId } }),
+      );
+    }
+  };
   const openCustomer = (): void => {
     void import("@/contacts/partner/[partnerId]/get/definition").then((def) =>
       navigation.push(def.default.GET, {
@@ -200,52 +219,120 @@ export function SalesOrderGetWidget({
     );
   };
 
+  const canEdit = interactive && isDraft && order.canWrite;
+  const canDeliver = interactive && isOpen && order.canWrite && undelivered;
+  const canInvoice =
+    interactive &&
+    isOpen &&
+    order.canInvoice &&
+    order.invoiceStatus !== SalesInvoiceStatus.INVOICED;
+  const returnable = order.lines.some(
+    (line) => line.quantityDelivered > line.quantityReturned,
+  );
+  const draftInvoice = order.invoices.find(
+    ({ invoiceStatus }) => invoiceStatus === InvoiceStatus.DRAFT,
+  );
+  const unpaid = order.invoices.filter(
+    ({ openAmount }) => (openAmount ?? 0) > 0,
+  );
+  const unpaidInvoice = unpaid[0];
+
+  // One next step, in the order the work is done: bill what the customer
+  // already has, then ship the rest, then see to the money.
+  const confirmStep = {
+    key: "confirm",
+    label: t("orderGet.widget.confirm"),
+    detail: t("orderGet.widget.nextConfirm"),
+    onClick: openConfirm,
+  };
+  const next = canEdit
+    ? order.lines.length > 0
+      ? confirmStep
+      : {
+          key: "addLine",
+          label: t("orderGet.widget.addLine"),
+          detail: t("orderGet.widget.nextAddLine"),
+          onClick: openLineAdd,
+        }
+    : !interactive || !isOpen
+      ? undefined
+      : canInvoice && order.invoiceStatus === SalesInvoiceStatus.TO_INVOICE
+        ? {
+            key: "invoice",
+            label: t("orderGet.widget.invoice"),
+            detail: t("orderGet.widget.nextInvoice"),
+            onClick: openInvoiceCreate,
+          }
+        : order.canInvoice && draftInvoice
+          ? {
+              key: "issue",
+              label: t("orderGet.widget.openInvoice"),
+              detail: t("orderGet.widget.nextIssue"),
+              onClick: (): void => openInvoice(draftInvoice.invoiceId),
+            }
+          : canDeliver
+            ? {
+                key: "deliver",
+                label: t("orderGet.widget.deliver"),
+                detail: t("orderGet.widget.nextDeliver"),
+                onClick: openDeliver,
+              }
+            : unpaidInvoice
+              ? {
+                  key: "payment",
+                  label: t("orderGet.widget.openInvoice"),
+                  detail: t("orderGet.widget.nextPayment", {
+                    amount: money(
+                      unpaid.reduce(
+                        (sum, { openAmount }) => sum + (openAmount ?? 0),
+                        0,
+                      ),
+                    ),
+                  }),
+                  onClick: (): void => openInvoice(unpaidInvoice.invoiceId),
+                }
+              : undefined;
+
+  // Everything else that is possible now; the next step has its own button.
   const buttons: ReactNode = interactive ? (
     <>
-      {isDraft && order.canWrite && (
+      {canEdit && (
         <>
-          <Button
-            type="button"
-            size="sm"
-            disabled={order.lines.length === 0}
-            onClick={openConfirm}
-          >
-            {t("orderGet.widget.confirm")}
-          </Button>
           <Button type="button" size="sm" variant="outline" onClick={openEdit}>
             {t("orderGet.widget.edit")}
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={openLineAdd}
-          >
-            {t("orderGet.widget.addLine")}
-          </Button>
+          {next?.key !== "addLine" && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={openLineAdd}
+            >
+              {t("orderGet.widget.addLine")}
+            </Button>
+          )}
         </>
       )}
-      {isOpen && order.canWrite && undelivered && (
-        <Button type="button" size="sm" onClick={openDeliver}>
+      {canDeliver && next?.key !== "deliver" && (
+        <Button type="button" size="sm" variant="outline" onClick={openDeliver}>
           {t("orderGet.widget.deliver")}
         </Button>
       )}
-      {isOpen &&
-        order.canInvoice &&
-        order.invoiceStatus !== SalesInvoiceStatus.INVOICED && (
-          <Button
-            type="button"
-            size="sm"
-            variant={
-              order.invoiceStatus === SalesInvoiceStatus.TO_INVOICE
-                ? "default"
-                : "outline"
-            }
-            onClick={openInvoiceCreate}
-          >
-            {t("orderGet.widget.invoice")}
-          </Button>
-        )}
+      {canInvoice && next?.key !== "invoice" && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={openInvoiceCreate}
+        >
+          {t("orderGet.widget.invoice")}
+        </Button>
+      )}
+      {isOpen && order.canWrite && returnable && (
+        <Button type="button" size="sm" variant="outline" onClick={openReturn}>
+          {t("orderGet.widget.takeBack")}
+        </Button>
+      )}
       {(isDraft || isOpen) && order.canWrite && nothingDone && (
         <Button
           type="button"
@@ -265,7 +352,6 @@ export function SalesOrderGetWidget({
       ? [...STAGES, SalesOrderStatus.CANCELLED]
       : STAGES;
   // A stage click runs the same action as its button.
-  const canDeliver = interactive && isOpen && order.canWrite && undelivered;
   const stageActions: Partial<Record<string, () => void>> = {
     [SalesOrderStatus.CONFIRMED]:
       interactive && isDraft && order.canWrite && order.lines.length > 0
@@ -332,15 +418,22 @@ export function SalesOrderGetWidget({
               ? [`${t("orderGet.widget.colDelivered")} ${delivered}/${amount}`]
               : []),
           ].join(" · "),
-          remarks:
-            line.quantityInvoiced > 0
-              ? [
-                  {
-                    id: "invoiced",
-                    text: `${t("orderGet.widget.colInvoiced")} ${quantity(line.quantityInvoiced, locale)}`,
-                  },
-                ]
-              : undefined,
+          remarks: [
+            {
+              id: "invoiced",
+              label: t("orderGet.widget.colInvoiced"),
+              units: line.quantityInvoiced,
+            },
+            {
+              id: "returned",
+              label: t("orderGet.widget.colReturned"),
+              units: line.quantityReturned,
+            },
+          ].flatMap(({ id, label, units }) =>
+            units > 0
+              ? [{ id, text: `${label} ${quantity(units, locale)}` }]
+              : [],
+          ),
         };
       })}
       totals={[
@@ -363,6 +456,8 @@ export function SalesOrderGetWidget({
     />
   );
 
+  const lineName = (lineId: string): string =>
+    order.lines.find(({ id }) => id === lineId)?.description ?? "";
   const deliveryNote = (delivery: Delivery): JSX.Element => (
     <Div className="flex flex-col gap-3 rounded-sm border bg-background p-4 text-sm">
       <Div className="flex flex-wrap justify-between gap-2">
@@ -395,10 +490,7 @@ export function SalesOrderGetWidget({
             key={line.orderLineId}
             className="flex justify-between gap-2 px-3 py-1.5"
           >
-            <Span>
-              {order.lines.find(({ id }) => id === line.orderLineId)
-                ?.description ?? ""}
-            </Span>
+            <Span>{lineName(line.orderLineId)}</Span>
             <Span className="tabular-nums">
               {quantity(line.quantity, locale)}
             </Span>
@@ -421,7 +513,9 @@ export function SalesOrderGetWidget({
         {order.deliveries.map((delivery) => (
           <Div key={delivery.id} className="flex flex-col gap-2">
             <Div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border px-3 py-2 text-sm">
-              <Span className="font-medium">{delivery.deliveryNumber}</Span>
+              <Span className="font-medium">
+                {t(delivery.kind)} {delivery.deliveryNumber}
+              </Span>
               <Span className="text-muted-foreground">
                 {formatDocDate(delivery.deliveredAt, locale)}
                 {delivery.warehouseName ? ` · ${delivery.warehouseName}` : ""}
@@ -430,17 +524,29 @@ export function SalesOrderGetWidget({
                 {t("orderGet.widget.cogs")}:{" "}
                 {formatMoney(delivery.totalCogs, order.currency, locale)}
               </Span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-pressed={note === delivery.id}
-                onClick={() =>
-                  setNote(note === delivery.id ? null : delivery.id)
-                }
-              >
-                {t("orderGet.widget.printDeliveryNote")}
-              </Button>
+              {delivery.kind === SalesDeliveryKind.DELIVERY ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={note === delivery.id}
+                  onClick={() =>
+                    setNote(note === delivery.id ? null : delivery.id)
+                  }
+                >
+                  {t("orderGet.widget.printDeliveryNote")}
+                </Button>
+              ) : (
+                <Span className="basis-full text-muted-foreground">
+                  {[
+                    ...delivery.lines.map(
+                      (line) =>
+                        `${quantity(line.quantity, locale)} \u00D7 ${lineName(line.orderLineId)}`,
+                    ),
+                    ...(delivery.notes ? [delivery.notes] : []),
+                  ].join(" · ")}
+                </Span>
+              )}
             </Div>
             {note === delivery.id && deliveryNote(delivery)}
           </Div>
@@ -507,116 +613,146 @@ export function SalesOrderGetWidget({
     order.partnerName
   );
   const sheet = (
-    <RecordSheet>
-      <RecordSheetTitle
-        title={order.orderNumber}
-        subtitle={[order.partnerName, order.customerReference]
-          .filter(Boolean)
-          .join(" · ")}
-        badges={
-          <>
-            {/* The stage bar above already names an open order's status. */}
-            {(!interactive || order.status === SalesOrderStatus.CANCELLED) && (
-              <StatusPill
-                status={order.status}
-                label={status.label}
-                variant={status.variant}
-              />
-            )}
-            <StatusPill
-              status={order.invoiceStatus}
-              label={invoicing.label}
-              variant={invoicing.variant}
-            />
-          </>
-        }
-      />
-      <RecordFieldGroups>
-        <RecordFieldGroup
-          title={t("orderGet.widget.customer")}
-          empty={t("orderGet.widget.noValue")}
-          fields={[
-            {
-              id: "partner",
-              label: t("response.partnerName"),
-              value: customer,
-            },
-            {
-              id: "shipTo",
-              label: t("orderGet.widget.shipTo"),
-              value: [order.shipToName, ...order.shipToAddress].join(", "),
-            },
-            {
-              id: "reference",
-              label: t("response.customerReference"),
-              value: order.customerReference,
-            },
-            {
-              id: "terms",
-              label: t("response.paymentTermsDays"),
-              value:
-                order.paymentTermsDays === null
-                  ? null
-                  : String(order.paymentTermsDays),
-            },
-          ]}
+    <Div className="@container flex min-w-0 flex-col gap-4">
+      {next && (
+        <RecordNextStep
+          locale={locale}
+          detail={next.detail}
+          action={
+            <Button type="button" onClick={next.onClick}>
+              {next.label}
+            </Button>
+          }
         />
-        <RecordFieldGroup
-          title={t("orderGet.widget.orderDetails")}
-          empty={t("orderGet.widget.noValue")}
-          fields={[
-            {
-              id: "date",
-              label: t("response.orderDate"),
-              value: formatDocDate(order.orderDate, locale),
-            },
-            {
-              id: "commitment",
-              label: t("response.commitmentDate"),
-              value: order.commitmentDate
-                ? formatDocDate(order.commitmentDate, locale)
-                : null,
-            },
-            {
-              id: "warehouse",
-              label: t("response.warehouseName"),
-              value: order.warehouseName,
-            },
-            {
-              id: "total",
-              label: t("response.total"),
-              value: money(order.total),
-            },
-            {
-              id: "quote",
-              label: t("response.estimateId"),
-              value: order.estimateId ? t("orderGet.widget.fromQuote") : null,
-            },
-          ]}
+      )}
+      {interactive && (
+        <SaleTrail recordType={SaleStepKind.ORDER} recordId={order.id} />
+      )}
+      <RecordSheet>
+        <RecordSheetTitle
+          title={order.orderNumber}
+          subtitle={[order.partnerName, order.customerReference]
+            .filter(Boolean)
+            .join(" · ")}
+          badges={
+            <>
+              {/* The stage bar above already names an open order's status. */}
+              {(!interactive ||
+                order.status === SalesOrderStatus.CANCELLED) && (
+                <StatusPill
+                  status={order.status}
+                  label={status.label}
+                  variant={status.variant}
+                />
+              )}
+              {order.invoiceStatus !== SalesInvoiceStatus.NOTHING && (
+                <StatusPill
+                  status={order.invoiceStatus}
+                  label={invoicing.label}
+                  variant={invoicing.variant}
+                />
+              )}
+            </>
+          }
         />
-      </RecordFieldGroups>
-      <Tabs defaultValue="lines">
-        <TabsList>
-          <TabsTrigger value="lines">
-            {t("orderGet.widget.tabLines")} ({order.lines.length})
-          </TabsTrigger>
-          <TabsTrigger value="deliveries">
-            {t("orderGet.widget.tabDeliveries")} ({order.deliveries.length})
-          </TabsTrigger>
-          <TabsTrigger value="invoices">
-            {t("orderGet.widget.tabInvoices")} ({order.invoices.length})
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="lines">{lineTable}</TabsContent>
-        <TabsContent value="deliveries">{deliveriesTab}</TabsContent>
-        <TabsContent value="invoices">{invoicesTab}</TabsContent>
-      </Tabs>
-      {order.notes ? (
-        <Span className="border-t pt-2 text-sm text-muted-foreground">
-          {order.notes}
-        </Span>
-      ) : null}
-    </RecordSheet>
+        <RecordFieldGroups>
+          <RecordFieldGroup
+            title={t("orderGet.widget.customer")}
+            empty={t("orderGet.widget.noValue")}
+            fields={[
+              {
+                id: "partner",
+                label: t("response.partnerName"),
+                value: customer,
+              },
+              {
+                id: "shipTo",
+                label: t("orderGet.widget.shipTo"),
+                value: [order.shipToName, ...order.shipToAddress].join(", "),
+              },
+              {
+                id: "reference",
+                label: t("response.customerReference"),
+                value: order.customerReference,
+              },
+              {
+                id: "terms",
+                label: t("response.paymentTermsDays"),
+                value:
+                  order.paymentTermsDays === null
+                    ? null
+                    : String(order.paymentTermsDays),
+              },
+            ]}
+          />
+          <RecordFieldGroup
+            title={t("orderGet.widget.orderDetails")}
+            empty={t("orderGet.widget.noValue")}
+            fields={[
+              {
+                id: "date",
+                label: t("response.orderDate"),
+                value: formatDocDate(order.orderDate, locale),
+              },
+              {
+                id: "commitment",
+                label: t("response.commitmentDate"),
+                value: order.commitmentDate
+                  ? formatDocDate(order.commitmentDate, locale)
+                  : null,
+              },
+              {
+                id: "warehouse",
+                label: t("response.warehouseName"),
+                value: order.warehouseName,
+              },
+              {
+                id: "total",
+                label: t("response.total"),
+                value: money(order.total),
+              },
+              {
+                id: "quote",
+                label: t("response.estimateId"),
+                value: !estimateId ? null : interactive ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0"
+                    onClick={openQuote}
+                  >
+                    {t("orderGet.widget.openQuote")}
+                  </Button>
+                ) : (
+                  t("orderGet.widget.fromQuote")
+                ),
+              },
+            ]}
+          />
+        </RecordFieldGroups>
+        <Tabs defaultValue="lines">
+          <TabsList>
+            <TabsTrigger value="lines">
+              {t("orderGet.widget.tabLines")} ({order.lines.length})
+            </TabsTrigger>
+            <TabsTrigger value="deliveries">
+              {t("orderGet.widget.tabDeliveries")} ({order.deliveries.length})
+            </TabsTrigger>
+            <TabsTrigger value="invoices">
+              {t("orderGet.widget.tabInvoices")} ({order.invoices.length})
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="lines">{lineTable}</TabsContent>
+          <TabsContent value="deliveries">{deliveriesTab}</TabsContent>
+          <TabsContent value="invoices">{invoicesTab}</TabsContent>
+        </Tabs>
+        {order.notes ? (
+          <Span className="border-t pt-2 text-sm text-muted-foreground">
+            {order.notes}
+          </Span>
+        ) : null}
+      </RecordSheet>
+    </Div>
   );
 
   const attachments = interactive ? (

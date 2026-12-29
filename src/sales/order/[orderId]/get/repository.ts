@@ -20,9 +20,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { contactPartners } from "@/contacts/db";
+import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { warehouses } from "@/inventory/db";
 import { paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 
 import {
   salesDeliveries,
@@ -31,9 +33,22 @@ import {
   salesOrderLines,
   salesOrders,
 } from "../../../db";
+import { SalesDeliveryKind } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { authorizeOrder, physicalProductIds } from "../../shared/orders";
+import { cogsFromLines } from "../../shared/cogs";
+import {
+  authorizeOrder,
+  OPEN_ORDER_STATUSES,
+  physicalProductIds,
+} from "../../shared/orders";
+import { shippingWarehouses } from "../../shared/shipping";
 import type { SalesOrderGetResponseOutput } from "./definition";
+
+/** Issued invoices; a draft or a void one is owed by nobody. */
+const OWED_STATUSES: readonly string[] = [
+  InvoiceStatus.OPEN,
+  InvoiceStatus.PAID,
+];
 
 const WRITE_ROLES: readonly string[] = [
   CompanyMemberRole.OWNER,
@@ -107,6 +122,7 @@ export class SalesOrderGetRepository {
       const deliveries = await db
         .select({
           id: salesDeliveries.id,
+          kind: salesDeliveries.kind,
           deliveryNumber: salesDeliveries.deliveryNumber,
           deliveredAt: salesDeliveries.deliveredAt,
           warehouseName: warehouses.name,
@@ -129,6 +145,8 @@ export class SalesOrderGetRepository {
             )
         : [];
 
+      const { payments, credits, paymentJoin, creditJoin, openAmount } =
+        getInvoiceOpenBalanceParts(db, order.companyId, order.currency);
       const invoices = await db
         .select({
           invoiceId: salesOrderInvoices.invoiceId,
@@ -138,14 +156,22 @@ export class SalesOrderGetRepository {
           invoiceNumber: paymentInvoices.invoiceNumber,
           invoiceStatus: paymentInvoices.status,
           invoiceTotal: paymentInvoices.amount,
+          openAmount,
         })
         .from(salesOrderInvoices)
         .leftJoin(
           paymentInvoices,
           eq(paymentInvoices.id, salesOrderInvoices.invoiceId),
         )
+        .leftJoin(payments, paymentJoin)
+        .leftJoin(credits, creditJoin)
         .where(eq(salesOrderInvoices.orderId, orderId))
         .orderBy(asc(salesOrderInvoices.createdAt));
+
+      // Free stock only matters while something can still be shipped.
+      const shippingFrom = OPEN_ORDER_STATUSES.includes(order.status)
+        ? await shippingWarehouses(db, order.companyId, [...physical])
+        : [];
 
       const [warehouse] = order.warehouseId
         ? await db
@@ -198,20 +224,18 @@ export class SalesOrderGetRepository {
           lineTotal: line.lineTotal,
           quantityDelivered: line.quantityDelivered,
           quantityInvoiced: line.quantityInvoiced,
+          quantityReturned: line.quantityReturned,
           stocked: Boolean(line.productId && physical.has(line.productId)),
         })),
         deliveries: deliveries.map((delivery) => {
           const own = deliveryLines.filter(
             (line) => line.deliveryId === delivery.id,
           );
-          const cogsUnits = own.reduce(
-            (sum, line) =>
-              sum + Math.round(line.quantity * (line.unitCost ?? 0) * 10_000),
-            0,
-          );
           return {
             ...delivery,
-            totalCogs: Math.round(cogsUnits / 100) / 100,
+            totalCogs:
+              cogsFromLines(own) *
+              (delivery.kind === SalesDeliveryKind.RETURN ? -1 : 1),
             lines: own.map((line) => ({
               orderLineId: line.orderLineId,
               quantity: line.quantity,
@@ -223,7 +247,11 @@ export class SalesOrderGetRepository {
           ...invoice,
           invoiceTotal:
             invoice.invoiceTotal === null ? null : Number(invoice.invoiceTotal),
+          openAmount: OWED_STATUSES.includes(invoice.invoiceStatus ?? "")
+            ? Number(invoice.openAmount)
+            : null,
         })),
+        warehouses: shippingFrom,
       });
     } catch (error) {
       logger.error("Failed to load sales order", parseError(error));

@@ -459,6 +459,9 @@ export const translations: typeof enTranslations = {
       description: "Príležitosť je aktuálna.",
     },
     widget: {
+      nextQuote: "Pošlite zákazníkovi ponuku. Kontakt a názov sú už vyplnené.",
+      nextSend: "Zákazník ešte nemá ponuku.",
+      nextAnswer: "Zákazník má ponuku. Súhlasil?",
       select: "Otvoriť",
       edit: "Upraviť",
       markWon: "Označiť ako získanú",

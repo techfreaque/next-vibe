@@ -34,7 +34,10 @@ import {
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  type LedgerTransaction,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { readCustomerCreditCents } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
@@ -55,6 +58,20 @@ import type {
   CreditNoteCreateResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+
+/** One line to credit, with positive amounts settled to the cent. */
+interface CreditedLine {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+  taxAmount: number;
+  /** Including VAT. */
+  lineTotal: number;
+  productId: string | null;
+  revenueAccountId: string | null;
+  dimensionId: string | null;
+}
 
 function sumByRate(
   lines: readonly { taxRate: number; taxAmount: number; lineTotal: number }[],
@@ -96,461 +113,15 @@ export class CreditNoteCreateRepository {
         });
       }
 
-      return await db.transaction(async (tx) => {
-        await lockLedgerCompany(tx, data.companyId);
-        const [original] = await tx
-          .select()
-          .from(paymentInvoices)
-          .where(
-            and(
-              eq(paymentInvoices.id, data.invoiceId),
-              eq(paymentInvoices.companyId, data.companyId),
-            ),
-          )
-          .limit(1)
-          .for("update");
-
-        if (!original) {
-          return fail({
-            message: t("post.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
-        }
-
-        if (!(await getDocumentAccess(userId, scope, tx))?.canManage) {
-          return fail({
-            message: t("post.errors.forbidden.title"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
-        }
-
-        const originalGrossCents = Math.round(Number(original.amount) * 100);
-        if (
-          originalGrossCents <= 0 ||
-          (original.status !== InvoiceStatus.OPEN &&
-            original.status !== InvoiceStatus.PAID)
-        ) {
-          return fail({
-            message: t("post.errors.conflict.title"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
-        const originalLines = await tx
-          .select()
-          .from(paymentInvoiceLines)
-          .where(eq(paymentInvoiceLines.invoiceId, original.id))
-          .orderBy(paymentInvoiceLines.sortOrder, paymentInvoiceLines.id);
-        const originalVatCents = Math.round(
-          originalLines.reduce(
-            (total, line) => total + Math.round(line.taxAmount * 10_000),
-            0,
-          ) / 100,
-        );
-        const originalNetCents = originalGrossCents - originalVatCents;
-        const lineSettlement = getLineSettlementPolicy(
-          original.currency,
-          original.metadata,
-        );
-        const rates = new Set(originalLines.map((line) => line.taxRate));
-
-        const creditLines = data.lineItems?.length
-          ? data.lineItems.map((line) => {
-              const amount = calculateInvoiceLine(
-                {
-                  quantity: line.quantity,
-                  unitPrice: Math.abs(line.unitPrice),
-                  taxRate: line.taxRate / 100,
-                },
-                lineSettlement,
-              );
-              return {
-                ...amount,
-                description: line.description,
-                unitPrice: -amount.unitPrice,
-                taxAmount: -amount.taxAmount,
-                lineTotal: -amount.lineTotal,
-                productId: null,
-                revenueAccountId: null,
-                dimensionId: null,
-              };
-            })
-          : originalLines.map((line) => ({
-              description: line.description,
-              quantity: line.quantity,
-              unitPrice: -line.unitPrice,
-              taxRate: line.taxRate,
-              taxAmount: -line.taxAmount,
-              lineTotal: -line.lineTotal,
-              productId: line.productId,
-              revenueAccountId: line.revenueAccountId,
-              dimensionId: line.dimensionId,
-            }));
-
-        const grossCents = Math.round(
-          creditLines.reduce(
-            (total, line) => total - Math.round(line.lineTotal * 10_000),
-            0,
-          ) / 100,
-        );
-        const vatCents = Math.round(
-          creditLines.reduce(
-            (total, line) => total - Math.round(line.taxAmount * 10_000),
-            0,
-          ) / 100,
-        );
-        const netCents = grossCents - vatCents;
-        if (
-          !Number.isSafeInteger(grossCents) ||
-          !Number.isSafeInteger(vatCents) ||
-          grossCents <= 0 ||
-          netCents < 0 ||
-          vatCents < 0 ||
-          creditLines.some(
-            (line) =>
-              line.quantity <= 0 ||
-              line.lineTotal > 0 ||
-              !rates.has(line.taxRate),
-          )
-        ) {
-          return fail({
-            message: t("post.errors.creditLines"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-
-        const issuedCreditScope = and(
-          eq(paymentInvoices.companyId, data.companyId),
-          eq(paymentInvoices.currency, original.currency),
-          eq(paymentInvoices.status, InvoiceStatus.OPEN),
-          sql`${paymentInvoices.amount} < 0`,
-          sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${original.id}`,
-        );
-        const issuedCredits = tx
-          .select({
-            grossCents: sql<string>`-${paymentInvoices.amount} * 100`.as(
-              "gross_cents",
-            ),
-            vatCents:
-              sql<string>`round(coalesce(sum(-${paymentInvoiceLines.taxAmount}), 0) * 100)`.as(
-                "vat_cents",
-              ),
-          })
-          .from(paymentInvoices)
-          .leftJoin(
-            paymentInvoiceLines,
-            eq(paymentInvoiceLines.invoiceId, paymentInvoices.id),
-          )
-          .where(issuedCreditScope)
-          .groupBy(paymentInvoices.id, paymentInvoices.amount)
-          .as("issued_credits");
-        const [prior] = await tx
-          .select({
-            grossCents:
-              sql<number>`coalesce(sum(${issuedCredits.grossCents}), 0)`.mapWith(
-                Number,
-              ),
-            vatCents:
-              sql<number>`coalesce(sum(${issuedCredits.vatCents}), 0)`.mapWith(
-                Number,
-              ),
-          })
-          .from(issuedCredits);
-        const priorGross = prior?.grossCents ?? 0;
-        const priorVat = prior?.vatCents ?? 0;
-        if (
-          grossCents + priorGross > originalGrossCents ||
-          vatCents + priorVat > originalVatCents ||
-          netCents + priorGross - priorVat > originalNetCents
-        ) {
-          return fail({
-            message: t("post.errors.creditLimit"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-
-        if (lineSettlement) {
-          // New invoices have settled cents per line. Apply caps per stored
-          // VAT rate as well as on the whole document, including prior credits.
-          const previousByRate = await tx
-            .select({
-              taxRate: paymentInvoiceLines.taxRate,
-              lineTotal:
-                sql<number>`coalesce(sum(-${paymentInvoiceLines.lineTotal}), 0)`.mapWith(
-                  Number,
-                ),
-              taxAmount:
-                sql<number>`coalesce(sum(-${paymentInvoiceLines.taxAmount}), 0)`.mapWith(
-                  Number,
-                ),
-            })
-            .from(paymentInvoiceLines)
-            .innerJoin(
-              paymentInvoices,
-              eq(paymentInvoiceLines.invoiceId, paymentInvoices.id),
-            )
-            .where(issuedCreditScope)
-            .groupBy(paymentInvoiceLines.taxRate);
-          const available = sumByRate(originalLines, 1);
-          const requested = sumByRate(creditLines, -1);
-          const previous = sumByRate(previousByRate, 1);
-          for (const [rate, current] of requested) {
-            const alreadyCredited = previous.get(rate);
-            const capacity = available.get(rate);
-            if (
-              !capacity ||
-              current.net + (alreadyCredited?.net ?? 0) > capacity.net ||
-              current.vat + (alreadyCredited?.vat ?? 0) > capacity.vat
-            ) {
-              return fail({
-                message: t("post.errors.creditLimit"),
-                errorType: ErrorResponseTypes.VALIDATION_ERROR,
-              });
-            }
-          }
-        }
-
-        const today = new Date();
-        const originalPosting = original.journalEntryId
-          ? await tx
-              .select({
-                id: journalEntryLines.id,
-                accountId: journalEntryLines.accountId,
-                amount: journalEntryLines.amount,
-                type: journalEntryLines.type,
-                subtype: accountNodes.subtype,
-                date: journalEntries.date,
-              })
-              .from(journalEntryLines)
-              .innerJoin(
-                journalEntries,
-                eq(journalEntries.id, journalEntryLines.journalEntryId),
-              )
-              .innerJoin(
-                accountNodes,
-                eq(accountNodes.id, journalEntryLines.accountId),
-              )
-              .where(
-                and(
-                  eq(journalEntries.id, original.journalEntryId),
-                  eq(journalEntries.companyId, data.companyId),
-                  eq(journalEntries.sourceType, JournalSourceType.AR_INVOICE),
-                  eq(journalEntries.sourceId, original.id),
-                  eq(journalEntries.status, JournalEntryStatus.POSTED),
-                  isNull(journalEntries.reversedById),
-                  isNull(journalEntries.reversalOfId),
-                  eq(accountNodes.companyId, data.companyId),
-                  eq(journalEntryLines.currency, original.currency),
-                ),
-              )
-              .orderBy(journalEntryLines.sortOrder, journalEntryLines.id)
-          : [];
-        const receivable = originalPosting.find(
-          (line) =>
-            line.type === LineType.DEBIT &&
-            line.subtype === AccountSubtype.ACCOUNTS_RECEIVABLE,
-        );
-        // The issue posting holds one revenue credit per (revenue account,
-        // dimension) group and at most one VAT credit.
-        const revenueLines = originalPosting.filter(
-          (line) =>
-            line.type === LineType.CREDIT &&
-            line.subtype !== AccountSubtype.VAT_PAYABLE &&
-            line.subtype !== AccountSubtype.ACCOUNTS_RECEIVABLE,
-        );
-        const revenueCents = revenueLines.map((line) =>
-          Math.round(line.amount * 100),
-        );
-        const vat = originalPosting.find(
-          (line) =>
-            line.type === LineType.CREDIT &&
-            line.subtype === AccountSubtype.VAT_PAYABLE,
-        );
-        if (
-          !receivable ||
-          accountingDay(receivable.date) > accountingDay(today) ||
-          receivable.amount !== originalGrossCents / 100 ||
-          revenueLines.some(
-            (line, index) =>
-              line.amount <= 0 ||
-              line.amount !== (revenueCents[index] ?? 0) / 100,
-          ) ||
-          revenueCents.reduce((total, cents) => total + cents, 0) !==
-            originalNetCents ||
-          originalNetCents > 0 !== revenueLines.length > 0 ||
-          (vat?.amount ?? 0) !== originalVatCents / 100 ||
-          originalPosting.length !==
-            1 + revenueLines.length + Number(originalVatCents > 0)
-        ) {
-          return fail({
-            message: t("post.errors.originalPosting"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
-        const creditNoteId = crypto.randomUUID();
-        const currency = original.currency;
-        const postingLines: AutoPostLine[] = [
-          {
-            subtype: AccountSubtype.ACCOUNTS_RECEIVABLE,
-            accountNodeId: receivable.accountId,
-            type: LineType.CREDIT,
-            amount: grossCents / 100,
-            currency,
-          },
-        ];
-        // Credit revenue back to the original revenue lines with the
-        // dimension tags they carry, also tags added later through
-        // dimension allocation (not only line-level dimensions).
-        const originalShares = await dimensionSharesByLine(
+      return await db.transaction((tx) =>
+        CreditNoteCreateRepository.issueCreditNote(
           tx,
-          data.companyId,
-          revenueLines.map((line) => line.id),
-        );
-        const dimensionTags = new Map<number, DimensionShare[]>();
-        const revenueParts =
-          netCents > 0
-            ? creditRevenueParts({
-                originalLines,
-                creditLines,
-                partial: Boolean(data.lineItems?.length),
-                revenueCents,
-                originalNetCents,
-                netCents,
-              })
-            : [];
-        for (const [index, line] of revenueLines.entries()) {
-          const cents = revenueParts[index] ?? 0;
-          if (cents <= 0) {
-            continue;
-          }
-          const shares = originalShares.get(line.id);
-          if (shares?.length) {
-            dimensionTags.set(postingLines.length, shares);
-          }
-          postingLines.push({
-            subtype: line.subtype,
-            accountNodeId: line.accountId,
-            type: LineType.DEBIT,
-            amount: cents / 100,
-            currency,
-          });
-        }
-        if (vatCents > 0 && vat) {
-          postingLines.push({
-            subtype: AccountSubtype.VAT_PAYABLE,
-            accountNodeId: vat.accountId,
-            type: LineType.DEBIT,
-            amount: vatCents / 100,
-            currency,
-          });
-        }
-
-        const invoiceSequenceNumber = await nextCompanyInvoiceSequence(
-          tx,
-          data.companyId,
-        );
-        const invoiceNumber = `CN-${String(invoiceSequenceNumber).padStart(6, "0")}`;
-        const journalEntryId = await postJournalEntry(
-          {
-            companyId: data.companyId,
-            date: today,
-            description: `AR credit note: ${invoiceNumber}`,
-            sourceType: JournalSourceType.AR_INVOICE,
-            sourceId: creditNoteId,
-            postedByUserId: userId,
-            lines: postingLines,
-            logger,
-          },
-          tx,
-        );
-        if (!journalEntryId) {
-          return fail({
-            message: t("post.errors.posting"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        await tagPostedLines(tx, {
-          companyId: data.companyId,
-          journalEntryId,
           userId,
-          tags: dimensionTags,
-        });
-
-        const amount = (-grossCents / 100).toFixed(2);
-        const metadata = z
-          .object({
-            customerId: z.string().optional(),
-            customerName: z.string().optional(),
-            taxExemptionNotice: z.string().optional(),
-          })
-          .safeParse(original.metadata);
-        await tx.insert(paymentInvoices).values({
-          id: creditNoteId,
-          userId,
-          companyId: data.companyId,
-          partnerId: original.partnerId,
-          providerInvoiceId: `CN-${data.companyId.slice(0, 8)}-${String(invoiceSequenceNumber).padStart(6, "0")}`,
-          invoiceNumber,
-          invoiceSequenceNumber,
-          currency,
-          status: InvoiceStatus.OPEN,
-          amount,
-          notes: data.reason,
-          metadata: {
-            originalInvoiceId: original.id,
-            reason: data.reason,
-            customerId: metadata.success ? metadata.data.customerId : undefined,
-            customerName: metadata.success
-              ? metadata.data.customerName
-              : undefined,
-            taxExemptionNotice: metadata.success
-              ? metadata.data.taxExemptionNotice
-              : undefined,
-            lineSettlement,
-          },
-          journalEntryId,
-          createdAt: today,
-          updatedAt: today,
-        });
-        await tx.insert(paymentInvoiceLines).values(
-          creditLines.map((line, sortOrder) => ({
-            ...line,
-            invoiceId: creditNoteId,
-            sortOrder,
-          })),
-        );
-
-        logger.debug("Credit note issued", {
-          creditNoteId,
-          originalInvoiceId: original.id,
-          amount,
-          journalEntryId,
-        });
-        const customerCredit =
-          (await readCustomerCreditCents(tx, {
-            id: original.id,
-            companyId: data.companyId,
-            currency,
-          })) / 100;
-        return success({
-          success: true,
-          message: null,
-          customerCredit,
-          creditNote: {
-            id: creditNoteId,
-            invoiceNumber,
-            invoiceId: original.id,
-            companyId: data.companyId,
-            currency,
-            status: InvoiceStatus.OPEN,
-            amount,
-            reason: data.reason,
-            createdAt: today,
-            updatedAt: today,
-          },
-        });
-      });
+          data,
+          logger,
+          locale,
+        ),
+      );
     } catch (error) {
       logger.error("Failed to create credit note", parseError(error));
       return fail({
@@ -558,6 +129,483 @@ export class CreditNoteCreateRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * Issue the credit note inside the caller's transaction, so returned goods
+   * and their credit are booked together or not at all. `settledLines` are
+   * lines of the invoice whose amounts the caller already worked out.
+   */
+  static async issueCreditNote(
+    tx: LedgerTransaction,
+    userId: string,
+    data: CreditNoteCreateRequestOutput & {
+      settledLines?: readonly CreditedLine[];
+      metadata?: Record<string, string | Record<string, number>>;
+    },
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CreditNoteCreateResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const scope = { companyId: data.companyId };
+    await lockLedgerCompany(tx, data.companyId);
+    const [original] = await tx
+      .select()
+      .from(paymentInvoices)
+      .where(
+        and(
+          eq(paymentInvoices.id, data.invoiceId),
+          eq(paymentInvoices.companyId, data.companyId),
+        ),
+      )
+      .limit(1)
+      .for("update");
+
+    if (!original) {
+      return fail({
+        message: t("post.errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    if (!(await getDocumentAccess(userId, scope, tx))?.canManage) {
+      return fail({
+        message: t("post.errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
+    const originalGrossCents = Math.round(Number(original.amount) * 100);
+    if (
+      originalGrossCents <= 0 ||
+      (original.status !== InvoiceStatus.OPEN &&
+        original.status !== InvoiceStatus.PAID)
+    ) {
+      return fail({
+        message: t("post.errors.conflict.title"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    const originalLines = await tx
+      .select()
+      .from(paymentInvoiceLines)
+      .where(eq(paymentInvoiceLines.invoiceId, original.id))
+      .orderBy(paymentInvoiceLines.sortOrder, paymentInvoiceLines.id);
+    const originalVatCents = Math.round(
+      originalLines.reduce(
+        (total, line) => total + Math.round(line.taxAmount * 10_000),
+        0,
+      ) / 100,
+    );
+    const originalNetCents = originalGrossCents - originalVatCents;
+    const lineSettlement = getLineSettlementPolicy(
+      original.currency,
+      original.metadata,
+    );
+    const rates = new Set(originalLines.map((line) => line.taxRate));
+
+    const settledLines = data.settledLines;
+    const partial = Boolean(settledLines ?? data.lineItems?.length);
+    const creditLines = settledLines
+      ? settledLines.map((line) => ({
+          ...line,
+          unitPrice: -line.unitPrice,
+          taxAmount: -line.taxAmount,
+          lineTotal: -line.lineTotal,
+        }))
+      : data.lineItems?.length
+        ? data.lineItems.map((line) => {
+            const amount = calculateInvoiceLine(
+              {
+                quantity: line.quantity,
+                unitPrice: Math.abs(line.unitPrice),
+                taxRate: line.taxRate / 100,
+              },
+              lineSettlement,
+            );
+            return {
+              ...amount,
+              description: line.description,
+              unitPrice: -amount.unitPrice,
+              taxAmount: -amount.taxAmount,
+              lineTotal: -amount.lineTotal,
+              productId: null,
+              revenueAccountId: null,
+              dimensionId: null,
+            };
+          })
+        : originalLines.map((line) => ({
+            description: line.description,
+            quantity: line.quantity,
+            unitPrice: -line.unitPrice,
+            taxRate: line.taxRate,
+            taxAmount: -line.taxAmount,
+            lineTotal: -line.lineTotal,
+            productId: line.productId,
+            revenueAccountId: line.revenueAccountId,
+            dimensionId: line.dimensionId,
+          }));
+
+    const grossCents = Math.round(
+      creditLines.reduce(
+        (total, line) => total - Math.round(line.lineTotal * 10_000),
+        0,
+      ) / 100,
+    );
+    const vatCents = Math.round(
+      creditLines.reduce(
+        (total, line) => total - Math.round(line.taxAmount * 10_000),
+        0,
+      ) / 100,
+    );
+    const netCents = grossCents - vatCents;
+    if (
+      !Number.isSafeInteger(grossCents) ||
+      !Number.isSafeInteger(vatCents) ||
+      grossCents <= 0 ||
+      netCents < 0 ||
+      vatCents < 0 ||
+      creditLines.some(
+        (line) =>
+          line.quantity <= 0 || line.lineTotal > 0 || !rates.has(line.taxRate),
+      )
+    ) {
+      return fail({
+        message: t("post.errors.creditLines"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    const issuedCreditScope = and(
+      eq(paymentInvoices.companyId, data.companyId),
+      eq(paymentInvoices.currency, original.currency),
+      eq(paymentInvoices.status, InvoiceStatus.OPEN),
+      sql`${paymentInvoices.amount} < 0`,
+      sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${original.id}`,
+    );
+    const issuedCredits = tx
+      .select({
+        grossCents: sql<string>`-${paymentInvoices.amount} * 100`.as(
+          "gross_cents",
+        ),
+        vatCents:
+          sql<string>`round(coalesce(sum(-${paymentInvoiceLines.taxAmount}), 0) * 100)`.as(
+            "vat_cents",
+          ),
+      })
+      .from(paymentInvoices)
+      .leftJoin(
+        paymentInvoiceLines,
+        eq(paymentInvoiceLines.invoiceId, paymentInvoices.id),
+      )
+      .where(issuedCreditScope)
+      .groupBy(paymentInvoices.id, paymentInvoices.amount)
+      .as("issued_credits");
+    const [prior] = await tx
+      .select({
+        grossCents:
+          sql<number>`coalesce(sum(${issuedCredits.grossCents}), 0)`.mapWith(
+            Number,
+          ),
+        vatCents:
+          sql<number>`coalesce(sum(${issuedCredits.vatCents}), 0)`.mapWith(
+            Number,
+          ),
+      })
+      .from(issuedCredits);
+    const priorGross = prior?.grossCents ?? 0;
+    const priorVat = prior?.vatCents ?? 0;
+    if (
+      grossCents + priorGross > originalGrossCents ||
+      vatCents + priorVat > originalVatCents ||
+      netCents + priorGross - priorVat > originalNetCents
+    ) {
+      return fail({
+        message: t("post.errors.creditLimit"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    if (lineSettlement) {
+      // New invoices have settled cents per line. Apply caps per stored
+      // VAT rate as well as on the whole document, including prior credits.
+      const previousByRate = await tx
+        .select({
+          taxRate: paymentInvoiceLines.taxRate,
+          lineTotal:
+            sql<number>`coalesce(sum(-${paymentInvoiceLines.lineTotal}), 0)`.mapWith(
+              Number,
+            ),
+          taxAmount:
+            sql<number>`coalesce(sum(-${paymentInvoiceLines.taxAmount}), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(paymentInvoiceLines)
+        .innerJoin(
+          paymentInvoices,
+          eq(paymentInvoiceLines.invoiceId, paymentInvoices.id),
+        )
+        .where(issuedCreditScope)
+        .groupBy(paymentInvoiceLines.taxRate);
+      const available = sumByRate(originalLines, 1);
+      const requested = sumByRate(creditLines, -1);
+      const previous = sumByRate(previousByRate, 1);
+      for (const [rate, current] of requested) {
+        const alreadyCredited = previous.get(rate);
+        const capacity = available.get(rate);
+        if (
+          !capacity ||
+          current.net + (alreadyCredited?.net ?? 0) > capacity.net ||
+          current.vat + (alreadyCredited?.vat ?? 0) > capacity.vat
+        ) {
+          return fail({
+            message: t("post.errors.creditLimit"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
+    }
+
+    const today = new Date();
+    const originalPosting = original.journalEntryId
+      ? await tx
+          .select({
+            id: journalEntryLines.id,
+            accountId: journalEntryLines.accountId,
+            amount: journalEntryLines.amount,
+            type: journalEntryLines.type,
+            subtype: accountNodes.subtype,
+            date: journalEntries.date,
+          })
+          .from(journalEntryLines)
+          .innerJoin(
+            journalEntries,
+            eq(journalEntries.id, journalEntryLines.journalEntryId),
+          )
+          .innerJoin(
+            accountNodes,
+            eq(accountNodes.id, journalEntryLines.accountId),
+          )
+          .where(
+            and(
+              eq(journalEntries.id, original.journalEntryId),
+              eq(journalEntries.companyId, data.companyId),
+              eq(journalEntries.sourceType, JournalSourceType.AR_INVOICE),
+              eq(journalEntries.sourceId, original.id),
+              eq(journalEntries.status, JournalEntryStatus.POSTED),
+              isNull(journalEntries.reversedById),
+              isNull(journalEntries.reversalOfId),
+              eq(accountNodes.companyId, data.companyId),
+              eq(journalEntryLines.currency, original.currency),
+            ),
+          )
+          .orderBy(journalEntryLines.sortOrder, journalEntryLines.id)
+      : [];
+    const receivable = originalPosting.find(
+      (line) =>
+        line.type === LineType.DEBIT &&
+        line.subtype === AccountSubtype.ACCOUNTS_RECEIVABLE,
+    );
+    // The issue posting holds one revenue credit per (revenue account,
+    // dimension) group and at most one VAT credit.
+    const revenueLines = originalPosting.filter(
+      (line) =>
+        line.type === LineType.CREDIT &&
+        line.subtype !== AccountSubtype.VAT_PAYABLE &&
+        line.subtype !== AccountSubtype.ACCOUNTS_RECEIVABLE,
+    );
+    const revenueCents = revenueLines.map((line) =>
+      Math.round(line.amount * 100),
+    );
+    const vat = originalPosting.find(
+      (line) =>
+        line.type === LineType.CREDIT &&
+        line.subtype === AccountSubtype.VAT_PAYABLE,
+    );
+    if (
+      !receivable ||
+      accountingDay(receivable.date) > accountingDay(today) ||
+      receivable.amount !== originalGrossCents / 100 ||
+      revenueLines.some(
+        (line, index) =>
+          line.amount <= 0 || line.amount !== (revenueCents[index] ?? 0) / 100,
+      ) ||
+      revenueCents.reduce((total, cents) => total + cents, 0) !==
+        originalNetCents ||
+      originalNetCents > 0 !== revenueLines.length > 0 ||
+      (vat?.amount ?? 0) !== originalVatCents / 100 ||
+      originalPosting.length !==
+        1 + revenueLines.length + Number(originalVatCents > 0)
+    ) {
+      return fail({
+        message: t("post.errors.originalPosting"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    const creditNoteId = crypto.randomUUID();
+    const currency = original.currency;
+    const postingLines: AutoPostLine[] = [
+      {
+        subtype: AccountSubtype.ACCOUNTS_RECEIVABLE,
+        accountNodeId: receivable.accountId,
+        type: LineType.CREDIT,
+        amount: grossCents / 100,
+        currency,
+      },
+    ];
+    // Credit revenue back to the original revenue lines with the
+    // dimension tags they carry, also tags added later through
+    // dimension allocation (not only line-level dimensions).
+    const originalShares = await dimensionSharesByLine(
+      tx,
+      data.companyId,
+      revenueLines.map((line) => line.id),
+    );
+    const dimensionTags = new Map<number, DimensionShare[]>();
+    const revenueParts =
+      netCents > 0
+        ? creditRevenueParts({
+            originalLines,
+            creditLines,
+            partial,
+            revenueCents,
+            originalNetCents,
+            netCents,
+          })
+        : [];
+    for (const [index, line] of revenueLines.entries()) {
+      const cents = revenueParts[index] ?? 0;
+      if (cents <= 0) {
+        continue;
+      }
+      const shares = originalShares.get(line.id);
+      if (shares?.length) {
+        dimensionTags.set(postingLines.length, shares);
+      }
+      postingLines.push({
+        subtype: line.subtype,
+        accountNodeId: line.accountId,
+        type: LineType.DEBIT,
+        amount: cents / 100,
+        currency,
+      });
+    }
+    if (vatCents > 0 && vat) {
+      postingLines.push({
+        subtype: AccountSubtype.VAT_PAYABLE,
+        accountNodeId: vat.accountId,
+        type: LineType.DEBIT,
+        amount: vatCents / 100,
+        currency,
+      });
+    }
+
+    const invoiceSequenceNumber = await nextCompanyInvoiceSequence(
+      tx,
+      data.companyId,
+    );
+    const invoiceNumber = `CN-${String(invoiceSequenceNumber).padStart(6, "0")}`;
+    const journalEntryId = await postJournalEntry(
+      {
+        companyId: data.companyId,
+        date: today,
+        description: `AR credit note: ${invoiceNumber}`,
+        sourceType: JournalSourceType.AR_INVOICE,
+        sourceId: creditNoteId,
+        postedByUserId: userId,
+        lines: postingLines,
+        logger,
+      },
+      tx,
+    );
+    if (!journalEntryId) {
+      return fail({
+        message: t("post.errors.posting"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    await tagPostedLines(tx, {
+      companyId: data.companyId,
+      journalEntryId,
+      userId,
+      tags: dimensionTags,
+    });
+
+    const amount = (-grossCents / 100).toFixed(2);
+    const metadata = z
+      .object({
+        customerId: z.string().optional(),
+        customerName: z.string().optional(),
+        taxExemptionNotice: z.string().optional(),
+      })
+      .safeParse(original.metadata);
+    await tx.insert(paymentInvoices).values({
+      id: creditNoteId,
+      userId,
+      companyId: data.companyId,
+      partnerId: original.partnerId,
+      providerInvoiceId: `CN-${data.companyId.slice(0, 8)}-${String(invoiceSequenceNumber).padStart(6, "0")}`,
+      invoiceNumber,
+      invoiceSequenceNumber,
+      currency,
+      status: InvoiceStatus.OPEN,
+      amount,
+      notes: data.reason,
+      metadata: {
+        originalInvoiceId: original.id,
+        reason: data.reason,
+        customerId: metadata.success ? metadata.data.customerId : undefined,
+        customerName: metadata.success ? metadata.data.customerName : undefined,
+        taxExemptionNotice: metadata.success
+          ? metadata.data.taxExemptionNotice
+          : undefined,
+        lineSettlement,
+        ...data.metadata,
+      },
+      journalEntryId,
+      createdAt: today,
+      updatedAt: today,
+    });
+    await tx.insert(paymentInvoiceLines).values(
+      creditLines.map((line, sortOrder) => ({
+        ...line,
+        invoiceId: creditNoteId,
+        sortOrder,
+      })),
+    );
+
+    logger.debug("Credit note issued", {
+      creditNoteId,
+      originalInvoiceId: original.id,
+      amount,
+      journalEntryId,
+    });
+    const customerCredit =
+      (await readCustomerCreditCents(tx, {
+        id: original.id,
+        companyId: data.companyId,
+        currency,
+      })) / 100;
+    return success({
+      success: true,
+      message: null,
+      customerCredit,
+      creditNote: {
+        id: creditNoteId,
+        invoiceNumber,
+        invoiceId: original.id,
+        companyId: data.companyId,
+        currency,
+        status: InvoiceStatus.OPEN,
+        amount,
+        reason: data.reason,
+        createdAt: today,
+        updatedAt: today,
+      },
+    });
   }
 }
 

@@ -191,6 +191,24 @@ export function PartnerGetWidget({
       navigation.push(mod.default.GET, { urlPathParams: { vendorId } }),
     );
   };
+  const openDeals = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/crm/opportunity/list/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: result.companyId, search: result.name },
+      }),
+    );
+  };
+
+  const openDeal = (opportunityId: string): void => {
+    void import("@/crm/opportunity/[opportunityId]/get/definition").then(
+      (mod) =>
+        navigation.push(mod.default.GET, { urlPathParams: { opportunityId } }),
+    );
+  };
+
   const openQuotes = (): void => {
     if (!result) {
       return;
@@ -544,6 +562,14 @@ export function PartnerGetWidget({
   const documents = result
     ? [
         {
+          key: "deals",
+          label: t("response.dealCount"),
+          count: result.dealCount,
+          shown: result.isCustomer || !result.isVendor || result.dealCount > 0,
+          open: openDeals,
+          add: undefined,
+        },
+        {
           key: "quotes",
           label: t("widget.quotes"),
           count: result.quoteCount,
@@ -593,6 +619,36 @@ export function PartnerGetWidget({
   const hasHistory =
     (workspace?.orderCount ?? 0) > 0 || (result?.invoiceCount ?? 0) > 0;
 
+  const editAction: AdminRecordAction | undefined = canEdit
+    ? {
+        key: "edit",
+        label: t("widget.edit"),
+        icon: <Pencil className="size-4" aria-hidden="true" />,
+        onClick: edit,
+      }
+    : undefined;
+  // Money the customer owes comes first, then the sale that is running, then
+  // starting the first one.
+  const runningDeal = workspace?.requests[0];
+  const saleStep =
+    !sells || nextInvoice
+      ? undefined
+      : runningDeal
+        ? {
+            key: "deal",
+            label: t("widget.openDeal"),
+            detail: t("widget.nextDeal", { title: runningDeal.title }),
+            onClick: (): void => openDeal(runningDeal.id),
+          }
+        : !hasHistory && result.quoteCount === 0
+          ? {
+              key: "opportunity",
+              label: crmT("opportunityCreate.title"),
+              detail: t("widget.nextFirstSale"),
+              onClick: newOpportunity,
+            }
+          : undefined;
+
   return (
     <AdminRecordDetail
       title={result?.name ?? t("get.titleShort")}
@@ -615,16 +671,7 @@ export function PartnerGetWidget({
           : undefined
       }
       backButton={backButton}
-      primaryAction={
-        interactive && result?.canEdit
-          ? {
-              key: "edit",
-              label: t("widget.edit"),
-              icon: <Pencil className="size-4" aria-hidden="true" />,
-              onClick: edit,
-            }
-          : undefined
-      }
+      primaryAction={saleStep ? undefined : editAction}
       summary={
         workspace && hasHistory
           ? [
@@ -653,7 +700,8 @@ export function PartnerGetWidget({
           : undefined
       }
       nextAction={
-        interactive && nextInvoice
+        saleStep ??
+        (interactive && nextInvoice
           ? {
               key: "overdue",
               label: t("widget.reviewInvoice"),
@@ -666,7 +714,7 @@ export function PartnerGetWidget({
               }),
               onClick: () => openInvoice(nextInvoice.id),
             }
-          : undefined
+          : undefined)
       }
       timeline={
         workspace ? (
@@ -694,7 +742,10 @@ export function PartnerGetWidget({
           />
         ) : undefined
       }
-      secondaryActions={secondaryActions}
+      secondaryActions={[
+        ...(saleStep && editAction ? [editAction] : []),
+        ...secondaryActions.filter(({ key }) => key !== saleStep?.key),
+      ]}
       moreActions={
         interactive && result?.canEdit && archive
           ? [

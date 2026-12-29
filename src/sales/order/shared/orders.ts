@@ -50,6 +50,7 @@ import {
   type SalesInvoiceStatusValue,
   SalesOrderInvoiceKind,
   SalesOrderStatus,
+  type SalesOrderStatusValue,
 } from "../../enum";
 
 export type SalesTransaction = Parameters<
@@ -199,9 +200,9 @@ export async function refreshOrderTotals(
 export async function nextSalesNumber(
   tx: SalesTransaction,
   companyId: string,
-  kind: "order" | "delivery",
+  kind: "order" | "delivery" | "return",
 ): Promise<string> {
-  const prefix = `${kind === "order" ? "SO" : "DN"}-${new Date().getUTCFullYear()}-`;
+  const prefix = `${{ order: "SO", delivery: "DN", return: "RN" }[kind]}-${new Date().getUTCFullYear()}-`;
   const pattern = `^${prefix}([0-9]+)$`;
   const [next] =
     kind === "order"
@@ -322,11 +323,22 @@ interface InvoiceStatusLine {
   quantity: number;
   quantityDelivered: number;
   quantityInvoiced: number;
+  quantityReturned: number;
+}
+
+/** What the customer keeps and pays of a line: ordered less returned. */
+export function keptUnits(
+  line: Pick<InvoiceStatusLine, "quantity" | "quantityReturned">,
+): number {
+  return (
+    Math.round(line.quantity * UNITS) -
+    Math.round(line.quantityReturned * UNITS)
+  );
 }
 
 /**
- * Quantity a regular invoice bills by default: delivered goods not yet
- * invoiced, ordered services not yet invoiced.
+ * Quantity a regular invoice bills by default: delivered goods the customer
+ * kept and services, as far as they are not invoiced yet.
  */
 export function invoiceableUnits(
   line: InvoiceStatusLine,
@@ -334,12 +346,10 @@ export function invoiceableUnits(
 ): number {
   const target =
     line.productId && physical.has(line.productId)
-      ? line.quantityDelivered
-      : line.quantity;
-  return Math.max(
-    0,
-    Math.round(target * UNITS) - Math.round(line.quantityInvoiced * UNITS),
-  );
+      ? Math.round(line.quantityDelivered * UNITS) -
+        Math.round(line.quantityReturned * UNITS)
+      : keptUnits(line);
+  return Math.max(0, target - Math.round(line.quantityInvoiced * UNITS));
 }
 
 /** Odoo invoice_status, derived from the lines and down payments. */
@@ -358,9 +368,7 @@ export function computeInvoiceStatus(
   }
   if (
     lines.every(
-      (line) =>
-        Math.round(line.quantityInvoiced * UNITS) >=
-        Math.round(line.quantity * UNITS),
+      (line) => Math.round(line.quantityInvoiced * UNITS) >= keptUnits(line),
     )
   ) {
     return SalesInvoiceStatus.INVOICED;
@@ -371,6 +379,33 @@ export function computeInvoiceStatus(
   return hasDownPayment || lines.some((line) => line.quantityInvoiced > 0)
     ? SalesInvoiceStatus.PARTIALLY_INVOICED
     : SalesInvoiceStatus.NOTHING;
+}
+
+/**
+ * Goods decide how far an order is delivered; an order without goods is
+ * delivered when every line is.
+ */
+export function deliveryStatus(
+  lines: readonly Pick<
+    InvoiceStatusLine,
+    "productId" | "quantity" | "quantityDelivered"
+  >[],
+  physical: Set<string>,
+): typeof SalesOrderStatusValue {
+  const goods = lines.filter(
+    (line) => line.productId && physical.has(line.productId),
+  );
+  const relevant = goods.length ? goods : lines;
+  if (relevant.every((line) => line.quantityDelivered <= 0)) {
+    return SalesOrderStatus.CONFIRMED;
+  }
+  return relevant.every(
+    (line) =>
+      Math.round(line.quantityDelivered * UNITS) >=
+      Math.round(line.quantity * UNITS),
+  )
+    ? SalesOrderStatus.DELIVERED
+    : SalesOrderStatus.PARTIALLY_DELIVERED;
 }
 
 /** Recompute and store the order's invoice status. */
@@ -385,6 +420,7 @@ export async function refreshInvoiceStatus(
       quantity: salesOrderLines.quantity,
       quantityDelivered: salesOrderLines.quantityDelivered,
       quantityInvoiced: salesOrderLines.quantityInvoiced,
+      quantityReturned: salesOrderLines.quantityReturned,
     })
     .from(salesOrderLines)
     .where(eq(salesOrderLines.orderId, orderId));

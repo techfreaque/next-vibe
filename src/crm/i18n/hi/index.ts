@@ -451,6 +451,9 @@ export const translations: typeof enTranslations = {
       description: "डील अपडेट है।",
     },
     widget: {
+      nextQuote: "ग्राहक को कोटेशन भेजें। संपर्क और शीर्षक पहले से भरे हैं।",
+      nextSend: "कोटेशन अभी ग्राहक के पास नहीं पहुँचा है।",
+      nextAnswer: "कोटेशन ग्राहक के पास है। क्या उन्होंने हाँ कहा?",
       select: "खोलें",
       edit: "बदलें",
       markWon: "जीती मार्क करें",

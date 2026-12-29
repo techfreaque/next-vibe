@@ -62,6 +62,8 @@ export const translations = {
     accepted: "Quote marked as accepted.",
     orderCreated: "Sales order {{orderNumber}} is created and confirmed.",
     openOrder: "Open sales order",
+    confirmOrder:
+      "Record your customer's yes. The order is created from it right away.",
     confirmMessage: "This will mark the quote as accepted by the customer.",
   },
 };

@@ -21,6 +21,8 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
+import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
+
 import { PartnerKind } from "../../enum";
 import { PartnerFormFields } from "../shared/form-fields";
 import type definition from "./definition";
@@ -45,6 +47,22 @@ export function PartnerCreateWidget({
       setValue("kind", isChild ? PartnerKind.PERSON : PartnerKind.COMPANY);
     }
   }, [isChild, kindChosen, setValue]);
+
+  // Most customers sit in the company's own country.
+  const homeCountry = useWorkspaceCompany()?.companies.find(
+    ({ id }) => id === pickCompanyId,
+  )?.country;
+  const { getValues } = form;
+  const suggestedFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    // Once per company, so a cleared country stays empty.
+    if (homeCountry && suggestedFor.current !== pickCompanyId) {
+      suggestedFor.current = pickCompanyId;
+      if (!getValues("country")) {
+        setValue("country", homeCountry);
+      }
+    }
+  }, [homeCountry, pickCompanyId, getValues, setValue]);
 
   // Opened from a document's customer field: hand the new contact back.
   const onPick = usePickerCallback<{

@@ -108,6 +108,24 @@ export const translations: typeof enTranslations = {
     description: "Das Unternehmen, das dieses Angebot ausstellt",
     placeholder: "Unternehmens-ID eingeben",
   },
+  opportunityId: {
+    label: "Verkaufschance",
+    description:
+      "Zu dieser Verkaufschance gehört das Angebot. Sie rückt weiter, wenn du es sendest, und ist gewonnen, sobald der Kunde annimmt.",
+  },
+  update: {
+    title: "Angebot bearbeiten",
+    titleShort: "Bearbeiten",
+    description:
+      "Ändere Kunde, Positionen, Preise und Notizen. Das geht, bis du das Angebot sendest.",
+    linesDescription:
+      "Alle Positionen des Angebots. Was hier fehlt, wird entfernt.",
+    success: "Angebot gespeichert",
+    submit: "Angebot speichern",
+    notFound: "Dieses Angebot gibt es nicht mehr.",
+    onlyDrafts:
+      "Dieses Angebot ist schon beim Kunden. Dupliziere es, wenn du etwas ändern willst.",
+  },
   partnerId: {
     label: "Kunde",
     description:

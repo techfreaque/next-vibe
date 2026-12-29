@@ -468,6 +468,9 @@ export const translations: typeof enTranslations = {
       description: "Szansa sprzedaży jest aktualna.",
     },
     widget: {
+      nextQuote: "Wyślij klientowi ofertę. Kontakt i tytuł są już wpisane.",
+      nextSend: "Klient nie ma jeszcze oferty.",
+      nextAnswer: "Klient ma ofertę. Zgodził się?",
       select: "Otwórz",
       edit: "Edytuj",
       markWon: "Oznacz jako wygraną",

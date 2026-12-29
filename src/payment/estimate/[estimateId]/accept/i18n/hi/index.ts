@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
     accepted: "एस्टिमेट स्वीकार चिह्नित हो गया।",
     orderCreated: "सेल्स ऑर्डर {{orderNumber}} बन गया और कन्फ़र्म हो गया।",
     openOrder: "सेल्स ऑर्डर खोलें",
+    confirmOrder: "ग्राहक की हाँ दर्ज करें। ऑर्डर तुरंत बन जाएगा।",
     confirmMessage: "इससे एस्टिमेट कस्टमर की ओर से स्वीकार चिह्नित हो जाएगा।",
   },
 };

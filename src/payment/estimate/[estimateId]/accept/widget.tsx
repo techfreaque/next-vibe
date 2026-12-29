@@ -55,7 +55,9 @@ export function EstimateAcceptWidget(_props: {
   return (
     <DocumentActionConfirm
       title={t("post.title")}
-      description={t("widget.confirmMessage")}
+      description={t(
+        estimate?.partnerId ? "widget.confirmOrder" : "widget.confirmMessage",
+      )}
       backLabel={navigation.canGoBack ? t("widget.cancel") : t("widget.back")}
       closeLabel={t("widget.back")}
       onBack={navigation.canGoBack ? (): void => navigation.pop() : undefined}

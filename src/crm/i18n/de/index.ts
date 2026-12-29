@@ -473,6 +473,10 @@ export const translations: typeof enTranslations = {
       description: "Die Verkaufschance ist aktuell.",
     },
     widget: {
+      nextQuote:
+        "Schick dem Kunden ein Angebot. Kontakt und Titel sind schon eingetragen.",
+      nextSend: "Das Angebot ist noch nicht beim Kunden.",
+      nextAnswer: "Das Angebot liegt beim Kunden. Hat er zugesagt?",
       select: "Öffnen",
       edit: "Bearbeiten",
       markWon: "Als gewonnen markieren",

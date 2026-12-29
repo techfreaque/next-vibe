@@ -463,6 +463,9 @@ export const translations: typeof enTranslations = {
       description: "Peluang ini sudah terbaru.",
     },
     widget: {
+      nextQuote: "Kirim penawaran ke pelanggan. Kontak dan judul sudah terisi.",
+      nextSend: "Penawaran belum sampai ke pelanggan.",
+      nextAnswer: "Penawaran ada di pelanggan. Apakah mereka setuju?",
       select: "Buka",
       edit: "Edit",
       markWon: "Tandai menang",

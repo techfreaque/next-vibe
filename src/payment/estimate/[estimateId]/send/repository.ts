@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
 
 import { companies } from "@/companies/db";
+import { moveDealWithQuote } from "@/crm/opportunity/shared/quote";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -101,6 +102,7 @@ export class EstimateSendRepository {
           });
         }
 
+        await moveDealWithQuote(tx, estimate, "sent");
         logger.debug("Estimate sent", {
           estimateId: urlPathParams.estimateId,
           userId,

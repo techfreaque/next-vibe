@@ -230,7 +230,7 @@ export function OrderReceiveWidget({
                     id={quantityId}
                     min={0}
                     max={remaining}
-                    step={0.0001}
+                    allowDecimals
                     locale={locale}
                     value={
                       lines.find((quantity) => quantity.poLineId === line.id)

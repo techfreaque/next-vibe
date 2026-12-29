@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Factura",
   },
   enums: {
+    deliveryKind: { delivery: "Entrega", return: "Devolución" },
+    returnSettlement: {
+      credit: "Factura rectificativa",
+      replace: "Enviar un reemplazo",
+      stockOnly: "Solo devolver al almacén",
+    },
+    saleStep: {
+      deal: "Oportunidad",
+      quote: "Presupuesto",
+      order: "Pedido",
+      delivery: "Entrega",
+      return: "Devolución",
+      invoice: "Factura",
+      creditNote: "Factura rectificativa",
+    },
+    saleStepStatus: {
+      running: "En curso",
+      won: "Ganada",
+      lost: "Perdida",
+      draft: "Borrador",
+      withCustomer: "En manos del cliente",
+      accepted: "Aceptado",
+      declined: "Rechazado",
+      expired: "Caducado",
+      unpaid: "Sin pagar",
+      partlyPaid: "Pagada en parte",
+      paid: "Pagada",
+    },
     orderStatus: {
       draft: "Borrador",
       confirmed: "Confirmado",
@@ -33,6 +61,17 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: quieres entregar {{needed}}, pero en {{warehouse}} solo hay {{available}} disponibles.",
+    stockShortElsewhere:
+      "{{product}}: quieres entregar {{needed}}, pero en {{warehouse}} solo hay {{available}} disponibles. En {{other}} hay {{otherAvailable}}. Elige ese almacén o entrega menos.",
+    overReturn:
+      "Solo puedes recoger lo que el cliente recibió y todavía no devolvió.",
+    returnReplay: "Este ID de devolución ya se usó con otras cantidades.",
+    returnDraftInvoice:
+      "Esta mercancía está en un borrador de factura. Emite primero la factura o elimina el borrador.",
+    returnNoInvoice:
+      "No hay ninguna factura que corresponda a esta mercancía. Elige «Solo devolver al almacén» y rectifica el importe en la factura.",
     validation: {
       title: "Revisa el pedido",
       description: "Faltan algunos datos o están fuera de rango.",
@@ -102,6 +141,37 @@ export const translations: typeof enTranslations = {
     deliveryReplay: "Este ID de entrega ya se usó con otras cantidades.",
   },
   fields: {
+    returnId: {
+      label: "ID de devolución",
+      description:
+        "Envía el mismo ID para repetir una devolución sin registrarla dos veces.",
+    },
+    returnLines: {
+      label: "Cantidades devueltas",
+      description: "Línea del pedido y cantidad que devuelve el cliente.",
+    },
+    returnReason: {
+      label: "Motivo",
+      description: "Aparece en la factura rectificativa.",
+      placeholder: "p. ej. Llegó rayado",
+    },
+    settlement: {
+      label: "¿Qué recibe el cliente?",
+      description: "Una factura rectificativa, un reemplazo o nada.",
+    },
+    returnWarehouseId: {
+      label: "Devolver a",
+      description:
+        "Si lo dejas vacío, la mercancía vuelve al almacén del que salió.",
+    },
+    recordType: {
+      label: "Tipo de documento",
+      description: "El documento del que partes.",
+    },
+    recordId: {
+      label: "Documento",
+      description: "ID del documento del que partes.",
+    },
     companyId: {
       label: "Empresa",
       description: "La empresa que vende.",
@@ -251,6 +321,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Devolución",
+    creditNotes: "Facturas rectificativas",
+    steps: "Pasos",
     id: "ID del pedido",
     orderNumber: "Pedido",
     partnerName: "Cliente",
@@ -339,6 +412,17 @@ export const translations: typeof enTranslations = {
       description: "El pedido está al día.",
     },
     widget: {
+      takeBack: "Registrar devolución",
+      colReturned: "Devuelto",
+      openQuote: "Abrir presupuesto",
+      nextConfirm:
+        "Confirma el pedido. Después puedes entregarlo y facturarlo.",
+      nextAddLine: "Añade la primera línea.",
+      nextDeliver: "Todavía queda mercancía por entregar.",
+      nextInvoice:
+        "El cliente tiene mercancía que aún no está en ninguna factura.",
+      nextIssue: "El borrador de factura todavía no se ha emitido.",
+      nextPayment: "El cliente todavía te debe {{amount}}.",
       select: "Abrir pedido",
       back: "Volver",
       edit: "Editar",
@@ -459,12 +543,47 @@ export const translations: typeof enTranslations = {
         "Ya se contabilizaron la salida de existencias y el costo de ventas.",
     },
     widget: {
+      inStock: "en almacén",
       open: "pendiente",
       submit: "Registrar entrega",
       nothingOpen: "Todo el pedido está entregado.",
-      consequence:
-        "Los productos con control de existencias salen del almacén a su costo medio. Ese importe se registra como costo de ventas.",
+      consequence: "La mercancía sale del almacén. El asiento se crea solo.",
     },
+  },
+  orderReturn: {
+    title: "Recoger mercancía devuelta",
+    titleShort: "Devolución",
+    description:
+      "Recoge mercancía ya entregada. Vuelve al almacén y el cliente recibe una factura rectificativa o un reemplazo.",
+    success: {
+      title: "Mercancía recogida",
+      description: "El almacén y el pedido vuelven a cuadrar.",
+    },
+    widget: {
+      origin: "De donde salió",
+      submit: "Registrar devolución",
+      open: "en manos del cliente",
+      nothingOpen:
+        "El cliente no tiene mercancía de este pedido que puedas recoger.",
+      openCreditNote: "Abrir factura rectificativa",
+      consequenceCredit:
+        "La mercancía vuelve al almacén. Lo que ya esté facturado se abona.",
+      consequenceReplace:
+        "La mercancía vuelve al almacén. En el pedido queda otra vez pendiente para que entregues el reemplazo.",
+      consequenceStock:
+        "La mercancía vuelve al almacén. El cliente no recibe ningún abono.",
+    },
+  },
+  saleTrail: {
+    title: "Recorrido de una venta",
+    titleShort: "Recorrido",
+    description:
+      "Muestra todos los documentos de una venta en orden: oportunidad, presupuesto, pedido, entregas, facturas y rectificativas.",
+    success: {
+      title: "Recorrido cargado",
+      description: "Aquí están todos los documentos de esta venta.",
+    },
+    widget: { heading: "Esta venta" },
   },
   orderInvoice: {
     title: "Facturar pedido",

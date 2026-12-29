@@ -109,6 +109,24 @@ export const translations: typeof enTranslations = {
     description: "Empresa que emite el presupuesto.",
     placeholder: "Introduce el ID de la empresa",
   },
+  opportunityId: {
+    label: "Oportunidad",
+    description:
+      "La oportunidad de este presupuesto. Avanza cuando lo envías y queda ganada cuando el cliente acepta.",
+  },
+  update: {
+    title: "Editar presupuesto",
+    titleShort: "Editar",
+    description:
+      "Cambia cliente, conceptos, precios y notas. Puedes hacerlo hasta que lo envíes.",
+    linesDescription:
+      "Todos los conceptos del presupuesto. Lo que no incluyas se elimina.",
+    success: "Presupuesto guardado",
+    submit: "Guardar presupuesto",
+    notFound: "Este presupuesto ya no existe.",
+    onlyDrafts:
+      "Este presupuesto ya está enviado. Duplícalo si quieres cambiar algo.",
+  },
   partnerId: {
     label: "Cliente",
     description:

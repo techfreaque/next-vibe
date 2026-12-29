@@ -462,6 +462,10 @@ export const translations: typeof enTranslations = {
       description: "A oportunidade está atualizada.",
     },
     widget: {
+      nextQuote:
+        "Envie um orçamento ao cliente. Contato e título já vêm preenchidos.",
+      nextSend: "O orçamento ainda não chegou ao cliente.",
+      nextAnswer: "O cliente está com o orçamento. Ele aceitou?",
       select: "Abrir",
       edit: "Editar",
       markWon: "Marcar como ganha",

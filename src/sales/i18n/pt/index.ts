@@ -9,6 +9,34 @@ export const translations: typeof enTranslations = {
     invoice: "Fatura",
   },
   enums: {
+    deliveryKind: { delivery: "Entrega", return: "Devolução" },
+    returnSettlement: {
+      credit: "Nota de crédito",
+      replace: "Enviar substituição",
+      stockOnly: "Só devolver ao estoque",
+    },
+    saleStep: {
+      deal: "Oportunidade",
+      quote: "Orçamento",
+      order: "Pedido",
+      delivery: "Entrega",
+      return: "Devolução",
+      invoice: "Fatura",
+      creditNote: "Nota de crédito",
+    },
+    saleStepStatus: {
+      running: "Em andamento",
+      won: "Ganha",
+      lost: "Perdida",
+      draft: "Rascunho",
+      withCustomer: "Com o cliente",
+      accepted: "Aceito",
+      declined: "Recusado",
+      expired: "Expirado",
+      unpaid: "Em aberto",
+      partlyPaid: "Paga em parte",
+      paid: "Paga",
+    },
     orderStatus: {
       draft: "Rascunho",
       confirmed: "Confirmado",
@@ -33,6 +61,17 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    stockShort:
+      "{{product}}: você quer entregar {{needed}}, mas em {{warehouse}} só há {{available}} disponíveis.",
+    stockShortElsewhere:
+      "{{product}}: você quer entregar {{needed}}, mas em {{warehouse}} só há {{available}} disponíveis. {{other}} tem {{otherAvailable}}. Escolha esse depósito ou entregue menos.",
+    overReturn:
+      "Você só pode receber de volta o que o cliente recebeu e ainda não devolveu.",
+    returnReplay: "Este ID de devolução já foi usado com outras quantidades.",
+    returnDraftInvoice:
+      "Esta mercadoria está em um rascunho de fatura. Emita a fatura primeiro ou exclua o rascunho.",
+    returnNoInvoice:
+      'Nenhuma fatura corresponde a esta mercadoria. Escolha "Só devolver ao estoque" e crie a nota de crédito pela fatura.',
     validation: {
       title: "Confira o pedido",
       description: "Alguns dados estão faltando ou fora do limite.",
@@ -100,6 +139,37 @@ export const translations: typeof enTranslations = {
     deliveryReplay: "Este ID de entrega já foi usado com outras quantidades.",
   },
   fields: {
+    returnId: {
+      label: "ID da devolução",
+      description:
+        "Envie o mesmo ID para repetir uma devolução sem registrá-la duas vezes.",
+    },
+    returnLines: {
+      label: "Quantidades devolvidas",
+      description: "Item do pedido e quantidade que o cliente devolve.",
+    },
+    returnReason: {
+      label: "Motivo",
+      description: "Aparece na nota de crédito.",
+      placeholder: "ex.: Chegou riscado",
+    },
+    settlement: {
+      label: "O que o cliente recebe?",
+      description: "Uma nota de crédito, uma substituição ou nada.",
+    },
+    returnWarehouseId: {
+      label: "Devolver para",
+      description:
+        "Deixe vazio para a mercadoria voltar ao depósito de onde saiu.",
+    },
+    recordType: {
+      label: "Tipo de documento",
+      description: "O documento de onde você parte.",
+    },
+    recordId: {
+      label: "Documento",
+      description: "ID do documento de onde você parte.",
+    },
     companyId: {
       label: "Empresa",
       description: "A empresa que vende.",
@@ -249,6 +319,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    returnNumber: "Devolução",
+    creditNotes: "Notas de crédito",
+    steps: "Etapas",
     id: "ID do pedido",
     orderNumber: "Pedido",
     partnerName: "Cliente",
@@ -337,6 +410,16 @@ export const translations: typeof enTranslations = {
       description: "O pedido está atualizado.",
     },
     widget: {
+      takeBack: "Receber devolução",
+      colReturned: "Devolvido",
+      openQuote: "Abrir orçamento",
+      nextConfirm: "Confirme o pedido. Depois você pode entregar e faturar.",
+      nextAddLine: "Adicione o primeiro item.",
+      nextDeliver: "Ainda há mercadoria para entregar.",
+      nextInvoice:
+        "O cliente tem mercadoria que ainda não está em nenhuma fatura.",
+      nextIssue: "O rascunho da fatura ainda não foi emitido.",
+      nextPayment: "O cliente ainda deve {{amount}} a você.",
       select: "Abrir pedido",
       back: "Voltar",
       edit: "Editar",
@@ -456,12 +539,46 @@ export const translations: typeof enTranslations = {
       description: "Baixa de estoque e CMV lançados.",
     },
     widget: {
+      inStock: "em estoque",
       open: "em aberto",
       submit: "Registrar entrega",
       nothingOpen: "Tudo neste pedido já foi entregue.",
-      consequence:
-        "Os itens estocáveis saem do depósito pelo custo médio. Esse valor é lançado como custo das mercadorias vendidas.",
+      consequence: "A mercadoria sai do estoque. O lançamento é feito sozinho.",
     },
+  },
+  orderReturn: {
+    title: "Receber devolução",
+    titleShort: "Devolução",
+    description:
+      "Receba de volta mercadoria entregue. Ela volta ao estoque e o cliente recebe uma nota de crédito ou uma substituição.",
+    success: {
+      title: "Devolução recebida",
+      description: "Estoque e pedido voltaram a bater.",
+    },
+    widget: {
+      origin: "De onde saiu",
+      submit: "Receber devolução",
+      open: "com o cliente",
+      nothingOpen: "O cliente não tem mercadoria deste pedido para devolver.",
+      openCreditNote: "Abrir nota de crédito",
+      consequenceCredit:
+        "A mercadoria volta ao estoque. O que já foi faturado vira nota de crédito.",
+      consequenceReplace:
+        "A mercadoria volta ao estoque. No pedido ela fica de novo pendente para você entregar a substituição.",
+      consequenceStock:
+        "A mercadoria volta ao estoque. O cliente não recebe nota de crédito.",
+    },
+  },
+  saleTrail: {
+    title: "Caminho de uma venda",
+    titleShort: "Caminho",
+    description:
+      "Mostra todos os documentos de uma venda em ordem: oportunidade, orçamento, pedido, entregas, faturas e notas de crédito.",
+    success: {
+      title: "Caminho carregado",
+      description: "Todos os documentos desta venda estão aqui.",
+    },
+    widget: { heading: "Esta venda" },
   },
   orderInvoice: {
     title: "Faturar pedido",

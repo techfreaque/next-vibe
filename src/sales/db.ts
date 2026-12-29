@@ -23,6 +23,8 @@ import type { z } from "zod";
 import { companies } from "../companies/db";
 import { contactPartners } from "../contacts/db";
 import {
+  SalesDeliveryKind,
+  SalesDeliveryKindDB,
   SalesInvoiceStatus,
   SalesInvoiceStatusDB,
   SalesOrderInvoiceKindDB,
@@ -143,12 +145,17 @@ export const salesOrderLines = pgTable(
       .notNull()
       .default(0),
     quantityInvoiced: numericNumber12("quantity_invoiced").notNull().default(0),
+    /** Came back and is not replaced: neither owed nor billed any more. */
+    quantityReturned: numericNumber12("quantity_returned").notNull().default(0),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [index("idx_sales_order_lines_order").on(table.orderId)],
 );
 
-/** One shipment against a sales order (Odoo outgoing picking). */
+/**
+ * One shipment against a sales order (Odoo outgoing picking), or goods that
+ * came back from it (kind RETURN). Line quantities are positive either way.
+ */
 export const salesDeliveries = pgTable(
   "sales_deliveries",
   {
@@ -156,6 +163,9 @@ export const salesDeliveries = pgTable(
     orderId: uuid("order_id")
       .notNull()
       .references(() => salesOrders.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: SalesDeliveryKindDB })
+      .notNull()
+      .default(SalesDeliveryKind.DELIVERY),
     deliveryNumber: text("delivery_number").notNull(),
     /** Soft ref to inventory warehouses. */
     warehouseId: uuid("warehouse_id"),

@@ -340,6 +340,11 @@ const { GET } = createEndpoint({
           })
           .optional(),
       }),
+      dealCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.dealCount" as const,
+        schema: z.number(),
+      }),
       quoteCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.quoteCount" as const,
@@ -497,6 +502,7 @@ const { GET } = createEndpoint({
         supportTickets: [],
         createdAt: "2026-12-07T10:00:00.000Z",
         updatedAt: "2026-12-07T10:00:00.000Z",
+        dealCount: 1,
         quoteCount: 2,
         invoiceCount: 5,
         billCount: 0,

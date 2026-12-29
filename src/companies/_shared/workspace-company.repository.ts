@@ -10,7 +10,12 @@ export async function listWorkspaceCompanies(
   userId: string,
 ): Promise<WorkspaceCompany[]> {
   const memberships = await listWorkspaceMemberships(userId);
-  return memberships.map(({ id, name, currency }) => ({ id, name, currency }));
+  return memberships.map(({ id, name, currency, country }) => ({
+    id,
+    name,
+    currency,
+    country,
+  }));
 }
 
 export function listWorkspaceMemberships(
@@ -21,6 +26,7 @@ export function listWorkspaceMemberships(
       id: companies.id,
       name: companies.name,
       currency: companies.currency,
+      country: companies.country,
       role: companyMembers.role,
     })
     .from(companyMembers)

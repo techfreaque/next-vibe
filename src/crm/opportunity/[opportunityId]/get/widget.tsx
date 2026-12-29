@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
@@ -35,6 +36,7 @@ import {
   RecordSheetTitle,
   RecordSmartButtons,
 } from "next-vibe/unified-ui/templates/record/form-view";
+import { RecordNextStep } from "next-vibe/unified-ui/templates/record/next-step";
 import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -43,6 +45,9 @@ import { type JSX, type ReactNode, useState } from "react";
 
 import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
 import { supportTicketEvents } from "@/crm/activity/shared/support-ticket-events";
+import { EstimateStatus } from "@/payment/enum";
+import { SaleStepKind } from "@/sales/enum";
+import { SaleTrail } from "@/sales/trail/widget";
 
 import { OpportunityStatus } from "../../../enum";
 import { refreshCrm } from "../../../shared/refresh";
@@ -108,9 +113,23 @@ export function CrmOpportunityGetWidget({
       navigation.push(def.default.POST, actionOptions),
     );
   };
+  // The full quote form with everything the deal already knows; saving it
+  // opens the quote.
   const createQuote = (): void => {
-    void import("../quote/definition").then((def) =>
-      navigation.push(def.default.POST, actionOptions),
+    void import("@/payment/estimate/create/definition").then((def) =>
+      navigation.push(def.default.POST, {
+        data: {
+          companyId: data.companyId,
+          opportunityId,
+          partnerId: data.partnerId ?? undefined,
+          customerName: data.partnerId
+            ? undefined
+            : (data.customer ?? undefined),
+          customerEmail: data.partnerId ? undefined : (data.email ?? undefined),
+          title: data.title,
+          currency: CurrenciesArr.find((code) => code === data.currency),
+        },
+      }),
     );
   };
   const edit = (): void => {
@@ -184,11 +203,37 @@ export function CrmOpportunityGetWidget({
       });
   };
 
+  const next =
+    !canWrite || data.status === OpportunityStatus.LOST
+      ? undefined
+      : !data.estimate
+        ? {
+            detail: t("opportunityGet.widget.nextQuote"),
+            label: t("opportunityGet.widget.createQuote"),
+            onClick: createQuote,
+          }
+        : data.estimate.status === EstimateStatus.DRAFT ||
+            data.estimate.status === EstimateStatus.SENT
+          ? {
+              detail:
+                data.estimate.status === EstimateStatus.DRAFT
+                  ? t("opportunityGet.widget.nextSend")
+                  : t("opportunityGet.widget.nextAnswer"),
+              label: t("opportunityGet.widget.openQuote"),
+              onClick: openQuote,
+            }
+          : undefined;
+
   const buttons: ReactNode = canWrite ? (
     <>
       {isOpen && (
         <>
-          <Button type="button" size="sm" onClick={markWon}>
+          <Button
+            type="button"
+            size="sm"
+            variant={next ? "outline" : "default"}
+            onClick={markWon}
+          >
             {t("opportunityGet.widget.markWon")}
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={markLost}>
@@ -199,11 +244,6 @@ export function CrmOpportunityGetWidget({
       {!isOpen && (
         <Button type="button" size="sm" variant="outline" onClick={reopen}>
           {t("opportunityGet.widget.reopen")}
-        </Button>
-      )}
-      {!data.estimate && data.status !== OpportunityStatus.LOST && (
-        <Button type="button" size="sm" variant="outline" onClick={createQuote}>
-          {t("opportunityGet.widget.createQuote")}
         </Button>
       )}
       <Button type="button" size="sm" variant="ghost" onClick={edit}>
@@ -350,112 +390,126 @@ export function CrmOpportunityGetWidget({
   );
 
   const sheet = (
-    <RecordSheet>
-      <RecordSheetTitle
-        title={data.title}
-        subtitle={data.customer ?? undefined}
-        badges={
-          <StatusPill
-            status={data.status}
-            variant={opportunityTone(data.status)}
-            label={t(data.status)}
-          />
-        }
-        smartButtons={
-          <RecordSmartButtons
-            locale={locale}
-            items={[
+    <Div className="@container flex min-w-0 flex-col gap-4">
+      {next && (
+        <RecordNextStep
+          locale={locale}
+          detail={next.detail}
+          action={
+            <Button type="button" onClick={next.onClick}>
+              {next.label}
+            </Button>
+          }
+        />
+      )}
+      <SaleTrail recordType={SaleStepKind.DEAL} recordId={data.id} />
+      <RecordSheet>
+        <RecordSheetTitle
+          title={data.title}
+          subtitle={data.customer ?? undefined}
+          badges={
+            <StatusPill
+              status={data.status}
+              variant={opportunityTone(data.status)}
+              label={t(data.status)}
+            />
+          }
+          smartButtons={
+            <RecordSmartButtons
+              locale={locale}
+              items={[
+                {
+                  id: "quote",
+                  label: t("opportunityGet.widget.quote"),
+                  value: data.estimate
+                    ? data.estimate.estimateNumber
+                    : t("opportunityGet.widget.noValue"),
+                  icon: <FileText />,
+                  onClick: data.estimate && interactive ? openQuote : undefined,
+                },
+              ]}
+            />
+          }
+        />
+        <RecordFieldGroups>
+          <RecordFieldGroup
+            title={t("opportunityGet.widget.deal")}
+            empty={t("opportunityGet.widget.noValue")}
+            fields={[
               {
-                id: "quote",
-                label: t("opportunityGet.widget.quote"),
-                value: data.estimate
-                  ? data.estimate.estimateNumber
-                  : t("opportunityGet.widget.noValue"),
-                icon: <FileText />,
-                onClick: data.estimate && interactive ? openQuote : undefined,
+                id: "revenue",
+                label: t("response.expectedRevenue"),
+                value: money(data.expectedRevenue),
               },
+              {
+                id: "weighted",
+                label: t("response.weightedRevenue"),
+                value: money(data.weightedRevenue),
+              },
+              {
+                id: "probability",
+                label: t("response.probability"),
+                value: `${data.probability} %`,
+              },
+              {
+                id: "close",
+                label: t("response.expectedCloseDate"),
+                value: data.expectedCloseDate
+                  ? formatDocDate(data.expectedCloseDate, locale)
+                  : null,
+              },
+              {
+                id: "owner",
+                label: t("response.ownerName"),
+                value: data.ownerName,
+              },
+              {
+                id: "source",
+                label: t("response.source"),
+                value: data.source,
+              },
+              {
+                id: "tags",
+                label: t("response.tags"),
+                value: data.tags.length ? data.tags.join(", ") : null,
+              },
+              ...(data.lostReason
+                ? [
+                    {
+                      id: "lostReason",
+                      label: t("response.lostReason"),
+                      value: data.lostReason,
+                    },
+                  ]
+                : []),
             ]}
           />
-        }
-      />
-      <RecordFieldGroups>
-        <RecordFieldGroup
-          title={t("opportunityGet.widget.deal")}
-          empty={t("opportunityGet.widget.noValue")}
-          fields={[
-            {
-              id: "revenue",
-              label: t("response.expectedRevenue"),
-              value: money(data.expectedRevenue),
-            },
-            {
-              id: "weighted",
-              label: t("response.weightedRevenue"),
-              value: money(data.weightedRevenue),
-            },
-            {
-              id: "probability",
-              label: t("response.probability"),
-              value: `${data.probability} %`,
-            },
-            {
-              id: "close",
-              label: t("response.expectedCloseDate"),
-              value: data.expectedCloseDate
-                ? formatDocDate(data.expectedCloseDate, locale)
-                : null,
-            },
-            {
-              id: "owner",
-              label: t("response.ownerName"),
-              value: data.ownerName,
-            },
-            {
-              id: "source",
-              label: t("response.source"),
-              value: data.source,
-            },
-            {
-              id: "tags",
-              label: t("response.tags"),
-              value: data.tags.length ? data.tags.join(", ") : null,
-            },
-            ...(data.lostReason
-              ? [
-                  {
-                    id: "lostReason",
-                    label: t("response.lostReason"),
-                    value: data.lostReason,
-                  },
-                ]
-              : []),
-          ]}
-        />
-        <RecordFieldGroup
-          title={t("opportunityGet.widget.customer")}
-          empty={t("opportunityGet.widget.noValue")}
-          fields={[
-            {
-              id: "company",
-              label: t("response.companyName"),
-              value: data.companyName,
-            },
-            {
-              id: "contact",
-              label: t("response.contactName"),
-              value: data.contactName,
-            },
-            { id: "email", label: t("response.email"), value: data.email },
-            { id: "phone", label: t("response.phone"), value: data.phone },
-          ]}
-        />
-      </RecordFieldGroups>
-      {data.description ? (
-        <Span className="border-t pt-2 text-sm whitespace-pre-line text-muted-foreground">
-          {data.description}
-        </Span>
-      ) : null}
-    </RecordSheet>
+          <RecordFieldGroup
+            title={t("opportunityGet.widget.customer")}
+            empty={t("opportunityGet.widget.noValue")}
+            fields={[
+              {
+                id: "company",
+                label: t("response.companyName"),
+                value: data.companyName,
+              },
+              {
+                id: "contact",
+                label: t("response.contactName"),
+                value: data.contactName,
+              },
+              { id: "email", label: t("response.email"), value: data.email },
+              { id: "phone", label: t("response.phone"), value: data.phone },
+            ]}
+          />
+        </RecordFieldGroups>
+        {data.description ? (
+          <Span className="border-t pt-2 text-sm whitespace-pre-line text-muted-foreground">
+            {data.description}
+          </Span>
+        ) : null}
+      </RecordSheet>
+    </Div>
   );
 
   if (recordPage) {

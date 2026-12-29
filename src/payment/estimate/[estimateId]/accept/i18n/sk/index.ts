@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
     accepted: "Cenová ponuka bola označená ako prijatá.",
     orderCreated: "Objednávka {{orderNumber}} je vytvorená a potvrdená.",
     openOrder: "Otvoriť objednávku",
+    confirmOrder: "Zaznamenajte súhlas zákazníka. Objednávka vznikne hneď.",
     confirmMessage: "Cenová ponuka sa označí ako prijatá zákazníkom.",
   },
 };
