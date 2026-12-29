@@ -368,7 +368,7 @@ export async function runWsProviderStream(params: {
       const catalogLines: string[] = [
         "<tool-catalog>",
         "Caller tools below are registered natively — call them DIRECTLY by name (e.g. generate_image({...})).",
-        'Only for async callback modes use: execute-tool({ toolName: "<name>", input, callbackMode }) — callbackMode: detach=fire-forget+taskId | wakeUp=async-revival | endLoop=stop-turn',
+        'Only for async callback modes use: execute-tool({ toolName: "<name>", input, callbackMode }) — callbackMode: detach=fire-forget+taskId | wakeUp=async-revival',
         "",
       ];
 

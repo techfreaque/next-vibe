@@ -33,7 +33,7 @@ export const CallbackMode = {
   DETACH: "detach",
   /** Like detach but always revives AI with result. Stream continues; resume-stream intercepts live loop or revives dead one. Args suppressed from AI context on revival. */
   WAKE_UP: "wakeUp",
-  /** Execute inline, result returned to AI, loop stops after this batch. Remote: result backfilled, no AI continuation. */
+  /** Execute inline, loop stops after this batch: the model gets no step to read the result or write. Remote: result backfilled, no AI continuation. */
   END_LOOP: "endLoop",
   /** Human sign-off required before this tool runs. Other parallel tools execute. Loop stops after batch. AI can opt in; tool settings can force it. */
   APPROVE: "approve",

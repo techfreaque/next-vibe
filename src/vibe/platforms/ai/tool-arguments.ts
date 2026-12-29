@@ -1096,6 +1096,8 @@ export function rawToolArgumentSchema(
           : undefined;
       const rejectedCallbackMode =
         args["callbackMode"] !== undefined &&
+        // Valid everywhere, offered only where a turn may end on it (tools-loader.ts).
+        args["callbackMode"] !== CallbackMode.END_LOOP &&
         offeredModes?.every((mode) => mode !== args["callbackMode"]) === true;
       if (rejectedCallbackMode && offeredModes) {
         ctx.addIssue({

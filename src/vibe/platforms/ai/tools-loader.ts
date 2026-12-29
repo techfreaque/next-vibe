@@ -21,6 +21,7 @@ import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
 
+import { endLoopNeedsAnswerStep } from "../../agent/ai-stream/repository/loop/helpers";
 import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/run-state/stream";
 import {
   nestedTargetName,
@@ -586,51 +587,28 @@ export function createToolFromEndpoint(
     FOLDER_BLOCKED_CALLBACK_MODES[context.toolExecutionContext.rootFolderId] ??
       [],
   );
-  // execute-tool's callbackMode is a native definition field - its generated
-  // enum still lists every mode. Narrow it to what this folder allows and say
-  // so in the description, otherwise the model picks e.g. wakeUp in incognito
-  // and only learns at execution time that the mode is blocked.
-  const nativeCallbackMode = schemaObj.properties?.callbackMode;
-  if (
-    toolName === EXECUTE_TOOL_ALIAS &&
-    blockedModes.size > 0 &&
-    nativeCallbackMode &&
-    Array.isArray(nativeCallbackMode.enum)
-  ) {
-    nativeCallbackMode.enum = nativeCallbackMode.enum.filter(
-      (m) => typeof m !== "string" || !blockedModes.has(m),
-    );
-    nativeCallbackMode.description =
-      `${nativeCallbackMode.description ?? ""} Not available in this conversation: ${[...blockedModes].join(", ")}.`.trim();
-  }
-  if (toolName !== "await-task" && toolName !== EXECUTE_TOOL_ALIAS) {
-    // Filter out callback modes blocked for this folder type.
-    const allowedModes = allCallbackModes.filter((m) => !blockedModes.has(m));
-
-    if (!schemaObj.properties) {
-      schemaObj.properties = {};
-    }
-    if (allowedModes.length > 0) {
-      const nativeModeDescriptions: Record<CallbackModeValue, string> = {
-        [CallbackMode.WAIT]: "'wait' - wait synchronously for the result.",
-        [CallbackMode.DETACH]:
-          "'detach' - fire-and-forget, returns {taskId}, use await-task later.",
-        [CallbackMode.WAKE_UP]:
-          "'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task.",
-        [CallbackMode.END_LOOP]:
-          "'endLoop' - stops entire AI turn after this batch, use ONLY as final action.",
-        [CallbackMode.APPROVE]:
-          "'approve' - requires user confirmation before executing.",
-      };
-      const hasAsyncNativeModes = allowedModes.some(
-        (mode) => mode === CallbackMode.DETACH || mode === CallbackMode.WAKE_UP,
-      );
-      schemaObj.properties.callbackMode = {
-        type: "string",
-        enum: allowedModes,
-        description: `OMIT for normal tool calls - result is returned synchronously, loop continues. ${hasAsyncNativeModes ? "Only set when you need async:" : "Optional control modes (async modes are unavailable in this conversation):"} ${allowedModes.map((mode) => nativeModeDescriptions[mode]).join(" ")}`,
-      };
-    }
+  // Only modes this turn can use are offered. A turn that must end on an answer
+  // gets no endLoop: ending on a tool call leaves the reader with nothing. The
+  // loop asks the same function, and a call that still sends it is accepted.
+  const offersMode = (mode: CallbackModeValue): boolean =>
+    !blockedModes.has(mode) &&
+    (mode !== CallbackMode.END_LOOP ||
+      !endLoopNeedsAnswerStep(context.toolExecutionContext));
+  // Guests have no callbackMode on execute-tool, and await-task pauses by itself.
+  const takesCallbackMode =
+    toolName === EXECUTE_TOOL_ALIAS
+      ? schemaObj.properties?.callbackMode !== undefined
+      : toolName !== AWAIT_TASK_ALIAS;
+  if (takesCallbackMode) {
+    const offeredModes = (
+      toolName === EXECUTE_TOOL_ALIAS ? CallbackModeDB : allCallbackModes
+    ).filter(offersMode);
+    schemaObj.properties ??= {};
+    schemaObj.properties.callbackMode = {
+      type: "string",
+      enum: offeredModes,
+      description: describeCallbackModes(offeredModes),
+    };
   }
 
   // Wrap JSON Schema in AI SDK's jsonSchema() function
@@ -1481,6 +1459,26 @@ type PendingToolEntry =
     ? Entry
     : never;
 
+const CALLBACK_MODE_TEXT: Record<CallbackModeValue, string> = {
+  [CallbackMode.WAIT]: "'wait' - wait synchronously for the result.",
+  [CallbackMode.DETACH]:
+    "'detach' - fire-and-forget, returns {taskId}, use await-task later.",
+  [CallbackMode.WAKE_UP]:
+    "'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task.",
+  [CallbackMode.END_LOOP]:
+    "'endLoop' - ends your turn with this call: you never see the result and cannot write anything after it.",
+  [CallbackMode.APPROVE]:
+    "'approve' - requires user confirmation before executing.",
+};
+
+/** callbackMode as the model reads it: only the modes it may use here. */
+function describeCallbackModes(modes: readonly CallbackModeValue[]): string {
+  const hasAsyncModes =
+    modes.includes(CallbackMode.DETACH) || modes.includes(CallbackMode.WAKE_UP);
+  return `OMIT for normal tool calls - result is returned synchronously, loop continues. ${hasAsyncModes ? "Only set when you need async:" : "Optional control modes (async modes are unavailable in this conversation):"} ${modes.map((mode) => CALLBACK_MODE_TEXT[mode]).join(" ")}`;
+}
+
+/** Modes a native tool takes; it runs synchronously without one. */
 const allCallbackModes: readonly CallbackModeValue[] = [
   CallbackMode.DETACH,
   CallbackMode.WAKE_UP,

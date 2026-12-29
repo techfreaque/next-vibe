@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Modo de retorno",
           description:
-            '"wait": executa de forma síncrona e retorna o resultado na hora (padrão). "detach": dispara sem esperar e retorna {taskId} imediatamente; use await-task depois se precisar. "wakeUp": dispara sem esperar e injeta o resultado automaticamente na conversa quando terminar; NÃO chame await-task. "endLoop": executa normalmente e retorna o resultado, mas encerra o loop de ferramentas após este lote sem novas chamadas neste turno (chamadas paralelas do mesmo lote continuam rodando). "approve": exige confirmação do usuário antes de executar.',
+            '"wait": executa de forma síncrona e retorna o resultado na hora (padrão). "detach": dispara sem esperar e retorna {taskId} imediatamente; use await-task depois se precisar. "wakeUp": dispara sem esperar e injeta o resultado automaticamente na conversa quando terminar; NÃO chame await-task. "endLoop": executa a ferramenta e encerra o seu turno. Você nunca vê o resultado e não pode escrever mais nada depois, então o usuário fica sem resposta sobre ele. Use apenas para uma última chamada depois da resposta completa, como renomear a conversa. Omita callbackMode sempre que o usuário esperar algo do resultado. "approve": exige confirmação do usuário antes de executar.',
         },
       },
       response: {

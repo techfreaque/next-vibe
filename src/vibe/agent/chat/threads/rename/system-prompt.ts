@@ -112,9 +112,12 @@ export const threadRenameFragment: SystemPromptFragment = {
       FOLDER_DENIED_TOOL_IDS[params.rootFolderId]?.includes(
         EXECUTE_TOOL_ALIAS,
       ) ?? false;
+    // No callbackMode here: models copied an "endLoop" of this example onto
+    // other tools, and the turn ended without an answer. The loop closes by
+    // itself after a rename that follows the answer (end-loop.ts).
     const callShape = executeToolDenied
       ? `${renameToolName} with arguments ${JSON.stringify(renameInput)}`
-      : `execute-tool with arguments ${JSON.stringify({ toolName: renameToolName, input: renameInput, ...(params.user.isPublic ? {} : { callbackMode: "endLoop" }) })}${params.user.isPublic ? " (include only toolName and input)" : ""}`;
+      : `execute-tool with arguments ${JSON.stringify({ toolName: renameToolName, input: renameInput })}${params.user.isPublic ? " (include only toolName and input)" : ""}`;
     // The order is the point: a rename sent before the answer costs a second
     // model request for the answer itself, and the user waits for both.
     const answerFirst =

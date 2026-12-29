@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Režim spätného volania",
           description:
-            "'wait': vykoná nástroj synchrónne a vráti výsledok priamo (predvolené). 'detach': spustí nástroj na pozadí a hneď vráti {taskId}. Neskôr môžete použiť await-task. 'wakeUp': spustí nástroj na pozadí a keď je výsledok hotový, automaticky ho vloží do vlákna. Pri tomto režime nevolajte await-task. 'endLoop': vykoná nástroj a vráti výsledok, no po tejto dávke zastaví cyklus nástrojov. Ďalšie volania v tomto kroku nespustí, súbežné volania v rovnakej dávke však dobehnú. 'approve': pred vykonaním počká na potvrdenie používateľa.",
+            "'wait': vykoná nástroj synchrónne a vráti výsledok priamo (predvolené). 'detach': spustí nástroj na pozadí a hneď vráti {taskId}. Neskôr môžete použiť await-task. 'wakeUp': spustí nástroj na pozadí a keď je výsledok hotový, automaticky ho vloží do vlákna. Pri tomto režime nevolajte await-task. 'endLoop': vykoná nástroj a tým ukončí váš ťah. Výsledok už neuvidíte a nič ďalšie nenapíšete, takže používateľ k nemu nedostane žiadnu odpoveď. Použite ho iba na posledné volanie po hotovej odpovedi, napríklad na premenovanie vlákna. Ak používateľ čaká na niečo z výsledku, callbackMode vynechajte. 'approve': pred vykonaním počká na potvrdenie používateľa.",
         },
       },
       response: {

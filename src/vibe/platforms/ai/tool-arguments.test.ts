@@ -1251,6 +1251,7 @@ describe("model tool arguments", () => {
       privateTools,
       nativeVideoTools,
       imageOnlyVideoTools,
+      taskTools,
     ] = await Promise.all([
       loadTools({ ...options, user: guest }),
       loadTools({ ...options, user: account }),
@@ -1287,6 +1288,16 @@ describe("model tool arguments", () => {
           },
         },
       }),
+      loadTools({
+        ...options,
+        user: account,
+        nativeToolAliases: ["cortex-edit"],
+        toolExecutionContext: {
+          ...toolExecutionContext,
+          rootFolderId: DefaultFolderId.BACKGROUND,
+          cronTaskId: "fixture-task",
+        },
+      }),
     ]).finally(() => {
       mediaProviders.mockRestore();
       readInferenceState.mockRestore();
@@ -1307,15 +1318,40 @@ describe("model tool arguments", () => {
       "Use async modes for long tasks whose result can arrive later.",
     );
     expect(privateTools.systemPrompt).toContain(
+      "Choose from detach, wakeUp, approve.",
+    );
+    // endLoop is offered only where a turn may end without an answer. A call
+    // that sends it anyway (older chats, other instances) stays valid.
+    expect(taskTools.systemPrompt).toContain(
       "Choose from detach, wakeUp, endLoop, approve.",
     );
+    const offersEndLoop = async (
+      tools: typeof privateTools,
+      name: string,
+    ): Promise<boolean> =>
+      JSON.stringify(
+        await asSchema(tools.tools?.[name]?.inputSchema).jsonSchema,
+      ).includes("endLoop");
+    expect(await offersEndLoop(privateTools, "execute-tool")).toBe(false);
+    expect(await offersEndLoop(nativeVideoTools, "cortex-edit")).toBe(false);
+    expect(await offersEndLoop(taskTools, "execute-tool")).toBe(true);
+    expect(await offersEndLoop(taskTools, "cortex-edit")).toBe(true);
+    expect(
+      await asSchema(
+        privateTools.tools?.["execute-tool"]?.inputSchema,
+      ).validate?.({
+        toolName: "fetch-url",
+        input: { url: "https://example.com/" },
+        callbackMode: "endLoop",
+      }),
+    ).toMatchObject({ success: true });
     // The envelope and what each mode does reach the model once, on the tool.
     const privateDispatch = privateTools.tools?.["execute-tool"];
     expect(privateDispatch?.description).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
     expect(privateTools.systemPrompt).not.toContain(EXECUTE_TOOL_ENVELOPE_HINT);
     expect(
       JSON.stringify(await asSchema(privateDispatch?.inputSchema).jsonSchema),
-    ).toContain("result is automatically injected into the thread");
+    ).toContain("result auto-injected when ready");
     // No safe-integer noise, no fields only our own pages set, and a general
     // note shared by two tools (download links) stands once.
     expect(privateTools.systemPrompt).not.toContain("9007199254740991");
@@ -2001,7 +2037,7 @@ describe("model tool arguments", () => {
     const offeredModes = /Choose from ([^.]+)\./.exec(
       accountTools.systemPrompt,
     )?.[1];
-    expect(offeredModes).toContain("endLoop");
+    expect(offeredModes).not.toContain("endLoop");
     expect(offeredModes).not.toContain("detach");
     expect(offeredModes).not.toContain("wakeUp");
   });

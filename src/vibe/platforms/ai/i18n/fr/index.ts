@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Mode de rappel",
           description:
-            '"wait" : exécution synchrone, résultat renvoyé directement (par défaut). "detach" : lancer et oublier, renvoie {taskId} immédiatement ; utilisez await-task plus tard si besoin. "wakeUp" : lancer et oublier, le résultat est injecté automatiquement dans le fil quand il est prêt ; n\'appelez PAS await-task. "endLoop" : exécution normale avec renvoi du résultat, mais la boucle d\'outils s\'arrête après ce lot ; plus aucun appel d\'outil pendant ce tour (les appels parallèles du même lot s\'exécutent quand même). "approve" : exige la confirmation de l\'utilisateur avant l\'exécution.',
+            '"wait" : exécution synchrone, résultat renvoyé directement (par défaut). "detach" : lancer et oublier, renvoie {taskId} immédiatement ; utilisez await-task plus tard si besoin. "wakeUp" : lancer et oublier, le résultat est injecté automatiquement dans le fil quand il est prêt ; n\'appelez PAS await-task. "endLoop" : exécute l\'outil et termine votre tour. Vous ne voyez jamais le résultat et ne pouvez plus rien écrire ensuite : l\'utilisateur ne reçoit donc aucune réponse à ce sujet. À réserver à un dernier appel après votre réponse complète, par exemple pour renommer le fil. N\'indiquez pas callbackMode dès que l\'utilisateur attend quelque chose du résultat. "approve" : exige la confirmation de l\'utilisateur avant l\'exécution.',
         },
       },
       response: {

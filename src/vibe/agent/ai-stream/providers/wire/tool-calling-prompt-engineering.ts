@@ -203,7 +203,7 @@ RULES:
 5. For a request that needs a media tool, use an available tool or explain that the requested operation is unavailable.
 6. No tool needed: answer normally, without the block.
 
-After a result: answer if you have enough, otherwise call again with different arguments (never repeat the exact same call). Use only the listed tool names and their declared parameters. When the selected tool accepts callbackMode, use "endLoop" for a call that needs no follow-up response.${dispatcherGuidance}${nativeImageGuidance}${imageEditGuidance}${examples}`;
+After a result: answer if you have enough, otherwise call again with different arguments (never repeat the exact same call). Use only the listed tool names and their declared parameters.${dispatcherGuidance}${nativeImageGuidance}${imageEditGuidance}${examples}`;
 }
 
 /** Kept for reading tool validation receipts from older provider requests. */
