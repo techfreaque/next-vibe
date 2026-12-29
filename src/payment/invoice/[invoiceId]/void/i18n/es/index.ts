@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     title: "Void Invoice",
     titleShort: "Void Invoice",
     description:
-      "Cancele un borrador o una factura abierta. Las facturas pagadas no pueden ser anuladas. Si existe una entrada de diario, se revierte.",
+      "Anula un borrador o una factura abierta. Las facturas pagadas no se pueden anular. Si hay un asiento contable, se revierte.",
     form: {
       title: "Void Invoice",
       description: "Esta acción no se puede deshacer.",

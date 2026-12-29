@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Error de red",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       description: "Guarda o descarta tus cambios antes de salir.",
     },
     unbalancedAllocations:
-      "Ambas partes deben ser iguales y mayores que cero. Cambie los importes o use la sugerencia.",
+      "Los importes de ambas partes deben coincidir y ser mayores que cero. Ajusta los importes o usa los sugeridos.",
     emptyAllocations:
       "Indica un importe en al menos una factura de cada parte.",
     duplicateDocument:

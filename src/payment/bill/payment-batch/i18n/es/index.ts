@@ -54,7 +54,8 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "No se pudo procesar el lote de pagos. Inténtelo de nuevo.",
+      description:
+        "No se pudo procesar la remesa de pagos. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error desconocido",
