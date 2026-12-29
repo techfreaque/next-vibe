@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
       openNote: "Otwórz korektę",
       itemsHint:
         "Zmień ilość lub cenę na to, co korygujesz. Przed wystawieniem wszystko jeszcze sprawdzisz.",
-      remainsAfter: "Po korekcie z faktury zostanie {{amount}}.",
+      remainsAfter: "Kwota faktury po korekcie {{amount}}",
       settleCredit: "Zwróć lub zachowaj",
       reviewCredit: "Sprawdź korektę",
       backToItems: "Wróć do pozycji",

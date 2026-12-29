@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       openNote: "Buka nota kredit",
       itemsHint:
         "Ubah jumlah atau harga sesuai yang Anda kreditkan. Anda memeriksa semuanya sebelum diterbitkan.",
-      remainsAfter: "Setelah ini tersisa {{amount}} dari faktur.",
+      remainsAfter: "Total faktur setelah koreksi {{amount}}",
       settleCredit: "Kembalikan atau simpan",
       reviewCredit: "Tinjau nota kredit",
       backToItems: "Kembali ke daftar item",

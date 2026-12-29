@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       openNote: "Ouvrir l’avoir",
       itemsHint:
         "Modifiez la quantité ou le prix selon ce que vous créditez. Vous vérifierez tout avant l'émission.",
-      remainsAfter: "Il restera ensuite {{amount}} de la facture.",
+      remainsAfter: "Montant corrigé de la facture {{amount}}",
       settleCredit: "Rembourser ou conserver",
       reviewCredit: "Vérifier l’avoir",
       backToItems: "Retour aux articles",

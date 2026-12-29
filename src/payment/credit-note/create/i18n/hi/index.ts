@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
       openNote: "क्रेडिट नोट खोलें",
       itemsHint:
         "जितना क्रेडिट देना है, उतनी मात्रा या कीमत डालें। जारी करने से पहले आप सब कुछ जाँचेंगे।",
-      remainsAfter: "इसके बाद इनवॉइस के {{amount}} बचेंगे।",
+      remainsAfter: "इनवॉइस की सुधारी गई कुल राशि {{amount}}",
       settleCredit: "लौटाएँ या रखें",
       reviewCredit: "क्रेडिट देखें",
       backToItems: "आइटम पर वापस",

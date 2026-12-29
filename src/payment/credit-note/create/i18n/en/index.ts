@@ -95,7 +95,7 @@ export const translations = {
       openNote: "Open credit note",
       itemsHint:
         "Change quantity or price to what you credit. You check everything before it is issued.",
-      remainsAfter: "After this, {{amount}} of the invoice remains.",
+      remainsAfter: "Corrected invoice total {{amount}}",
       settleCredit: "Pay back or keep",
       reviewCredit: "Review credit",
       backToItems: "Back to items",

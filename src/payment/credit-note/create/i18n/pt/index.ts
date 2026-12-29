@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
       openNote: "Abrir nota de crédito",
       itemsHint:
         "Mude a quantidade ou o preço para o que você credita. Você confere tudo antes de emitir.",
-      remainsAfter: "Depois disso, restam {{amount}} da fatura.",
+      remainsAfter: "Total corrigido da fatura {{amount}}",
       settleCredit: "Devolver ou guardar",
       reviewCredit: "Revisar crédito",
       backToItems: "Voltar aos itens",

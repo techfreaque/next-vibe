@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       openNote: "Apri la nota di credito",
       itemsHint:
         "Modifica la quantità o il prezzo delle righe da accreditare. Potrai verificare gli importi prima di emettere la nota di credito.",
-      remainsAfter: "Dopo lo storno resteranno {{amount}} della fattura.",
+      remainsAfter: "Totale corretto della fattura {{amount}}",
       settleCredit: "Rimborsa o conserva",
       reviewCredit: "Verifica la nota di credito",
       backToItems: "Torna alle righe",

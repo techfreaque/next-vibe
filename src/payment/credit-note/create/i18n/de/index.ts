@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       openNote: "Gutschrift öffnen",
       itemsHint:
         "Ändere Menge oder Preis auf das, was du gutschreibst. Du prüfst alles noch einmal, bevor du die Gutschrift ausstellst.",
-      remainsAfter: "Danach bleiben {{amount}} von der Rechnung übrig.",
+      remainsAfter: "Korrigierter Rechnungsbetrag {{amount}}",
       settleCredit: "Zurückzahlen oder behalten",
       reviewCredit: "Gutschrift prüfen",
       backToItems: "Zurück zu den Positionen",

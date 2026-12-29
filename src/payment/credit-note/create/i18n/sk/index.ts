@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
       openNote: "Otvoriť dobropis",
       itemsHint:
         "Zmeňte množstvo alebo cenu na to, čo dobropisujete. Pred vystavením si všetko ešte skontrolujete.",
-      remainsAfter: "Z faktúry potom zostane {{amount}}.",
+      remainsAfter: "Opravená suma faktúry {{amount}}",
       settleCredit: "Vrátiť alebo ponechať",
       reviewCredit: "Skontrolovať dobropis",
       backToItems: "Späť na položky",
