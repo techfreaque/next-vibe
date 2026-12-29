@@ -1141,6 +1141,7 @@ export class TurnTiming {
       version: 1,
       totalMs: this.offset(),
       firstTextEmittedAtMs: this.firstTextEmittedAtMs,
+      firstDeltaPublishedAtMs: this.firstDeltaPublishedAtMs,
       firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
       promptEstimate: this.promptEstimate,
       phases: { ...this.phases },

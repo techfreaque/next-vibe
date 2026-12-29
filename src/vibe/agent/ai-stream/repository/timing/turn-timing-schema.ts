@@ -403,6 +403,7 @@ export const ledgerTurnTimingSchema = z.object({
   version: z.literal(1),
   totalMs: ms,
   firstTextEmittedAtMs: optionalMs,
+  firstDeltaPublishedAtMs: tolerantMs,
   firstMeaningfulPartAtMs: optionalMs,
   promptEstimate,
   /**

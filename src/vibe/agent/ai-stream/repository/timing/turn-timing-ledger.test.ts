@@ -161,6 +161,9 @@ it("an incognito turn stores its route and first-output timing on the ledger row
   });
   for await (const part of result.fullStream) {
     expect(part.type).not.toBe("error");
+    if (part.type === "text-delta") {
+      timing.observePublish("content-delta")?.();
+    }
   }
   expect(completion).toBeDefined();
   await complete(loop, result, completion);
@@ -172,6 +175,10 @@ it("an incognito turn stores its route and first-output timing on the ledger row
   const turnTiming =
     modelCharge?.type === "model" ? modelCharge.upstreamCost?.turnTiming : undefined;
   expect(ledgerTurnTimingSchema.safeParse(turnTiming).success).toBe(true);
+  expect(turnTiming?.firstDeltaPublishedAtMs).toBeNumber();
+  expect(turnTiming?.firstDeltaPublishedAtMs).toBe(
+    timing.snapshot().firstDeltaPublishedAtMs,
+  );
   expect(turnTiming?.attempts).toEqual([
     expect.objectContaining({
       step: 0,
@@ -204,6 +211,7 @@ it("an incognito turn stores its route and first-output timing on the ledger row
     "version",
     "totalMs",
     "firstTextEmittedAtMs",
+    "firstDeltaPublishedAtMs",
     "firstMeaningfulPartAtMs",
     // The pre-call check's two token counts (repository/index.ts).
     "promptEstimate",
