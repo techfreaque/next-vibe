@@ -9667,13 +9667,14 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
-        // OpenUncensored ($0.25/$1.20 vs NanoGPT $1/$3); used when configured and cheapest.
+        // OpenUncensored serves this build on its own host.
         id: ChatModelId.QWEN_3_8_27B_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "qwen3.8-27b-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-12-03 from openuncensored-api
-        outputTokenCost: 1.5, // updated: 2026-12-03 from openuncensored-api
+        inputTokenCost: 0.12, // updated: 2026-12-29 from openuncensored-api
+        outputTokenCost: 0.6, // updated: 2026-12-29 from openuncensored-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-29 from openuncensored-api
       },
     ],
     utilities: [
