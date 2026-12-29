@@ -90,7 +90,7 @@ import {
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   getDefaultImageVisionModel,
 } from "../../constants";
-import { endedChatModelRoute } from "../../model-retirement";
+import { endedChatModelRoute } from "../../../models/selection/model-retirement";
 import {
   getChatModelForUser,
   getChatModelInputsForUser,
