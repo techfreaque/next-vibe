@@ -31,7 +31,7 @@ import {
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
 import { projectViewMutationOptions } from "../../../shared/refresh";
-import { taskAgentField, taskSummaryResponse } from "../../fields";
+import { taskAgentField, taskSummaryResponse } from "../../shared/fields";
 
 const TaskMoveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskMoveWidget })),

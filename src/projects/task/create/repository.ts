@@ -24,8 +24,12 @@ import {
   projectsForbidden,
   projectsServerError,
 } from "../../shared/access";
-import { actorStamps, recordTaskActivity, taskActor } from "../activity";
-import { prepareTaskValues, taskSummary, taskSummaryColumns } from "../write";
+import { actorStamps, recordTaskActivity, taskActor } from "../shared/activity";
+import {
+  prepareTaskValues,
+  taskSummary,
+  taskSummaryColumns,
+} from "../shared/write";
 import type {
   TaskCreateRequestOutput,
   TaskCreateResponseOutput,

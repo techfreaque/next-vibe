@@ -31,7 +31,7 @@ import {
   timesheetEntryResponse,
   timesheetRateField,
   timesheetTaskField,
-} from "../../fields";
+} from "../../shared/fields";
 
 const TimesheetUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimesheetUpdateWidget })),

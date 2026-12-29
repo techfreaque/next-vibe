@@ -49,7 +49,7 @@ import {
   TaskStatusPill,
   useHoursLabel,
 } from "../../../shared/widget-parts";
-import { formatTaskLink } from "../../links";
+import { formatTaskLink } from "../../shared/links";
 import type definition from "./definition";
 import type { TaskGetResponseOutput } from "./definition";
 

@@ -22,17 +22,17 @@ import type { db } from "next-vibe/database";
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { customerPartnerIdFor } from "@/contacts/partner/shared/document-customer";
 
-import { projects } from "../db";
-import type { ProjectBillingModeDB, ProjectStatusDB } from "../enum";
-import { scopedTranslation } from "../i18n";
+import { projects } from "../../db";
+import type { ProjectBillingModeDB, ProjectStatusDB } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   cleanOptional,
   companyEmployee,
   optionalNumber,
   projectsConflict,
   projectsInvalid,
-} from "../shared/access";
-import { isoDay } from "../shared/definition-shared";
+} from "../../shared/access";
+import { isoDay } from "../../shared/definition-shared";
 
 type Writer = Pick<typeof db, "select" | "insert">;
 /** Transaction handle that may link a picked user account to a contact. */

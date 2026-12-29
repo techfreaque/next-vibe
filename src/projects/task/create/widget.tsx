@@ -18,7 +18,7 @@ import { type JSX, useEffect } from "react";
 
 import { ProjectTaskStatus, TaskPriority } from "../../enum";
 import { ProjectsBackButton } from "../../shared/widget-parts";
-import { TaskFormFields } from "../task-form-fields";
+import { TaskFormFields } from "../shared/task-form-fields";
 import type definition from "./definition";
 
 export function TaskCreateWidget({

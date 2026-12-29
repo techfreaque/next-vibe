@@ -32,7 +32,7 @@ import {
   taskAgentField,
   taskStatusField,
   taskSummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const TaskCommentWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskCommentWidget })),

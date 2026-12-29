@@ -36,13 +36,13 @@ import {
   nextTaskRevision,
   recordTaskActivity,
   taskActor,
-} from "../../activity";
+} from "../../shared/activity";
 import {
   changedTaskFields,
   prepareTaskValues,
   taskSummary,
   taskSummaryColumns,
-} from "../../write";
+} from "../../shared/write";
 import type {
   TaskUpdateRequestOutput,
   TaskUpdateResponseOutput,

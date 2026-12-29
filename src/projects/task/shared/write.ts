@@ -13,22 +13,22 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import { type ProjectTask, type ProjectTaskLink, projectTasks } from "../db";
+import { type ProjectTask, type ProjectTaskLink, projectTasks } from "../../db";
 import {
   priorityToNumber,
   ProjectTaskStatus,
   type ProjectTaskStatusDB,
   type TaskPriorityDB,
-} from "../enum";
-import { scopedTranslation } from "../i18n";
+} from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   cleanOptional,
   companyEmployee,
   optionalNumber,
   projectsInvalid,
   type ProjectsReader,
-} from "../shared/access";
-import { isoDay } from "../shared/definition-shared";
+} from "../../shared/access";
+import { isoDay } from "../../shared/definition-shared";
 import { cleanTags, parseTaskLinks } from "./links";
 
 export interface TaskInput {

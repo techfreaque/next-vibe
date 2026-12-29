@@ -27,7 +27,7 @@ import {
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
 import { projectViewMutationOptions } from "../../../shared/refresh";
-import { projectSummaryResponse } from "../../fields";
+import { projectSummaryResponse } from "../../shared/fields";
 
 const ProjectArchiveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProjectArchiveWidget })),

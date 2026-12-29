@@ -29,7 +29,7 @@ import {
   taskEditableFields,
   taskStatusField,
   taskSummaryResponse,
-} from "../fields";
+} from "../shared/fields";
 
 const TaskCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskCreateWidget })),

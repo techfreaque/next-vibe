@@ -24,7 +24,7 @@ import {
 } from "../../shared/access";
 import { hoursOf } from "../../shared/billing";
 import { isoDay } from "../../shared/definition-shared";
-import { entrySummary } from "../fields";
+import { entrySummary } from "../shared/fields";
 import {
   checkDailyHours,
   checkEntryRate,
@@ -32,7 +32,7 @@ import {
   defaultBillable,
   loadOpenProject,
   resolveTimesheetEmployee,
-} from "../write";
+} from "../shared/write";
 import type {
   TimesheetCreateRequestOutput,
   TimesheetCreateResponseOutput,

@@ -18,9 +18,14 @@ import {
 import type { CompanyMember } from "@/companies/db";
 import { paymentInvoices } from "@/payment/db";
 
-import { type Project, projects, projectTasks, timesheetEntries } from "../db";
-import { ProjectBillingMode, ProjectStatus } from "../enum";
-import { scopedTranslation } from "../i18n";
+import {
+  type Project,
+  projects,
+  projectTasks,
+  timesheetEntries,
+} from "../../db";
+import { ProjectBillingMode, ProjectStatus } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   canWriteProjects,
   companyEmployee,
@@ -30,8 +35,8 @@ import {
   projectsForbidden,
   projectsInvalid,
   type ProjectsReader,
-} from "../shared/access";
-import { hoursOf } from "../shared/billing";
+} from "../../shared/access";
+import { hoursOf } from "../../shared/billing";
 
 export const MAX_HOURS_PER_DAY = 24;
 

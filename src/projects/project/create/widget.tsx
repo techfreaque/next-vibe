@@ -20,7 +20,7 @@ import { type JSX, useEffect } from "react";
 
 import { ProjectBillingMode } from "../../enum";
 import { ProjectsBackButton } from "../../shared/widget-parts";
-import { ProjectFormFields } from "../project-form-fields";
+import { ProjectFormFields } from "../shared/project-form-fields";
 import type definition from "./definition";
 
 export function ProjectCreateWidget({

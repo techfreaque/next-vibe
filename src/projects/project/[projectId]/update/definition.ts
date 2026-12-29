@@ -30,7 +30,7 @@ import {
   projectEditableFields,
   projectStatusField,
   projectSummaryResponse,
-} from "../../fields";
+} from "../../shared/fields";
 
 const ProjectUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProjectUpdateWidget })),

@@ -10,8 +10,8 @@ import { eq } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { isAgentPlatform, Platform } from "next-vibe/platforms/platforms";
 
-import { projectTaskActivities, projectTasks } from "../db";
-import type { ProjectTaskStatusDB, TaskActivityKindValue } from "../enum";
+import { projectTaskActivities, projectTasks } from "../../db";
+import type { ProjectTaskStatusDB, TaskActivityKindValue } from "../../enum";
 
 type Writer = Pick<typeof db, "insert" | "update">;
 

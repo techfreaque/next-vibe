@@ -13,9 +13,9 @@ import type { JSX } from "react";
 
 import { PartnerRoleFilter } from "@/contacts/enum";
 
-import { ProjectBillingMode } from "../enum";
-import type { ProjectGetResponseOutput } from "./[projectId]/get/definition";
-import type createDefinition from "./create/definition";
+import { ProjectBillingMode } from "../../enum";
+import type { ProjectGetResponseOutput } from "../[projectId]/get/definition";
+import type createDefinition from "../create/definition";
 import type { projectEditableFields } from "./fields";
 
 type ProjectFormChildren = Pick<

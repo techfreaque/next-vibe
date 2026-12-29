@@ -16,7 +16,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "../../i18n";
 
 export const timesheetTaskField = requestField(scopedTranslation, {
   type: WidgetType.FORM_FIELD,
@@ -26,7 +26,7 @@ export const timesheetTaskField = requestField(scopedTranslation, {
   columns: 6,
   schema: z.uuid().nullable().optional(),
   listEndpoint: async (): Promise<CreateApiEndpointAny> =>
-    (await import("../task/list/definition")).default.GET,
+    (await import("../../task/list/definition")).default.GET,
   labelField: "title",
 });
 

@@ -24,7 +24,10 @@ import {
   projectsErrorTypes,
 } from "../../shared/definition-shared";
 import { projectViewMutationOptions } from "../../shared/refresh";
-import { projectEditableFields, projectSummaryResponse } from "../fields";
+import {
+  projectEditableFields,
+  projectSummaryResponse,
+} from "../shared/fields";
 
 const ProjectCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProjectCreateWidget })),

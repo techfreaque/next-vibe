@@ -3,7 +3,7 @@
  * repositories and the widgets (no server code here).
  */
 
-import type { ProjectTaskLink } from "../db";
+import type { ProjectTaskLink } from "../../db";
 
 /** Tags trimmed, without empties and duplicates (case-insensitive), in input order. */
 export function cleanTags(tags: readonly string[]): string[] {

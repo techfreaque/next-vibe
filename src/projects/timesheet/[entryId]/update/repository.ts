@@ -26,7 +26,7 @@ import {
 } from "../../../shared/access";
 import { hoursOf, releaseVoidedEntries } from "../../../shared/billing";
 import { isoDay } from "../../../shared/definition-shared";
-import { entrySummary } from "../../fields";
+import { entrySummary } from "../../shared/fields";
 import {
   canChangeEntry,
   checkDailyHours,
@@ -34,7 +34,7 @@ import {
   checkTask,
   loadOpenProject,
   refuseIfInvoiced,
-} from "../../write";
+} from "../../shared/write";
 import type {
   TimesheetUpdateRequestOutput,
   TimesheetUpdateResponseOutput,

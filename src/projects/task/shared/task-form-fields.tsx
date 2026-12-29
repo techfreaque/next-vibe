@@ -17,11 +17,11 @@ import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/t
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
 
-import { ProjectTaskStatus } from "../enum";
-import { scopedTranslation } from "../i18n";
-import type { TaskGetResponseOutput } from "./[taskId]/get/definition";
-import type updateDefinition from "./[taskId]/update/definition";
-import type createDefinition from "./create/definition";
+import { ProjectTaskStatus } from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import type { TaskGetResponseOutput } from "../[taskId]/get/definition";
+import type updateDefinition from "../[taskId]/update/definition";
+import type createDefinition from "../create/definition";
 import type { taskEditableFields } from "./fields";
 
 type TaskFormChildren = Pick<

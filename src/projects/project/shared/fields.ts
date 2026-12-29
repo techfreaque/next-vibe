@@ -24,9 +24,9 @@ import {
   ProjectBillingModeOptions,
   ProjectStatusDB,
   ProjectStatusOptions,
-} from "../enum";
-import { scopedTranslation } from "../i18n";
-import { projectsDateSchema } from "../shared/definition-shared";
+} from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import { projectsDateSchema } from "../../shared/definition-shared";
 
 const partnerListEndpoint = async (): Promise<CreateApiEndpointAny> =>
   (await import("@/contacts/partner/list/definition")).default.GET;

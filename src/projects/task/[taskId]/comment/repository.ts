@@ -35,8 +35,12 @@ import {
   nextTaskRevision,
   recordTaskActivity,
   taskActor,
-} from "../../activity";
-import { completedAtFor, taskSummary, taskSummaryColumns } from "../../write";
+} from "../../shared/activity";
+import {
+  completedAtFor,
+  taskSummary,
+  taskSummaryColumns,
+} from "../../shared/write";
 import type {
   TaskCommentRequestOutput,
   TaskCommentResponseOutput,

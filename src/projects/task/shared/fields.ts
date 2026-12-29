@@ -22,9 +22,9 @@ import {
   ProjectTaskStatusOptions,
   TaskPriorityDB,
   TaskPriorityOptions,
-} from "../enum";
-import { scopedTranslation } from "../i18n";
-import { projectsDateSchema } from "../shared/definition-shared";
+} from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import { projectsDateSchema } from "../../shared/definition-shared";
 
 export const taskEditableFields = {
   description: requestField(scopedTranslation, {
@@ -44,7 +44,7 @@ export const taskEditableFields = {
     columns: 6,
     schema: z.uuid().nullable().optional(),
     listEndpoint: async (): Promise<CreateApiEndpointAny> =>
-      (await import("./list/definition")).default.GET,
+      (await import("../list/definition")).default.GET,
     labelField: "title",
   }),
   assigneeEmployeeId: requestField(scopedTranslation, {
