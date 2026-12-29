@@ -52,8 +52,21 @@ export const translations: typeof enTranslations = {
         label: "उम्र के अनुसार स्टॉक",
         description: "माल कितने समय से स्टॉक में है",
       },
+      prepaidValue: {
+        label: "सप्लायर के पास जमा राशि",
+        description: "पहले से भरे खातों में बची राशि",
+      },
+      prepaidLow: {
+        label: "भरने लायक बैलेंस",
+        description: "प्रीपेड खाते जो कम या खाली हैं",
+      },
+      prepaidBalances: {
+        label: "हर सप्लायर के पास जमा राशि",
+        description: "सबसे बड़ा बैलेंस पहले",
+      },
     },
     columns: {
+      supplier: "सप्लायर",
       age: "उम्र",
       quantity: "मात्रा",
       value: "मूल्य",

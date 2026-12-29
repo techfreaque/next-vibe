@@ -53,8 +53,21 @@ export const translations: typeof enTranslations = {
         label: "Zásoby podľa veku",
         description: "Ako dlho je tovar na sklade",
       },
+      prepaidValue: {
+        label: "Predplatené u dodávateľov",
+        description: "Koľko zostáva na účtoch platených vopred",
+      },
+      prepaidLow: {
+        label: "Zostatky na dobitie",
+        description: "Predplatené účty, ktoré sú takmer alebo úplne prázdne",
+      },
+      prepaidBalances: {
+        label: "Predplatené podľa dodávateľa",
+        description: "Najväčší zostatok ako prvý",
+      },
     },
     columns: {
+      supplier: "Dodávateľ",
       age: "Vek",
       quantity: "Množstvo",
       value: "Hodnota",

@@ -52,8 +52,21 @@ export const translations: typeof enTranslations = {
         label: "Stok menurut umur",
         description: "Berapa lama barang sudah berada di gudang",
       },
+      prepaidValue: {
+        label: "Saldo prabayar di pemasok",
+        description: "Sisa saldo akun yang dibayar di muka",
+      },
+      prepaidLow: {
+        label: "Saldo perlu diisi",
+        description: "Akun prabayar yang menipis atau kosong",
+      },
+      prepaidBalances: {
+        label: "Saldo prabayar per pemasok",
+        description: "Saldo terbesar lebih dulu",
+      },
     },
     columns: {
+      supplier: "Pemasok",
       age: "Umur",
       quantity: "Jumlah",
       value: "Nilai",

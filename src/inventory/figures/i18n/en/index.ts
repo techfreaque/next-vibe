@@ -50,8 +50,21 @@ export const translations = {
         label: "Stock by age",
         description: "How long the goods have been in stock",
       },
+      prepaidValue: {
+        label: "Prepaid with suppliers",
+        description: "What is left on accounts you pay in advance",
+      },
+      prepaidLow: {
+        label: "Balances to top up",
+        description: "Prepaid accounts that are low or empty",
+      },
+      prepaidBalances: {
+        label: "Prepaid balance per supplier",
+        description: "The largest balance first",
+      },
     },
     columns: {
+      supplier: "Supplier",
       age: "Age",
       quantity: "Quantity",
       value: "Value",

@@ -53,8 +53,21 @@ export const translations: typeof enTranslations = {
         label: "Zapasy według wieku",
         description: "Jak długo towar leży w magazynie",
       },
+      prepaidValue: {
+        label: "Przedpłaty u dostawców",
+        description: "Ile zostało na kontach opłacanych z góry",
+      },
+      prepaidLow: {
+        label: "Salda do doładowania",
+        description: "Konta przedpłacone, na których zostało mało lub nic",
+      },
+      prepaidBalances: {
+        label: "Przedpłata według dostawcy",
+        description: "Największe saldo na początku",
+      },
     },
     columns: {
+      supplier: "Dostawca",
       age: "Wiek",
       quantity: "Ilość",
       value: "Wartość",

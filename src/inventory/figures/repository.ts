@@ -45,6 +45,7 @@ import type {
   InventoryFiguresResponseOutput,
 } from "./definition";
 import { type InventoryFiguresT, scopedTranslation } from "./i18n";
+import { PREPAID_FIGURES, readPrepaid } from "./prepaid";
 
 const WATCH_LIMIT = 8;
 const VALUE_FIGURES = [
@@ -104,6 +105,7 @@ export class InventoryFiguresRepository {
         warehouseCount,
         stockToWatch,
         valuation,
+        prepaid,
       ] = await Promise.all([
         wants("productsInStock", "productsOutOfStock", "productsLowOnStock")
           ? readProducts(scope)
@@ -114,13 +116,20 @@ export class InventoryFiguresRepository {
         wants(...VALUE_FIGURES)
           ? readValuation(scope, logger, locale)
           : undefined,
+        wants(...PREPAID_FIGURES)
+          ? readPrepaid(scope, logger, locale)
+          : success({}),
       ]);
+      if (!prepaid.success) {
+        return prepaid;
+      }
       if (valuation && !valuation.success) {
         return valuation;
       }
       const values = valuation?.data;
       return success({
         ...products,
+        ...prepaid.data,
         transfersInTransit,
         warehouses: warehouseCount,
         stockToWatch,

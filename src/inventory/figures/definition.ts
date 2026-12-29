@@ -93,6 +93,18 @@ const { GET } = createEndpoint({
         label: "get.figures.stockByAge.label",
         description: "get.figures.stockByAge.description",
       }),
+      prepaidValue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.prepaidValue.label",
+        description: "get.figures.prepaidValue.description",
+      }),
+      prepaidLow: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.prepaidLow.label",
+        description: "get.figures.prepaidLow.description",
+      }),
+      prepaidBalances: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.prepaidBalances.label",
+        description: "get.figures.prepaidBalances.description",
+      }),
     },
   }),
 

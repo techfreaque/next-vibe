@@ -52,8 +52,21 @@ export const translations: typeof enTranslations = {
         label: "Stock par ancienneté",
         description: "Depuis combien de temps les articles sont en stock",
       },
+      prepaidValue: {
+        label: "Avances chez les fournisseurs",
+        description: "Ce qui reste sur les comptes payés d'avance",
+      },
+      prepaidLow: {
+        label: "Soldes à recharger",
+        description: "Comptes prépayés presque vides ou vides",
+      },
+      prepaidBalances: {
+        label: "Avance par fournisseur",
+        description: "Le solde le plus élevé d'abord",
+      },
     },
     columns: {
+      supplier: "Fournisseur",
       age: "Ancienneté",
       quantity: "Quantité",
       value: "Valeur",

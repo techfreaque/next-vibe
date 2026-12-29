@@ -53,8 +53,21 @@ export const translations: typeof enTranslations = {
         label: "Bestand nach Alter",
         description: "Wie lange die Ware schon auf Lager liegt",
       },
+      prepaidValue: {
+        label: "Guthaben bei Lieferanten",
+        description: "Was auf im Voraus bezahlten Konten übrig ist",
+      },
+      prepaidLow: {
+        label: "Guthaben zum Aufladen",
+        description: "Im Voraus bezahlte Konten, die knapp oder leer sind",
+      },
+      prepaidBalances: {
+        label: "Guthaben je Lieferant",
+        description: "Das größte Guthaben zuerst",
+      },
     },
     columns: {
+      supplier: "Lieferant",
       age: "Alter",
       quantity: "Menge",
       value: "Wert",

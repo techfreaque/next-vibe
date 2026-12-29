@@ -53,8 +53,21 @@ export const translations: typeof enTranslations = {
         label: "Existencias por antigüedad",
         description: "Cuánto tiempo lleva la mercancía en almacén",
       },
+      prepaidValue: {
+        label: "Saldo prepagado con proveedores",
+        description: "Lo que queda en las cuentas que pagas por adelantado",
+      },
+      prepaidLow: {
+        label: "Saldos por recargar",
+        description: "Cuentas prepagadas con poco saldo o vacías",
+      },
+      prepaidBalances: {
+        label: "Saldo prepagado por proveedor",
+        description: "El saldo mayor primero",
+      },
     },
     columns: {
+      supplier: "Proveedor",
       age: "Antigüedad",
       quantity: "Cantidad",
       value: "Valor",

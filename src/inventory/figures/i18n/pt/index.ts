@@ -53,8 +53,21 @@ export const translations: typeof enTranslations = {
         label: "Estoque por idade",
         description: "Há quanto tempo os produtos estão em estoque",
       },
+      prepaidValue: {
+        label: "Saldo pré-pago com fornecedores",
+        description: "O que resta nas contas pagas antecipadamente",
+      },
+      prepaidLow: {
+        label: "Saldos a recarregar",
+        description: "Contas pré-pagas com pouco ou nenhum saldo",
+      },
+      prepaidBalances: {
+        label: "Saldo pré-pago por fornecedor",
+        description: "O maior saldo primeiro",
+      },
     },
     columns: {
+      supplier: "Fornecedor",
       age: "Idade",
       quantity: "Quantidade",
       value: "Valor",
