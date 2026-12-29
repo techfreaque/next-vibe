@@ -4,7 +4,7 @@
  * the turn timing reads this by the AI SDK tool call id once the step ends.
  */
 import type { DirectLaneEvidence } from "./direct-fetch";
-import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
+import type { FetchLaneMemory, ScrapeAttempt } from "./scraper/types";
 
 export interface FetchUrlTurnTiming {
   winningLane?: "browser" | "request" | "direct" | "scrapingbee";

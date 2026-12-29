@@ -18,7 +18,7 @@ beforeEach(() => {
   agentEnv.SCRAPPEY_API_KEY = "scraper-test-key";
   agentEnv.SCRAPINGBEE_API_KEY = undefined;
   service.clearScrappeyAccountHold();
-  service.clearLaneMemoryForTest();
+  service.memory.clearLaneMemoryForTest();
   Object.defineProperty(service, "EARLY_DIRECT_PROBE", {
     value: true,
     configurable: true,

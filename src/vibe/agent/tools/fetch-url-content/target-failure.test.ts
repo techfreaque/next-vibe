@@ -7,7 +7,8 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
-import { FetchUrlContentRepository, type ScrapeAttempt } from "./repository";
+import { FetchUrlContentRepository } from "./repository";
+import type { ScrapeAttempt } from "./scraper/types";
 import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);

@@ -26,12 +26,9 @@ import { agentEnv } from "../../env";
 import { DIRECT_FILE_MAX_BYTES } from "./direct-fetch";
 import * as htmlConversion from "./html-conversion";
 import { scopedTranslation } from "./i18n";
-import {
-  challengeWallBeatScrapers,
-  FetchUrlContentRepository,
-  type ScrapeAttempt,
-  shouldRetryScrapeMode,
-} from "./repository";
+import { FetchUrlContentRepository } from "./repository";
+import { challengeWallBeatScrapers, shouldRetryScrapeMode } from "./scraper/site-answer";
+import type { ScrapeAttempt } from "./scraper/types";
 import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
@@ -50,7 +47,7 @@ beforeEach(() => {
   );
   // Lane memory is per host: one test's quiet or status-less browser host
   // (example.test) must not steer the next test's lanes.
-  FetchUrlContentRepository.getFetchUrlService().clearLaneMemoryForTest();
+  FetchUrlContentRepository.getFetchUrlService().memory.clearLaneMemoryForTest();
 });
 
 afterEach(() => {
@@ -4988,7 +4985,7 @@ describe("Quiet browser hedge", () => {
       },
     );
     try {
-      await service.rememberChallengeWall(`https://${host}/first`);
+      await service.memory.rememberChallengeWall(`https://${host}/first`);
       const other = await service.fetchUrl(`https://${host}/second`, fixture);
       expect(other).toMatchObject({
         ok: true,

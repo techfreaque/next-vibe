@@ -70,7 +70,7 @@ import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import type { FetchUrlContentT } from "./i18n";
 import type { OwnStorageFile } from "./own-storage-file";
 import { withFetchProviderReceipts } from "./provider-receipts";
-import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
+import type { FetchLaneMemory, ScrapeAttempt } from "./scraper/types";
 import { fetchSelfHostGuidance } from "./self-host-guidance";
 import {
   type FetchUrlTurnTiming,

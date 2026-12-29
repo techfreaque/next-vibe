@@ -1,0 +1,266 @@
+/** What the lanes prove about the site: refused, down, or a fault of the supplier. */
+
+import "server-only";
+
+import { type DirectLaneEvidence, isRobotsPolicyReset } from "../direct-fetch";
+import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "../public-url";
+import type {
+  FetchResult,
+  KeptStatuslessPage,
+  ScrapeAttempt,
+  ScrapeResponseEvidence,
+  ScrappeyResponse,
+} from "./types";
+
+export function robotsPolicyTimedOut(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    evidence?.outcome === "deadline" &&
+    (evidence.phase === "robots-request" || evidence.phase === "robots-body")
+  );
+}
+
+/**
+ * The site's retrieved robots.txt disallows this path: the site's own answer
+ * to the request, the same one the direct-first lane returns.
+ */
+export function isRetrievedRobotsDisallow(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    evidence?.outcome === "robots-disallowed" &&
+    (evidence.robotsPolicy?.decision === "disallow-all" ||
+      evidence.robotsPolicy?.decision === "disallow-pattern")
+  );
+}
+
+/**
+ * The site's robots.txt forbids every lane from reading the page: a
+ * retrieved disallow, or a 5xx from the site's own server for robots.txt
+ * (RFC 9309: a server error makes robots.txt a full disallow). Either one is
+ * the site's final answer, so a scraper lane still running cannot change the
+ * outcome and the caller is answered at once. A reset also stops further
+ * attempts because no policy was established. Used by the stand-in racing
+ * the browser lane and by the secondary-provider gate, like the direct-first
+ * lane's robots check (prod yM6fG744NllD3z5M 2026-12-19 10:07: robots.txt
+ * 522, origin down, read by our lane while the browser lane still ran).
+ */
+export function robotsForbidsRead(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    isRetrievedRobotsDisallow(evidence) ||
+    isRobotsPolicyReset(evidence) ||
+    (evidence?.outcome === "robots-unavailable" &&
+      evidence.robotsUnavailableReason === "server-error")
+  );
+}
+
+/**
+ * Every scraper attempt failed the way a down site makes it fail: no
+ * response before its deadline, cancelled by the other lane, or a network
+ * failure reaching the target. A supplier error, a proxy status or any
+ * target answer is not explained by an outage. True for no attempts.
+ */
+export function scraperFailuresExplainedBySiteOutage(
+  attempts: readonly ScrapeAttempt[],
+): boolean {
+  return attempts.every(
+    (attempt) =>
+      !attempt.ok &&
+      (attempt.cancelledByHedge === true ||
+        attempt.failureStage === "target-network" ||
+        (attempt.deadlineFired && attempt.failureStage === "proxy-headers")),
+  );
+}
+
+export function scraperFailureKind(
+  evidence: ScrapeResponseEvidence,
+  timedOut: boolean,
+): string {
+  if (evidence.failureStage === "target-status") {
+    return `http-${evidence.targetStatusCode ?? "unknown"}`;
+  }
+  if (
+    evidence.failureStage === "target-network" &&
+    evidence.targetNetworkFailure
+  ) {
+    return evidence.targetNetworkFailure;
+  }
+  if (evidence.targetStatusCode === 407) {
+    return "proxy-authentication";
+  }
+  if (evidence.failureStage === "proxy-status") {
+    const status = `http-${evidence.upstreamStatus ?? "unknown"}`;
+    return evidence.proxyErrorCode
+      ? `${status}-${evidence.proxyErrorCode}`
+      : status;
+  }
+  if (
+    evidence.failureStage === "proxy-body" &&
+    evidence.invalidTargetStatusShape
+  ) {
+    return `invalid-target-status-${evidence.invalidTargetStatusShape}`;
+  }
+  return timedOut
+    ? "deadline"
+    : (evidence.proxyErrorCode ?? evidence.proxyBodyRead ?? "unclassified");
+}
+
+/**
+ * A failed first lane that still carried the site's own answer, while the
+ * other lane then verified the site's status. That verified status is the
+ * whole outcome; the site refusal row keeps both phases.
+ * - A verified page without a target status, held aside (prod KJUjRJn0:
+ *   statusless browser page, request verified 404).
+ * - CODE-0021: the supplier wrapped the status the site answered in an error
+ *   envelope (prod cdwnc1 04:11: "Target HTTP 307", request verified 403).
+ * - A verified 407 behind the anti-bot vendor the supplier named, when the
+ *   other lane verified the site's bot refusal 403/429 (prod FFGHtYod:
+ *   recaptcha 407, request verified 403). A 407 without both can be the
+ *   supplier's own proxy (the vendor field also names plain CDNs) and keeps
+ *   its error.
+ */
+export function firstLaneCarriedSiteAnswer(
+  attempt: ScrapeAttempt,
+  verifiedStatus: number,
+): boolean {
+  if (
+    attempt.failureStage === "proxy-body" &&
+    attempt.invalidTargetStatusShape === "missing" &&
+    attempt.solutionVerified === true &&
+    attempt.proxyBodyStatus === "success"
+  ) {
+    return true;
+  }
+  if (
+    attempt.failureStage === "proxy-status" &&
+    attempt.proxyErrorCode === "CODE-0021" &&
+    attempt.targetStatusCode !== undefined
+  ) {
+    return true;
+  }
+  return (
+    attempt.failureStage === "proxy-result" &&
+    attempt.targetStatusCode === 407 &&
+    attempt.solutionVerified === true &&
+    attempt.supplierAntibotProvider !== undefined &&
+    (verifiedStatus === 403 || verifiedStatus === 429)
+  );
+}
+
+/**
+ * A fetch that failed without a verified target status (other lane timed
+ * out, scraper error) answers with the verified statusless page if one lane
+ * kept it. A verified status from the other lane (e.g. 404) stands.
+ */
+export function keepStatuslessPage(
+  result: FetchResult<ScrappeyResponse>,
+  kept: KeptStatuslessPage,
+): FetchResult<ScrappeyResponse> {
+  if (
+    result.ok ||
+    result.blockedByPolicy ||
+    robotsForbidsRead(result.directStandIn?.evidence) ||
+    !kept.page ||
+    (result.solutionVerified === true && result.targetStatusCode !== undefined)
+  ) {
+    return result;
+  }
+  return {
+    ok: true,
+    data: kept.page,
+    scraperAttempts: result.scraperAttempts,
+    laneMemory: result.laneMemory,
+    statuslessPageMode: kept.mode,
+  };
+}
+
+/** Whether trying the other Scrappey mode could recover this failure. */
+export function shouldRetryScrapeMode(failure: {
+  blockedByPolicy?: true;
+  failureStage?: ScrapeResponseEvidence["failureStage"];
+  isCallerError?: boolean;
+  solutionVerified?: boolean;
+  upstreamStatus?: number;
+  targetStatusCode?: number;
+}): boolean {
+  if (
+    failure.blockedByPolicy ||
+    failure.isCallerError ||
+    failure.failureStage === "target-no-content"
+  ) {
+    return false;
+  }
+  const target = failure.targetStatusCode;
+  // Keep reporting known target refusals immediately. A proxy authentication
+  // or explicitly unverified status can recover in plain-request mode.
+  if (
+    failure.solutionVerified !== false &&
+    target !== undefined &&
+    target >= 400 &&
+    target < 500 &&
+    target !== 407
+  ) {
+    return false;
+  }
+  const status = failure.upstreamStatus;
+  // No headers / dropped body / empty 2xx solution, or a scraper 5xx.
+  return status === undefined || status < 300 || status >= 500;
+}
+
+/** The supplier says it could not solve the site's challenge. */
+function unsolved(phase: ScrapeAttempt): boolean {
+  return (
+    phase.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge === true
+  );
+}
+
+/**
+ * Our direct lane got the site's verified 403/429 and every scraper lane
+ * failed against its wall: a request lane reported an unsolved challenge
+ * and no lane got past it (the others hit their deadline or also reported
+ * the challenge). A supplier outage without a challenge never counts.
+ */
+export function challengeWallBeatScrapers(
+  directLane: DirectLaneEvidence | undefined,
+  phases: readonly ScrapeAttempt[],
+): boolean {
+  if (
+    directLane?.outcome !== "http-status" ||
+    (directLane.status !== 403 && directLane.status !== 429) ||
+    phases.length === 0
+  ) {
+    return false;
+  }
+  return (
+    phases.some(unsolved) &&
+    phases.every(
+      (phase) =>
+        !phase.ok &&
+        phase.cancelledByHedge !== true &&
+        (unsolved(phase) || phase.deadlineFired),
+    )
+  );
+}
+
+export function policyBlocked(): Extract<FetchResult<never>, { ok: false }> {
+  return {
+    ok: false,
+    error: "Target refused by hosted fetch policy",
+    blockedByPolicy: true,
+  };
+}
+
+export function validateUrl(url: string): FetchResult<void> {
+  const refusal = fetchUrlRejection(url);
+  return refusal
+    ? {
+        ok: false,
+        error: PUBLIC_FETCH_URL_HINT,
+        isCallerError: true,
+        urlRejection: refusal,
+      }
+    : { ok: true, data: undefined };
+}

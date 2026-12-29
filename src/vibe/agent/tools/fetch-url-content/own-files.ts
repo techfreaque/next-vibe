@@ -1,0 +1,311 @@
+/** Links to this instance: own files are read as the caller, private ones refused. */
+
+import "server-only";
+
+import { coreEnv } from "next-vibe/core/env";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { isStorageUrl } from "../../chat/storage/storage-url";
+import { THREAD_MESSAGES_ALIAS } from "../../chat/threads/[threadId]/messages/constants";
+import { cortexReadUrlPath } from "../../cortex/_shared/document-download";
+import { CORTEX_READ_ALIAS } from "../../cortex/constants";
+import { RUN_CODE_ALIAS } from "../run-code/constants";
+import { selectFetchUrlContent } from "./content-preview";
+import type { FetchUrlContentGetResponseOutput } from "./definition";
+import {
+  decodeBody,
+  DIRECT_FETCH_MAX_BYTES,
+  DIRECT_FILE_MAX_BYTES,
+  looksLikeText,
+  readableContentKind,
+  readPdfPage,
+  skipsHtmlConversion,
+} from "./direct-fetch";
+import { convertHtmlInWorker } from "./html-conversion";
+import type { FetchUrlContentT } from "./i18n";
+import {
+  isOwnInstanceUrl,
+  isOwnPublicPage,
+  ownInstancePathCategory,
+} from "./own-instance-url";
+import type { OwnStorageFile } from "./own-storage-file";
+import { isLocalStorageUrl } from "./public-url";
+
+export function refuseOwnAppRoute(
+  url: string,
+  t: FetchUrlContentT,
+): ErrorResponseType | null {
+  const target = URL.parse(url, coreEnv.NEXT_PUBLIC_APP_URL);
+  if (!isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+    return null;
+  }
+  if (
+    target &&
+    /^\/(?:[a-z-]+\/)?threads\/private(?:\/|$)/i.test(target.pathname)
+  ) {
+    return withRouteFailureSource(
+      fail({
+        message: t("get.errors.privateThread", {
+          tool: THREAD_MESSAGES_ALIAS,
+        }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+      "handler-result",
+      "fetch-target-private-thread",
+    );
+  }
+  if (isOwnPublicPage(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+    return null;
+  }
+
+  const pathCategory = ownInstancePathCategory(
+    url,
+    coreEnv.NEXT_PUBLIC_APP_URL,
+  );
+  return withRouteFailureSource(
+    fail({
+      message:
+        pathCategory === "api"
+          ? t("get.errors.ownApiUrl", { tool: TOOL_HELP_ALIAS })
+          : t("get.errors.ownInstanceUrl"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    }),
+    "handler-result",
+    "fetch-target-own-instance-url",
+    {
+      pathCategory,
+      hasQuery: Boolean(target?.search),
+      pathDepth: target?.pathname.split("/").filter(Boolean).length,
+    },
+  );
+}
+
+export async function refusePrivateFileUrl(
+  url: string,
+  t: FetchUrlContentT,
+  caller?: {
+    user: JwtPayloadType;
+    toolExecutionContext: ToolExecutionContext;
+    logger: EndpointLogger;
+  },
+): Promise<ErrorResponseType | null> {
+  const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
+  if (path) {
+    return withRouteFailureSource(
+      fail({
+        message: t("get.errors.privateCortexFile", {
+          tool: CORTEX_READ_ALIAS,
+          path,
+        }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+      "handler-result",
+      "fetch-target-private-cortex-file",
+    );
+  }
+  if (isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
+    // Name only tools this caller can run: guests were sent to run_code, a
+    // customer tool, and got 403 (prod 2026-12-19 sBcS8kYM).
+    const callable = async (toolName: string): Promise<boolean> => {
+      if (!caller) {
+        return true;
+      }
+      const { ExecuteToolGuards } =
+        await import("next-vibe/execute-tool/repository/guards");
+      return ExecuteToolGuards.isToolCallable({ toolName, ...caller });
+    };
+    const [canRead, canProcess] = await Promise.all([
+      callable(CORTEX_READ_ALIAS),
+      callable(RUN_CODE_ALIAS),
+    ]);
+    return withRouteFailureSource(
+      fail({
+        message:
+          canRead && canProcess
+            ? t("get.errors.privateStorageFile", {
+                reader: CORTEX_READ_ALIAS,
+                processor: RUN_CODE_ALIAS,
+              })
+            : canRead
+              ? t("get.errors.privateStorageFileNoProcessor", {
+                  reader: CORTEX_READ_ALIAS,
+                })
+              : t("get.errors.privateStorageFileNoTools"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      }),
+      "handler-result",
+      "fetch-target-private-storage-file",
+    );
+  }
+  return null;
+}
+
+/**
+ * An own Cortex download link read in-process as the calling user (their
+ * own files only, normal permissions). Never goes to the external scraper.
+ */
+export async function readOwnCortexFile(
+  url: string,
+  user: JwtPayloadType | undefined,
+  locale: CountryLanguage | undefined,
+  logger: EndpointLogger,
+): Promise<ResponseType<FetchUrlContentGetResponseOutput> | null> {
+  const path = cortexReadUrlPath(url, coreEnv.NEXT_PUBLIC_APP_URL);
+  if (!path || !user || user.isPublic || !locale) {
+    return null;
+  }
+  const { CortexReadRepository } = await import("../../cortex/read/repository");
+  const { scopedTranslation: cortexReadTranslation } =
+    await import("../../cortex/read/i18n");
+  const read = await CortexReadRepository.readFile({
+    userId: user.id,
+    user,
+    locale,
+    path,
+    logger,
+    t: cortexReadTranslation.scopedT(locale).t,
+  });
+  if (!read.success) {
+    return read;
+  }
+  return success({
+    success: true,
+    message: read.data.responsePath,
+    content: read.data.content,
+    fetchedUrl: url,
+    truncated: read.data.truncated,
+  });
+}
+
+/**
+ * The caller's own chat storage file behind a link of this instance, read
+ * as the caller (own-storage-file.ts). null = not a storage link the caller
+ * owns: the private-file refusal answers.
+ */
+export async function loadOwnStorageFile(
+  url: string,
+  user: JwtPayloadType | undefined,
+  locale: CountryLanguage | undefined,
+  logger: EndpointLogger,
+): Promise<OwnStorageFile | "unreadable" | null> {
+  // Any host: the storage route's thread and file ids name the file, and the
+  // ownership check decides. Stored links are root-relative, and a model
+  // put an invented subdomain in front of one (prod 2026-12-25 qTlIwd6k,
+  // ten calls), which the media tools already accept.
+  if (!user || !locale || !isStorageUrl(url)) {
+    return null;
+  }
+  const { readOwnStorageFile } = await import("./own-storage-file");
+  return readOwnStorageFile({ url, user, locale, logger });
+}
+
+export function ownStorageFileUnreadable(
+  t: FetchUrlContentT,
+): ResponseType<FetchUrlContentGetResponseOutput> {
+  return fail({
+    message: t("get.errors.ownStorageFileUnreadable"),
+    errorType: ErrorResponseTypes.INTERNAL_ERROR,
+  });
+}
+
+export function conversionFailure(
+  message: string,
+  status: string,
+  inputChars: number,
+  t: FetchUrlContentT,
+): ErrorResponseType {
+  return withRouteFailureSource(
+    fail({
+      message: t("get.errors.internal.detail", { message }),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    }),
+    "handler-result",
+    "fetch-html-conversion-failed",
+    { status, inputChars },
+  );
+}
+
+/**
+ * An own storage file answered exactly as a public URL of its type: text
+ * types go through the same page conversion and query selection, files the
+ * page reader cannot extract get the same saveTo guidance.
+ */
+export async function ownStorageFileAsPage(
+  file: OwnStorageFile,
+  url: string,
+  query: string | undefined,
+  t: FetchUrlContentT,
+  startedAt: number,
+): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+  const notice = (
+    message: string,
+  ): ResponseType<FetchUrlContentGetResponseOutput> =>
+    success(
+      {
+        message,
+        content: "",
+        fetchedUrl: url,
+        timeElapsed: Date.now() - startedAt,
+      },
+      { isErrorResponse: true },
+    );
+  if (file.bytes.byteLength === 0) {
+    return notice(t("get.errors.target.emptyBody"));
+  }
+  const kind = readableContentKind(file.mimeType || undefined);
+  const body =
+    file.bytes.byteLength > DIRECT_FETCH_MAX_BYTES
+      ? null
+      : kind === "pdf"
+        ? await readPdfPage(file.bytes)
+        : kind === "text" || (kind === "sniff" && looksLikeText(file.bytes))
+          ? decodeBody(file.bytes, null)
+          : null;
+  if (body === null) {
+    return notice(
+      file.bytes.byteLength > DIRECT_FILE_MAX_BYTES
+        ? t("get.errors.saveTo.tooLarge", {
+            limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
+          })
+        : t("get.errors.directUnsupportedContent"),
+    );
+  }
+  if (body.trim() === "") {
+    return notice(t("get.errors.target.emptyBody"));
+  }
+  // Plain text, Markdown, JSON, and CSS stay as they are, like on the direct lane.
+  const converted = skipsHtmlConversion(file.mimeType)
+    ? null
+    : await convertHtmlInWorker(body, url);
+  if (converted && !converted.ok) {
+    return conversionFailure(
+      converted.error,
+      converted.conversionStatus,
+      body.length,
+      t,
+    );
+  }
+  const processed = selectFetchUrlContent(converted?.data ?? body, query);
+  return success({
+    success: true,
+    message: t("get.success.detail", { url }),
+    content: processed.content,
+    fetchedUrl: url,
+    statusCode: 200,
+    timeElapsed: Date.now() - startedAt,
+    truncated: processed.truncated,
+    truncatedNote: processed.truncatedNote,
+  });
+}
