@@ -200,6 +200,8 @@ export class NotificationsRepository {
       return success({
         notifications: rows,
         unreadCount: totals?.unread ?? 0,
+        currentPage: page,
+        pageSizeApplied: limit,
         paginationInfo: {
           totalCount,
           pageCount: Math.max(1, Math.ceil(totalCount / limit)),

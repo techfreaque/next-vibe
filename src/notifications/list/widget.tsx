@@ -16,16 +16,21 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetOnSubmit,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { scopedTranslation as paginationTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
 import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
 import type { ReactNode } from "react";
+
+import { DocumentPageSize } from "@/finance/document-list-ui";
 
 import type definition from "./definition";
 import { useMarkNotificationRead } from "./use-mark-read";
@@ -204,6 +209,9 @@ export function NotificationsListControls({
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
   const value = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const onSubmit = useWidgetOnSubmit();
+  const { t: paginationT } = paginationTranslation.scopedT(locale);
   const { markRead, pending, error } = useMarkNotificationRead();
   const unreadCount = value?.unreadCount ?? 0;
   const items = new Map(value?.notifications.map((item) => [item.id, item]));
@@ -233,6 +241,25 @@ export function NotificationsListControls({
             </Span>
           )}
         </>
+      }
+      footer={
+        value &&
+        value.paginationInfo.totalCount > 0 && (
+          <Div className="flex justify-end px-4 pb-2">
+            <DocumentPageSize
+              label={paginationT("widgets.pagination.itemsPerPage")}
+              value={value.pageSizeApplied}
+              onChange={(size) => {
+                form.setValue(
+                  "paginationInfo",
+                  { page: 1, limit: size },
+                  { shouldDirty: true },
+                );
+                onSubmit?.();
+              }}
+            />
+          </Div>
+        )
       }
       renderCell={(...[column, , { id }]) => {
         const item = typeof id === "string" ? items.get(id) : undefined;

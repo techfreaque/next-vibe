@@ -21,6 +21,7 @@ import { describe, expect } from "vitest";
 import record from "./[notificationId]/definition";
 import { notifications } from "./db";
 import { NotificationType } from "./enum";
+import list from "./list/definition";
 import read from "./read/definition";
 import { NotificationsRepository } from "./repository";
 
@@ -184,6 +185,15 @@ describe("E2E: live notifications", () => {
     await gotoReady("/tools/notifications", async () => {
       await report.waitFor();
       await maintenance.waitFor();
+    });
+
+    const resized = await fixtures.capture(list.GET, async () => {
+      await tools.getByRole("combobox", { name: "Items per page", exact: true }).click();
+      await page.getByRole("option", { name: "10", exact: true }).click();
+    });
+    expect(resized.response).toMatchObject({
+      success: true,
+      data: { currentPage: 1, pageSizeApplied: 10 },
     });
 
     const search = tools.getByPlaceholder("Search notifications");

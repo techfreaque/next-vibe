@@ -76,6 +76,16 @@ const fields = customWidgetObject({
       label: "list.get.response.unreadCount" as const,
       schema: z.coerce.number(),
     }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number(),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number(),
+    }),
     paginationInfo: paginationField({ order: 2 }),
   },
 });
@@ -113,6 +123,8 @@ const { GET } = createEndpoint({
         page: "paginationInfo.page",
         pageSize: "paginationInfo.limit",
         total: "paginationInfo.totalCount",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
       },
       create: false,
       empty: { title: "list.get.emptyTitle", hint: "list.get.emptyHint" },
@@ -147,6 +159,8 @@ const { GET } = createEndpoint({
       default: {
         notifications: [notificationExample],
         unreadCount: 1,
+        currentPage: 1,
+        pageSizeApplied: 20,
         paginationInfo: { totalCount: 1, pageCount: 1 },
       },
     },
