@@ -2,6 +2,7 @@ import "server-only";
 
 import { join, relative } from "node:path";
 
+import { Glob } from "bun";
 import { expect, test } from "bun:test";
 import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
@@ -10,23 +11,35 @@ import packageJson from "../../../../package.json";
 
 const ROOT = join(import.meta.dir, "../../../..");
 const ROUTES = join(ROOT, "src/generated/routes");
+const ENTRY = join(ROOT, "next-server-entry.ts");
 
 /** What only a developer's machine runs: generators, seeds and the builder. */
 const BUILD_CODE =
   /^src\/(?:.*\/)?(?:generator|seeds)\.ts$|^src\/vibe\/core\/generators\/repository\.ts$|^src\/vibe\/tooling\/builder\/repository\//;
 
 // The Next.js build takes twenty minutes to report an import it cannot resolve.
-// This bundles the same route tables with the same exceptions in seconds.
-test("the route handlers of the Next.js server resolve without generators or build tools", async () => {
+// This bundles the same pages and route tables with the same exceptions in seconds.
+test("the pages and route handlers of the Next.js server resolve without generators or build tools", async () => {
   const external = (
     getNextConfig(PHASE_PRODUCTION_BUILD).serverExternalPackages ?? []
   ).flatMap((name) => [name, `${name}/*`]);
+  // One entry for all: Bun writes a whole bundle per entry.
+  const entries = [
+    join(ROUTES, "handlers.ts"),
+    ...new Glob("src/app/**/*.{ts,tsx}").scanSync({
+      cwd: ROOT,
+      absolute: true,
+    }),
+  ];
   const result = await Bun.build({
-    entrypoints: [join(ROUTES, "handlers.ts")],
+    entrypoints: [ENTRY],
+    files: {
+      [ENTRY]: entries.map((file) => `import(${JSON.stringify(file)});`).join("\n"),
+    },
     target: "bun",
     metafile: true,
     throw: false,
-    external: ["next", "next/*", "server-only", ...external],
+    external: ["next", "next/*", "server-only", "*.css", ...external],
     plugins: [
       {
         name: "next-route-tables",
