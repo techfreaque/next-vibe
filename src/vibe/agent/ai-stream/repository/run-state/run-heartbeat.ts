@@ -9,8 +9,8 @@
  * A live run on the peer node keeps beating into the shared DB, so it is
  * never reaped.
  *
- * Claims are removed on release or when the next successful update shows
- * the run no longer owns a row. A quiet provider does not change ownership.
+ * The owner also stops work when a successful update finds its claim gone.
+ * This covers a missed replacement signal. A quiet provider still owns its claim.
  */
 
 import "server-only";
@@ -25,10 +25,12 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads } from "../../../chat/db";
+import { controlAbort } from "./constants";
 
 interface OwnedRun {
   threadId: string;
   release: () => void;
+  controller?: AbortController;
 }
 
 declare global {
@@ -73,6 +75,22 @@ export function registerOwnedRun(
   });
 }
 
+/** Bind the work (local or relayed) once the admitted run starts listening. */
+export function bindOwnedRunController(
+  runId: string,
+  controller: AbortController,
+): void {
+  const run = ownedRuns.get(runId);
+  if (run) {
+    run.controller = controller;
+  }
+}
+
+/** A replacement in this process can stop its predecessor without a hub hop. */
+export function stopReplacedOwnedRun(runId: string): void {
+  ownedRuns.get(runId)?.controller?.abort(controlAbort("replacement"));
+}
+
 /** Stop beating for a claim (its owner released it). */
 export function releaseOwnedRun(runId: string): void {
   ownedRuns.get(runId)?.release();
@@ -105,6 +123,7 @@ export async function beatOwnedRuns(now: Date = new Date()): Promise<number> {
     for (const [runId, registration] of snapshot) {
       if (!stillOwned.has(runId) && ownedRuns.get(runId) === registration) {
         releaseOwnedRun(runId);
+        registration.controller?.abort(controlAbort("replacement"));
       }
     }
     return rows.length;

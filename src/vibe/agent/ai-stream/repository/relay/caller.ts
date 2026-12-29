@@ -79,7 +79,10 @@ import {
   type TurnLease,
 } from "../intake/turn-admission";
 import { controlAbort } from "../run-state/constants";
-import { registerOwnedRun } from "../run-state/run-heartbeat";
+import {
+  bindOwnedRunController,
+  registerOwnedRun,
+} from "../run-state/run-heartbeat";
 import { StreamControl } from "../run-state/stream-control";
 import { stoppedBeforeListening } from "../setup/early-stop";
 import type { HeadlessAiStreamResult } from "../setup/setup";
@@ -740,6 +743,7 @@ export async function runRelayBranch(
   // to there is settled below like any other answer.
   const stopPeer = new AbortController();
   const runId = params.lease.claim?.runId ?? crypto.randomUUID();
+  bindOwnedRunController(runId, stopPeer);
   const control = StreamControl.subscribe(localThreadId, runId, user, logger);
   void control.signal.then(({ source }) => {
     stopPeer.abort(controlAbort(source));
@@ -835,6 +839,7 @@ export async function runRelayBranch(
   ) {
     await params.takeThread({ runId });
     if (params.lease.claim) {
+      bindOwnedRunController(runId, stopPeer);
       StreamControl.replace(params.lease.claim, user, logger);
     }
   }

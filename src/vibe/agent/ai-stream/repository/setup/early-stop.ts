@@ -82,7 +82,7 @@ export async function stoppedBeforeListening(params: {
           .where(eq(chatThreads.id, claim.threadId))
       : [],
   ]);
-  if (claim && thread?.runId && thread.runId !== claim.runId) {
+  if (claim && thread?.runId !== claim.runId) {
     return "replacement";
   }
   return stoppedAt || thread?.state === ThreadStreamingState.ABORTING

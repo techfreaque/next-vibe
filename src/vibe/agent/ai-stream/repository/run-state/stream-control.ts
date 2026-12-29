@@ -25,6 +25,7 @@ import {
 } from "next-vibe/realtime/server/keyed-signal";
 
 import streamDefinition from "../../stream/definition";
+import { stopReplacedOwnedRun } from "./run-heartbeat";
 
 /** Extensible; only `cancel` today (add e.g. `pause` later if needed). */
 export type StreamControlAction = "cancel";
@@ -114,6 +115,7 @@ export class StreamControl {
     if (!claim.replacedRunId) {
       return;
     }
+    stopReplacedOwnedRun(claim.replacedRunId);
     logger.info("[AI Stream] Dispatching replacement cancellation", {
       replacingRunId: claim.runId,
       replacedRunId: claim.replacedRunId,

@@ -142,7 +142,10 @@ import {
   isStreamAbort,
 } from "../run-state/constants";
 import { LocalStreamRuns } from "../run-state/local-stream-runs";
-import { registerOwnedRun } from "../run-state/run-heartbeat";
+import {
+  bindOwnedRunController,
+  registerOwnedRun,
+} from "../run-state/run-heartbeat";
 import { AbortControllerSetup, clearStreamingState } from "../run-state/stream";
 import { StreamControl } from "../run-state/stream-control";
 import {
@@ -966,6 +969,12 @@ async function prepareAiStream(
           ? params.replacedRunId
           : (await admitReplacing(threadId, logger, { runId: streamRunId }))
               ?.replacedRunId;
+      bindOwnedRunController(streamRunId, streamAbortController);
+      StreamControl.replace(
+        { threadId, runId: streamRunId, replacedRunId },
+        user,
+        logger,
+      );
       await emitStreamingState({
         threadId,
         state: ThreadStreamingState.STREAMING,
@@ -976,11 +985,6 @@ async function prepareAiStream(
         user,
         resolvedRelayContext,
       });
-      StreamControl.replace(
-        { threadId, runId: streamRunId, replacedRunId },
-        user,
-        logger,
-      );
     }
     const stopped = await stoppedBeforeListening({
       user,
