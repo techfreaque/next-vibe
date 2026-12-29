@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "दस्तावेज़ खोजें",
     description: "चालान नंबर, ग्राहक या रकम",
-    placeholder: "चालान नंबर, ग्राहक या रकम",
+    placeholder: "नंबर, ग्राहक, रकम",
   },
   status: {
     label: "स्टेटस",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     placeholder: "सभी स्टेटस",
   },
   partnerId: {
-    label: "संपर्क",
+    label: "ग्राहक संपर्क",
     description: "सिर्फ़ इस ग्राहक के दस्तावेज़ दिखाएँ।",
   },
   customerId: {

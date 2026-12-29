@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Szukaj dokumentów",
     description: "Numer faktury, klient lub kwota",
-    placeholder: "Numer faktury, klient lub kwota",
+    placeholder: "Nr, klient, kwota",
   },
   status: {
     label: "Status",
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Wszystkie statusy",
   },
   partnerId: {
-    label: "Kontakt",
+    label: "Kontakt klienta",
     description: "Pokaż tylko dokumenty tego klienta.",
   },
   customerId: {

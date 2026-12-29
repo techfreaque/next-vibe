@@ -257,6 +257,18 @@ export class InvoiceListRepository {
       const selectedCompany = selectedCompanies.find(
         (company) => company.id === selectedCompanyId,
       );
+      const [selectedPartner] = data.partnerId
+        ? await db
+            .select({ id: contactPartners.id, name: contactPartners.name })
+            .from(contactPartners)
+            .where(
+              and(
+                eq(contactPartners.id, data.partnerId),
+                inArray(contactPartners.companyId, [...companyNames.keys()]),
+              ),
+            )
+            .limit(1)
+        : [];
       const selectedCompanyCurrency = z
         .enum(CurrenciesArr)
         .safeParse(selectedCompany?.currency);
@@ -332,6 +344,8 @@ export class InvoiceListRepository {
         selectedCompanyName: selectedCompanyId
           ? (companyNames.get(selectedCompanyId) ?? null)
           : null,
+        selectedPartnerId: selectedPartner?.id,
+        selectedPartnerName: selectedPartner?.name,
         canCreateInvoice,
         invoices: invoiceList,
       });

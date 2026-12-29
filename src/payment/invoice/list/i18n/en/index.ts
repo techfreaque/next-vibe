@@ -94,7 +94,7 @@ export const translations = {
   search: {
     label: "Search documents",
     description: "Invoice number, customer or amount",
-    placeholder: "Invoice number, customer or amount",
+    placeholder: "No., customer, amount",
   },
   status: {
     label: "Status",
@@ -103,7 +103,7 @@ export const translations = {
     placeholder: "All statuses",
   },
   partnerId: {
-    label: "Contact",
+    label: "Customer contact",
     description: "Show only documents for this customer contact.",
   },
   customerId: {

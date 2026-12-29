@@ -101,7 +101,7 @@ export const translations = {
   search: {
     label: "Search documents",
     description: "Bill number, supplier or amount",
-    placeholder: "Bill number, supplier or amount",
+    placeholder: "No., supplier, amount",
   },
   status: {
     label: "Status",

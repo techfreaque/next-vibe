@@ -521,10 +521,9 @@ export function DefinitionWorkspace({
       if (typeof item === "number") {
         return number.format(item);
       }
-      // An id filter (warehouseId) shows the name the loaded rows give it. An
-      // empty list knows no name: a raw id would tell the reader nothing.
+      // Use readable entity names and leave unnamed IDs out of the chip.
       return typeof item === "string"
-        ? (resourceIdLabel(key, item, records) ??
+        ? (resourceIdLabel(key, item, records, result) ??
             (z.uuid().safeParse(item).success ? "" : item))
         : "";
     };

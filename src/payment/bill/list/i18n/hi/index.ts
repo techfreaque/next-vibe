@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "दस्तावेज़ खोजें",
     description: "बिल नंबर, आपूर्तिकर्ता या रकम",
-    placeholder: "बिल नंबर, आपूर्तिकर्ता या रकम",
+    placeholder: "नंबर, आपूर्तिकर्ता, रकम",
   },
   status: {
     label: "स्टेटस",

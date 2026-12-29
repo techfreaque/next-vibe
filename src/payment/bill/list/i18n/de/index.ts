@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Dokumente suchen",
     description: "Belegnummer, Lieferant oder Betrag",
-    placeholder: "Belegnummer, Lieferant oder Betrag",
+    placeholder: "Belegnr., Lieferant, Betrag",
   },
   status: {
     label: "Status",

@@ -80,21 +80,30 @@ export function readResourceRows(
 }
 
 /**
- * A readable name for an id filter value (`warehouseId=<uuid>`), read from
- * the loaded rows: the row that carries the id in the same field names it in
- * `<base>Name` or `<base>` (warehouseId -> warehouseName). Undefined when no
- * loaded row names it.
+ * A readable name for an id filter value. The response can identify the
+ * selection even when no rows match (`selectedWarehouseId` and
+ * `selectedWarehouseName`), otherwise a matching row supplies its name.
  */
 export function resourceIdLabel(
   key: string,
   value: WidgetData,
   rows: readonly { row: ResourceRecord }[],
+  response?: ResourceRecord,
 ): string | undefined {
   const field = key.split(".").at(-1) ?? key;
   if (typeof value !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*Id$/u.test(field)) {
     return undefined;
   }
   const base = field.slice(0, -2);
+  const selectedBase = `selected${base.charAt(0).toUpperCase()}${base.slice(1)}`;
+  const selectedName = ownField(response, `${selectedBase}Name`);
+  if (
+    ownField(response, `${selectedBase}Id`) === value &&
+    typeof selectedName === "string" &&
+    selectedName.trim() !== ""
+  ) {
+    return selectedName;
+  }
   for (const { row } of rows) {
     if (row[field] !== value) {
       continue;

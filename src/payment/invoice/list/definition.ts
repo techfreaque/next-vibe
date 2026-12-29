@@ -184,6 +184,16 @@ const fields = customWidgetObject({
       label: "companyId.label",
       schema: z.string().nullable(),
     }),
+    selectedPartnerId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.uuid().optional(),
+    }),
+    selectedPartnerName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.string().optional(),
+    }),
 
     total: responseField(scopedTranslation, {
       type: WidgetType.TEXT,

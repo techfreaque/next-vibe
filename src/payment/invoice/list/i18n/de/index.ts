@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Dokumente suchen",
     description: "Rechnungsnummer, Kunde oder Betrag",
-    placeholder: "Rechnungsnummer, Kunde oder Betrag",
+    placeholder: "Belegnr., Kunde, Betrag",
   },
   status: {
     label: "Status",
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Alle Status",
   },
   partnerId: {
-    label: "Kontakt",
+    label: "Kundenkontakt",
     description: "Nur Belege dieses Kundenkontakts anzeigen.",
   },
   customerId: {

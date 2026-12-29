@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Hľadať doklady",
     description: "Číslo faktúry, dodávateľ alebo suma",
-    placeholder: "Číslo faktúry, dodávateľ alebo suma",
+    placeholder: "Číslo, dodávateľ, suma",
   },
   status: {
     label: "Stav",

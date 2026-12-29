@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Cari dokumen",
     description: "Nomor tagihan, pemasok, atau jumlah",
-    placeholder: "Nomor tagihan, pemasok, atau jumlah",
+    placeholder: "No., pemasok, jumlah",
   },
   status: {
     label: "Status",

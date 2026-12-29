@@ -237,40 +237,49 @@ export function ControlPanelSearch({
                 );
               })}
               {searchable ? (
-                <Input
-                  id={inputId}
-                  type="text"
-                  value={text}
-                  disabled={disabled}
-                  placeholder={placeholder ?? t("search")}
-                  aria-label={t("searchLabel")}
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={maxLength}
-                  className="h-8 min-w-24 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  onChangeText={(next) =>
-                    setDraft({ base: value, text: next, requested })
-                  }
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                    }
-                  }}
-                />
-              ) : null}
-              {searchable && text && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="unset"
-                  className="me-1 size-7 shrink-0 rounded p-0"
-                  aria-label={t("removeFacet", { label: text })}
-                  disabled={disabled}
-                  onClick={() => setDraft({ base: value, text: "", requested })}
+                <Div
+                  className={cn(
+                    "flex min-w-24 flex-1 flex-row items-center",
+                    facets.length > 0 && "@max-lg/cp:basis-full",
+                  )}
                 >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
-              )}
+                  <Input
+                    id={inputId}
+                    type="text"
+                    value={text}
+                    disabled={disabled}
+                    placeholder={placeholder ?? t("search")}
+                    aria-label={t("searchLabel")}
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={maxLength}
+                    className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                    onChangeText={(next) =>
+                      setDraft({ base: value, text: next, requested })
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                      }
+                    }}
+                  />
+                  {text && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="unset"
+                      className="me-1 size-7 shrink-0 rounded p-0"
+                      aria-label={t("removeFacet", { label: text })}
+                      disabled={disabled}
+                      onClick={() =>
+                        setDraft({ base: value, text: "", requested })
+                      }
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </Button>
+                  )}
+                </Div>
+              ) : null}
             </Div>
           )}
           {hasPanel && (

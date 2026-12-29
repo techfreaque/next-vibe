@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Hľadať doklady",
     description: "Číslo faktúry, zákazník alebo suma",
-    placeholder: "Číslo faktúry, zákazník alebo suma",
+    placeholder: "Číslo, zákazník, suma",
   },
   status: {
     label: "Stav",
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Všetky stavy",
   },
   partnerId: {
-    label: "Kontakt",
+    label: "Kontakt zákazníka",
     description: "Zobraziť iba doklady tohto odberateľa.",
   },
   customerId: {

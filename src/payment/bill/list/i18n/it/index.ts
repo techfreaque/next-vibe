@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
   search: {
     label: "Cerca documenti",
     description: "Numero di fattura, fornitore o importo",
-    placeholder: "Numero di fattura, fornitore o importo",
+    placeholder: "N., fornitore, importo",
   },
   status: {
     label: "Stato",
