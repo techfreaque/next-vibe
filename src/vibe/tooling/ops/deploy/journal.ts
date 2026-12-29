@@ -119,3 +119,15 @@ export function markReleaseRolled(path: string): void {
     });
   }
 }
+
+/** Reconcile the checkpoint after both nodes are independently verified. */
+export function markReleaseVerified(
+  journal: ReleaseJournal,
+  verifiedAt: string,
+): ReleaseJournal {
+  return {
+    ...journal,
+    rolledAt: journal.rolledAt ?? verifiedAt,
+    verifiedAt,
+  };
+}

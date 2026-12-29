@@ -35,7 +35,11 @@ import {
   loadHaDeployConfig,
 } from "../../image-push/ha-config";
 import { scopedTranslation as imagePushTranslation } from "../../image-push/i18n";
-import { HA_NODES, rollStillApplies } from "../../image-push/pair-roll";
+import {
+  HA_NODES,
+  type PairInspection,
+  rollStillApplies,
+} from "../../image-push/pair-roll";
 import { inspectPair, readRunningNode } from "../../image-push/remote";
 import { ImagePushRepository } from "../../image-push/repository";
 import { migrationsSince, planRollback } from "../../image-push/rollback";
@@ -44,6 +48,7 @@ import { scopedTranslation } from "../i18n";
 import { execOpsCommand } from "../source-reader";
 import type { ReleaseRequest, ReleaseResponse } from "./definition";
 import {
+  markReleaseVerified,
   readOpenRollback,
   type RollbackRecord,
   writeRollbackRecord,
@@ -74,6 +79,21 @@ function blocked(report: Report): ResponseType<ReleaseResponse> {
 
 export function runningReleaseMatches(revision: string, nodes: Nodes): boolean {
   return nodes.s1?.revision === revision && nodes.s2?.revision === revision;
+}
+
+export function servingReleaseMatches(
+  revision: string,
+  pair: PairInspection,
+): boolean {
+  return HA_NODES.every((node) => {
+    const inspection = pair[node];
+    return (
+      inspection?.running.revision === revision &&
+      inspection.running.state === "running" &&
+      !inspection.drained &&
+      inspection.zoneDrains.length === 0
+    );
+  });
 }
 
 /** Whether `--mode=resume` means this unfinished rollback. */
@@ -377,7 +397,8 @@ export async function runRelease(
       const path = join(stateDir, `${revision}.json`);
       const rolls =
         !rollback && (request.mode === "roll" || request.mode === "resume");
-      let journal = rolls ? await readJournal(path) : null;
+      let journal =
+        rolls || request.mode === "verify" ? await readJournal(path) : null;
       if (rolls && request.mode === "resume" && !journal) {
         return fail({
           message: t("release.noCheckpoint"),
@@ -492,11 +513,21 @@ export async function runRelease(
           reason: "browserFailed",
         });
       }
+      // Public smoke alone can pass through a drained edge's peer, even on
+      // the desired revision. Inspect both drain views before repairing a journal.
+      const verifyingJournal = request.mode === "verify" && journal;
+      const serving = verifyingJournal
+        ? servingReleaseMatches(
+            revision,
+            await inspectPair(config, join(root, "scripts")),
+          )
+        : true;
       const confirmed = await readNodes();
       if (
         !runningReleaseMatches(revision, confirmed) ||
         confirmed.s1?.startedAt !== nodes.s1?.startedAt ||
-        confirmed.s2?.startedAt !== nodes.s2?.startedAt
+        confirmed.s2?.startedAt !== nodes.s2?.startedAt ||
+        !serving
       ) {
         return blocked({
           revision,
@@ -508,13 +539,25 @@ export async function runRelease(
         });
       }
 
+      const verifiedAt = new Date().toISOString();
+      if (request.mode === "verify") {
+        if (journal) {
+          await writeAtomic(
+            path,
+            JSON.stringify(markReleaseVerified(journal, verifiedAt)),
+          );
+        }
+        return success({
+          report: { revision, nodes: confirmed, browser, status: "verified" },
+        });
+      }
+
       const startedAt = rollback?.startedAt ?? journal?.startedAt;
       if (!startedAt || !edgeReport) {
         return success({
           report: { revision, nodes, browser, status: "verified" },
         });
       }
-      const verifiedAt = new Date().toISOString();
       let edge;
       try {
         const { stdout: report } = await execOpsCommand(
@@ -549,8 +592,11 @@ export async function runRelease(
           imagePushTranslation.scopedT(locale).t,
         );
         writeRollbackRecord(stateDir, { ...rollback, verifiedAt });
-      } else {
-        await writeAtomic(path, JSON.stringify({ ...journal, verifiedAt }));
+      } else if (journal) {
+        await writeAtomic(
+          path,
+          JSON.stringify(markReleaseVerified(journal, verifiedAt)),
+        );
       }
 
       return success({

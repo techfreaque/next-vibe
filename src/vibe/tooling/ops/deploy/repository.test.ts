@@ -7,15 +7,17 @@ import { expect, it } from "bun:test";
 import {
   beginReleaseJournal,
   markReleaseRolled,
+  markReleaseVerified,
   readOpenRollback,
   readReleaseJournal,
   recordReleaseStep,
   releaseJournalPath,
   retireRollback,
+  writeReleaseJournal,
   writeRollbackRecord,
 } from "./journal";
 
-import { resumesRollback, runningReleaseMatches } from "./repository";
+import { resumesRollback, runningReleaseMatches, servingReleaseMatches } from "./repository";
 
 it("requires both running nodes to match the requested release", () => {
   const revision = "0123456789abcdef0123456789abcdef01234567";
@@ -46,6 +48,45 @@ it("records a direct image-push release so resume can find it", () => {
     markReleaseRolled(path);
     expect(readReleaseJournal(path)?.rolledAt).toBeDefined();
     expect(readReleaseJournal(path)?.steps).toEqual(["built", "s1Deployed"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("records verification of an interrupted release once both nodes can serve", () => {
+  const dir = mkdtempSync(join(tmpdir(), "journal-"));
+  const revision = "a".repeat(40);
+  const serving = {
+    running: { id: "image", revision, state: "running" },
+    rollback: null,
+    applied: null,
+    drained: false,
+    zoneDrains: [],
+  };
+  const verifiedAt = "2026-12-29T21:52:00.000Z";
+  try {
+    expect(servingReleaseMatches(revision, { s1: serving, s2: null })).toBe(false);
+    expect(servingReleaseMatches(revision, {
+      s1: serving,
+      s2: { ...serving, drained: true },
+    })).toBe(false);
+    expect(servingReleaseMatches(revision, {
+      s1: { ...serving, zoneDrains: ["s2"] },
+      s2: serving,
+    })).toBe(false);
+    expect(servingReleaseMatches(revision, { s1: serving, s2: serving })).toBe(true);
+
+    const path = releaseJournalPath(dir, revision);
+    beginReleaseJournal(path, revision, "r1230a");
+    recordReleaseStep(path, "s1Deployed");
+    const interrupted = beginReleaseJournal(path, revision, "r1230a");
+    writeReleaseJournal(path, markReleaseVerified(interrupted, verifiedAt));
+    const recorded = readReleaseJournal(path);
+    expect(recorded).toEqual({ ...interrupted, rolledAt: verifiedAt, verifiedAt });
+    expect(markReleaseVerified(
+      { ...interrupted, rolledAt: "2026-12-29T21:51:55.000Z" },
+      verifiedAt,
+    ).rolledAt).toBe("2026-12-29T21:51:55.000Z");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
