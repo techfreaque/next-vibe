@@ -380,7 +380,7 @@ export const translations: typeof enTranslations = {
     title: "Editar los contactos seleccionados",
     titleShort: "Editar contactos",
     description:
-      "Cambie un campo en muchos contactos a la vez: cliente o proveedor, moneda, plazo de pago, lista de precios, país o idioma.",
+      "Cambia el mismo campo en varios contactos a la vez: cliente o proveedor, moneda, plazo de pago, lista de precios, país o idioma.",
     success: {
       title: "Contactos actualizados",
       description: "Cada contacto seleccionado muestra si cambió.",
