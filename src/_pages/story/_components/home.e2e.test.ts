@@ -299,36 +299,49 @@ describe("E2E: story home", () => {
     "demo tool calls render their real widget with results",
     async ({ page, gotoReady }) => {
       await page.setViewportSize(DESKTOP);
-      // Default memory demo (Travel) renders without a click: its populated
-      // widget also proves hydration finished before we start switching tabs.
+      const memoryHeading = page.getByRole("heading", {
+        name: t("home.capabilities.memory.title"),
+        exact: true,
+      });
+      const memoryDemo = memoryHeading.locator("../..");
+      const steps = memoryDemo.getByTestId("steps-summary");
       await gotoReady("/story?tab=unbottled", async () => {
-        await page
-          .getByText("/memories/travel/japan-trip.md", { exact: true })
-          .waitFor();
+        await memoryHeading.scrollIntoViewIfNeeded();
+        await steps.waitFor();
       });
 
       // Regression: demos stored fake tool names (`memories-search`), so the
       // card fell back to a collapsed generic header with no widget.
-      for (const demo of [
+      const demos = [
         { id: "context", path: "/memories/travel/japan-trip.md" },
         { id: "project", path: "/memories/learning/spanish.md" },
-      ] as const) {
-        const tab = page.getByRole("button", {
-          name: t(`home.capabilities.memory.demos.${demo.id}.tab`),
-          exact: true,
-        });
-        await tab.scrollIntoViewIfNeeded();
-        await tab.click();
+      ] as const;
+      for (const demo of demos) {
+        if (demo.id === "project") {
+          await memoryDemo
+            .getByRole("button", {
+              name: t("home.capabilities.memory.demos.project.tab"),
+              exact: true,
+            })
+            .click();
+          await memoryDemo
+            .getByText(demos[0].path, { exact: true })
+            .waitFor({ state: "hidden" });
+        }
+
+        // The compact demo shows the tool result after the visitor opens the steps.
+        expect(await steps.getAttribute("aria-expanded")).toBe("false");
+        await steps.click();
         // Only the cortex-search widget renders the hit path + its excerpt
-        await page.getByText(demo.path, { exact: true }).waitFor();
-        await page
+        await memoryDemo.getByText(demo.path, { exact: true }).waitFor();
+        await memoryDemo
           .getByText(
             t(`home.capabilities.memory.demos.${demo.id}.memoryResult`),
             { exact: true },
           )
           .waitFor();
         expect(
-          await page.getByText("cortex-search", { exact: true }).count(),
+          await memoryDemo.getByText("cortex-search", { exact: true }).count(),
         ).toBe(0);
       }
     },
