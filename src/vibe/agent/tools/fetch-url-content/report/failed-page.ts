@@ -251,10 +251,16 @@ export async function reportFailedPage({
       targetHost: result.urlRejection ? undefined : targetHost,
       firstMode: firstAttempt?.mode,
       firstProxyCode: firstAttempt?.proxyErrorCode,
+      firstUpstreamStatus: firstAttempt?.upstreamStatus ?? null,
+      firstReportedTargetStatus: firstAttempt?.targetStatusCode ?? null,
+      firstSolutionVerified: firstAttempt?.solutionVerified ?? null,
       firstSupplierRequestId:
         firstAttempt?.providerStepEvidence?.supplierRequestId,
       finalMode: lastCompletedLane?.mode,
       finalProxyCode: lastCompletedLane?.proxyErrorCode,
+      finalUpstreamStatus: lastCompletedLane?.upstreamStatus ?? null,
+      finalReportedTargetStatus: lastCompletedLane?.targetStatusCode ?? null,
+      finalSolutionVerified: lastCompletedLane?.solutionVerified ?? null,
       finalSupplierRequestId:
         lastCompletedLane?.providerStepEvidence?.supplierRequestId,
       laneMemory: result.laneMemory,

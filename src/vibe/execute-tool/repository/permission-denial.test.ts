@@ -145,7 +145,7 @@ it("names the skill whose whitelist missed, so a later skill does not repeat the
 
 it("names the saved slot when its own list refused, not the skill (T-251)", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
-  spyOn(logger, "warn").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const permissions = spyOn(
     ExecuteToolGuards,
     "resolveToolPermissions",
@@ -183,6 +183,28 @@ it("names the saved slot when its own list refused, not the skill (T-251)", asyn
           tools: "web-search",
         }),
     );
+    const receipt = warn.mock.calls.find(
+      ([message]) => message === DENIAL_WARNING,
+    )?.[1];
+    expect(receipt).toMatchObject({
+      occurrenceEvidence: {
+        targetAlias: "run_code",
+        reason: "not_in_whitelist",
+        whitelistSource: "favorite",
+        whitelistSize: 1,
+        folderDeniesTarget: false,
+        callerPlatform: Platform.AI,
+      },
+    });
+    if (
+      receipt &&
+      typeof receipt === "object" &&
+      "occurrenceEvidence" in receipt
+    ) {
+      expect(JSON.stringify(receipt.occurrenceEvidence)).not.toContain(
+        toolExecutionContext.skillId,
+      );
+    }
   } finally {
     permissions.mockRestore();
   }

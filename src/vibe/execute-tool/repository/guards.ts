@@ -754,20 +754,26 @@ export class ExecuteToolGuards {
       const logMessage = modelAskedDeniedTool
         ? OperationalOutcome.MODEL_DENIED_TOOL_REFUSED
         : "[RouteExecute] execute-tool denied by permission cascade";
-      const logContext = {
+      const permissionEvidence = {
         targetAlias: target ? getPreferredToolName(target) : "[unrecognized]",
-        targetRequiredRoles: target?.allowedRoles ?? null,
         targetLookupFailed: target === undefined,
         callerPlatform: ctx.platform,
+        folderDeniesTarget: (
+          FOLDER_DENIED_TOOL_IDS[toolExecutionContext.rootFolderId] ?? []
+        ).some((id) => getPreferredName(id) === canonicalToolName),
+        reason: permissionBlock,
+        whitelistSize: permissions.availableTools?.length ?? null,
+        whitelistSource: permissions.availableToolsSource ?? null,
+      };
+      const logContext = {
+        ...permissionEvidence,
+        occurrenceEvidence: permissionEvidence,
+        targetRequiredRoles: target?.allowedRoles ?? null,
         callerRoles: user.roles,
         ...httpValidationEvidence(logger),
         toolName,
         canonicalToolName,
-        folderDeniesTarget: (
-          FOLDER_DENIED_TOOL_IDS[toolExecutionContext.rootFolderId] ?? []
-        ).some((id) => getPreferredName(id) === canonicalToolName),
         headless: toolExecutionContext.headless === true,
-        reason: permissionBlock,
         rootFolderId: toolExecutionContext.rootFolderId,
         isPublic: user.isPublic,
         hasFavorite: Boolean(toolExecutionContext.favoriteId),
@@ -777,12 +783,10 @@ export class ExecuteToolGuards {
         // 2026-12-18 RmQEpIvCykGcXWwQ: fetch-url asked 12 times in a minute).
         skillId: toolExecutionContext.skillId ?? null,
         deniedToolIds: [...permissions.deniedToolIds],
-        whitelistSize: permissions.availableTools?.length ?? null,
         // Who set the list (run-level availableTools from ai-run/cron, the
         // favorite, or the skill) and, when short, what it holds: a cron
         // whose list leaves out a tool its prompt names is then readable
         // from the row alone (prod 4lqjeENzXa8CyxNb: thea cron, 8 tools).
-        whitelistSource: permissions.availableToolsSource ?? null,
         allowedToolIds:
           permissions.availableTools &&
           permissions.availableTools.length <= REFUSAL_ALLOWED_IDS_LIMIT
