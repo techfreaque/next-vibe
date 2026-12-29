@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     title: "Campos personalizados",
     titleShort: "Campos propios",
     description:
-      "Campos adicionales que su empresa agrega a contactos, productos y proyectos, con columnas y filtros en las listas.",
+      "Campos que tu empresa añade a contactos, productos y proyectos. Puedes usarlos como columnas y filtros en las listas.",
     empty: "Todavía no hay campos personalizados",
     emptyHint:
       "Agregue un campo como Zona o Número de contrato. Aparecerá en cada contacto, producto o proyecto.",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     title: "Editar campo personalizado",
     titleShort: "Editar campo",
     description:
-      "Cambie el nombre de un campo, sus opciones o archívelo. Los valores guardados se mantienen.",
+      "Cambia el nombre o las opciones de un campo, o archívalo. Los valores guardados se conservan.",
     action: "Guardar campo",
     success: "Campo guardado",
   },
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     noFields: "Este tipo de registro aún no tiene campos personalizados.",
     manage: "Gestionar campos",
     readOnly:
-      "Puede ver estos valores. Para cambiarlos necesita permisos de miembro.",
+      "Puedes ver los valores. Para cambiarlos necesitas permisos de miembro.",
     choose: "Elegir",
     none: "Ninguno",
   },
@@ -106,15 +106,15 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise el campo",
+      title: "Revisa el campo",
       description: "Falta un valor o tiene un formato incorrecto.",
     },
     network: {
       title: "Sin conexión",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión primero",
+      title: "Inicia sesión primero",
       description:
         "Los campos personalizados pertenecen a una cuenta de empresa.",
     },
@@ -129,15 +129,15 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Algo falló de nuestro lado. Inténtelo de nuevo.",
+      description: "Ha fallado algo de nuestro lado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Inténtelo de nuevo o recargue la página.",
+      description: "Inténtalo de nuevo o recarga la página.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Primero guarde o descarte sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Ese nombre ya existe",

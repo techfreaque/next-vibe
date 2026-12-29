@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     status: "Status",
     label: "Bezeichnung",
     labelHint:
-      "Erscheint im Datensatz und als Listenspalte, genau so, wie Sie es eingeben.",
+      "So, wie du den Namen eingibst, erscheint er im Datensatz und als Spaltenüberschrift.",
     labelPlaceholder: "z. B. Vertriebsgebiet, Vertragsnummer, Maschinentyp",
     fieldType: "Feldtyp",
     options: "Auswahlwerte",
@@ -62,17 +62,17 @@ export const translations: typeof enTranslations = {
     title: "Eigene Felder",
     titleShort: "Eigene Felder",
     description:
-      "Zusatzfelder Ihres Unternehmens für Kontakte, Produkte und Projekte, mit Listenspalten und Filtern.",
+      "Zusatzfelder für die Kontakte, Produkte und Projekte deines Unternehmens. Du kannst sie in Listen als Spalten und Filter nutzen.",
     empty: "Noch keine eigenen Felder",
     emptyHint:
-      "Legen Sie ein Feld wie Vertriebsgebiet oder Vertragsnummer an. Es erscheint dann bei jedem Kontakt, Produkt oder Projekt.",
+      "Lege ein Feld an, etwa für das Vertriebsgebiet oder die Vertragsnummer. Es erscheint dann bei jedem Kontakt, Produkt oder Projekt der gewählten Art.",
     success: "Eigene Felder geladen",
   },
   create: {
     title: "Eigenes Feld anlegen",
     titleShort: "Feld anlegen",
     description:
-      "Legen Sie ein Feld für alle Kontakte, Produkte oder Projekte des Unternehmens an. Die Bezeichnung erscheint genau so, wie Sie sie eingeben.",
+      "Lege ein Feld für alle Kontakte, Produkte oder Projekte des Unternehmens an. Der Name erscheint so, wie du ihn eingibst.",
     action: "Feld anlegen",
     success: "Feld angelegt",
   },
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     title: "Eigenes Feld bearbeiten",
     titleShort: "Feld bearbeiten",
     description:
-      "Benennen Sie ein Feld um, ändern Sie die Auswahlwerte oder archivieren Sie es. Gespeicherte Werte bleiben erhalten.",
+      "Benenne ein Feld um, ändere seine Auswahlmöglichkeiten oder archiviere es. Gespeicherte Werte bleiben erhalten.",
     action: "Feld speichern",
     success: "Feld gespeichert",
   },
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     noFields: "Für diese Datensatzart gibt es noch keine eigenen Felder.",
     manage: "Felder verwalten",
     readOnly:
-      "Sie können diese Werte ansehen. Zum Ändern brauchen Sie Mitgliedsrechte.",
+      "Du kannst die Werte ansehen. Zum Ändern brauchst du Mitgliedsrechte.",
     choose: "Auswählen",
     none: "Keine Angabe",
   },
@@ -113,8 +113,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Keine Verbindung",
-      description:
-        "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es noch einmal.",
     },
     unauthorized: {
       title: "Bitte zuerst anmelden",
@@ -132,17 +131,15 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description:
-        "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.",
+      description: "Bei uns ist etwas schiefgelaufen. Versuch es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description:
-        "Bitte versuchen Sie es erneut oder laden Sie die Seite neu.",
+      description: "Versuch es noch einmal oder lade die Seite neu.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie Ihre Änderungen zuerst.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Bezeichnung schon vergeben",

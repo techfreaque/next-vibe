@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
   title: "Pendientes",
   titleShort: "Pendientes",
   description:
-    "Lo que queda por hacer en su empresa: facturas vencidas, facturas de proveedores por aprobar, movimientos bancarios por contabilizar y declaraciones próximas.",
+    "Lo que tienes pendiente en tu empresa: facturas vencidas, facturas de proveedores por aprobar, movimientos bancarios por contabilizar y declaraciones que vencen pronto.",
   tag: "pendientes",
   companyId: {
     label: "Empresa",
@@ -60,8 +60,11 @@ export const translations: typeof enTranslations = {
     description: "Todo lo que requiere atención",
   },
   errors: {
-    unauthorized: { title: "Sin sesión", description: "Inicie sesión primero" },
-    validation: { title: "Datos no válidos", description: "Revise la empresa" },
+    unauthorized: { title: "Sin sesión", description: "Inicia sesión primero" },
+    validation: {
+      title: "Datos no válidos",
+      description: "Comprueba la empresa",
+    },
     forbidden: {
       title: "Sin acceso",
       description: "No es miembro de esta empresa",

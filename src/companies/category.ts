@@ -29,14 +29,12 @@ export const category: CategoryDefinition = {
   },
   description: {
     "en-US": "Manage legal entities, company settings and team access.",
-    "de-DE":
-      "Verwalten Sie Rechtsträger, Firmeneinstellungen und Zugriffsrechte.",
+    "de-DE": "Verwalte Rechtsträger, Firmeneinstellungen und Zugriffsrechte.",
     "pl-PL": "Zarządzaj firmami, ich ustawieniami i dostępem zespołu.",
     "fr-FR": "Gérez les sociétés, leurs paramètres et les accès des équipes.",
     "it-IT":
-      "Gestisca le aziende, le impostazioni e gli accessi dei collaboratori.",
-    "es-ES":
-      "Gestione las empresas, su configuración y los accesos del equipo.",
+      "Gestisci le aziende, le loro impostazioni e gli accessi del team.",
+    "es-ES": "Gestiona las empresas, su configuración y el acceso del equipo.",
     "sk-SK": "Spravujte firmy, ich nastavenia a prístupy členov tímu.",
     "hi-IN": "कानूनी इकाइयाँ, कंपनी सेटिंग्स और टीम एक्सेस मैनेज करें।",
     "pt-BR":
@@ -64,8 +62,8 @@ export const category: CategoryDefinition = {
         "de-DE": "Zwischen Unternehmen wechseln und Stammdaten bearbeiten.",
         "pl-PL": "Przełączaj firmy i edytuj ich dane.",
         "fr-FR": "Passez d’une entreprise à l’autre et modifiez leurs données.",
-        "it-IT": "Passi da un’azienda all’altra e ne modifichi i dati.",
-        "es-ES": "Cambie de empresa y edite sus datos.",
+        "it-IT": "Passa da un’azienda all’altra e modificane i dati.",
+        "es-ES": "Cambia de empresa y edita los datos de cada una.",
         "sk-SK": "Prepínajte medzi spoločnosťami a upravujte ich údaje.",
         "hi-IN": "कंपनियों के बीच स्विच करें और उनकी जानकारी बदलें।",
         "pt-BR": "Alterne entre empresas e edite os dados de cada uma.",

@@ -110,15 +110,15 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los campos del formulario e inténtelo de nuevo",
+        description: "Revisa los campos del formulario e inténtalo de nuevo",
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para crear una empresa",
+        description: "Inicia sesión para crear una empresa",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para crear una empresa",
+        description: "No tienes permiso para crear una empresa",
       },
       conflict: {
         title: "Ya existe.",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
         title: "No encontrado",

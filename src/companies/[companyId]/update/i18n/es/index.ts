@@ -115,11 +115,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise el formulario e inténtelo de nuevo",
+        description: "Revisa el formulario e inténtalo de nuevo",
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para actualizar detalles de la empresa",
+        description: "Inicia sesión para actualizar los datos de la empresa",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
         title: "Company Not Found",

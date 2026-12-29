@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para ver sus empresas",
+        description: "Inicia sesión para ver tus empresas",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
         title: "No encontrado",

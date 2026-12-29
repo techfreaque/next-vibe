@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
     errors: {
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene permiso para realizar esta acción",
+        description: "No tienes permiso para realizar esta acción",
       },
       notFound: {
         title: "Company Not Found",
@@ -81,8 +81,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description:
-            "Inicie sesión para actualizar las funciones de los miembros",
+          description: "Inicia sesión para cambiar los roles de los miembros",
         },
         forbidden: {
           title: "Propietario",
@@ -100,7 +99,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Comprueba tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "Member Not Found",
@@ -143,7 +142,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para eliminar miembros",
+          description: "Inicia sesión para quitar miembros",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -164,7 +163,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Comprueba tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "Member Not Found",

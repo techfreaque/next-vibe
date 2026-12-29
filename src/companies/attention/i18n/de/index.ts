@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
   title: "Offene Aufgaben",
   titleShort: "Aufgaben",
   description:
-    "Was in Ihrem Unternehmen offen ist: überfällige Rechnungen, Lieferantenrechnungen zur Freigabe, ungebuchte Bankumsätze und fällige Meldungen.",
+    "Was in deinem Unternehmen ansteht: überfällige Rechnungen, Lieferantenrechnungen zur Freigabe, ungebuchte Bankumsätze und fällige Meldungen.",
   tag: "Aufgaben",
   companyId: {
     label: "Unternehmen",
@@ -53,8 +53,7 @@ export const translations: typeof enTranslations = {
     overdueSince: "Überfällig seit {{date}}",
     open: "Öffnen",
     loading: "Offene Aufgaben werden geladen…",
-    selectCompany:
-      "Wählen Sie ein Unternehmen, um seine offenen Aufgaben zu sehen.",
+    selectCompany: "Wähle ein Unternehmen, um seine offenen Aufgaben zu sehen.",
   },
   success: {
     title: "Offene Aufgaben geladen",
@@ -67,11 +66,11 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Ungültige Eingabe",
-      description: "Prüfen Sie das Unternehmen",
+      description: "Prüfe das Unternehmen",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Sie sind kein Mitglied dieses Unternehmens",
+      description: "Du bist kein Mitglied dieses Unternehmens",
     },
     server: {
       title: "Serverfehler",
@@ -92,7 +91,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen",
+      description: "Du hast ungespeicherte Änderungen",
     },
   },
 };

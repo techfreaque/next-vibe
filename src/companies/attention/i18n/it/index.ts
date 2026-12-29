@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
     overdueSince: "In ritardo dal {{date}}",
     open: "Apri",
     loading: "Controllo del lavoro in sospeso…",
-    selectCompany: "Scelga un'azienda per vedere il lavoro in sospeso.",
+    selectCompany: "Scegli un’azienda per vedere le attività in sospeso.",
   },
   success: {
     title: "Lavoro in sospeso caricato",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Dati non validi",
-      description: "Controlli l'azienda",
+      description: "Controlla l’azienda",
     },
     forbidden: {
       title: "Accesso negato",

@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Einladung verarbeitet",
       description:
-        "Hat die E-Mail-Adresse ein Konto, ist die Person jetzt Mitglied. Noch kein Konto? Bitten Sie sie, sich damit zu registrieren, und laden Sie sie danach erneut ein.",
+        "Gibt es zu dieser E-Mail-Adresse ein Konto, ist die Person jetzt Mitglied. Sonst bitte sie, sich mit dieser Adresse zu registrieren, und lade sie danach erneut ein.",
     },
     response: {
       email: "E-Mail",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
       back: "Zurück zu Mitgliedern",
       invited: "Einladung verarbeitet",
       invitedHint:
-        "Hat {{email}} ein Konto, ist die Person jetzt Mitglied. Noch kein Konto? Bitten Sie sie, sich mit dieser E-Mail zu registrieren, und laden Sie sie danach erneut ein.",
+        "Gibt es ein Konto für {{email}}, ist die Person jetzt Mitglied. Sonst bitte sie, sich mit dieser Adresse zu registrieren, und lade sie danach erneut ein.",
     },
   },
 };

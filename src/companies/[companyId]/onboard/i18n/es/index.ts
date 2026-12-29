@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión a bordo de una empresa",
+        description: "Inicia sesión para configurar una empresa",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
         "Elige la plantilla que corresponda al país del perfil de la empresa.",
       server: {
         title: "Error del servidor",
-        description: "No se puede completar a bordo",
+        description: "No se pudo terminar la configuración inicial",
       },
       unknown: {
         title: "Error desconocido",

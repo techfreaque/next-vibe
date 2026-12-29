@@ -39,11 +39,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para ver a los miembros de la empresa",
+        description: "Inicia sesión para ver a los miembros de la empresa",
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no es miembro de esta empresa",
+        description: "No eres miembro de esta empresa",
       },
       conflict: {
         title: "Conflicto",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
         title: "Company Not Found",

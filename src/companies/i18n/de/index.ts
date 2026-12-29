@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     errors: {
       forbidden: {
         title: "Zugriff verweigert",
-        description: "Sie haben keine Berechtigung für diese Aktion",
+        description: "Du hast keine Berechtigung für diese Aktion",
       },
       notFound: {
         title: "Unternehmen nicht gefunden",
@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Rollen zu ändern",
+          description: "Melde dich an, um Rollen zu ändern",
         },
         forbidden: {
           title: "Nur Inhaber",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um Mitglieder zu entfernen",
+          description: "Melde dich an, um Mitglieder zu entfernen",
         },
         forbidden: {
           title: "Zugriff verweigert",
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
-          description: "Sie haben nicht gespeicherte Änderungen",
+          description: "Du hast ungespeicherte Änderungen",
         },
       },
       success: {

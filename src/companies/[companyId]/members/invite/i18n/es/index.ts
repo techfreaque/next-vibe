@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para invitar a miembros",
+        description: "Inicia sesión para invitar a miembros",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
         title: "Usuario No encontrado",
