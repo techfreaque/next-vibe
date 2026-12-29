@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     closeTill: "Bargeld zählen",
     search: {
       label: "Produkte suchen",
-      placeholder: "Artikel suchen oder Strichcode scannen",
+      placeholder: "Suchen oder Strichcode scannen",
       hint: "öffnet die Suche. Mit der Eingabetaste fügst du den Artikel hinzu.",
       clear: "Suche leeren",
     },

@@ -214,49 +214,60 @@ export function Rows({
     onOpen !== undefined && result.rows.some((row) => row.actions?.length);
   const list = (
     <Div className="divide-y">
-      {result.rows.map((row) => (
-        <Div key={row.key} className="flex min-w-0 flex-col">
-          <ListItem
-            className={ROW}
-            wrapSubtitle={display === "table"}
-            title={formatCell(name, row, locale)}
-            subtitle={rest
-              .filter(
-                (column) => !isNumeric(column) && column.type !== "status",
-              )
-              .map((column) => formatCell(column, row, locale))
-              .filter((text) => text !== "–")
-              .join(" · ")}
-            badges={rest
-              .filter(({ type }) => type === "status")
-              .map((column) => pill(column, row, locale))}
-            trailing={
-              <Div className="flex flex-col items-end tabular-nums">
-                {amounts(row)
-                  .slice(0, showsAll ? undefined : 1)
-                  .map((text, index) => (
-                    <Span
-                      key={text}
-                      className={
-                        index === 0
-                          ? "text-sm"
-                          : "text-xs text-muted-foreground"
-                      }
-                    >
-                      {text}
-                    </Span>
-                  ))}
+      {result.rows.map((row) => {
+        const values = amounts(row)
+          .slice(0, showsAll ? undefined : 1)
+          .map((text, index) => (
+            <Span
+              key={text}
+              className={
+                index === 0 ? "text-sm" : "text-xs text-muted-foreground"
+              }
+            >
+              {text}
+            </Span>
+          ));
+        return (
+          <Div key={row.key} className="flex min-w-0 flex-col">
+            <ListItem
+              className={ROW}
+              wrapTitle={display === "table"}
+              wrapSubtitle={display === "table"}
+              title={formatCell(name, row, locale)}
+              subtitle={rest
+                .filter(
+                  (column) => !isNumeric(column) && column.type !== "status",
+                )
+                .map((column) => formatCell(column, row, locale))
+                .filter((text) => text !== "–")
+                .join(" · ")}
+              badges={rest
+                .filter(({ type }) => type === "status")
+                .map((column) => pill(column, row, locale))}
+              meta={
+                display === "table" && values.length > 0 ? (
+                  <Div className="flex min-w-0 flex-col gap-1 tabular-nums [overflow-wrap:anywhere]">
+                    {values}
+                  </Div>
+                ) : undefined
+              }
+              trailing={
+                display !== "table" && values.length > 0 ? (
+                  <Div className="flex flex-col items-end tabular-nums">
+                    {values}
+                  </Div>
+                ) : undefined
+              }
+              onClick={opener(row.link, onOpen)}
+            />
+            {onOpen && row.actions?.length ? (
+              <Div className="flex flex-wrap gap-2 px-3 pb-3">
+                {rowActions(row, onOpen)}
               </Div>
-            }
-            onClick={opener(row.link, onOpen)}
-          />
-          {onOpen && row.actions?.length ? (
-            <Div className="flex flex-wrap gap-2 px-3 pb-3">
-              {rowActions(row, onOpen)}
-            </Div>
-          ) : null}
-        </Div>
-      ))}
+            ) : null}
+          </Div>
+        );
+      })}
     </Div>
   );
   return (
