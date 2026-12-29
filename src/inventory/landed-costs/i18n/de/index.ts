@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Bezugsnebenkosten",
     titleShort: "Bezugsnebenkosten",
     description:
-      "Legen Sie Fracht, Zoll und Umschlagkosten auf Wareneingänge um und prüfen Sie frühere Umlagen.",
+      "Fracht, Zoll und andere Anschaffungsnebenkosten auf eingegangene Ware umlegen. Bestand auf Lager bekommt einen höheren Stückpreis, bereits verkaufte Einheiten gehen in den Wareneinsatz.",
     success: "Bezugsnebenkosten geladen",
     add: "Fracht oder Zoll umlegen",
     addCost: "Kosten hinzufügen",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Vedľajšie obstarávacie náklady",
     titleShort: "Vedľajšie náklady",
     description:
-      "Rozpočítajte dopravu, clo a manipuláciu na prijatý tovar a skontrolujte predchádzajúce rozpočítania.",
+      "Doprava, clo a ďalšie náklady na obstaranie pripočítané k prijatému tovaru. Kusy na sklade dostanú vyššiu jednotkovú cenu, už predané kusy idú do nákladov na predaný tovar.",
     success: "Vedľajšie náklady načítané",
     add: "Pripočítať dopravu alebo clo",
     addCost: "Pridať náklad",

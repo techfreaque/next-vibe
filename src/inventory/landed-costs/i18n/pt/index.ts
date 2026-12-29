@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Custos de aquisição",
     titleShort: "Custos de aquisição",
     description:
-      "Rateie os custos de frete, alfândega e manuseio entre as mercadorias recebidas e consulte rateios anteriores.",
+      "Frete, imposto de importação e outros custos de compra somados ao estoque recebido. O que ainda está em estoque fica com custo unitário maior, e o que já foi vendido vai para o custo das mercadorias vendidas (CMV).",
     success: "Custos de aquisição carregados",
     add: "Lançar frete ou imposto",
     addCost: "Adicionar custo",

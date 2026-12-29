@@ -5,6 +5,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
 import {
   formatDocDate,
   formatMoney,
@@ -19,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
 import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
+import { ToolPageCaption } from "next-vibe/unified-ui/templates/control-panel/frame";
 import type { JSX, ReactNode } from "react";
 
 import { BookingStatus } from "./booking-status";
@@ -122,6 +124,9 @@ export function LandedCostsControls({
         ) : undefined
       }
     >
+      <ToolPageCaption>
+        <P className="text-sm text-muted-foreground">{t("list.description")}</P>
+      </ToolPageCaption>
       {children}
     </CollectionButtons>
   );

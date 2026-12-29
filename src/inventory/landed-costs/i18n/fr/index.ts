@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Frais d'approche",
     titleShort: "Frais d'approche",
     description:
-      "Répartissez les frais de transport, de douane et de manutention sur les marchandises reçues et consultez les répartitions précédentes.",
+      "Transport, droits de douane et autres frais d'achat ajoutés au stock reçu. Les unités encore en stock prennent un coût unitaire plus élevé, celles déjà vendues passent en coût des ventes.",
     success: "Frais d'approche chargés",
     add: "Ajouter transport ou douane",
     addCost: "Ajouter un frais",

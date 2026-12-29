@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Gastos en destino",
     titleShort: "Gastos en destino",
     description:
-      "Reparte los gastos de transporte, aduana y manipulación entre las mercancías recibidas y consulta repartos anteriores.",
+      "Flete, aranceles y otros gastos de compra que se suman a la mercancía recibida. Las unidades en stock suben de coste unitario y las ya vendidas pasan al coste de ventas.",
     success: "Gastos en destino cargados",
     add: "Añadir flete o aranceles",
     addCost: "Añadir gasto",

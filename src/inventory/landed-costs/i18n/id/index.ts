@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Biaya perolehan tambahan",
     titleShort: "Biaya perolehan",
     description:
-      "Alokasikan ongkos angkut, bea masuk, dan biaya penanganan ke barang yang diterima, lalu tinjau alokasi sebelumnya.",
+      "Ongkos kirim, bea masuk, dan biaya pembelian lain yang ditambahkan ke barang yang sudah diterima. Unit yang masih ada di gudang mendapat harga pokok per unit lebih tinggi, unit yang sudah terjual masuk ke harga pokok penjualan.",
     success: "Biaya perolehan dimuat",
     add: "Tambah ongkos kirim atau bea",
     addCost: "Tambah biaya",

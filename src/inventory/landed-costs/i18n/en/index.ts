@@ -18,7 +18,7 @@ export const translations = {
     title: "Landed costs",
     titleShort: "Landed costs",
     description:
-      "Allocate freight, customs duty and handling to received stock, and review past allocations.",
+      "Freight, customs duty and other purchase costs added onto received stock. Units still in stock get a higher unit cost, units already sold move the cost to cost of goods sold.",
     success: "Landed costs loaded",
     add: "Add freight or duty",
     addCost: "Add cost",

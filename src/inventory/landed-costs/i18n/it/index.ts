@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Oneri accessori di acquisto",
     titleShort: "Oneri accessori",
     description:
-      "Ripartisci i costi di trasporto, dogana e movimentazione sulla merce ricevuta e consulta le ripartizioni precedenti.",
+      "Trasporto, dazi doganali e altri oneri di acquisto caricati sulla merce ricevuta. Le unità ancora a magazzino salgono di costo unitario, quelle già vendute finiscono nel costo del venduto.",
     success: "Oneri accessori caricati",
     add: "Aggiungi trasporto o dazi",
     addCost: "Aggiungi costo",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Koszty zakupu",
     titleShort: "Koszty zakupu",
     description:
-      "Rozlicz koszty transportu, cła i przeładunku na przyjęty towar i sprawdź wcześniejsze rozliczenia.",
+      "Transport, cło i inne koszty zakupu doliczone do przyjętego towaru. Towar na stanie dostaje wyższy koszt jednostkowy, a część już sprzedana trafia w koszt własny sprzedaży.",
     success: "Koszty zakupu wczytane",
     add: "Dolicz transport lub cło",
     addCost: "Dodaj koszt",
