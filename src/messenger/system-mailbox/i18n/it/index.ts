@@ -449,8 +449,11 @@ export const translations: typeof enTranslations = {
     mailDeliveryFailed:
       "Il server di posta non ha potuto accettare il messaggio.",
     mailConnectionFailed: "Impossibile connettersi alla casella di posta.",
-    cannotReply:
-      "Questo messaggio richiede un Message-ID valido e un indirizzo di risposta.",
+    cannotReply: "Questo messaggio deve avere un solo indirizzo di risposta.",
+    replyInvalidMessageId: "Il Message-ID di questo messaggio non è valido.",
+    replySelfAddress: "L’indirizzo di risposta appartiene a questa casella.",
+    replyOriginalUnresolved:
+      "Impossibile identificare il messaggio originale nell’inoltro.",
     staleInbox:
       "Gli ID della posta in arrivo sono cambiati. Aggiorna la posta in arrivo e usa gli ID attuali.",
     suppressionUnavailable:

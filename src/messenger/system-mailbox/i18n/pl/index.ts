@@ -442,8 +442,11 @@ export const translations: typeof enTranslations = {
       "Nie udało się sprawdzić ani zarezerwować odpowiedzi. Nie wysłano wiadomości.",
     mailDeliveryFailed: "Serwer pocztowy nie przyjął wiadomości.",
     mailConnectionFailed: "Nie udało się połączyć ze skrzynką.",
-    cannotReply:
-      "Wiadomość musi mieć prawidłowy Message-ID i jeden adres do odpowiedzi.",
+    cannotReply: "Ta wiadomość musi mieć dokładnie jeden adres do odpowiedzi.",
+    replyInvalidMessageId: "Ta wiadomość ma nieprawidłowy Message-ID.",
+    replySelfAddress: "Adres do odpowiedzi należy do tej skrzynki.",
+    replyOriginalUnresolved:
+      "Nie udało się ustalić, którą wiadomość przekazano.",
     staleInbox:
       "Identyfikatory skrzynki się zmieniły. Odśwież listę i użyj aktualnych UID.",
     suppressionUnavailable: "Wspólna lista blokad jest niedostępna.",

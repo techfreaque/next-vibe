@@ -447,8 +447,11 @@ export const translations: typeof enTranslations = {
       "Impossible de vérifier ou de réserver l’envoi de la réponse. Aucun e-mail n’a été envoyé.",
     mailDeliveryFailed: "Le serveur de messagerie n’a pas accepté le message.",
     mailConnectionFailed: "Impossible de se connecter à la boîte de réception.",
-    cannotReply:
-      "Le message doit avoir un Message-ID valide et une seule adresse de réponse.",
+    cannotReply: "Ce message doit avoir une seule adresse de réponse.",
+    replyInvalidMessageId: "Le Message-ID de ce message n’est pas valide.",
+    replySelfAddress: "L’adresse de réponse appartient à cette boîte mail.",
+    replyOriginalUnresolved:
+      "Impossible d’identifier le message d’origine dans ce transfert.",
     staleInbox:
       "Les identifiants de la boîte ont changé. Actualisez la liste et utilisez les UID actuels.",
     suppressionUnavailable: "La liste d’exclusion commune est indisponible.",

@@ -512,29 +512,31 @@ export function findSentReply(
 
 export function markInboxAnswered(
   config: SystemMailboxConfig["imap"],
-  messageId: string,
+  messageId: string | undefined,
   inbound?: { uid: number; uidValidity: number },
 ): Promise<void> {
   return withImap(
     config,
     async (imap) => {
       const box = await openUidInbox(imap, false);
-      const matching = await searchUids(imap, [
-        ["HEADER", "MESSAGE-ID", messageId],
-      ]);
-      const headers = await fetchRaw(
-        imap,
-        matching,
-        "HEADER.FIELDS (MESSAGE-ID)",
-      );
       const uids = new Set<number>();
-      for (const header of headers) {
-        const mail = await parseMail(header.raw, mailParserOptions);
-        if (mail.messageId === messageId) {
-          uids.add(header.uid);
+      if (messageId) {
+        const matching = await searchUids(imap, [
+          ["HEADER", "MESSAGE-ID", messageId],
+        ]);
+        const headers = await fetchRaw(
+          imap,
+          matching,
+          "HEADER.FIELDS (MESSAGE-ID)",
+        );
+        for (const header of headers) {
+          const mail = await parseMail(header.raw, mailParserOptions);
+          if (mail.messageId === messageId) {
+            uids.add(header.uid);
+          }
         }
       }
-      // A reply to a forwarded original answers the forwarded inbox item too.
+      // The selected inbox item can be a forwarded copy or have no Message-ID.
       if (inbound && box.uidvalidity === inbound.uidValidity) {
         uids.add(inbound.uid);
       }

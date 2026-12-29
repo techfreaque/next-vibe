@@ -447,7 +447,11 @@ export const translations: typeof enTranslations = {
       "Odpoveď sa nepodarilo overiť ani rezervovať. E-mail nebol odoslaný.",
     mailDeliveryFailed: "Poštový server správu neprijal.",
     mailConnectionFailed: "Nepodarilo sa pripojiť k poštovej schránke.",
-    cannotReply: "Správa musí mať platný Message-ID a jednu adresu na odpoveď.",
+    cannotReply: "Správa musí mať práve jednu adresu na odpoveď.",
+    replyInvalidMessageId: "Táto správa má neplatný Message-ID.",
+    replySelfAddress: "Adresa na odpoveď patrí tejto schránke.",
+    replyOriginalUnresolved:
+      "V preposlanej správe sa nepodarilo určiť pôvodnú správu.",
     staleInbox:
       "Identifikátory správ sa zmenili. Obnovte zoznam a použite aktuálne UID.",
     suppressionUnavailable:

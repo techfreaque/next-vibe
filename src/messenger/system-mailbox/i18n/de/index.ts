@@ -445,8 +445,11 @@ export const translations: typeof enTranslations = {
       "Die Antwort konnte nicht geprüft oder reserviert werden. Es wurde keine E-Mail gesendet.",
     mailDeliveryFailed: "Der Mailserver konnte die Nachricht nicht annehmen.",
     mailConnectionFailed: "Die Verbindung zum Postfach ist fehlgeschlagen.",
-    cannotReply:
-      "Diese Mail braucht eine gültige Message-ID und genau eine Antwortadresse.",
+    cannotReply: "Diese Mail braucht genau eine Antwortadresse.",
+    replyInvalidMessageId: "Die Message-ID dieser Mail ist ungültig.",
+    replySelfAddress: "Die Antwortadresse gehört zu diesem Postfach.",
+    replyOriginalUnresolved:
+      "Die ursprüngliche Nachricht der Weiterleitung ließ sich nicht ermitteln.",
     staleInbox:
       "Die IDs im Posteingang haben sich geändert. Lade die Liste neu und nutze die aktuellen IDs.",
     suppressionUnavailable:

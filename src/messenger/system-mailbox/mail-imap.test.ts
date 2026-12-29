@@ -474,3 +474,21 @@ it("marks the exact inbound mail and the valid forwarding UID Answered and expos
   const inbox = await listInbox(connection, { limit: 2, unreadOnly: false });
   expect(inbox.messages.find((message) => message.uid === 42)?.answered).toBe(true);
 });
+
+it("reads a message with only From and marks its current inbox UID Answered", async () => {
+  const { markInboxAnswered, readInboxMessage } = await import("./imap-ops");
+  fetchedRaw.set(42, Buffer.from("From: Sender <reply@example.net>\r\n\r\n"));
+  expectedReadOnly = true;
+  expect(await readInboxMessage(connection, 42)).toMatchObject({
+    messageId: "",
+    replyAddress: "reply@example.net",
+  });
+  expect(writes).toEqual([]);
+
+  expectedReadOnly = false;
+  await markInboxAnswered(connection, undefined, { uid: 42, uidValidity: 8 });
+  expect(writes).toEqual([]);
+  await markInboxAnswered(connection, undefined, { uid: 42, uidValidity: 7 });
+  expect(searches).toEqual([]);
+  expect(writes).toEqual([{ uids: [42], flags: "\\Answered" }]);
+});
