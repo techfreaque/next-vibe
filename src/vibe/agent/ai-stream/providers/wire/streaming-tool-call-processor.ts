@@ -1191,7 +1191,7 @@ export async function processStreamingResponseWithToolCalls(
           toolCalls = [unparsed];
           returnedUnparsed = true;
           // The chat loop reports whether the model's next request carried
-          // the invalid-input error (tool-parts.ts logValidationFailure).
+          // the invalid-input error (validation-failure.ts).
           logger.info(
             `[${providerName}] Returned an unparsed tool call to the model`,
             {
@@ -1215,7 +1215,7 @@ export async function processStreamingResponseWithToolCalls(
         }
         // An unfinished call goes back to the model as invalid tool input, so
         // it can resend it in this turn; the chat loop reports whether its
-        // next request carried that error (tool-parts.ts logValidationFailure).
+        // next request carried that error (validation-failure.ts).
         if (!unparsed) {
           parseFailureReported = true;
           const evidence = {

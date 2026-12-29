@@ -14,17 +14,7 @@ import {
   mediaUrlSchema,
 } from "../../../chat/storage/storage-url";
 import { describeToolArgShape } from "./execute-tool-args";
-
-function isPlainRecord(
-  v: WidgetData | undefined,
-): v is { [key: string]: WidgetData } {
-  return (
-    typeof v === "object" &&
-    v !== null &&
-    !Array.isArray(v) &&
-    !(v instanceof Date)
-  );
-}
+import { isPlainRecord } from "./plain-record";
 
 export function mediaReferenceFormat(
   input: WidgetData,

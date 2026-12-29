@@ -21,9 +21,10 @@ import {
   claimResultToolCallId,
   type PendingToolData,
 } from "../run-state/stream";
+import { onToolError } from "./tool-error";
 import { parseToolResultOutput } from "./tool-failure-log";
 import type { ToolInputPreviews } from "./tool-input-previews";
-import { onToolCall, onToolError, onToolResult } from "./tool-parts";
+import { onToolCall, onToolResult } from "./tool-parts";
 import { toolValidationIssues } from "./truncated-tool-calls";
 
 type CallPart = Extract<TextStreamPart<ToolSet>, { type: "tool-call" }>;

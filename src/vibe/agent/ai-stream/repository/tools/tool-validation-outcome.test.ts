@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { stoppedAtUserLimit } from "./tool-parts";
+import { stoppedAtUserLimit } from "./tool-validation-outcome";
 
 const balanceStop = {
   aborted: false,

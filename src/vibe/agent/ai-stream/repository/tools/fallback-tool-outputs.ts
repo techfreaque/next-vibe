@@ -5,7 +5,7 @@
  * tool-help, or named in prompt-engineered markup). The SDK answers such a
  * call with "Model tried to call unavailable tool" and starts the next step
  * without waiting for the stream consumer, while onToolError runs the tool
- * through execute-tool (tool-parts.ts). The model then read "unavailable"
+ * through execute-tool (discovered-tool.ts). The model then read "unavailable"
  * although the tool ran (prod 2026-12-07: a generate_image refusal with a
  * clear fix never reached Uncensored LM). The consumer settles each call
  * here; the next step waits for those calls and reads their real outcome.

@@ -1772,7 +1772,7 @@ async function* transformEvents(
         // chat loop joins this evidence to the call and reports it once:
         // as an outcome if the model's next request carried that error,
         // otherwise as "[AI Stream] Invalid model tool arguments"
-        // (tool-parts.ts logValidationFailure).
+        // (validation-failure.ts).
         const message = `[${opts.provider}] Streamed tool-call arguments are not valid JSON`;
         const details = {
           ...evidence,

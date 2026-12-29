@@ -142,7 +142,7 @@ export class TurnTiming {
   }> = [];
   /**
    * Tools the loop ran itself after the SDK refused the call (a tool name
-   * the model was not offered, tool-parts.ts executeFallbackTool). The SDK
+   * the model was not offered, discovered-tool.ts). The SDK
    * times them as 0 ms; their run happened inside the tool-error persistence
    * (prod u9h65j7L90EUXHEN 2026-12-18: three direct fetch-url calls, 17-34 s
    * of Scrappey each, reported as 35 s of our own "tool-persistence").

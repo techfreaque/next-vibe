@@ -939,7 +939,7 @@ export class StreamLoop implements StreamLoopState {
             tools,
             stopWhen: async ({ steps }): Promise<boolean> => {
               // The SDK does not wait for the stream consumer. Discovered
-              // tools run there (tool-parts.ts onToolError): wait for their
+              // tools run there (tool-error.ts): wait for their
               // outcome, which can also stop the loop (confirmation, endLoop).
               const fallbackCalls = (steps.at(-1)?.content ?? []).flatMap(
                 (part) =>
