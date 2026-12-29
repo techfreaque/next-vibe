@@ -50275,6 +50275,7 @@ const chunk4: EndpointMeta[] = [
           agents: [
             {
               name: "fix-login",
+              title: "Fix the login",
               model: "claude-haiku-4.5",
               status: "running",
               threadId: "019e0000-0000-7000-8000-000000000000",
@@ -50300,7 +50301,7 @@ const chunk4: EndpointMeta[] = [
     title: "Écrire à un agent en cours",
     titleShort: "Écrire à l’agent",
     description:
-      "Envoyez un message à un agent en cours. Il le lit après l'outil qu'il utilise et en tient compte aussitôt. Si aucun tour n'est actif, le message attend le prochain lancement sous ce nom.",
+      "Écrivez à l’un de vos agents, par son nom ou l’identifiant de sa conversation. S’il est en cours, il lit le message après l’outil qu’il utilise et en tient compte aussitôt. Sinon, le message est enregistré et il le lira quand vous le relancerez avec ai-run.",
     icon: "send",
     category: "ai",
     subCategory: "Inference",
