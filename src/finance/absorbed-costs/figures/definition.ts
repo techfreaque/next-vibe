@@ -61,6 +61,18 @@ const { GET } = createEndpoint({
       overTime: senseFigureField(scopedTranslation, "series", {
         label: "figures.overTime",
       }),
+      attempts: senseFigureField(scopedTranslation, "scalar", {
+        label: "response.totalAttempts",
+      }),
+      unsettled: senseFigureField(scopedTranslation, "scalar", {
+        label: "response.unsettledAttempts",
+      }),
+      daily: senseFigureField(scopedTranslation, "records", {
+        label: "response.days",
+      }),
+      waived: senseFigureField(scopedTranslation, "records", {
+        label: "response.waived",
+      }),
       byModel: senseFigureField(scopedTranslation, "groups", {
         label: "figures.byModel",
       }),

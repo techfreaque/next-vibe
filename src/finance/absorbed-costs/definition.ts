@@ -13,6 +13,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -92,6 +93,7 @@ const { GET } = createEndpoint({
   subCategory: "Monitoring",
   tags: ["tag"],
   allowedRoles: [UserRole.ADMIN],
+  ui: { kind: "dashboard", scope: "platform" },
   options: {
     formOptions: { autoSubmit: true, debounceMs: 0 },
   },
@@ -106,6 +108,7 @@ const { GET } = createEndpoint({
         description: "fields.days.description",
         schema: z.coerce.number().int().min(1).max(90).default(14),
       }),
+      ...dashboardFields(scopedTranslation, { period: "fields.days.label" }),
       windowFrom: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.windowFrom",
@@ -169,6 +172,18 @@ const { GET } = createEndpoint({
     requests: { default: { days: 14 } },
     responses: {
       default: {
+        view: {
+          dashboard: FINANCE_ABSORBED_COSTS_ALIAS,
+          title: "Absorbed provider cost",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         windowFrom: "2026-11-23",
         windowTo: "2026-12-06",
         totalAbsorbedUsd: 1.9512,

@@ -16,6 +16,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import { sharedRead } from "next-vibe/dataflow/dashboard/shared-read";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CHARGE_WAIVERS } from "@/credits/charge-waiver";
@@ -33,6 +37,9 @@ import { dayKey, startOfUtcDay } from "../logic";
 import { PROVIDER_ADAPTERS } from "../sources/providers";
 import type { AbsorbedCostsRequest, AbsorbedCostsResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { absorbedCostsDashboard } from "./layout";
+
+type AbsorbedCostsReport = Omit<AbsorbedCostsResponse, "view">;
 
 /** Models listed, biggest absorbed cost first. */
 const MAX_MODELS = 20;
@@ -89,7 +96,7 @@ function shapeAbsorbedCosts(
   groups: readonly AbsorbedCostGroup[],
   coveredCosts: readonly CoveredProviderCost[],
   range: { from: Date; to: Date },
-): AbsorbedCostsResponse {
+): AbsorbedCostsReport {
   const total = empty();
   const byDay = new Map<
     string,
@@ -195,7 +202,7 @@ export class AbsorbedCostsRepository {
   /** Shared input for the report and its dashboard figures. */
   static async read(range: { from: Date; to: Date }): Promise<{
     groups: AbsorbedCostGroup[];
-    report: AbsorbedCostsResponse;
+    report: AbsorbedCostsReport;
   }> {
     const [groups, coveredCosts] = await Promise.all([
       absorbedCostGroups(range),
@@ -203,6 +210,39 @@ export class AbsorbedCostsRepository {
     ]);
     return { groups, report: shapeAbsorbedCosts(groups, coveredCosts, range) };
   }
+
+  static readonly readShared = sharedRead(
+    ({
+      from,
+      to,
+    }: {
+      from: Date;
+      to: Date;
+      locale: CountryLanguage;
+      logger: EndpointLogger;
+    }) => `${from.toISOString()}|${to.toISOString()}`,
+    async ({
+      from,
+      to,
+      locale,
+      logger,
+    }): Promise<
+      ResponseType<Awaited<ReturnType<typeof AbsorbedCostsRepository.read>>>
+    > => {
+      try {
+        return success(await AbsorbedCostsRepository.read({ from, to }));
+      } catch (error) {
+        logger.error(
+          "[Finance] Absorbed provider cost report failed",
+          parseError(error),
+        );
+        return fail({
+          message: scopedTranslation.scopedT(locale).t("errors.server.title"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+    },
+  );
 
   private static async coveredCosts(range: {
     from: Date;
@@ -249,27 +289,35 @@ export class AbsorbedCostsRepository {
     }));
   }
 
-  static async get(
+  static async openDashboard(
     data: AbsorbedCostsRequest,
+    user: JwtPrivatePayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
-    now: Date = new Date(),
   ): Promise<ResponseType<AbsorbedCostsResponse>> {
+    const now = new Date();
     const to = new Date(startOfUtcDay(now).getTime() + FINANCE_CONFIG.dayMs);
     const from = new Date(to.getTime() - data.days * FINANCE_CONFIG.dayMs);
-    try {
-      const { report } = await this.read({ from, to });
-      return success(report);
-    } catch (error) {
-      logger.error("[Finance] Absorbed provider cost report failed", {
-        days: data.days,
-        error: parseError(error).message,
-      });
-      const { t } = scopedTranslation.scopedT(locale);
-      return fail({
-        message: t("errors.server.title"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+    const range = data.period
+      ? sensePeriodRange(data.period, now)
+      : { from, to };
+    const opened = await SenseDashboardRepository.open({
+      shipped: absorbedCostsDashboard,
+      title: scopedTranslation.scopedT(locale).t("title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      defaultRange: range,
+      editing: data.editing,
+      logger,
+    });
+    if (!opened.success) {
+      return opened;
     }
+    const result = await this.readShared({ ...range, locale, logger });
+    return result.success
+      ? success({ ...result.data.report, ...opened.data })
+      : result;
   }
 }
