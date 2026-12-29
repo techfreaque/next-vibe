@@ -34,6 +34,7 @@ import {
   hasAiRunModelSource,
   mayUseNamedAiRunSession,
 } from "../../agent/ai-stream/run/constants";
+import { getEnvAvailability } from "../../agent/availability/env-availability";
 import {
   FOLDER_ALLOWS_REMOTE_TOOLS,
   FOLDER_BLOCKED_CALLBACK_MODES,
@@ -58,22 +59,15 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
-import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
-import { getEnvAvailability } from "../../agent/env-availability";
-import { rememberCallMessages } from "../../agent/fetch-url-content/address-origin";
-import {
-  FETCH_URL_ALIAS,
-  FETCH_URL_SHORT_ALIAS,
-} from "../../agent/fetch-url-content/constants";
-import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
-import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../agent/media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../agent/media/describe-video/constants";
+import { IMAGE_CROP_ALIAS } from "../../agent/media/image-crop/constants";
 import {
   IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
   IMAGE_GEN_ALIAS,
   IMAGE_TOOL_ARGUMENT_GUIDANCE,
-} from "../../agent/image-generation/constants";
-import { scopedTranslation as imageGenTranslation } from "../../agent/image-generation/i18n";
+} from "../../agent/media/image-generation/constants";
+import { scopedTranslation as imageGenTranslation } from "../../agent/media/image-generation/i18n";
 import {
   filterImageGenModels,
   getBestImageGenModel,
@@ -81,35 +75,22 @@ import {
   getImageGenRoutes,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
-} from "../../agent/image-generation/models";
+} from "../../agent/media/image-generation/models";
 import {
   formatShortImagePromptLimits,
   getImagePromptLimit,
-} from "../../agent/image-generation/prompt-limits";
-import { imageReferenceRefusal } from "../../agent/image-generation/reference-refusal";
+} from "../../agent/media/image-generation/prompt-limits";
+import { imageReferenceRefusal } from "../../agent/media/image-generation/reference-refusal";
 import {
   STUDIO_DEFAULTS_ALIAS,
   STUDIO_DEFAULTS_SAVE_ALIAS,
-} from "../../agent/media-studio/defaults/constants";
-import { getUnavailableModelIds } from "../../agent/models/all-models";
-import { isModelOptionImageBased } from "../../agent/models/models";
-import { formatPromptChars } from "../../agent/models/prompt-limits";
-import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
-import {
-  RUN_CODE_ALIAS,
-  RUN_CODE_KEBAB_ALIAS,
-} from "../../agent/run-code/constants";
-import {
-  SKILL_CREATE_ALIAS,
-  SKILL_UPDATE_ALIAS,
-  SKILLS_LIST_ALIAS,
-} from "../../agent/skills/constants";
-import { ModelSelectionType } from "../../agent/skills/enum";
-import { TEXT_TO_SPEECH_ALIAS } from "../../agent/text-to-speech/constants";
-import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
-import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
-import { scopedTranslation as videoGenTranslation } from "../../agent/video-generation/i18n";
+} from "../../agent/media/media-studio/defaults/constants";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../agent/media/text-to-speech/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/media/video-audio-mux/constants";
+import { VIDEO_FRAME_ALIAS } from "../../agent/media/video-frame/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
+import { scopedTranslation as videoGenTranslation } from "../../agent/media/video-generation/i18n";
 import {
   getBestVideoGenModel,
   getVideoGenModelById,
@@ -120,10 +101,29 @@ import {
   VideoGenModelId,
   type VideoGenModelOption,
   videoGenModelRequiresImage,
-} from "../../agent/video-generation/models";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
-import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
-import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
+} from "../../agent/media/video-generation/models";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
+import { viewImageToolReferenceSchema } from "../../agent/media/view-image/reference";
+import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { isModelOptionImageBased } from "../../agent/models/models";
+import { formatPromptChars } from "../../agent/models/prompt-limits";
+import {
+  SKILL_CREATE_ALIAS,
+  SKILL_UPDATE_ALIAS,
+  SKILLS_LIST_ALIAS,
+} from "../../agent/skills/constants";
+import { ModelSelectionType } from "../../agent/skills/enum";
+import { rememberCallMessages } from "../../agent/tools/fetch-url-content/address-origin";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "../../agent/tools/fetch-url-content/constants";
+import { publicFetchUrlSchema } from "../../agent/tools/fetch-url-content/public-url";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "../../agent/tools/run-code/constants";
+import { WEB_SEARCH_ALIAS } from "../../agent/tools/web-search/constants";
 import {
   endpointToToolName,
   getPreferredName,

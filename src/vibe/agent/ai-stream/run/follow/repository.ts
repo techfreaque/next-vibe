@@ -17,7 +17,7 @@ import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { isUuid } from "../../../chat/slugify";
-import { stripThinkTags } from "../../../text-to-speech/content-processing";
+import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { AgentEventType, AgentStatus } from "../enum";
 import { aiRunNames } from "../names/db";
 import { type AgentVerbParams, asAgentOwner } from "../owner";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getMaxToolCountAllPlatforms } from "next-vibe/agent/chat/default-tool-counts";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   getAvailableChatModelCount,
   getAvailableChatProviderCount,

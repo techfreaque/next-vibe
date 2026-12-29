@@ -4,7 +4,7 @@
  * /[locale]/story/blog/uncensored-ai-image-generator
  *
  * Models, labs, filter levels, inputs and prices are read from
- * src/vibe/agent/image-generation/models.ts (cheapest public route, standard
+ * src/vibe/agent/media/image-generation/models.ts (cheapest public route, standard
  * markup, same rounding as billing). Free credits, plans and packs come from
  * the products catalog. Nothing numeric is hardcoded in copy.
  */
@@ -13,13 +13,13 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "next-vibe/agent/image-generation/constants";
+} from "next-vibe/agent/availability/env-availability";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "next-vibe/agent/media/image-generation/constants";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/media/image-generation/models";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
 import {
   chargeForRouteCredits,
   isModelOptionImageBased,

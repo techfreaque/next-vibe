@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // ── Definition imports ───────────────────────────────────────────────────────
 import { isUuid } from "../chat/slugify";
-import { SttModelId } from "../speech-to-text/models";
+import { SttModelId } from "../media/speech-to-text/models";
 import skillSingleEndpoint from "./[id]/definition";
 import skillPublishEndpoint from "./[id]/publish/definition";
 import skillReportEndpoint from "./[id]/report/definition";

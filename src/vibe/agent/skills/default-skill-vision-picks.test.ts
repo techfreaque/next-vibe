@@ -19,7 +19,7 @@ import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "../env-availability";
+} from "../availability/env-availability";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "./config";
 
 const user: JwtPayloadType = {

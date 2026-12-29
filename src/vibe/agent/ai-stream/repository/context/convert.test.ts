@@ -17,7 +17,7 @@ import {
 import { ChatMediaNames } from "../../../chat/storage/chat-media-names";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { ChatFileRepository } from "../../../chat/threads/files/[threadId]/[filename]/repository";
-import type { FfmpegWorkspace } from "../../../shared/ffmpeg";
+import type { FfmpegWorkspace } from "../../../media/shared/ffmpeg";
 import {
   ChatModelId,
   type ChatModelOption,
@@ -821,7 +821,7 @@ it("counts stored media for a token estimate without reading it", async () => {
   const urlUtils = await import("../../../chat/storage/url-utils");
   const storageUrl = await import("../../../chat/storage/storage-url");
   const readSpy = spyOn(urlUtils, "fetchStorageFileAsBase64");
-  const compactVideo = await import("../../../describe-video/compact-video");
+  const compactVideo = await import("../../../media/describe-video/compact-video");
   const encodeSpy = spyOn(compactVideo, "compactVideoForVision");
   const logger = createEndpointLogger(false, defaultLocale);
   const userMsg: ChatMessage = {
@@ -900,7 +900,7 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
     );
 
   it("encodes them side by side, keeps their order and stops with the turn", async () => {
-    const compactVideo = await import("../../../describe-video/compact-video");
+    const compactVideo = await import("../../../media/describe-video/compact-video");
     const bothStarted = Promise.withResolvers<void>();
     const signals: Array<AbortSignal | undefined> = [];
     const encodeSpy = spyOn(
@@ -959,7 +959,7 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
   });
 
   it("six videos and a second user's one stay within the server's encoder limit", async () => {
-    const ffmpeg = await import("../../../shared/ffmpeg");
+    const ffmpeg = await import("../../../media/shared/ffmpeg");
     const logger = createEndpointLogger(false, defaultLocale);
     const clip = await ffmpeg.withFfmpegWorkspace(logger, async (workspace) => {
       const target = workspace.file("clip.mp4");
@@ -1066,7 +1066,7 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
   });
 
   it("leaves a video the model cannot watch to the bridge", async () => {
-    const compactVideo = await import("../../../describe-video/compact-video");
+    const compactVideo = await import("../../../media/describe-video/compact-video");
     const encodeSpy = spyOn(compactVideo, "compactVideoForVision");
     const messages = await toAiSdkMessages(
       [withVideos()],

@@ -6,8 +6,11 @@ import type {
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
 } from "../ai-stream/vision-models";
-import type { imageGenModelSelectionSchema } from "../image-generation/models";
-import type { musicGenModelSelectionSchema } from "../music-generation/models";
+import type { imageGenModelSelectionSchema } from "../media/image-generation/models";
+import type { musicGenModelSelectionSchema } from "../media/music-generation/models";
+import type { sttModelSelectionSchema } from "../media/speech-to-text/models";
+import type { voiceModelSelectionSchema } from "../media/text-to-speech/models";
+import type { videoGenModelSelectionSchema } from "../media/video-generation/models";
 import {
   ContentLevel,
   IntelligenceLevel,
@@ -16,9 +19,6 @@ import {
   ModelSortField,
   PriceLevel,
 } from "../skills/enum";
-import type { sttModelSelectionSchema } from "../speech-to-text/models";
-import type { voiceModelSelectionSchema } from "../text-to-speech/models";
-import type { videoGenModelSelectionSchema } from "../video-generation/models";
 
 export const sharedFilterPropsSchema = z.object({
   intelligenceRange: z

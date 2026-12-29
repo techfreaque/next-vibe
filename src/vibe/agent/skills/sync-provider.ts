@@ -16,7 +16,7 @@ import {
 } from "next-vibe/remote-connection/sync/provider";
 import { z } from "zod";
 
-import { VideoGenModelId } from "../video-generation/models";
+import { VideoGenModelId } from "../media/video-generation/models";
 import {
   customSkills,
   isTestSkill,

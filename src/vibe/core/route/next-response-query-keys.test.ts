@@ -1,6 +1,6 @@
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
-import textToSpeechDefinitions from "next-vibe/agent/text-to-speech/definition";
+import textToSpeechDefinitions from "next-vibe/agent/media/text-to-speech/definition";
 import taskExecuteDefinitions from "next-vibe/tasks/execute/definition";
 import { coreEnv } from "next-vibe/core/env";
 import executeToolDefinitions from "next-vibe/execute-tool/definition";

@@ -20,26 +20,29 @@ import {
   type ImageVisionModelOption,
   type VideoVisionModelOption,
 } from "../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import {
   imageGenModelDefinitions,
   imageGenModelOptions,
-} from "../image-generation/models";
+} from "../media/image-generation/models";
 import {
   musicGenModelDefinitions,
   musicGenModelOptions,
-} from "../music-generation/models";
-import { ContentLevel } from "../skills/enum";
-import { sttModelDefinitions, sttModelOptions } from "../speech-to-text/models";
+} from "../media/music-generation/models";
+import {
+  sttModelDefinitions,
+  sttModelOptions,
+} from "../media/speech-to-text/models";
 import {
   getTtsEngineId,
   ttsModelDefinitions,
   ttsModelOptions,
-} from "../text-to-speech/models";
+} from "../media/text-to-speech/models";
 import {
   videoGenModelDefinitions,
   videoGenModelOptions,
-} from "../video-generation/models";
+} from "../media/video-generation/models";
+import { ContentLevel } from "../skills/enum";
 import { ModelUtility } from "./enum";
 import {
   type AnyModelId,

@@ -13,7 +13,7 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { GROK_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import {
   modelCopy,

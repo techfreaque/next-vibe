@@ -28,9 +28,9 @@ import { formatCreditPrice } from "@/products/credit-money";
 
 import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
 import { isClientOnly } from "../../../../../../ai-stream/stream/hooks/send-parent";
-import { DEFAULT_TTS_VOICE_ID } from "../../../../../../text-to-speech/constants";
-import type { TtsModelId } from "../../../../../../text-to-speech/models";
-import { useReadAloudEstimate } from "../../../../../../text-to-speech/voices/hooks";
+import { DEFAULT_TTS_VOICE_ID } from "../../../../../../media/text-to-speech/constants";
+import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
+import { useReadAloudEstimate } from "../../../../../../media/text-to-speech/voices/hooks";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import {

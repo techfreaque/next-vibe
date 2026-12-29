@@ -6,7 +6,7 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   buildModelGuideData,
   MODEL_GUIDE_PATH,

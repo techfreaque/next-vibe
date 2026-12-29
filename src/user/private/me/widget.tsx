@@ -10,20 +10,20 @@ import {
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
-import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
+import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
-import { TurnCreditLimitInput } from "next-vibe/agent/shared/turn-credit-limit-input";
+import { TurnCreditLimitInput } from "next-vibe/agent/media/shared/turn-credit-limit-input";
 import skillsDef from "next-vibe/agent/skills/definition";
 import { SkillSourceFilter } from "next-vibe/agent/skills/enum";
 import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
 import {
   SearchProvider,
   SearchProviderOptions,
-} from "next-vibe/agent/web-search/enum";
-import { scopedTranslation as searchScopedTranslation } from "next-vibe/agent/web-search/i18n";
+} from "next-vibe/agent/tools/web-search/enum";
+import { scopedTranslation as searchScopedTranslation } from "next-vibe/agent/tools/web-search/i18n";
 import type { NavigationStackEntry } from "next-vibe/core/definition/endpoint";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { platform as envPlatform } from "next-vibe/core/env-client";

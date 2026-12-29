@@ -5,7 +5,7 @@
  * the production provider set.
  */
 
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { getAvailableChatModelCount } from "../all-models";
 
 /**

@@ -37,7 +37,7 @@ import {
   suppressOnboarding,
 } from "../../chat/testing/e2e-seed";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
-import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../../media/video-generation/constants";
 import { until } from "../testing/e2e-chat";
 
 const logger = createEndpointLogger(false, defaultLocale);

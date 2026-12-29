@@ -1,6 +1,6 @@
 import { ChatModelId } from "../../../ai-stream/models";
-import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {

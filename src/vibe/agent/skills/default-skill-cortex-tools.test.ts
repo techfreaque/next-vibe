@@ -16,9 +16,9 @@ import {
   CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../cortex/constants";
-import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
-import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
-import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../media/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../media/music-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../media/video-generation/constants";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "./config";
 import { type SkillToolConfigItem, SKILLS_LIST_ALIAS, tool } from "./constants";
 import { delegationTools, workspaceTools } from "./default-skills/_shared/workspace-tools";

@@ -2,7 +2,7 @@
  * Facts and sentences about our uncensored video models, for every public page
  * that names them. Names, clip lengths, resolutions, prices, what each model
  * allows and which refusals are billed are read from the video model catalog
- * (src/vibe/agent/video-generation/models.ts), so adding, renaming or retiring
+ * (src/vibe/agent/media/video-generation/models.ts), so adding, renaming or retiring
  * a model rewrites the copy on all pages at once.
  *
  * Spread `videoCopyParams` into a page's interpolation values and wrap its `t`
@@ -10,6 +10,16 @@
  * drops out.
  */
 
+import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/media/video-generation/constants";
+import {
+  getVideoGenModelById,
+  resolveVideoClipSeconds,
+  videoGenModelCapabilities,
+  videoGenModelDefinitions,
+  VideoGenModelId,
+  type VideoGenModelOption,
+  videoGenModelRequiresImage,
+} from "next-vibe/agent/media/video-generation/models";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import {
   apiProviderDisplayNames,
@@ -25,16 +35,6 @@ import {
 import { formatMoney } from "next-vibe/agent/models/public-catalog/model-format";
 import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
-import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
-import {
-  getVideoGenModelById,
-  resolveVideoClipSeconds,
-  videoGenModelCapabilities,
-  videoGenModelDefinitions,
-  VideoGenModelId,
-  type VideoGenModelOption,
-  videoGenModelRequiresImage,
-} from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { scopedTranslation } from "./i18n";

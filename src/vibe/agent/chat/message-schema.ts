@@ -30,8 +30,8 @@ import {
   turnTimingSchema,
 } from "../ai-stream/repository/core/turn-timing-schema";
 import { audioAttachmentModeSchema } from "../ai-stream/stream/audio-attachment-mode";
+import { ttsLanguageSchema } from "../media/shared/speech-language";
 import type { Modality } from "../models/enum";
-import { ttsLanguageSchema } from "../shared/speech-language";
 import type { FavoriteConfig } from "../skills/favorites/db";
 import { usageMeterMetadataSchema } from "../usage-meter/schema";
 import type { ChatMessage, MessageMetadata, ToolCall } from "./db";

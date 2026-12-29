@@ -2,8 +2,8 @@ import { expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import type { ScrapeAttempt } from "../../../fetch-url-content/repository";
-import { recordFetchLaneTiming } from "../../../fetch-url-content/turn-timing-evidence";
+import type { ScrapeAttempt } from "../../../tools/fetch-url-content/repository";
+import { recordFetchLaneTiming } from "../../../tools/fetch-url-content/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import { TurnTiming } from "./turn-timing";
 

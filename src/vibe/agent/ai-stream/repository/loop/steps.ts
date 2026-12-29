@@ -11,9 +11,9 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { withChatFilesNote } from "../../../chat/storage/chat-media-names";
+import { withActiveProviderReceiptId } from "../../../media/shared/provider-job-id";
+import { TtsSynthesis } from "../../../media/text-to-speech/synthesis";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import { withActiveProviderReceiptId } from "../../../shared/provider-job-id";
-import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { isJsonRecord } from "../../providers/openrouter/routing";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";

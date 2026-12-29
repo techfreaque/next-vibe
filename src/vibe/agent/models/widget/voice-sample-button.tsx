@@ -18,13 +18,13 @@ import type { JSX } from "react";
 import { useMemo, useSyncExternalStore } from "react";
 
 import { resolveMediaSrc } from "../../chat/storage/media-src";
-import { findVoiceSample } from "../../text-to-speech/voice-samples/lookup";
+import { findVoiceSample } from "../../media/text-to-speech/voice-samples/lookup";
 import {
   playingVoiceSample,
   playVoiceSample,
   stopVoiceSample,
   subscribeVoiceSample,
-} from "../../text-to-speech/voice-samples/player";
+} from "../../media/text-to-speech/voice-samples/player";
 import { scopedTranslation } from "../i18n";
 
 export function VoiceSampleButton({

@@ -1,22 +1,22 @@
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/image-upscale/constants";
-import { ImageUpscaleModelId } from "next-vibe/agent/image-upscale/models";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/media/image-upscale/constants";
+import { ImageUpscaleModelId } from "next-vibe/agent/media/image-upscale/models";
 import {
   CREATE_KINDS,
   type CreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
-import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
-import { SOUND_EFFECT_ALIAS } from "next-vibe/agent/sound-effects/constants";
-import { SoundEffectModelId } from "next-vibe/agent/sound-effects/models";
-import { TRANSCRIBE_AUDIO_ALIAS } from "next-vibe/agent/speech-to-text/constants";
-import { SttModelId } from "next-vibe/agent/speech-to-text/models";
-import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/text-to-speech/constants";
-import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
-import { VoiceCloneModelId } from "next-vibe/agent/text-to-speech/voices/clone-models";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/media-studio/create-kinds";
+import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
+import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
+import { SOUND_EFFECT_ALIAS } from "next-vibe/agent/media/sound-effects/constants";
+import { SoundEffectModelId } from "next-vibe/agent/media/sound-effects/models";
+import { TRANSCRIBE_AUDIO_ALIAS } from "next-vibe/agent/media/speech-to-text/constants";
+import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
+import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/media/text-to-speech/constants";
+import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
+import { VoiceCloneModelId } from "next-vibe/agent/media/text-to-speech/voices/clone-models";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 
 import { CreditFeature } from "@/credits/enum";
 import { normalizeCreditFeature } from "@/credits/feature-label";

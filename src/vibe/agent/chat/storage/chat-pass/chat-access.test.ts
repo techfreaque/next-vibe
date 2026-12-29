@@ -21,7 +21,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { PREVIOUS_LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { storedAttachmentRefusal } from "../../../ai-stream/repository/intake/stored-attachments";
-import { readOwnStorageFile } from "../../../fetch-url-content/own-storage-file";
+import { readOwnStorageFile } from "../../../tools/fetch-url-content/own-storage-file";
 import { chatThreads } from "../../db";
 import {
   createE2EUser,

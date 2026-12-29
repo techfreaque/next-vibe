@@ -33,8 +33,8 @@ import {
   storedMediaResultFilter,
   storedVideoResultFilter,
 } from "../../chat/storage/video-result-filter";
-import { studioGenerations } from "../../media-studio/db";
-import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
+import { studioGenerations } from "../../media/media-studio/db";
+import { VIDEO_GEN_ALIAS } from "../../media/video-generation/constants";
 import { newestMessagesFirst } from "./newest-first";
 import type {
   LiveMountIndex,

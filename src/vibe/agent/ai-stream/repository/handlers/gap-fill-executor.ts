@@ -21,13 +21,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { getEnvAvailability } from "../../../env-availability";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { AUDIO_GEN_TOOL_NAME } from "../../../media/music-generation/constants";
+import { VIDEO_GEN_TOOL_NAME } from "../../../media/video-generation/constants";
 import type { Modality } from "../../../models/enum";
-import { AUDIO_GEN_TOOL_NAME } from "../../../music-generation/constants";
-import { VIDEO_GEN_TOOL_NAME } from "../../../video-generation/constants";
 import type { ChatModelOption } from "../../models";
 import { isJsonRecord } from "../../providers/openrouter/routing";
 import { reserveFixtureOrdinals } from "../../testing/fetch-cache";

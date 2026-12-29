@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import { z } from "zod";
 
-import imageConcatEndpoints from "../../agent/image-concat/definition";
+import imageConcatEndpoints from "../../agent/media/image-concat/definition";
 import { scopedTranslation } from "../i18n/shared";
 import { formatValidationErrorDetails } from "./format-validation-error";
 

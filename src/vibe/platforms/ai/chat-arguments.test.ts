@@ -4,7 +4,7 @@ import {
   normalizeExecuteToolArgs,
   renameToolFieldAliases,
 } from "../../agent/ai-stream/repository/loop/execute-tool-args";
-import { planImageCrop } from "../../agent/image-crop/plan";
+import { planImageCrop } from "../../agent/media/image-crop/plan";
 import type { ChatMediaFile } from "./chat-arguments";
 import {
   chatMediaFieldTexts,

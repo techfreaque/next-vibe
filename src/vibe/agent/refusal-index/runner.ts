@@ -32,7 +32,7 @@ import { isDrainRequested } from "next-vibe/platforms/web/drain";
 import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 
 import type { ChatModelId } from "../ai-stream/models";
-import { getEnvAvailability } from "../env-availability";
+import { getEnvAvailability } from "../availability/env-availability";
 import {
   computeFillPairs,
   createBudgetTracker,

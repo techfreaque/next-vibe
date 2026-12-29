@@ -56,7 +56,7 @@ import {
 } from "@/payment/enum";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
-import { VideoGenModelId } from "@/vibe/agent/video-generation/models";
+import { VideoGenModelId } from "@/vibe/agent/media/video-generation/models";
 
 import { FINANCE_CONFIG } from "./config";
 import { listedCreditsToProviderCostUsd } from "./cost-providers";

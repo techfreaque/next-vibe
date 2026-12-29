@@ -9,8 +9,6 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { AUDIO_CONCAT_ALIAS } from "../../agent/audio-concat/constants";
-import { AUDIO_TRIM_ALIAS } from "../../agent/audio-trim/constants";
 import { chatThreads } from "../../agent/chat/db";
 import {
   chatMediaNameFromReference,
@@ -23,27 +21,29 @@ import {
 } from "../../agent/chat/storage/chat-media-names";
 import { mediaUrlSchema } from "../../agent/chat/storage/storage-url";
 import { CORTEX_SAVE_MEDIA_ALIAS } from "../../agent/cortex/constants";
-import { DESCRIBE_AUDIO_ALIAS } from "../../agent/describe-audio/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
-import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
-import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../agent/image-audio-video/constants";
-import { IMAGE_CONCAT_ALIAS } from "../../agent/image-concat/constants";
-import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
-import { UPSCALE_IMAGE_ALIAS } from "../../agent/image-upscale/constants";
-import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
+import { AUDIO_CONCAT_ALIAS } from "../../agent/media/audio-concat/constants";
+import { AUDIO_TRIM_ALIAS } from "../../agent/media/audio-trim/constants";
+import { DESCRIBE_AUDIO_ALIAS } from "../../agent/media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../agent/media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "../../agent/media/describe-video/constants";
+import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../agent/media/image-audio-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../agent/media/image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../agent/media/image-crop/constants";
+import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
+import { UPSCALE_IMAGE_ALIAS } from "../../agent/media/image-upscale/constants";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
+import { VOICE_UPLOAD_ALIAS } from "../../agent/media/text-to-speech/voices/constants";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../agent/media/video-audio-extract/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/media/video-audio-mux/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../agent/media/video-concat/constants";
+import { VIDEO_FRAME_ALIAS } from "../../agent/media/video-frame/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
+import { VIDEO_TRIM_ALIAS } from "../../agent/media/video-trim/constants";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
-} from "../../agent/run-code/constants";
-import { VOICE_UPLOAD_ALIAS } from "../../agent/text-to-speech/voices/constants";
-import { VIDEO_AUDIO_EXTRACT_ALIAS } from "../../agent/video-audio-extract/constants";
-import { VIDEO_AUDIO_MUX_ALIAS } from "../../agent/video-audio-mux/constants";
-import { VIDEO_CONCAT_ALIAS } from "../../agent/video-concat/constants";
-import { VIDEO_FRAME_ALIAS } from "../../agent/video-frame/constants";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
-import { VIDEO_TRIM_ALIAS } from "../../agent/video-trim/constants";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
+} from "../../agent/tools/run-code/constants";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { WidgetData } from "../../core/utils/json";
 import { annotatedToolField } from "./tool-arguments";

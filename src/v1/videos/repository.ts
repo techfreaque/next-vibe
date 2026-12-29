@@ -7,16 +7,16 @@
 
 import "server-only";
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
-import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
-import { scopedTranslation as videoScopedTranslation } from "next-vibe/agent/video-generation/i18n";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { checkMediaBalance } from "next-vibe/agent/media/shared/media-generation";
+import { scopedTranslation as videoScopedTranslation } from "next-vibe/agent/media/video-generation/i18n";
 import {
   resolveVideoClipSeconds,
   resolveVideoGenRouteForFrames,
   videoClipCredits,
-} from "next-vibe/agent/video-generation/models";
-import { VideoGenerationRepository } from "next-vibe/agent/video-generation/repository";
+} from "next-vibe/agent/media/video-generation/models";
+import { VideoGenerationRepository } from "next-vibe/agent/media/video-generation/repository";
+import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {

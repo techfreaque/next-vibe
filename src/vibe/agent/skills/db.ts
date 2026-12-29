@@ -38,18 +38,18 @@ import {
 } from "../ai-stream/vision-models";
 import type { ToolConfigItem } from "../chat/settings/definition";
 import { generateSlug } from "../chat/slugify";
-import type { ImageGenModelSelection } from "../image-generation/models";
-import { imageGenModelSelectionSchema } from "../image-generation/models";
+import type { ImageGenModelSelection } from "../media/image-generation/models";
+import { imageGenModelSelectionSchema } from "../media/image-generation/models";
+import type { MusicGenModelSelection } from "../media/music-generation/models";
+import { musicGenModelSelectionSchema } from "../media/music-generation/models";
+import type { SttModelSelection } from "../media/speech-to-text/models";
+import { sttModelSelectionSchema } from "../media/speech-to-text/models";
+import type { VoiceModelSelection } from "../media/text-to-speech/models";
+import { voiceModelSelectionSchema } from "../media/text-to-speech/models";
+import type { VideoGenModelSelection } from "../media/video-generation/models";
+import type { VideoGenModelId } from "../media/video-generation/models";
+import { videoGenModelSelectionSchema } from "../media/video-generation/models";
 import { filtersSelectionSchema } from "../models/selection";
-import type { MusicGenModelSelection } from "../music-generation/models";
-import { musicGenModelSelectionSchema } from "../music-generation/models";
-import type { SttModelSelection } from "../speech-to-text/models";
-import { sttModelSelectionSchema } from "../speech-to-text/models";
-import type { VoiceModelSelection } from "../text-to-speech/models";
-import { voiceModelSelectionSchema } from "../text-to-speech/models";
-import type { VideoGenModelSelection } from "../video-generation/models";
-import type { VideoGenModelId } from "../video-generation/models";
-import { videoGenModelSelectionSchema } from "../video-generation/models";
 import { TEST_SKILL_NAME_PREFIX } from "./constants";
 import type {
   SkillCategoryValue,

@@ -57,8 +57,8 @@ import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
 import { cortexNodes } from "../../../../cortex/db";
 import { CortexMkdirRepository } from "../../../../cortex/mkdir/repository";
 import { agentEnv } from "../../../../env";
-import { FETCH_URL_ALIAS } from "../../../../fetch-url-content/constants";
-import { FetchUrlContentRepository } from "../../../../fetch-url-content/repository";
+import { FETCH_URL_ALIAS } from "../../../../tools/fetch-url-content/constants";
+import { FetchUrlContentRepository } from "../../../../tools/fetch-url-content/repository";
 import {
   calculateTokenCostUsd,
   getFreeTierCreditRatio,

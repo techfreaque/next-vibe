@@ -79,9 +79,9 @@
   "type": "module",
   "main": "./.dist/bin/vibe-runtime.js",
   "imports": {
-    "#fetch-url-content/html-to-markdown": "./src/vibe/agent/fetch-url-content/html-to-markdown.ts",
-    "#fetch-url-content/inline-image-data": "./src/vibe/agent/fetch-url-content/inline-image-data.ts",
-    "#fetch-url-content/scrappey-envelope": "./src/vibe/agent/fetch-url-content/scrappey-envelope.ts"
+    "#fetch-url-content/html-to-markdown": "./src/vibe/agent/tools/fetch-url-content/html-to-markdown.ts",
+    "#fetch-url-content/inline-image-data": "./src/vibe/agent/tools/fetch-url-content/inline-image-data.ts",
+    "#fetch-url-content/scrappey-envelope": "./src/vibe/agent/tools/fetch-url-content/scrappey-envelope.ts"
   },
   "exports": {
     ".": {

@@ -27,10 +27,10 @@ import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/tes
 import { v1MediaJobs } from "@/v1/db";
 
 import { cortexNodes } from "../../../cortex/db";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
-import { studioGenerations } from "../../../media-studio/db";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { studioGenerations } from "../../../media/media-studio/db";
 import { customSkills } from "../../../skills/db";
-import { customVoices } from "../../../text-to-speech/voices/db";
+import { customVoices } from "../../../media/text-to-speech/voices/db";
 import { chatMessages, chatThreads, type MessageMetadata } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import type { FileMetadata } from "../index";

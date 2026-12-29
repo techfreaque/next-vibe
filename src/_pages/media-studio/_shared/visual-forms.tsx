@@ -3,39 +3,42 @@
 import {
   aspectRatioToImageSize,
   IMAGE_ASPECT_RATIOS,
-} from "next-vibe/agent/image-generation/aspect-ratio";
-import imageDefinitions from "next-vibe/agent/image-generation/definition";
-import { ImageQuality, ImageSize } from "next-vibe/agent/image-generation/enum";
-import { scopedTranslation as imageTranslation } from "next-vibe/agent/image-generation/i18n";
+} from "next-vibe/agent/media/image-generation/aspect-ratio";
+import imageDefinitions from "next-vibe/agent/media/image-generation/definition";
+import {
+  ImageQuality,
+  ImageSize,
+} from "next-vibe/agent/media/image-generation/enum";
+import { scopedTranslation as imageTranslation } from "next-vibe/agent/media/image-generation/i18n";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
-import { getImagePromptLimit } from "next-vibe/agent/image-generation/prompt-limits";
-import type { ImageMode } from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/media/image-generation/models";
+import { getImagePromptLimit } from "next-vibe/agent/media/image-generation/prompt-limits";
+import type { ImageMode } from "next-vibe/agent/media/media-studio/create-kinds";
 import {
   fitImageDefaults,
   fitVideoDefaults,
   imageRouteSupport,
   type StudioDefaults,
   videoRouteSupport,
-} from "next-vibe/agent/media-studio/defaults/apply";
-import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import { StudioDefaultsControl } from "next-vibe/agent/media-studio/studio-defaults";
+} from "next-vibe/agent/media/media-studio/defaults/apply";
+import { StudioMedia } from "next-vibe/agent/media/media-studio/history/widget";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
+import { StudioDefaultsControl } from "next-vibe/agent/media/media-studio/studio-defaults";
 import {
   quoteStudioImage,
   quoteStudioVideo,
   type StudioModelQuote,
-} from "next-vibe/agent/media-studio/studio-quote";
+} from "next-vibe/agent/media/media-studio/studio-quote";
 import {
   findStudioModel,
   matchEnumValue,
   type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
-import { VIDEO_ASPECT_RATIOS } from "next-vibe/agent/video-generation/aspect-ratio";
-import videoDefinitions from "next-vibe/agent/video-generation/definition";
-import { scopedTranslation as videoTranslation } from "next-vibe/agent/video-generation/i18n";
+} from "next-vibe/agent/media/media-studio/studio-types";
+import { VIDEO_ASPECT_RATIOS } from "next-vibe/agent/media/video-generation/aspect-ratio";
+import videoDefinitions from "next-vibe/agent/media/video-generation/definition";
+import { scopedTranslation as videoTranslation } from "next-vibe/agent/media/video-generation/i18n";
 import {
   cheapestVideoResolution,
   getVideoGenModelById,
@@ -45,8 +48,8 @@ import {
   videoFrameNeeds,
   videoGenModelCapabilities,
   VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
-import { getVideoPromptLimit } from "next-vibe/agent/video-generation/prompt-limits";
+} from "next-vibe/agent/media/video-generation/models";
+import { getVideoPromptLimit } from "next-vibe/agent/media/video-generation/prompt-limits";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";

@@ -15,18 +15,18 @@ import { ChatModelId } from "../ai-stream/models-definitions";
 import {
   getImageGenRoutes,
   imageGenModelOptions,
-} from "../image-generation/models";
+} from "../media/image-generation/models";
 import {
   musicGenModelDefinitions,
   musicGenModelOptions,
-} from "../music-generation/models";
-import { sttModelOptions } from "../speech-to-text/models";
-import { ttsModelOptions } from "../text-to-speech/models";
+} from "../media/music-generation/models";
+import { sttModelOptions } from "../media/speech-to-text/models";
+import { ttsModelOptions } from "../media/text-to-speech/models";
 import {
   getVideoGenRoutes,
   videoClipCredits,
   videoGenModelOptions,
-} from "../video-generation/models";
+} from "../media/video-generation/models";
 
 import { mediaRefusalQuote } from "./media-refusal";
 import {

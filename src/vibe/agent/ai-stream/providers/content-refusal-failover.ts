@@ -42,7 +42,7 @@ import { APICallError } from "@ai-sdk/provider";
 import { isAbortError } from "@ai-sdk/provider-utils";
 import { z } from "zod";
 
-import { extractHeaderRequestId } from "../../shared/provider-job-id";
+import { extractHeaderRequestId } from "../../media/shared/provider-job-id";
 import { isStreamAbort } from "../repository/core/constants";
 import { endedRouteCode } from "./ended-route-code";
 import {

@@ -5,9 +5,13 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
-import { getEnvAvailability } from "../../../env-availability";
-import { imageGenModelOptions } from "../../../image-generation/models";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
+import { imageGenModelOptions } from "../../../media/image-generation/models";
+import { musicGenModelOptions } from "../../../media/music-generation/models";
+import { sttModelOptions } from "../../../media/speech-to-text/models";
+import { ttsModelOptions } from "../../../media/text-to-speech/models";
+import { videoGenModelOptions } from "../../../media/video-generation/models";
 import { getModelPrice } from "../../../models/models";
 import {
   type AnyModelOption,
@@ -15,10 +19,6 @@ import {
   isModelProviderAvailable,
   modelProviders,
 } from "../../../models/models";
-import { musicGenModelOptions } from "../../../music-generation/models";
-import { sttModelOptions } from "../../../speech-to-text/models";
-import { ttsModelOptions } from "../../../text-to-speech/models";
-import { videoGenModelOptions } from "../../../video-generation/models";
 import { chatModelOptions } from "../../models";
 import type {
   WsProviderModelEntry,

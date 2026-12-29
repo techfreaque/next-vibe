@@ -8,10 +8,10 @@ import {
   getVideoGenModelById,
   videoGenModelDefinitions,
   VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/video-generation/models";
 import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
-import { scopedTranslation as createT } from "next-vibe/agent/media-studio/i18n";
+import { scopedTranslation as createT } from "next-vibe/agent/media/media-studio/i18n";
 import { searchTopicCopy } from "@/seo/search-topics/copy";
 import { getUseCaseSummary } from "@/_pages/story/blog/_use-cases/copy";
 import { scopedTranslation as videoGenT } from "@/_pages/story/blog/ai-video-generators-compared/i18n";

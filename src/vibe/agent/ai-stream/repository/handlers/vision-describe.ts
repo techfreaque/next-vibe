@@ -29,13 +29,13 @@ import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
-import type { ModelOptionTokenBased } from "../../../models/models";
-import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
-import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
+import type { FixtureDownloadEvidence } from "../../../media/shared/fixture-download";
+import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
 import {
   extractHeaderRequestId,
   extractLanguageModelRequestId,
-} from "../../../shared/provider-job-id";
+} from "../../../media/shared/provider-job-id";
+import type { ModelOptionTokenBased } from "../../../models/models";
 import {
   activeProviderAccountHold,
   isRouteStalled,

@@ -13,7 +13,7 @@
 import type { Metadata } from "next";
 import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import type { UncensoredModelMethod } from "next-vibe/agent/models/models";
 import { ABLITERATED_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";

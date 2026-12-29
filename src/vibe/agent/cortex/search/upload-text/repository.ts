@@ -15,7 +15,10 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { bufferStoredFile, getStorageAdapter } from "../../../chat/storage";
 import { storedFileOwners } from "../../../chat/storage/owner-index/db";
 import { parseStorageFileRef } from "../../../chat/storage/storage-url";
-import { decodeUtf8, mimeTypeForPath } from "../../../run-code/file-types";
+import {
+  decodeUtf8,
+  mimeTypeForPath,
+} from "../../../tools/run-code/file-types";
 import { listThreadUploads, uploadPath } from "../../mounts/uploads";
 import { atOrUnderPath } from "../../workspace-index";
 import { cortexUploadText } from "./db";

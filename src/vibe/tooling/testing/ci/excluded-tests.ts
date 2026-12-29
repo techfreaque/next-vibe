@@ -74,7 +74,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     owner: "Test infrastructure",
     files: [
       "src/vibe/tooling/testing/testing-suite/send-browser-test-request.test.ts",
-      "src/vibe/agent/browser/browser-tools.test.ts",
+      "src/vibe/agent/tools/browser/browser-tools.test.ts",
     ],
   },
   {
@@ -94,7 +94,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     reason:
       "Media adapter fixtures include OpenRouter routes that need separate review before they run in this job.",
     owner: "Test infrastructure",
-    files: ["src/vibe/agent/video-generation/providers/openrouter.test.ts"],
+    files: ["src/vibe/agent/media/video-generation/providers/openrouter.test.ts"],
   },
   {
     reason:

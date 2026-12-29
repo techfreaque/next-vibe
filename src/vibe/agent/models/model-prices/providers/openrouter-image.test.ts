@@ -3,7 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../../env";
-import { ImageGenModelId } from "../../../image-generation/models";
+import { ImageGenModelId } from "../../../media/image-generation/models";
 import { OpenRouterImagePriceFetcher } from "./openrouter-image";
 
 const fluxModel = "black-forest-labs/flux-3-1-image";

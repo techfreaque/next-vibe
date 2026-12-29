@@ -1,7 +1,7 @@
 "use client";
 
-import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
-import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
+import { StudioMedia } from "next-vibe/agent/media/media-studio/history/widget";
+import { getMediaModelName } from "next-vibe/agent/media/media-studio/model-name";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";

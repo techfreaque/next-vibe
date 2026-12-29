@@ -11,11 +11,11 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";

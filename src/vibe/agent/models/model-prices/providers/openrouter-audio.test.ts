@@ -2,8 +2,8 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { SttModelId, sttModelOptions } from "../../../speech-to-text/models";
-import { TtsModelId, ttsModelOptions } from "../../../text-to-speech/models";
+import { SttModelId, sttModelOptions } from "../../../media/speech-to-text/models";
+import { TtsModelId, ttsModelOptions } from "../../../media/text-to-speech/models";
 import { ContentLevel } from "../../../skills/enum";
 import { CommercialUse, CommercialUseReason } from "../../commercial-use/enum";
 import { ApiProvider } from "../../models";

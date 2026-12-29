@@ -21,11 +21,11 @@ import { render } from "@react-email/render";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { NEW_MESSAGE_ID } from "next-vibe/agent/chat/enum";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
+} from "next-vibe/agent/availability/env-availability";
+import { NEW_MESSAGE_ID } from "next-vibe/agent/chat/enum";
 import {
   countOfferedChatModels,
   getCurrentChatModelIds,

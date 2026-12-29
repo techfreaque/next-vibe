@@ -16,7 +16,7 @@ import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import { agentEnv } from "../../../env";
-import * as envAvailability from "../../../env-availability";
+import * as envAvailability from "../../../availability/env-availability";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { releaseOwnedRun } from "../core/run-heartbeat";

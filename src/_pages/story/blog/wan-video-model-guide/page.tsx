@@ -11,8 +11,14 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/media/video-generation/constants";
+import {
+  videoGenModelDefinitions,
+  VideoGenModelId,
+} from "next-vibe/agent/media/video-generation/models";
+import { getVideoPromptLimit } from "next-vibe/agent/media/video-generation/prompt-limits";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
@@ -21,12 +27,6 @@ import {
   liveVideoIds,
   videoCopyParams,
 } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
-import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
-import {
-  videoGenModelDefinitions,
-  VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
-import { getVideoPromptLimit } from "next-vibe/agent/video-generation/prompt-limits";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -113,7 +113,7 @@ const SOURCES: readonly {
   },
   {
     key: "registry",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/video-generation/models.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/video-generation/models.ts",
   },
 ];
 

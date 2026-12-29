@@ -38,7 +38,7 @@ import { RecordingInputArea } from "../../../../../ai-stream/stream/hooks/record
 import { useVoiceRecording } from "../../../../../ai-stream/stream/hooks/use-voice-recording";
 import { Selector } from "../../../../../ai-stream/stream/widget/selector/index";
 import { ToolsButton } from "../../../../../ai-stream/stream/widget/tools-button";
-import { useProviderAvailability } from "../../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import { useChatBootContext } from "../../../../hooks/context";
 import { useChatSettings } from "../../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../../settings/repository-client";

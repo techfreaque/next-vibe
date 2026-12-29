@@ -4,7 +4,7 @@
  * /[locale]/story/blog/ai-video-generators-compared
  *
  * Models, inputs, frame control, clip lengths, resolutions, audio and prices
- * are read from src/vibe/agent/video-generation/models.ts with the same
+ * are read from src/vibe/agent/media/video-generation/models.ts with the same
  * route resolution and billing math the generator uses. Nothing numeric is
  * hardcoded in copy.
  */
@@ -13,8 +13,21 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import {
+  DEFAULT_VIDEO_DURATION_SECONDS,
+  DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+} from "next-vibe/agent/media/video-generation/constants";
+import {
+  getVideoGenModelById,
+  resolveVideoClipSeconds,
+  resolveVideoGenRouteForFrames,
+  videoClipCredits,
+  videoGenModelDefinitions,
+  VideoGenModelId,
+  type VideoGenModelOption,
+} from "next-vibe/agent/media/video-generation/models";
 import { getCurrentChatModelCountsByContentLevel } from "next-vibe/agent/models/all-models";
 import {
   ApiProvider,
@@ -30,19 +43,6 @@ import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
-import {
-  DEFAULT_VIDEO_DURATION_SECONDS,
-  DEFAULT_VIDEO_GEN_MODEL_SELECTION,
-} from "next-vibe/agent/video-generation/constants";
-import {
-  getVideoGenModelById,
-  resolveVideoClipSeconds,
-  resolveVideoGenRouteForFrames,
-  videoClipCredits,
-  videoGenModelDefinitions,
-  VideoGenModelId,
-  type VideoGenModelOption,
-} from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";

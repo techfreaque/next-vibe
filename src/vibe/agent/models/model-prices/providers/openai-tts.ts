@@ -9,7 +9,7 @@ import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { ttsModelDefinitions } from "../../../text-to-speech/models";
+import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";

@@ -8,7 +8,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import { ContentLevel } from "../../../skills/enum";
 import {

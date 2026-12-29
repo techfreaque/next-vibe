@@ -28,7 +28,7 @@ import {
 } from "../../../../chat/threads/[threadId]/messages/repository";
 import { isCompletedMediaToolResult } from "../../../../chat/threads/media/items";
 import { publishMediaChangeByThread } from "../../../../chat/threads/media/list-invalidation";
-import { countScriptException } from "../../../../run-code/script-outcome";
+import { countScriptException } from "../../../../tools/run-code/script-outcome";
 import type { ChatModelId } from "../../../models";
 import type { ToolExecutionContextImpl } from "../stream";
 import {

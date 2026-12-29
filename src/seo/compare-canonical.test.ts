@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import * as envAvailability from "next-vibe/agent/env-availability";
+import * as envAvailability from "next-vibe/agent/availability/env-availability";
 
 import {
   buildSitemapXml,

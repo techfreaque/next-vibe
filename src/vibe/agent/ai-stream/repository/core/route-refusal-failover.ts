@@ -28,10 +28,10 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "../../../env-availability";
+} from "../../../availability/env-availability";
+import { endedProviderRoute } from "../../../availability/route-availability";
 import type { Modality } from "../../../models/enum";
 import { ApiProvider, apiProviderDisplayNames } from "../../../models/models";
-import { endedProviderRoute } from "../../../route-availability";
 import { ContentLevel } from "../../../skills/enum";
 import {
   type ChatModelId,

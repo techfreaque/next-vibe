@@ -8,14 +8,14 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../agent/image-generation/constants";
-import { ImageGenModelId } from "../agent/image-generation/models";
-import { getImagePromptLimit } from "../agent/image-generation/prompt-limits";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../agent/music-generation/constants";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../agent/media/image-generation/constants";
+import { ImageGenModelId } from "../agent/media/image-generation/models";
+import { getImagePromptLimit } from "../agent/media/image-generation/prompt-limits";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../agent/media/music-generation/constants";
 import { formatPromptChars } from "../agent/models/prompt-limits";
 import { ModelSelectionType } from "../agent/skills/enum";
-import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../agent/video-generation/constants";
-import { VideoGenModelId } from "../agent/video-generation/models";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../agent/media/video-generation/constants";
+import { VideoGenModelId } from "../agent/media/video-generation/models";
 import { Platform } from "../platforms/platforms";
 import { HelpRepository } from "./repository";
 

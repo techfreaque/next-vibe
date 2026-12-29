@@ -20,9 +20,9 @@ import {
   getBestChatModel,
   isChatModelId,
 } from "../../ai-stream/models";
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { isRouteProviderPaused } from "../../availability/route-availability";
 import { resolveRequestedModel } from "../../models/requested-model";
-import { isRouteProviderPaused } from "../../route-availability";
 import { ModelSelectionType } from "../../skills/enum";
 import settingsDefinition, {
   type ChatSettingsGetResponseOutput,

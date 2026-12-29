@@ -22,6 +22,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import { z } from "zod";
 
 import type { ChatModelSelection } from "../../ai-stream/models";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { STORAGE_KEYS } from "../../chat/constants";
 import { ChatSettingsRepositoryClient } from "../../chat/settings/repository-client";
 import {
@@ -31,14 +32,13 @@ import {
   generateSlug,
   parseSkillId,
 } from "../../chat/slugify";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { getModelDisplayName } from "../../models/all-models";
-import { modelProviders } from "../../models/models";
-import { DEFAULT_TTS_VOICE_ID } from "../../text-to-speech/constants";
+import { DEFAULT_TTS_VOICE_ID } from "../../media/text-to-speech/constants";
 import type {
   TtsModelId,
   VoiceModelSelection,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
+import { getModelDisplayName } from "../../models/all-models";
+import { modelProviders } from "../../models/models";
 import skillSingleDefinition from "../[id]/definition";
 import { DEFAULT_SKILLS, type SkillVariant } from "../config";
 import { NO_SKILL_ID } from "../constants";

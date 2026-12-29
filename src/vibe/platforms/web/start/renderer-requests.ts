@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { isCreateKind } from "../../../agent/media-studio/create-kinds";
+import { isCreateKind } from "../../../agent/media/media-studio/create-kinds";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 
 interface RendererRequest {

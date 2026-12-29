@@ -36,11 +36,16 @@ export const MODEL_REGISTRY_FILES: ReadonlyArray<
 > = [
   ["src/vibe/agent/ai-stream/models-definitions.ts", "text"],
   ["src/vibe/agent/ai-stream/models.ts", "text"],
-  ["src/vibe/agent/image-generation/models.ts", "image"],
-  ["src/vibe/agent/video-generation/models.ts", "video"],
-  ["src/vibe/agent/music-generation/models.ts", "audio"],
-  ["src/vibe/agent/text-to-speech/models.ts", "tts"],
-  ["src/vibe/agent/speech-to-text/models.ts", "stt"],
+  // Older commits hold the media models one folder higher.
+  ...["src/vibe/agent", "src/vibe/agent/media"].flatMap(
+    (folder): Array<[string, ModelChangelogModelType]> => [
+      [`${folder}/image-generation/models.ts`, "image"],
+      [`${folder}/video-generation/models.ts`, "video"],
+      [`${folder}/music-generation/models.ts`, "audio"],
+      [`${folder}/text-to-speech/models.ts`, "tts"],
+      [`${folder}/speech-to-text/models.ts`, "stt"],
+    ],
+  ),
 ];
 
 /**
@@ -53,7 +58,9 @@ export const PRICE_FACTOR_FILES = {
   models: "src/vibe/agent/models/models.ts",
   openUncensored:
     "src/vibe/agent/ai-stream/providers/openuncensored-pricing.ts",
-  video: "src/vibe/agent/video-generation/models.ts",
+  video: "src/vibe/agent/media/video-generation/models.ts",
+  /** The same file in commits before the media folder. */
+  videoBeforeMove: "src/vibe/agent/video-generation/models.ts",
 } as const;
 
 interface GitResult {
@@ -93,7 +100,9 @@ function readFactorsAt(root: string, commit: string): PriceFactors {
     constants: read(PRICE_FACTOR_FILES.constants),
     models: read(PRICE_FACTOR_FILES.models),
     openUncensored: read(PRICE_FACTOR_FILES.openUncensored),
-    video: read(PRICE_FACTOR_FILES.video),
+    video:
+      read(PRICE_FACTOR_FILES.video) ||
+      read(PRICE_FACTOR_FILES.videoBeforeMove),
   });
 }
 

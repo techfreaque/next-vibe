@@ -20,7 +20,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { cortexGuideFragment } from "../cortex/system-prompt";
 import { CORTEX_READ_ALIAS } from "../cortex/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "./threads/media/constants";
-import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../media/image-generation/constants";
 import {
   FOLDER_BLOCKED_CALLBACK_MODES,
   FOLDER_DENIED_TOOL_IDS,

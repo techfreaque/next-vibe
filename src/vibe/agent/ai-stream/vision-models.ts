@@ -15,7 +15,7 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import type {
   AnyModelOptionShape,
   ModelOptionTokenBased,

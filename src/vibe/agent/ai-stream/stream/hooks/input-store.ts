@@ -12,8 +12,8 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 
 import { withDeclaredFileType } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
-import { ImageQuality, ImageSize } from "../../../image-generation/enum";
-import { MusicDuration } from "../../../music-generation/enum";
+import { ImageQuality, ImageSize } from "../../../media/image-generation/enum";
+import { MusicDuration } from "../../../media/music-generation/enum";
 import { downscaleLargeAttachment } from "./attachment-downscale";
 import {
   loadDraft,

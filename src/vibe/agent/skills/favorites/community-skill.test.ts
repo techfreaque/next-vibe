@@ -21,7 +21,7 @@ import { expect, it, vi } from "vitest";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { formatSkillId } from "../../chat/slugify";
-import * as envAvailability from "../../env-availability";
+import * as envAvailability from "../../availability/env-availability";
 import skillDefinition from "../[id]/definition";
 import { customSkills } from "../db";
 import {

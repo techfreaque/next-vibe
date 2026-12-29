@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import { getEnvAvailability } from "../../../../env-availability";
+import { getEnvAvailability } from "../../../../availability/env-availability";
 import {
   apiProviderDisplayNames,
   isModelProviderAvailable,

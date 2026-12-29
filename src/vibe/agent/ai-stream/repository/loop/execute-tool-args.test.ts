@@ -1,10 +1,10 @@
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { describe, expect, it } from "bun:test";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
 import { ModelSelectionType } from "next-vibe/agent/skills/enum";
-import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/media/video-audio-mux/constants";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import {
@@ -3289,7 +3289,7 @@ describe("the one text of a tool under another name (prod 2026-12-28 _AE6KaIx)",
       import("@/messenger/system-mailbox/send-markdown/definition"),
       import("@/messenger/system-mailbox/reply/definition"),
       import("@/messenger/system-mailbox/reply-draft/definition"),
-      import("next-vibe/agent/text-to-speech/definition"),
+      import("next-vibe/agent/media/text-to-speech/definition"),
     ]);
     const names = ["code", "text", "content", "body", "message"];
     expect(

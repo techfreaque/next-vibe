@@ -16,9 +16,9 @@ import {
   getImageGenRoutes,
   ImageGenModelId,
   imageGenModelDefinitions,
-} from "../image-generation/models";
-import { musicGenModelDefinitions } from "../music-generation/models";
-import { videoGenModelDefinitions } from "../video-generation/models";
+} from "../media/image-generation/models";
+import { musicGenModelDefinitions } from "../media/music-generation/models";
+import { videoGenModelDefinitions } from "../media/video-generation/models";
 import { ApiProvider } from "./models";
 
 function isRefusedOpenRouterRoute(route: {

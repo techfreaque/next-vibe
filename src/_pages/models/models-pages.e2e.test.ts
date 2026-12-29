@@ -9,7 +9,7 @@
  */
 
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { until } from "next-vibe/agent/ai-stream/testing/e2e-chat";
 import { STORAGE_KEYS } from "next-vibe/agent/chat/constants";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";

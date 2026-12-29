@@ -19,9 +19,9 @@ import type {
   ChatModelId,
   ChatModelSelection,
 } from "../../../ai-stream/models";
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { parseSkillId } from "../../../chat/slugify";
-import { useProviderAvailability } from "../../../env-availability-store";
-import type { VoiceModelSelection } from "../../../text-to-speech/models";
+import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
 import characterSingleDefinitions from "../../[id]/definition";
 import favoriteListDefinitions from "../definition";
 import { ChatFavoritesRepositoryClient } from "../repository-client";

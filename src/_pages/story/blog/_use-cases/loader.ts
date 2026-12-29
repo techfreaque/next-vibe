@@ -1,4 +1,4 @@
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   formatMoney,
   tierName,

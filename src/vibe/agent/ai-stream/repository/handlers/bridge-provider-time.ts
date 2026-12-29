@@ -8,7 +8,7 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import type { MediaProviderAttempt } from "../../../shared/media-tool-timing";
+import type { MediaProviderAttempt } from "../../../media/shared/media-tool-timing";
 import type { BridgeAttemptRecord } from "./bridge-call";
 
 type BridgeProviderReceipt = MediaProviderAttempt &

@@ -32,6 +32,7 @@ import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/
 import type { CreditHoldGrant } from "@/credits/repository";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
   fetchStorageFileBytes,
@@ -43,33 +44,32 @@ import {
   isVideoTooShortForModel,
   shortVideoFramesReason,
   type UnplayableVideoReason,
-} from "../../../describe-video/compact-video";
+} from "../../../media/describe-video/compact-video";
 import {
   extractVideoFrames,
   type VideoFrame,
-} from "../../../describe-video/video-frames";
-import type { AgentEnvAvailability } from "../../../env-availability";
+} from "../../../media/describe-video/video-frames";
+import {
+  compactImageForVision,
+  toVisionImageFormat,
+} from "../../../media/shared/compact-vision-image";
+import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
+import {
+  extractHeaderRequestId,
+  extractLanguageModelRequestId,
+  mergeProviderJobIds,
+} from "../../../media/shared/provider-job-id";
+import { parseRetryAfterMs } from "../../../media/shared/retry-after";
+import {
+  SpeechToTextRepository,
+  type SttTranscription,
+} from "../../../media/speech-to-text/repository";
 import type { Modality } from "../../../models/enum";
 import {
   ApiProvider,
   estimateTurnCredits,
   type ModelOptionTokenBased,
 } from "../../../models/models";
-import {
-  compactImageForVision,
-  toVisionImageFormat,
-} from "../../../shared/compact-vision-image";
-import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
-import {
-  extractHeaderRequestId,
-  extractLanguageModelRequestId,
-  mergeProviderJobIds,
-} from "../../../shared/provider-job-id";
-import { parseRetryAfterMs } from "../../../shared/retry-after";
-import {
-  SpeechToTextRepository,
-  type SttTranscription,
-} from "../../../speech-to-text/repository";
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import type { ChatModelId } from "../../models";
 import {

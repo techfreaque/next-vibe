@@ -588,7 +588,7 @@ export class ChatMediaNames {
           return cached;
         }
         const { resolveMediaReference } =
-          await import("../../shared/media-generation");
+          await import("../../media/shared/media-generation");
         const portable = await resolveMediaReference(
           file.path,
           this.user,

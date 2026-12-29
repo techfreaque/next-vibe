@@ -17,9 +17,9 @@ import {
   filterImageVisionModels,
   ImageVisionModelId,
 } from "../../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { ContentLevel, ModelSelectionType } from "../../skills/enum";
-import { filterSttModels, SttModelId } from "../../speech-to-text/models";
+import { filterSttModels, SttModelId } from "../../media/speech-to-text/models";
 import { resolveManualPick, unservableManualPick } from "./model-lookup";
 
 const user: JWTPublicPayloadType = {

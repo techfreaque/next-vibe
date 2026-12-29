@@ -7,7 +7,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
 
-import { useProviderAvailability } from "../../env-availability-store";
+import { useProviderAvailability } from "../../availability/env-availability-store";
 import { NEW_MESSAGE_ID } from "../enum";
 import { useChatBootContext } from "../hooks/context";
 import { useChatNavigationStore } from "../hooks/use-chat-navigation-store";

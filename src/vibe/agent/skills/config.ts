@@ -23,11 +23,11 @@ import type {
   VideoVisionModelSelection,
 } from "../ai-stream/vision-models";
 import type { ToolConfigItem } from "../chat/settings/definition";
-import type { ImageGenModelSelection } from "../image-generation/models";
-import type { MusicGenModelSelection } from "../music-generation/models";
-import type { SttModelSelection } from "../speech-to-text/models";
-import type { VoiceModelSelection } from "../text-to-speech/models";
-import type { VideoGenModelSelection } from "../video-generation/models";
+import type { ImageGenModelSelection } from "../media/image-generation/models";
+import type { MusicGenModelSelection } from "../media/music-generation/models";
+import type { SttModelSelection } from "../media/speech-to-text/models";
+import type { VoiceModelSelection } from "../media/text-to-speech/models";
+import type { VideoGenModelSelection } from "../media/video-generation/models";
 import { NO_SKILL_ID } from "./constants";
 import type { SkillToolGuardrails } from "./db";
 import {

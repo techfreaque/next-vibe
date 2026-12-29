@@ -18,7 +18,7 @@ import {
   deleteTestUser,
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { endpointsMeta as deMeta } from "@/generated/endpoints/meta/de";

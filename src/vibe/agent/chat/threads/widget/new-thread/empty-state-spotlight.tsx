@@ -54,7 +54,7 @@ import {
   getChatModelById,
 } from "../../../../ai-stream/models";
 import { ChatPriceProvider } from "../../../../ai-stream/stream/widget/selector/chat-price-provider";
-import { useProviderAvailability } from "../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../availability/env-availability-store";
 import { isUncensoredContent } from "../../../../models/uncensored-consent/constants";
 import {
   AnswerEstimate,

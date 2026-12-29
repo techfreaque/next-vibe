@@ -1,11 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
-import * as providers from "next-vibe/agent/env-availability";
-import { MediaHistoryRepository } from "next-vibe/agent/media-studio/history/repository";
+import * as providers from "next-vibe/agent/availability/env-availability";
+import { MediaHistoryRepository } from "next-vibe/agent/media/media-studio/history/repository";
 import {
   getImageGenRoutes,
   ImageGenModelId,
   imageGenModelOptions,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
 import {
   ApiProvider,
   calculateCreditCost,
@@ -13,15 +13,15 @@ import {
 } from "next-vibe/agent/models/models";
 import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
-import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
-import { availableSoundEffectModels } from "next-vibe/agent/sound-effects/models";
-import { sttModelOptions } from "next-vibe/agent/speech-to-text/models";
-import { ttsModelOptions } from "next-vibe/agent/text-to-speech/models";
+import { musicGenModelOptions } from "next-vibe/agent/media/music-generation/models";
+import { availableSoundEffectModels } from "next-vibe/agent/media/sound-effects/models";
+import { sttModelOptions } from "next-vibe/agent/media/speech-to-text/models";
+import { ttsModelOptions } from "next-vibe/agent/media/text-to-speech/models";
 import {
   videoGenModelDefinitions,
   VideoGenModelId,
   videoGenModelOptions,
-} from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/video-generation/models";
 import { success } from "next-vibe/core/route/response.schema";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -32,14 +32,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { listUserMediaModels } from "@/v1/shared/media-models";
 
-import type { CommercialUseRow } from "next-vibe/agent/media-studio/studio-types";
+import type { CommercialUseRow } from "next-vibe/agent/media/media-studio/studio-types";
 import { CommercialUseOverview } from "@/_pages/media-studio/_shared/commercial-use-overview";
 import { CreateAnswerSection } from "@/_pages/media-studio/_shared/create-answer";
-import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
+import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import {
   studioData,
   studioHubModels,
-} from "next-vibe/agent/media-studio/studio-data";
+} from "next-vibe/agent/media/media-studio/studio-data";
 
 /** Ids flagged LEGACY in any media registry: never offered by a picker. */
 const legacyMediaIds = new Set<string>(
@@ -349,7 +349,7 @@ test("Studio retains a held model until the same route is available again", asyn
     ],
   };
   const { studioModelLists, studioModelRequests } =
-    await import("next-vibe/agent/media-studio/studio-models");
+    await import("next-vibe/agent/media/media-studio/studio-models");
   const blocked =
     (await studioModelLists(user, ["image"], paused)).get("image") ?? [];
   const catalog = studioModelRequests("image", paused);

@@ -8,13 +8,13 @@ import { queryClient, useApiStore } from "next-vibe/unified-ui/hooks/store";
 import type { JSX, ReactNode } from "react";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 
+import { useKnownProviderAvailability } from "../../../../availability/env-availability-store";
 import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../../../chat/enum";
 import { useChatBootContext } from "../../../../chat/hooks/context";
 import { useChatNavigationStore } from "../../../../chat/hooks/use-chat-navigation-store";
 import messagesDefinition, {
   type MessageListResponseOutput,
 } from "../../../../chat/threads/[threadId]/messages/definition";
-import { useKnownProviderAvailability } from "../../../../env-availability-store";
 import type { ChargedTurn } from "../../../../models/chat-price";
 import {
   ChatPriceContext,

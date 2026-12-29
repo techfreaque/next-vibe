@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { FEATURED_MODELS } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ModelIcon } from "next-vibe/agent/models/public-catalog/model-badges";
 import {
   listModelFacts,

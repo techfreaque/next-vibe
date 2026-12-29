@@ -17,8 +17,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { NANO_GPT_CHAT_CATALOG_URL } from "../../../ai-stream/providers/nano-gpt-model-availability";
-import { sttModelDefinitions } from "../../../speech-to-text/models";
-import { ttsModelDefinitions } from "../../../text-to-speech/models";
+import { sttModelDefinitions } from "../../../media/speech-to-text/models";
+import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import type { Modality } from "../../enum";
 import { ApiProvider } from "../../models";
 import type { TokenTariff } from "../../token-tariffs";

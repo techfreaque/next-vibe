@@ -16,12 +16,12 @@ import {
   CORTEX_UNDO_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../cortex/constants";
-import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../media/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../media/music-generation/constants";
+import { TRANSCRIBE_AUDIO_ALIAS } from "../media/speech-to-text/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../media/text-to-speech/constants";
+import { VIDEO_GEN_ALIAS } from "../media/video-generation/constants";
 import { MODEL_LIST_ALIAS } from "../models/list/constants";
-import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
-import { TRANSCRIBE_AUDIO_ALIAS } from "../speech-to-text/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../text-to-speech/constants";
-import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 
 /**
  * Tools the platform's own system prompt and runtime tell the model to call

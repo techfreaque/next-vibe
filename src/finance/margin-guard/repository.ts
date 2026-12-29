@@ -51,15 +51,15 @@ import {
   unconfirmedAttemptCost,
 } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
-import { imageGenModelDefinitions } from "@/vibe/agent/image-generation/models";
+import { imageGenModelDefinitions } from "@/vibe/agent/media/image-generation/models";
+import { musicGenModelDefinitions } from "@/vibe/agent/media/music-generation/models";
+import { videoGenModelDefinitions } from "@/vibe/agent/media/video-generation/models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import {
   ApiProvider,
   getProviderFundingFactor,
 } from "@/vibe/agent/models/models";
-import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
-import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
 
 import { FINANCE_CONFIG } from "../config";
 import { listedCreditsToProviderCostUsd } from "../cost-providers";

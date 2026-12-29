@@ -16,7 +16,8 @@ import {
   chatModelOptionsPool,
   chatModelSuccessors,
 } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
 import type { AgentTranslationKey } from "next-vibe/agent/i18n";
 import {
   CHAT_MODEL_PAGE_ALIASES,
@@ -41,7 +42,6 @@ import {
   type TokenTariff,
   tokenTariffs,
 } from "next-vibe/agent/models/token-tariffs";
-import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import {
   ContentLevel,
   type ContentLevelValue,

@@ -67,7 +67,7 @@ import type {
   WebhookCancellationDetails,
   WebhookData,
 } from "../payment/providers/types";
-import { getEnvAvailability } from "../vibe/agent/env-availability";
+import { getEnvAvailability } from "../vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "../vibe/agent/models/all-models";
 import type {
   SubscriptionCancelDeleteRequestOutput,

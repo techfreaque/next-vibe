@@ -14,7 +14,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { readProviderResponseDate } from "../../../shared/provider-job-id";
+import { readProviderResponseDate } from "../../../media/shared/provider-job-id";
 import { isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {

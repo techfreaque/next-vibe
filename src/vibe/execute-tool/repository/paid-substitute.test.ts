@@ -5,7 +5,7 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
-import { VideoGenModelId } from "../../agent/video-generation/models";
+import { VideoGenModelId } from "../../agent/media/video-generation/models";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { ErrorResponseTypes, fail, success } from "../../core/route/response.schema";
 import * as accountAccess from "../../identity/auth/account-access";

@@ -11,7 +11,7 @@ import {
   chatModelOptionsPool,
   chatModelSuccessors,
 } from "../ai-stream/models";
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { ModelUtility } from "../models/enum";
 import { isModelProviderAvailable } from "../models/models";
 import type { ContentLevelValue } from "../skills/enum";

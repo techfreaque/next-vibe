@@ -10,10 +10,10 @@ import {
   chatModelOptionsPool,
   routeLacksImageInput,
 } from "../../ai-stream/models";
-import { getEnvAvailability } from "../../env-availability";
-import { AgentAvailabilityProvider } from "../../env-availability-store";
-import { imageGenModelOptions } from "../../image-generation/models";
-import { SttModelId, sttModelOptions } from "../../speech-to-text/models";
+import { getEnvAvailability } from "../../availability/env-availability";
+import { AgentAvailabilityProvider } from "../../availability/env-availability-store";
+import { imageGenModelOptions } from "../../media/image-generation/models";
+import { SttModelId, sttModelOptions } from "../../media/speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
 import { formatAnswerPriceLabel } from "../price-label";
 import {

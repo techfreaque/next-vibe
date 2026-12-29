@@ -9,7 +9,7 @@ import React from "react";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { getEnvAvailability } from "../../../agent/env-availability";
+import { getEnvAvailability } from "../../../agent/availability/env-availability";
 import { getFullPath } from "../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../core/i18n/core/config";

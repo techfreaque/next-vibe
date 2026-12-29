@@ -68,7 +68,7 @@ describe("client-locale-loader", () => {
   });
 
   it.each([
-    "src/vibe/agent/media-studio/i18n/index.ts",
+    "src/vibe/agent/media/media-studio/i18n/index.ts",
     "src/seo/i18n/index.ts",
     "src/vibe/core/i18n/shared/index.ts",
   ])("keeps Vite locale loading lazy after an HMR request for %s", (file) => {

@@ -20,7 +20,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   ApiProvider,
   calculateCreditCost,

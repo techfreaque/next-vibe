@@ -9,7 +9,7 @@ import "server-only";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
+} from "next-vibe/agent/availability/env-availability";
 import { DEFAULT_SKILLS } from "next-vibe/agent/skills/config";
 import { SkillsRepository } from "next-vibe/agent/skills/repository";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";

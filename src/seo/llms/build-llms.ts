@@ -5,9 +5,9 @@
  * constants, referral config), so the file never drifts from the pages.
  */
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation as studioTranslation } from "next-vibe/agent/media-studio/i18n";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation as studioTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";

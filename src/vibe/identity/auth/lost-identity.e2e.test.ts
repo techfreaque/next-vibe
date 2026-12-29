@@ -12,8 +12,8 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 
-import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation as studioTranslation } from "next-vibe/agent/media-studio/i18n";
+import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation as studioTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { until } from "../../agent/ai-stream/testing/e2e-chat";

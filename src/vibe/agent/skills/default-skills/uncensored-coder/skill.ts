@@ -1,9 +1,9 @@
 import { ChatModelId } from "../../../ai-stream/models";
 import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
-import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
-import { RUN_CODE_ALIAS } from "../../../run-code/constants";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
+import { RUN_CODE_ALIAS } from "../../../tools/run-code/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {

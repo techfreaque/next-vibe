@@ -147,9 +147,9 @@ describe("a refused save", () => {
     const { LoggerProvider } =
       await import("next-vibe/ui/hooks/logger-provider");
     const { AgentAvailabilityProvider } =
-      await import("next-vibe/agent/env-availability-store");
+      await import("next-vibe/agent/availability/env-availability-store");
     const { getEnvAvailability } =
-      await import("next-vibe/agent/env-availability");
+      await import("next-vibe/agent/availability/env-availability");
     const { EndpointRenderer } = await import("./EndpointRenderer");
     const silent: string[] = [];
     const repeated: string[] = [];
@@ -242,9 +242,9 @@ describe("a refused save", () => {
     const { LoggerProvider } =
       await import("next-vibe/ui/hooks/logger-provider");
     const { AgentAvailabilityProvider } =
-      await import("next-vibe/agent/env-availability-store");
+      await import("next-vibe/agent/availability/env-availability-store");
     const { getEnvAvailability } =
-      await import("next-vibe/agent/env-availability");
+      await import("next-vibe/agent/availability/env-availability");
     const { EndpointRenderer } = await import("./EndpointRenderer");
     const availability = await getEnvAvailability();
     const broken: string[] = [];

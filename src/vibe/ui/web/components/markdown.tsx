@@ -12,7 +12,7 @@ import {
 } from "next-vibe/agent/chat/storage/storage-url";
 import { SignedChatFileLink } from "next-vibe/agent/chat/storage/use-signed-file-url";
 import { useImageLoadRetry } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/use-image-load-retry";
-import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media-studio/history/i18n";
+import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media/media-studio/history/i18n";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { recordMarkdownImageFallback } from "next-vibe/logger/client-context";
 import { LoggerContext } from "next-vibe/logger/context";

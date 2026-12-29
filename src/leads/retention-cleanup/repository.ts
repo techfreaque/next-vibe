@@ -10,7 +10,7 @@ import {
 } from "next-vibe/agent/chat/db";
 import { findGuestLeadComponent } from "next-vibe/agent/chat/storage/guest-media-cleanup/account-links";
 import { enqueueStoragePurge } from "next-vibe/agent/chat/storage/storage-purge/enqueue";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";

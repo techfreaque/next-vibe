@@ -17,7 +17,7 @@ import {
   type ModelOptionBase,
   upstreamCostToCredits,
 } from "../../models/models";
-import { extractLanguageModelRequestId } from "../../shared/provider-job-id";
+import { extractLanguageModelRequestId } from "../../media/shared/provider-job-id";
 import { ChatModelId, getChatModelById } from "../models";
 import { providerErrorTranslationKey } from "../repository/errors/provider-error-key";
 import { isTransientErrorText } from "../repository/errors/transient";

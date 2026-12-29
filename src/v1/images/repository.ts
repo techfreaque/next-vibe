@@ -9,22 +9,22 @@
 import "server-only";
 
 import { createFixtureFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   IMAGE_ASPECT_RATIOS,
   type ImageAspectRatio,
   parseAspectRatio,
-} from "next-vibe/agent/image-generation/aspect-ratio";
-import type { ImageGenerationPostRequestOutput } from "next-vibe/agent/image-generation/definition";
+} from "next-vibe/agent/media/image-generation/aspect-ratio";
+import type { ImageGenerationPostRequestOutput } from "next-vibe/agent/media/image-generation/definition";
 import {
   ImageQuality,
   type ImageQualityValue,
   ImageSize,
   type ImageSizeValue,
-} from "next-vibe/agent/image-generation/enum";
-import { scopedTranslation as imageScopedTranslation } from "next-vibe/agent/image-generation/i18n";
-import type { ImageGenModelOption } from "next-vibe/agent/image-generation/models";
-import { ImageGenerationRepository } from "next-vibe/agent/image-generation/repository";
+} from "next-vibe/agent/media/image-generation/enum";
+import { scopedTranslation as imageScopedTranslation } from "next-vibe/agent/media/image-generation/i18n";
+import type { ImageGenModelOption } from "next-vibe/agent/media/image-generation/models";
+import { ImageGenerationRepository } from "next-vibe/agent/media/image-generation/repository";
 import { isModelOptionImageBased } from "next-vibe/agent/models/models";
 import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";

@@ -158,7 +158,7 @@ async function withOfflineStreamReplay(
     await import("../ai-stream/testing/fetch-cache");
   const pubsub = await import("next-vibe/realtime/server/pubsub");
   const messageIndex = await import("../cortex/embeddings/message-embed");
-  const desktop = await import("../desktop/shared/repository");
+  const desktop = await import("../tools/desktop/shared/repository");
   const replayMode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   const instanceMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
   const { agentEnv } = await import("../env");
@@ -1126,10 +1126,10 @@ it("runs a priced nested endpoint through the generic handler for local owners i
   const { Platform } = await import("next-vibe/platforms/platforms");
   const { bindOwnerUsageRun } = await import("./stream-meter");
   const { FetchUrlContentRepository } =
-    await import("../fetch-url-content/repository");
-  const definition = (await import("../fetch-url-content/definition")).default
+    await import("../tools/fetch-url-content/repository");
+  const definition = (await import("../tools/fetch-url-content/definition")).default
     .GET;
-  const { tools } = await import("../fetch-url-content/route");
+  const { tools } = await import("../tools/fetch-url-content/route");
   const { success } = await import("next-vibe/core/route/response.schema");
   const { spyOn } = await import("bun:test");
   const fetch = spyOn(FetchUrlContentRepository, "fetchUrl").mockResolvedValue(

@@ -7,20 +7,20 @@ import { describe, expect, it } from "bun:test";
 import { roundPrice } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
-import { imageGenModelOptions } from "../image-generation/models";
-import { priceImageGeneration } from "../image-generation/pricing";
-import { musicGenModelOptions } from "../music-generation/models";
-import { calculateSttCharge, sttModelOptions } from "../speech-to-text/models";
+import { imageGenModelOptions } from "../media/image-generation/models";
+import { priceImageGeneration } from "../media/image-generation/pricing";
+import { musicGenModelOptions } from "../media/music-generation/models";
+import { calculateSttCharge, sttModelOptions } from "../media/speech-to-text/models";
 import {
   calculateTtsCharge,
   TtsChargeMeter,
   ttsModelOptions,
-} from "../text-to-speech/models";
+} from "../media/text-to-speech/models";
 import {
   resolveVideoClipSeconds,
   resolveVideoRequest,
   videoGenModelOptions,
-} from "../video-generation/models";
+} from "../media/video-generation/models";
 import {
   calculateCreditCost,
   calculateSttCreditCost,

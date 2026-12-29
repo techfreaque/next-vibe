@@ -10,11 +10,11 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../ai-stream/constants";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import { formatSkillId } from "../chat/slugify";
-import { ImageGenModelId } from "../image-generation/models";
-import { MusicGenModelId } from "../music-generation/models";
-import { SttModelId } from "../speech-to-text/models";
-import { TtsModelId } from "../text-to-speech/models";
-import { VideoGenModelId } from "../video-generation/models";
+import { ImageGenModelId } from "../media/image-generation/models";
+import { MusicGenModelId } from "../media/music-generation/models";
+import { SttModelId } from "../media/speech-to-text/models";
+import { TtsModelId } from "../media/text-to-speech/models";
+import { VideoGenModelId } from "../media/video-generation/models";
 import skillEndpoint from "./[id]/definition";
 import createSkill from "./create/definition";
 import { customSkills, type SkillVariantData } from "./db";

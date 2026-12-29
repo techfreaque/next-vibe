@@ -31,14 +31,14 @@ import {
   resolveUncensoredAiApiKey,
   resolveWalletProviderApiKey,
 } from "../../env";
-import { imageGenModelDefinitions } from "../../image-generation/models";
-import { musicGenModelDefinitions } from "../../music-generation/models";
-import { sttModelDefinitions } from "../../speech-to-text/models";
-import { ttsModelDefinitions } from "../../text-to-speech/models";
+import { imageGenModelDefinitions } from "../../media/image-generation/models";
+import { musicGenModelDefinitions } from "../../media/music-generation/models";
+import { sttModelDefinitions } from "../../media/speech-to-text/models";
+import { ttsModelDefinitions } from "../../media/text-to-speech/models";
 import {
   deriveVideoModelInputs,
   videoGenModelDefinitions,
-} from "../../video-generation/models";
+} from "../../media/video-generation/models";
 import type { Modality } from "../enum";
 import type { ModelDefinition } from "../models";
 import { ApiProvider } from "../models";
@@ -975,11 +975,11 @@ export class ModelPricesRepository {
       const roleFilePaths: Record<string, string> = {
         // Definitions live in models-definitions.ts (models.ts only re-exports).
         chat: "ai-stream/models-definitions.ts",
-        "image-gen": "image-generation/models.ts",
-        "music-gen": "music-generation/models.ts",
-        "video-gen": "video-generation/models.ts",
-        tts: "text-to-speech/models.ts",
-        stt: "speech-to-text/models.ts",
+        "image-gen": "media/image-generation/models.ts",
+        "music-gen": "media/music-generation/models.ts",
+        "video-gen": "media/video-generation/models.ts",
+        tts: "media/text-to-speech/models.ts",
+        stt: "media/speech-to-text/models.ts",
       };
       // Build a map of modelId → role for fast lookup
       const modelIdToRole: Record<string, string> = {};

@@ -10,7 +10,7 @@
  */
 
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";

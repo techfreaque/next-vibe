@@ -53,8 +53,8 @@ import { loggedFieldName } from "next-vibe/logger/telemetry-privacy";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { readProviderResponseDate } from "../../../shared/provider-job-id";
-import { parseRetryAfterMs } from "../../../shared/retry-after";
+import { readProviderResponseDate } from "../../../media/shared/provider-job-id";
+import { parseRetryAfterMs } from "../../../media/shared/retry-after";
 import { AbortReason, isStreamAbort } from "../../repository/core/constants";
 import {
   explicitUpstreamHttpStatus,

@@ -27,9 +27,9 @@ import { users } from "next-vibe/identity/user/db";
 import { v1MediaJobs } from "@/v1/db";
 
 import { cortexNodes } from "../../../cortex/db";
-import { studioGenerations } from "../../../media-studio/db";
+import { studioGenerations } from "../../../media/media-studio/db";
+import { customVoices } from "../../../media/text-to-speech/voices/db";
 import { customSkills } from "../../../skills/db";
-import { customVoices } from "../../../text-to-speech/voices/db";
 import { chatMessages, chatThreads, type MessageMetadata } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import type { FileMetadata } from "../index";

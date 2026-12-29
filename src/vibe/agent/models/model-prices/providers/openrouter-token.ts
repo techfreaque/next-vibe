@@ -15,7 +15,7 @@ import { getOpenRouterCatalogEndpoint } from "../../../ai-stream/providers/openr
 import {
   imageGenModelDefinitions,
   ImageGenModelId,
-} from "../../../image-generation/models";
+} from "../../../media/image-generation/models";
 import type { Modality } from "../../enum";
 import { ApiProvider } from "../../models";
 import { type TokenTariff, tokenTariffs } from "../../token-tariffs";

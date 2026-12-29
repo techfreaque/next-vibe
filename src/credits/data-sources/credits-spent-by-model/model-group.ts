@@ -12,22 +12,22 @@
 
 import "server-only";
 
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/image-upscale/constants";
-import { IMAGE_UPSCALER } from "next-vibe/agent/image-upscale/models";
-import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
-import { SOUND_EFFECT_ALIAS } from "next-vibe/agent/sound-effects/constants";
-import { soundEffectModels } from "next-vibe/agent/sound-effects/models";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/media/image-upscale/constants";
+import { IMAGE_UPSCALER } from "next-vibe/agent/media/image-upscale/models";
+import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
+import { SOUND_EFFECT_ALIAS } from "next-vibe/agent/media/sound-effects/constants";
+import { soundEffectModels } from "next-vibe/agent/media/sound-effects/models";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
 
 import { chatModelDefinitions } from "@/vibe/agent/ai-stream/models-definitions";
-import { imageGenModelDefinitions } from "@/vibe/agent/image-generation/models";
+import { imageGenModelDefinitions } from "@/vibe/agent/media/image-generation/models";
+import { musicGenModelDefinitions } from "@/vibe/agent/media/music-generation/models";
+import { sttModelDefinitions } from "@/vibe/agent/media/speech-to-text/models";
+import { ttsModelDefinitions } from "@/vibe/agent/media/text-to-speech/models";
+import { VOICE_CLONE_ROUTES } from "@/vibe/agent/media/text-to-speech/voices/clone-models";
+import { videoGenModelDefinitions } from "@/vibe/agent/media/video-generation/models";
 import type { ModelDefinition } from "@/vibe/agent/models/models";
-import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
-import { sttModelDefinitions } from "@/vibe/agent/speech-to-text/models";
-import { ttsModelDefinitions } from "@/vibe/agent/text-to-speech/models";
-import { VOICE_CLONE_ROUTES } from "@/vibe/agent/text-to-speech/voices/clone-models";
-import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
 
 import { CreditFeature } from "../../enum";
 import { normalizeCreditFeature } from "../../feature-label";

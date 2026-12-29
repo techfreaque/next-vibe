@@ -1,20 +1,20 @@
 "use client";
 
-import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
+import { StudioMedia } from "next-vibe/agent/media/media-studio/history/widget";
 import {
   findStudioModel,
   type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
-import soundDefinitions from "next-vibe/agent/sound-effects/definition";
+} from "next-vibe/agent/media/media-studio/studio-types";
+import soundDefinitions from "next-vibe/agent/media/sound-effects/definition";
 import {
   getSoundEffectModel,
   resolveSoundEffectSeconds,
   soundEffectCredits,
-} from "next-vibe/agent/sound-effects/models";
+} from "next-vibe/agent/media/sound-effects/models";
 import {
   pickSoundEffectModel,
   SoundEffectOptions,
-} from "next-vibe/agent/sound-effects/widget";
+} from "next-vibe/agent/media/sound-effects/widget";
 import {
   useWidgetForm,
   useWidgetValue,

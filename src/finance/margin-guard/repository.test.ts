@@ -24,8 +24,8 @@ import { ChatModelId } from "@/vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { ApiProvider } from "@/vibe/agent/models/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
-import { VIDEO_GEN_ALIAS } from "@/vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "@/vibe/agent/video-generation/models";
+import { VIDEO_GEN_ALIAS } from "@/vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "@/vibe/agent/media/video-generation/models";
 
 import { financeProviderSnapshots } from "../db";
 import { FinanceSource } from "../enum";

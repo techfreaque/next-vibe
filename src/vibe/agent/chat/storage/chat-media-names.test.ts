@@ -290,7 +290,7 @@ describe("chat media names", () => {
     const { CortexNodeType, CortexProtectionMode } = await import("../../cortex/enum");
     const cortex = await import("../../cortex/repository");
     const workspace = await import("../../cortex/_shared/workspace-files");
-    const { resolveMediaSource } = await import("../../shared/media-generation");
+    const { resolveMediaSource } = await import("../../media/shared/media-generation");
     const owner = {
       isPublic: false,
       id: other,

@@ -9,8 +9,12 @@
  */
 
 import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { imageGenModelDefinitions } from "next-vibe/agent/image-generation/models";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { imageGenModelDefinitions } from "next-vibe/agent/media/image-generation/models";
+import { musicGenModelDefinitions } from "next-vibe/agent/media/music-generation/models";
+import { sttModelDefinitions } from "next-vibe/agent/media/speech-to-text/models";
+import { ttsModelDefinitions } from "next-vibe/agent/media/text-to-speech/models";
+import { videoGenModelDefinitions } from "next-vibe/agent/media/video-generation/models";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import {
@@ -23,11 +27,7 @@ import {
   type ModelProviderConfig,
   modelProviders,
 } from "next-vibe/agent/models/models";
-import { musicGenModelDefinitions } from "next-vibe/agent/music-generation/models";
 import type { ContentLevelValue } from "next-vibe/agent/skills/enum";
-import { sttModelDefinitions } from "next-vibe/agent/speech-to-text/models";
-import { ttsModelDefinitions } from "next-vibe/agent/text-to-speech/models";
-import { videoGenModelDefinitions } from "next-vibe/agent/video-generation/models";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 import {

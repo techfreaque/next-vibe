@@ -169,8 +169,8 @@ for file in \
   src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts \
   src/vibe/agent/skills/favorites/sync-browser.test.ts \
   src/vibe/agent/cortex/cortex-sync.test.ts \
-  src/vibe/agent/media-studio/history/history-return.e2e.test.ts \
-  src/vibe/agent/media-studio/history/lost-response.e2e.test.ts; do
+  src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts \
+  src/vibe/agent/media/media-studio/history/lost-response.e2e.test.ts; do
   app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1))
   run_suite "$file" || { failed=1; keep_evidence "$file" "$app_line"; }
   cat "$suite_log"

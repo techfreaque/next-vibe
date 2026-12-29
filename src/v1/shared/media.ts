@@ -18,7 +18,7 @@ import { mimeFromUrl } from "next-vibe/agent/chat/storage/url-utils";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
-} from "next-vibe/agent/image-generation/provider-error";
+} from "next-vibe/agent/media/image-generation/provider-error";
 import type { ModelOptionBase } from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import {

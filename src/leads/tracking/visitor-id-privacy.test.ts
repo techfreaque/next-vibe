@@ -21,7 +21,7 @@ import {
   seedMessage,
   seedThread,
 } from "next-vibe/agent/chat/testing/e2e-seed";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";

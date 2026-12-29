@@ -29,7 +29,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useCallback, useMemo, useState } from "react";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
-import { useProviderAvailability } from "../../env-availability-store";
+import { useProviderAvailability } from "../../availability/env-availability-store";
 import { scopedTranslation as skillIdTranslation } from "../[id]/i18n";
 import { useVariantPlatformDefaults } from "../[id]/variant-platform-defaults";
 import { VariantList } from "../[id]/widget";

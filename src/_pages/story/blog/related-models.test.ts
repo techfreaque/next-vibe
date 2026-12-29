@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 
 import { collectSitemapEntries } from "@/seo/sitemap/build-sitemap";
 import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";

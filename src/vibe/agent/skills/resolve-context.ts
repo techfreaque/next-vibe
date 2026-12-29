@@ -32,6 +32,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatModelId } from "../ai-stream/models";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { FOLDER_DENIED_TOOL_IDS } from "../chat/config";
 import {
   getPersonalAiToolDenies,
@@ -40,7 +41,6 @@ import {
 import type { ToolConfigItem } from "../chat/settings/definition";
 import type { ToolPreferences } from "../chat/settings/tool-preferences";
 import { parseSkillId } from "../chat/slugify";
-import type { AgentEnvAvailability } from "../env-availability";
 import { DEFAULT_SKILLS } from "./config";
 import { NO_SKILL_ID } from "./constants";
 import type { FavoriteConfig } from "./favorites/db";

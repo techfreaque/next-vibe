@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from "bun:test";
 
-import historyDefinitions from "../../agent/media-studio/history/definition";
+import historyDefinitions from "../../agent/media/media-studio/history/definition";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { EndpointLogger } from "../../logger/types";
 import { OperationalOutcome } from "../../logger/operational-outcomes";

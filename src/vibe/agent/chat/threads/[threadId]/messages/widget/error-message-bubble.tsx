@@ -46,7 +46,7 @@ import {
   recommendMediaModel,
 } from "../../../../../ai-stream/stream/widget/media-compatibility";
 import { OutOfCreditsCard } from "../../../../../ai-stream/stream/widget/out-of-credits-card";
-import { useProviderAvailability } from "../../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import type { ChatMessage } from "../../../../db";
 import { useModelSelectorState } from "../../../../model-selector-state";
 import { useChatSettings } from "../../../../settings/hooks";

@@ -39,6 +39,7 @@ import { toLedgerCredits } from "@/credits/precision";
 import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
 
 import { agentEnv } from "../../env";
+import { mergeProviderJobIds } from "../../media/shared/provider-job-id";
 import {
   fetchOpenUncensoredHostPrice,
   fetchOpenUncensoredPricedHost,
@@ -52,7 +53,6 @@ import {
   type ModelOptionBase,
   upstreamCostToCredits,
 } from "../../models/models";
-import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { ChatModelOption } from "../models";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { AbortReason } from "../repository/core/constants";

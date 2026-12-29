@@ -10,7 +10,7 @@ import {
   clearRouteStalls,
   recordRouteStall,
 } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -49,7 +49,7 @@ const availability: AgentEnvAvailability = {
   unbottledSystem: false,
   unbottledForce: false,
 };
-void mock.module("next-vibe/agent/env-availability", () => ({
+void mock.module("next-vibe/agent/availability/env-availability", () => ({
   getEnvAvailability: (): Promise<AgentEnvAvailability> =>
     Promise.resolve(availability),
 }));

@@ -22,16 +22,16 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  type AgentEnvAvailability,
+  buildMissingKeyMessage,
+} from "../../../availability/env-availability";
 import { chatMessages } from "../../../chat/db";
 import {
   agentEnv,
   resolveUncensoredAiApiKey,
   resolveWalletProviderApiKey,
 } from "../../../env";
-import {
-  type AgentEnvAvailability,
-  buildMissingKeyMessage,
-} from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   endedChatModelRoute,

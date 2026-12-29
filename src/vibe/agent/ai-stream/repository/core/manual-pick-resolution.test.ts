@@ -10,9 +10,9 @@ import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { describe, expect, it } from "vitest";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ContentLevel, ModelSelectionType } from "../../../skills/enum";
-import { SttModelId } from "../../../speech-to-text/models";
+import { SttModelId } from "../../../media/speech-to-text/models";
 import { ChatModelId } from "../../models";
 import { ImageVisionModelId } from "../../vision-models";
 import { ModalityResolver, resolveChatModelId } from "./modality-resolver";

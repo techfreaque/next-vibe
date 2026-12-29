@@ -23,13 +23,13 @@ import * as agentEnvironment from "../../../env";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "../../../env-availability";
+} from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   resolveManualPick,
   unservableManualPick,
 } from "../../../models/widget/model-lookup";
-import { isRouteProviderPaused } from "../../../route-availability";
+import { isRouteProviderPaused } from "../../../availability/route-availability";
 import { ModelSelectionType } from "../../../skills/enum";
 import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import {

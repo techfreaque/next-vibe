@@ -5,8 +5,8 @@
  * adds no legal wording of its own. Used on the /media-studio hub, the /media-studio tool pages and /models.
  */
 
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import type { CommercialUseRow } from "next-vibe/agent/media-studio/studio-types";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
+import type { CommercialUseRow } from "next-vibe/agent/media/media-studio/studio-types";
 import {
   CommercialUse,
   type CommercialUseInfo,

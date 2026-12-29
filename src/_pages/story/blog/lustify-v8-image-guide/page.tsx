@@ -5,9 +5,9 @@
  * /[locale]/story/blog/lustify-v8-image-guide
  *
  * Price, tier and inputs come from the image model registry
- * (src/vibe/agent/image-generation/models.ts) with the billing rounding
+ * (src/vibe/agent/media/image-generation/models.ts) with the billing rounding
  * (chargeForRouteCredits). The five pixel sizes mirror VENICE_SIZES in
- * src/vibe/agent/image-generation/providers/venice.ts. Third-party facts
+ * src/vibe/agent/media/image-generation/providers/venice.ts. Third-party facts
  * (base model, prompt limit, steps, versions) were checked on 2026-12-03
  * against the sources listed in SOURCES.
  */
@@ -16,12 +16,12 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
+} from "next-vibe/agent/availability/env-availability";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/media/image-generation/models";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
 import { CommercialUse } from "next-vibe/agent/models/commercial-use/enum";
 import {
   chargeForRouteCredits,
@@ -114,11 +114,11 @@ const SOURCES: readonly {
   },
   {
     key: "registry",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/image-generation/models.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/image-generation/models.ts",
   },
   {
     key: "integration",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/image-generation/providers/venice.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/image-generation/providers/venice.ts",
   },
 ];
 

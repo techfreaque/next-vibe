@@ -1,6 +1,6 @@
 "use client";
 import { chatProse } from "next-vibe/agent/chat/design-tokens";
-import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
+import { getMediaModelName } from "next-vibe/agent/media/media-studio/model-name";
 import {
   formatOwnerUsage,
   OwnerUsageFooter,
@@ -46,13 +46,13 @@ import type {
   SendMessageParams,
   SendMessageResult,
 } from "../../../../../ai-stream/stream/hooks/send-message";
-import { calculateCreditCost } from "../../../../../models/models";
-import { useSkill } from "../../../../../skills/[id]/hooks";
 import {
   processMessageGroupForCopy,
   processMessageGroupForTTS,
-} from "../../../../../text-to-speech/content-processing";
-import type { TtsModelId } from "../../../../../text-to-speech/models";
+} from "../../../../../media/text-to-speech/content-processing";
+import type { TtsModelId } from "../../../../../media/text-to-speech/models";
+import { calculateCreditCost } from "../../../../../models/models";
+import { useSkill } from "../../../../../skills/[id]/hooks";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";

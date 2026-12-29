@@ -7,16 +7,16 @@
 
 import "server-only";
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { calculateCreditCost } from "next-vibe/agent/models/models";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   MUSIC_DURATION_SECONDS,
   MusicDuration,
   type MusicDurationValue,
-} from "next-vibe/agent/music-generation/enum";
-import { scopedTranslation as musicScopedTranslation } from "next-vibe/agent/music-generation/i18n";
-import { MusicGenerationRepository } from "next-vibe/agent/music-generation/repository";
-import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
+} from "next-vibe/agent/media/music-generation/enum";
+import { scopedTranslation as musicScopedTranslation } from "next-vibe/agent/media/music-generation/i18n";
+import { MusicGenerationRepository } from "next-vibe/agent/media/music-generation/repository";
+import { checkMediaBalance } from "next-vibe/agent/media/shared/media-generation";
+import { calculateCreditCost } from "next-vibe/agent/models/models";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {

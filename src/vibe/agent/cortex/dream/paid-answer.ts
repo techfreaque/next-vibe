@@ -6,7 +6,7 @@ import { db } from "next-vibe/database";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import { stripThinkTags } from "../../text-to-speech/content-processing";
+import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import { cortexDreamPieces } from "./db";
 import { MARK_LINE, materialLine } from "./instructions";
 

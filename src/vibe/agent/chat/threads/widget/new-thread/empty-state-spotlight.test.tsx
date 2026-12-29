@@ -9,8 +9,8 @@ import { LoggerContext } from "next-vibe/ui/hooks/logger-provider";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ChatModelId } from "../../../../ai-stream/models";
-import type { AgentEnvAvailability } from "../../../../env-availability";
-import { AgentAvailabilityProvider } from "../../../../env-availability-store";
+import type { AgentEnvAvailability } from "../../../../availability/env-availability";
+import { AgentAvailabilityProvider } from "../../../../availability/env-availability-store";
 import type { ChatSettingsGetResponseOutput } from "../../../settings/definition";
 import type { SpotlightEmptyState as Spotlight } from "./empty-state-spotlight";
 

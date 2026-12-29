@@ -6,7 +6,7 @@
  * about us is hardcoded in copy.
  */
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import {
   ApiProvider,

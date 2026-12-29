@@ -12,7 +12,7 @@ import {
   videoClipCredits,
   videoGenModelDefinitions,
   VideoGenModelId,
-} from "../../../video-generation/models";
+} from "../../../media/video-generation/models";
 import { ApiProvider } from "../../models";
 import { ModelslabPriceFetcher } from "./modelslab";
 

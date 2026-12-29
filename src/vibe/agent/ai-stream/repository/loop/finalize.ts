@@ -24,14 +24,14 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
   repairGarbledStorageThreadIdsInText,
   repairMangledStorageUrlsInText,
 } from "../../../chat/storage/storage-url";
-import { getEnvAvailability } from "../../../env-availability";
+import { mergeProviderJobIds } from "../../../media/shared/provider-job-id";
 import { ApiProvider } from "../../../models/models";
-import { mergeProviderJobIds } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
 import { publicFailureReason } from "../../providers/shared/provider-failure-detail";

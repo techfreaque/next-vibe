@@ -47,22 +47,22 @@ import {
   inheritChatMediaNames,
 } from "../../../chat/storage/chat-media-names";
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
-import {
-  FETCH_URL_ALIAS,
-  FETCH_URL_SHORT_ALIAS,
-} from "../../../fetch-url-content/constants";
-import { fetchUrlRejection } from "../../../fetch-url-content/public-url";
-import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
-import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../../media/image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../../media/image-crop/constants";
 import {
   IMAGE_ASPECT_RATIO_CHOICES,
   parseAspectRatio,
-} from "../../../image-generation/aspect-ratio";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+} from "../../../media/image-generation/aspect-ratio";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { imageBackgroundStringFormat } from "../../../media/shared/image-format";
+import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
 import { ApiProvider } from "../../../models/models";
-import { imageBackgroundStringFormat } from "../../../shared/image-format";
-import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "../../../tools/fetch-url-content/constants";
+import { fetchUrlRejection } from "../../../tools/fetch-url-content/public-url";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import { createFixtureFetch } from "../../testing/fetch-cache";

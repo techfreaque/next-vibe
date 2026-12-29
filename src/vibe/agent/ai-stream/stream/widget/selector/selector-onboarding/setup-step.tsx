@@ -40,12 +40,12 @@ import {
   useState,
 } from "react";
 
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import { STORAGE_KEYS } from "../../../../../chat/constants";
 import {
   ComposerSelectionContext,
   ModelChoiceContext,
 } from "../../../../../chat/settings/hooks";
-import { useProviderAvailability } from "../../../../../env-availability-store";
 import { COMPANION_SKILLS, DEFAULT_SKILLS } from "../../../../../skills/config";
 import { useChatFavorites } from "../../../../../skills/favorites/hooks/hooks";
 import { scopedTranslation as skillsScopedTranslation } from "../../../../../skills/i18n";

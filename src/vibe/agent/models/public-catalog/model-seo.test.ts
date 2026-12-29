@@ -3,7 +3,7 @@ import {
   ChatModelId,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   ApiProvider,
   apiProviderDisplayNames,

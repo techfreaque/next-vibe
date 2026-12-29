@@ -21,7 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
 import { dreamTaskId } from "../../cortex/dream/repository";
-import { getEnvAvailability } from "../../env-availability";
+import { getEnvAvailability } from "../../availability/env-availability";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
 import { chatThreads } from "../db";

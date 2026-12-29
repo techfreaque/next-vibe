@@ -12,7 +12,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { DefaultFolderId } from "../../../../../core/execution-context";
 import { ChatMessageRole } from "../../../../chat/enum";
-import type { AgentEnvAvailability } from "../../../../env-availability";
+import type { AgentEnvAvailability } from "../../../../availability/env-availability";
 import { ApiProvider } from "../../../../models/models";
 import { ChatModelId, getChatModelForUser } from "../../../models";
 import { runModelCreditPhase } from "../../../repository/setup/model-credit-phase";

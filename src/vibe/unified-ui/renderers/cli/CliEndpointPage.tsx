@@ -29,8 +29,8 @@ import type { JSX, ReactNode } from "react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
-import { getEnvAvailability } from "../../../agent/env-availability";
-import { AgentAvailabilityProvider } from "../../../agent/env-availability-store";
+import { getEnvAvailability } from "../../../agent/availability/env-availability";
+import { AgentAvailabilityProvider } from "../../../agent/availability/env-availability-store";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { Methods } from "../../../core/definition/enums";
 import type { CountryLanguage } from "../../../core/i18n/core/config";

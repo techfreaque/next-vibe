@@ -1,35 +1,35 @@
 "use client";
 
-import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+import { StudioMedia } from "next-vibe/agent/media/media-studio/history/widget";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import {
   findStudioModel,
   matchEnumValue,
   type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
+} from "next-vibe/agent/media/media-studio/studio-types";
+import musicDefinitions from "next-vibe/agent/media/music-generation/definition";
+import {
+  MUSIC_DURATION_SECONDS,
+  MusicDuration,
+} from "next-vibe/agent/media/music-generation/enum";
+import {
+  getMusicGenModelById,
+  MusicGenModelId,
+} from "next-vibe/agent/media/music-generation/models";
+import { getMusicPromptLimit } from "next-vibe/agent/media/music-generation/prompt-limits";
+import { RememberedSpeechLanguageField } from "next-vibe/agent/media/shared/speech-language-select";
+import { STT_MULTILINGUAL_MODEL_IDS } from "next-vibe/agent/media/speech-to-text/constants";
+import type sttDefinitions from "next-vibe/agent/media/speech-to-text/definition";
+import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
+import ttsDefinitions from "next-vibe/agent/media/text-to-speech/definition";
+import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
+import { calculateVoiceCloneCredits } from "next-vibe/agent/media/text-to-speech/voices/clone-models";
+import { ClonedVoicePicker } from "next-vibe/agent/media/text-to-speech/voices/widget";
 import {
   ApiProvider,
   calculateSttCreditCost,
   calculateTtsCreditCost,
 } from "next-vibe/agent/models/models";
-import musicDefinitions from "next-vibe/agent/music-generation/definition";
-import {
-  MUSIC_DURATION_SECONDS,
-  MusicDuration,
-} from "next-vibe/agent/music-generation/enum";
-import {
-  getMusicGenModelById,
-  MusicGenModelId,
-} from "next-vibe/agent/music-generation/models";
-import { getMusicPromptLimit } from "next-vibe/agent/music-generation/prompt-limits";
-import { RememberedSpeechLanguageField } from "next-vibe/agent/shared/speech-language-select";
-import { STT_MULTILINGUAL_MODEL_IDS } from "next-vibe/agent/speech-to-text/constants";
-import type sttDefinitions from "next-vibe/agent/speech-to-text/definition";
-import { SttModelId } from "next-vibe/agent/speech-to-text/models";
-import ttsDefinitions from "next-vibe/agent/text-to-speech/definition";
-import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
-import { calculateVoiceCloneCredits } from "next-vibe/agent/text-to-speech/voices/clone-models";
-import { ClonedVoicePicker } from "next-vibe/agent/text-to-speech/voices/widget";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";

@@ -83,7 +83,7 @@ export async function tanstackLoader({
 
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
   const { getEnvAvailability } =
-    await import("next-vibe/agent/env-availability");
+    await import("next-vibe/agent/availability/env-availability");
   const totalModelCount = getAvailableChatModelCount(
     isAdmin,
     await getEnvAvailability(),

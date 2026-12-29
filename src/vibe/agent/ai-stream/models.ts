@@ -2,7 +2,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { type Modality, ModelUtility } from "../models/enum";
 import {
   ApiProvider,

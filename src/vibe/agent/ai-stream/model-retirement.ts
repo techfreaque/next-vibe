@@ -3,10 +3,13 @@ import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translat
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
+import {
+  endedProviderRoute,
+  type EndedRoute,
+} from "../availability/route-availability";
 import { scopedTranslation } from "../models/i18n";
 import { ApiProvider, isApiProviderAvailable } from "../models/models";
-import { endedProviderRoute, type EndedRoute } from "../route-availability";
 import { ModelSelectionType } from "../skills/enum";
 import {
   type ChatModelOption,

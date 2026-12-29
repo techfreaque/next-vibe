@@ -1,4 +1,4 @@
-import { scopedTranslation as imageTranslation } from "next-vibe/agent/image-generation/i18n";
+import { scopedTranslation as imageTranslation } from "next-vibe/agent/media/image-generation/i18n";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";

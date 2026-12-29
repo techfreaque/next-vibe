@@ -6,7 +6,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
 import { EXECUTE_TOOL_ALIAS } from "../../execute-tool/constants";
 import { withoutBlankFieldAnnotations } from "./chat-arguments";
 import {

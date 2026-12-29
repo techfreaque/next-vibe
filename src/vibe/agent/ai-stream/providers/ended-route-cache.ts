@@ -3,7 +3,7 @@ import "server-only";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import type { EndedRoute } from "../../route-availability";
+import type { EndedRoute } from "../../availability/route-availability";
 
 const REFRESH_INTERVAL_MS = 5_000;
 

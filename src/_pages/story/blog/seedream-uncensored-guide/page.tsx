@@ -14,9 +14,9 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/availability/env-availability";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
 import {
   modelCopy,
   modelFact,
@@ -99,7 +99,7 @@ const FAQ_KEYS = ["nsfw", "filter", "which", "legacy", "edit", "free"] as const;
 const SOURCES = [
   {
     key: "registry",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/image-generation/models.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/image-generation/models.ts",
   },
   { key: "openrouter", url: "https://openrouter.ai/api/v1/models" },
   {

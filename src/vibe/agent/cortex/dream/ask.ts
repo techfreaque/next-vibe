@@ -23,7 +23,7 @@ import { resolveModelSkill } from "../../ai-stream/repository/core/modality-reso
 import { estimateRequestMessageTokens } from "../../ai-stream/repository/core/request-input";
 import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
 import { resolveRunFavorite } from "../../ai-stream/run/run-favorite";
-import { getEnvAvailability } from "../../env-availability";
+import { getEnvAvailability } from "../../availability/env-availability";
 import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,

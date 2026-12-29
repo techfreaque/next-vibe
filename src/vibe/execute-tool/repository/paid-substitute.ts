@@ -2,12 +2,12 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
-import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
-import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
-import { SOUND_EFFECT_ALIAS } from "../../agent/sound-effects/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../../agent/text-to-speech/constants";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
+import { SOUND_EFFECT_ALIAS } from "../../agent/media/sound-effects/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../agent/media/text-to-speech/constants";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
+import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
 import { getPreferredName } from "../../core/core-utils/path";
 import {
   ErrorResponseTypes,

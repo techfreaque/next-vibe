@@ -25,7 +25,7 @@ import { z } from "zod";
 
 import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
-import { joinInTurns } from "../../shared/join-in-turns";
+import { joinInTurns } from "../../media/shared/join-in-turns";
 import { storedFilenameFor } from "./download-name";
 import { createStorageFileId } from "./file-id";
 import type {

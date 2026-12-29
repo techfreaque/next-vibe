@@ -21,11 +21,11 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { type AgentEnvAvailability } from "../../../availability/env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { isUuid, parseSkillId } from "../../../chat/slugify";
-import { type AgentEnvAvailability } from "../../../env-availability";
-import { getEnvAvailability } from "../../../env-availability";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
-import type { ImageGenModelSelection } from "../../../image-generation/models";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../media/image-generation/constants";
+import type { ImageGenModelSelection } from "../../../media/image-generation/models";
 import {
   inheritedMediaModel,
   type MediaModelSource,
@@ -33,7 +33,23 @@ import {
   studioImageModelSelection,
   type StudioVideoDefaults,
   studioVideoModelSelection,
-} from "../../../media-studio/defaults/apply";
+} from "../../../media/media-studio/defaults/apply";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../media/music-generation/constants";
+import type { MusicGenModelSelection } from "../../../media/music-generation/models";
+import { DEFAULT_STT_MODEL_SELECTION } from "../../../media/speech-to-text/constants";
+import {
+  getBestSttModel,
+  type SttModelId,
+  type SttModelOption,
+  type SttModelSelection,
+} from "../../../media/speech-to-text/models";
+import { DEFAULT_TTS_MODEL_SELECTION } from "../../../media/text-to-speech/constants";
+import {
+  type TtsModelId,
+  type VoiceModelSelection,
+} from "../../../media/text-to-speech/models";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../../media/video-generation/constants";
+import type { VideoGenModelSelection } from "../../../media/video-generation/models";
 import type { Modality } from "../../../models/enum";
 import {
   ApiProvider,
@@ -41,8 +57,6 @@ import {
   isModelProviderAvailable,
   type ModelOptionTokenBased,
 } from "../../../models/models";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/constants";
-import type { MusicGenModelSelection } from "../../../music-generation/models";
 import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
 import { NO_SKILL_ID, SKILLS_LIST_ALIAS } from "../../../skills/constants";
 import { ModelSelectionType } from "../../../skills/enum";
@@ -56,20 +70,6 @@ import {
 } from "../../../skills/favorites/repository";
 import { resolveFavorite, resolveSkillVariant } from "../../../skills/resolver";
 import { skillIdForName, skillNamesFor } from "../../../skills/skill-names";
-import { DEFAULT_STT_MODEL_SELECTION } from "../../../speech-to-text/constants";
-import {
-  getBestSttModel,
-  type SttModelId,
-  type SttModelOption,
-  type SttModelSelection,
-} from "../../../speech-to-text/models";
-import { DEFAULT_TTS_MODEL_SELECTION } from "../../../text-to-speech/constants";
-import {
-  type TtsModelId,
-  type VoiceModelSelection,
-} from "../../../text-to-speech/models";
-import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../../video-generation/constants";
-import type { VideoGenModelSelection } from "../../../video-generation/models";
 import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,

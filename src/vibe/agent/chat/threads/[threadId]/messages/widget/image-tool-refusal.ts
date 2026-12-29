@@ -1,8 +1,8 @@
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
 import {
   type ImageRefusalResult,
   imageRefusalResultSchema,
-} from "next-vibe/agent/image-generation/refusal-retry";
+} from "next-vibe/agent/media/image-generation/refusal-retry";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { readResourceRecord } from "next-vibe/unified-ui/templates/collection/projection";

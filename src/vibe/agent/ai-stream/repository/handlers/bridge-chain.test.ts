@@ -24,14 +24,14 @@ import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/
 import { CreditRepository } from "@/credits/repository";
 
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
-import { getEnvAvailability } from "../../../env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
-import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
-import { SttModelId } from "../../../speech-to-text/models";
+import { scopedTranslation as sttScopedTranslation } from "../../../media/speech-to-text/i18n";
+import { SttModelId } from "../../../media/speech-to-text/models";
 import {
   SpeechToTextRepository,
   type SttTranscription,
-} from "../../../speech-to-text/repository";
+} from "../../../media/speech-to-text/repository";
 import { ContentLevel, ModelSelectionType } from "../../../skills/enum";
 import {
   clearRouteStalls,

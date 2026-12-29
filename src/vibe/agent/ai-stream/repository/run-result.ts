@@ -14,7 +14,7 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import { stripThinkTags } from "../../text-to-speech/content-processing";
+import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import type { AiStreamRunPostResponseOutput } from "../run/definition";
 import type { AiStreamT } from "../stream/i18n";
 import { AbortReason } from "./core/constants";

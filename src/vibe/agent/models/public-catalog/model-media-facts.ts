@@ -5,12 +5,13 @@
  * a real page behind it.
  */
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
 import type { AgentTranslationKey } from "next-vibe/agent/i18n";
 import {
   createHref,
   type CreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/media/media-studio/create-kinds";
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import { type Modality, ModelUtility } from "next-vibe/agent/models/enum";
 import {
@@ -27,7 +28,6 @@ import {
   PRICE_REFERENCE_STT_SECONDS,
   PRICE_REFERENCE_TTS_CHARS,
 } from "next-vibe/agent/models/models";
-import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import type {
   ContentLevelValue,
   IntelligenceLevelValue,

@@ -1,5 +1,5 @@
 import { mockV1Providers } from "@/v1/test-providers";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildModelGuideData } from "./guide-data";

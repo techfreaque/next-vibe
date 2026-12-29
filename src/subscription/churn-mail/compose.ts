@@ -1,5 +1,5 @@
-import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation as mediaTranslation } from "next-vibe/agent/media-studio/history/i18n";
+import { isCreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation as mediaTranslation } from "next-vibe/agent/media/media-studio/history/i18n";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";

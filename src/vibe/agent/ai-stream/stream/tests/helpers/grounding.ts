@@ -34,9 +34,9 @@ import {
   toPortableStorageUrl,
 } from "../../../../chat/storage/storage-url";
 import { parseStorageUrl } from "../../../../chat/storage/url-utils";
-import { IMAGE_GEN_ALIAS } from "../../../../image-generation/constants";
-import { AUDIO_GEN_TOOL_NAME } from "../../../../music-generation/constants";
-import { VIDEO_GEN_TOOL_NAME } from "../../../../video-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../../media/image-generation/constants";
+import { AUDIO_GEN_TOOL_NAME } from "../../../../media/music-generation/constants";
+import { VIDEO_GEN_TOOL_NAME } from "../../../../media/video-generation/constants";
 import { cacheDir } from "../../../testing/fetch-cache";
 import type { SlimMessage } from "../../../testing/headless-test-runner";
 import { toolResultRecord } from "../../../testing/headless-test-runner";

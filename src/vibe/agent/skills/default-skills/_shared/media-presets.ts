@@ -19,16 +19,16 @@
 
 import type { AudioVisionModelSelection } from "../../../ai-stream/vision-models";
 import { AudioVisionModelId } from "../../../ai-stream/vision-models";
-import type { ImageGenModelSelection } from "../../../image-generation/models";
-import { ImageGenModelId } from "../../../image-generation/models";
-import type { MusicGenModelSelection } from "../../../music-generation/models";
-import { MusicGenModelId } from "../../../music-generation/models";
-import type { SttModelSelection } from "../../../speech-to-text/models";
-import { SttModelId } from "../../../speech-to-text/models";
-import type { VoiceModelSelection } from "../../../text-to-speech/models";
-import { TtsModelId } from "../../../text-to-speech/models";
-import type { VideoGenModelSelection } from "../../../video-generation/models";
-import { VideoGenModelId } from "../../../video-generation/models";
+import type { ImageGenModelSelection } from "../../../media/image-generation/models";
+import { ImageGenModelId } from "../../../media/image-generation/models";
+import type { MusicGenModelSelection } from "../../../media/music-generation/models";
+import { MusicGenModelId } from "../../../media/music-generation/models";
+import type { SttModelSelection } from "../../../media/speech-to-text/models";
+import { SttModelId } from "../../../media/speech-to-text/models";
+import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
+import { TtsModelId } from "../../../media/text-to-speech/models";
+import type { VideoGenModelSelection } from "../../../media/video-generation/models";
+import { VideoGenModelId } from "../../../media/video-generation/models";
 import {
   ContentLevel,
   IntelligenceLevel,

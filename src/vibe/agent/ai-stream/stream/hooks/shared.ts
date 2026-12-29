@@ -29,7 +29,7 @@ import { splitPreUploadedAttachments } from "../../../chat/uploads/constants";
 import { scopedTranslation as uploadsTranslation } from "../../../chat/uploads/i18n";
 import { ModelSelectionType } from "../../../skills/enum";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
-import { DEFAULT_TTS_VOICE_ID } from "../../../text-to-speech/constants";
+import { DEFAULT_TTS_VOICE_ID } from "../../../media/text-to-speech/constants";
 import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
 import { downscaleAttachmentsForUpload } from "./attachment-downscale";

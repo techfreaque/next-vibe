@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { runWithCurrentChatThread } from "next-vibe/agent/shared/current-chat-thread";
+import { runWithCurrentChatThread } from "next-vibe/agent/media/shared/current-chat-thread";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { NextRequest } from "next-vibe/ui/lib/request";

@@ -7,7 +7,7 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type {
   CompareLink,

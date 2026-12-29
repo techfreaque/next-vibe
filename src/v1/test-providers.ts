@@ -1,5 +1,5 @@
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import * as envAvailability from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import * as envAvailability from "next-vibe/agent/availability/env-availability";
 import { vi } from "vitest";
 
 /** Keep model resolution real while isolating suites from host credentials. */

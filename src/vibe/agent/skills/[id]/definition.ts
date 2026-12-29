@@ -33,8 +33,8 @@ import {
 import { z } from "zod";
 
 import { compactTriggerSchema, getBestChatModel } from "../../ai-stream/models";
+import { getClientAvailability } from "../../availability/env-availability-state";
 import { parseSkillId } from "../../chat/slugify";
-import { getClientAvailability } from "../../env-availability-state";
 import { getModelDisplayName } from "../../models/all-models";
 import {
   SKILL_DELETE_ALIAS,

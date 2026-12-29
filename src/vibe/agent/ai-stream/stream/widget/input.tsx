@@ -70,12 +70,12 @@ import {
   useMessageOperations,
 } from "../../../chat/threads/[threadId]/messages/hooks/use-operations";
 import { CortexButton } from "../../../cortex/widget/cortex-button";
-import { useProviderAvailability } from "../../../env-availability-store";
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 import {
   DEFAULT_IMAGE_GEN_MODEL_SELECTION,
   IMAGE_GEN_ALIAS,
-} from "../../../image-generation/constants";
-import { getBestImageGenModel } from "../../../image-generation/models";
+} from "../../../media/image-generation/constants";
+import { getBestImageGenModel } from "../../../media/image-generation/models";
 import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,

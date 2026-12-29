@@ -4,9 +4,9 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
-import type { CommercialUseRow } from "next-vibe/agent/media-studio/studio-types";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import type { CreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
+import type { CommercialUseRow } from "next-vibe/agent/media/media-studio/studio-types";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";

@@ -2,7 +2,7 @@ import { expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { recordMediaToolTiming } from "../../../shared/media-tool-timing";
+import { recordMediaToolTiming } from "../../../media/shared/media-tool-timing";
 import { ChatModelId } from "../../models";
 import { TurnTiming } from "./turn-timing";
 

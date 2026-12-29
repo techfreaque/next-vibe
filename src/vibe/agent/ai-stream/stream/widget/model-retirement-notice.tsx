@@ -9,9 +9,9 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
-import { useProviderAvailability } from "../../../env-availability-store";
+import { useProviderAvailability } from "../../../availability/env-availability-store";
+import type { EndedRoute } from "../../../availability/route-availability";
 import { ModelCreditDisplay } from "../../../models/widget/model-credit-display";
-import type { EndedRoute } from "../../../route-availability";
 import {
   availableFreeOfferAlternatives,
   freeOfferEndedMessage,

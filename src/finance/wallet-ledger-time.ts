@@ -3,8 +3,8 @@ import "server-only";
 import { type SQL, sql } from "drizzle-orm";
 
 import { creditTransactions } from "@/credits/db";
+import { VIDEO_GEN_ALIAS } from "@/vibe/agent/media/video-generation/constants";
 import { ApiProvider } from "@/vibe/agent/models/models";
-import { VIDEO_GEN_ALIAS } from "@/vibe/agent/video-generation/constants";
 
 const UUID_V7_PATTERN =
   "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$";

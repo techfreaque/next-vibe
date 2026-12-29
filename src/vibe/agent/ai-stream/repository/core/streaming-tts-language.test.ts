@@ -18,9 +18,9 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
-import { getEnvAvailability } from "../../../env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { ModelSelectionType } from "../../../skills/enum";
-import { TtsModelId } from "../../../text-to-speech/models";
+import { TtsModelId } from "../../../media/text-to-speech/models";
 import { StreamingTTSHandler } from "./streaming-tts";
 
 const publicUser = {

@@ -52,19 +52,22 @@ import {
   compactVideoForVision,
   DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES,
   isNativeWebVideoMime,
-} from "../../../describe-video/compact-video";
-import { ApiProvider } from "../../../models/models";
+} from "../../../media/describe-video/compact-video";
 import {
   compactImageForVision,
   VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
-} from "../../../shared/compact-vision-image";
-import { FFMPEG_MAX_PARALLEL, probeMediaBytes } from "../../../shared/ffmpeg";
-import { probeImage } from "../../../shared/image-ops";
+} from "../../../media/shared/compact-vision-image";
+import {
+  FFMPEG_MAX_PARALLEL,
+  probeMediaBytes,
+} from "../../../media/shared/ffmpeg";
+import { probeImage } from "../../../media/shared/image-ops";
 import {
   mediaContentKey,
   PreparedMediaCache,
-} from "../../../shared/prepared-media-cache";
-import { describeAudioContainer } from "../../../speech-to-text/audio-container";
+} from "../../../media/shared/prepared-media-cache";
+import { describeAudioContainer } from "../../../media/speech-to-text/audio-container";
+import { ApiProvider } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
 import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-signature";
@@ -689,7 +692,7 @@ export async function toAiSdkMessage(
               } else if (response.ok) {
                 // Lazy: fixture-download is server-only.
                 const { readBoundedBody } =
-                  await import("../../../shared/fixture-download");
+                  await import("../../../media/shared/fixture-download");
                 const body = await readBoundedBody(response, MAX_UPLOAD_BYTES);
                 if (body.tooLarge) {
                   logger.warn(

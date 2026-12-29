@@ -15,14 +15,14 @@ import "server-only";
 
 import { and, eq, inArray, or } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { FETCH_URL_ALIAS } from "next-vibe/agent/fetch-url-content/constants";
-import fetchUrlDefinitions from "next-vibe/agent/fetch-url-content/definition";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
+import fetchUrlDefinitions from "next-vibe/agent/tools/fetch-url-content/definition";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { ApiProvider } from "next-vibe/agent/models/models";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
-import webSearchDefinitions from "next-vibe/agent/web-search/definition";
-import { SearchProvider } from "next-vibe/agent/web-search/enum";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
+import webSearchDefinitions from "next-vibe/agent/tools/web-search/definition";
+import { SearchProvider } from "next-vibe/agent/tools/web-search/enum";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -47,7 +47,7 @@ import * as models from "@/vibe/agent/models/models";
 import {
   checkMediaBalance,
   deductMediaCredits,
-} from "../vibe/agent/shared/media-generation";
+} from "../vibe/agent/media/shared/media-generation";
 import {
   type CreditTransaction,
   creditTransactions,

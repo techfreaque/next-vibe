@@ -64,6 +64,7 @@ import {
 } from "../../../core/execution-context";
 import { remoteConnections } from "../../../remote-connection/db";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
+import { getEnvAvailability } from "../../availability/env-availability";
 import { type ChatMessage, chatThreads, type ToolCall } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
@@ -87,15 +88,14 @@ import {
 import { ThreadsRepository } from "../../chat/threads/repository";
 import { syncThreadRows } from "../../cortex/embeddings/sync-listed";
 import { agentEnv } from "../../env";
-import { getEnvAvailability } from "../../env-availability";
-import type { ImageGenModelSelection } from "../../image-generation/models";
+import type { ImageGenModelSelection } from "../../media/image-generation/models";
+import type { MusicGenModelSelection } from "../../media/music-generation/models";
+import type { VideoGenModelSelection } from "../../media/video-generation/models";
 import { ApiProvider } from "../../models/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
-import type { MusicGenModelSelection } from "../../music-generation/models";
 import { SkillsRepository } from "../../skills/repository";
 import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
-import type { VideoGenModelSelection } from "../../video-generation/models";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
 import { resolveTurnNativePolicy } from "../providers/native-agent/options/resolve";

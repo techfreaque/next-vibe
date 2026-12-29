@@ -31,6 +31,7 @@ import type {
 } from "@/credits/db";
 import { toLedgerCredits } from "@/credits/precision";
 
+import { mergeProviderJobIds } from "../../media/shared/provider-job-id";
 import {
   ApiProvider,
   calculateTokenCostUsd,
@@ -38,7 +39,6 @@ import {
   type ModelOptionBase,
   upstreamCostToCredits,
 } from "../../models/models";
-import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { readGabCredits } from "./gab-credits";
 import {

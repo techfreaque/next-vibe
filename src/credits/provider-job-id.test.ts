@@ -7,13 +7,13 @@ import "server-only";
 
 import { and, eq, inArray, or } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
-import { MediaStudioRepository } from "next-vibe/agent/media-studio/repository";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
+import { MediaStudioRepository } from "next-vibe/agent/media/media-studio/repository";
 import { ApiProvider } from "next-vibe/agent/models/models";
-import { SttModelId } from "next-vibe/agent/speech-to-text/models";
-import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
+import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
+import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {

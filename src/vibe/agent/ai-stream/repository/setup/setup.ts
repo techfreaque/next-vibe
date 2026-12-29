@@ -52,6 +52,7 @@ import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../../../logger/page-build-header";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import {
   chatMessages,
   type ChatThread,
@@ -71,22 +72,28 @@ import {
   type MessagesWsEmit,
 } from "../../../chat/threads/[threadId]/messages/emitter";
 import { ThreadsRepository } from "../../../chat/threads/repository";
-import { getEnvAvailability } from "../../../env-availability";
 import {
   getBestImageGenModel,
   type ImageGenModelSelection,
   imageGenReferenceSupport,
-} from "../../../image-generation/models";
-import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
-import { StudioDefaultsRepository } from "../../../media-studio/defaults/repository";
-import { mediaRefusalQuote } from "../../../models/media-refusal";
-import { getModelPrice } from "../../../models/models";
+} from "../../../media/image-generation/models";
+import { IMAGE_PROMPT_LIMITS } from "../../../media/image-generation/prompt-limits";
+import { StudioDefaultsRepository } from "../../../media/media-studio/defaults/repository";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
-} from "../../../music-generation/models";
-import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
-import { aimlapiSafetyIdentifier } from "../../../shared/aimlapi-safety-identifier";
+} from "../../../media/music-generation/models";
+import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
+import { aimlapiSafetyIdentifier } from "../../../media/shared/aimlapi-safety-identifier";
+import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
+import {
+  getBestVideoGenModel,
+  videoGenModelRequiresImage,
+  type VideoGenModelSelection,
+} from "../../../media/video-generation/models";
+import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
+import { mediaRefusalQuote } from "../../../models/media-refusal";
+import { getModelPrice } from "../../../models/models";
 import {
   LEGACY_NO_SKILL_SLUG,
   NO_SKILL_ID,
@@ -95,14 +102,7 @@ import {
 import { resolveAgentContext } from "../../../skills/resolve-context";
 import { resolveSkillFavoriteContext } from "../../../skills/resolver";
 import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
-import type { VoiceModelSelection } from "../../../text-to-speech/models";
 import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
-import {
-  getBestVideoGenModel,
-  videoGenModelRequiresImage,
-  type VideoGenModelSelection,
-} from "../../../video-generation/models";
-import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
 import { type ChatModelOption } from "../../models";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";

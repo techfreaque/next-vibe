@@ -6,24 +6,24 @@ import { db } from "next-vibe/database";
 import { z } from "zod";
 
 import { chatMessages, type ToolCall } from "../../agent/chat/db";
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../agent/media/image-generation/constants";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "../../agent/image-generation/models";
-import type { MediaModelSource } from "../../agent/media-studio/defaults/apply";
-import { getModelPrice } from "../../agent/models/models";
-import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
+} from "../../agent/media/image-generation/models";
+import type { MediaModelSource } from "../../agent/media/media-studio/defaults/apply";
+import { MUSIC_GEN_ALIAS } from "../../agent/media/music-generation/constants";
 import {
   getMusicGenModelById,
   MusicGenModelId,
-} from "../../agent/music-generation/models";
-import { ModelSelectionType } from "../../agent/skills/enum";
-import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
+} from "../../agent/media/music-generation/models";
+import { VIDEO_GEN_ALIAS } from "../../agent/media/video-generation/constants";
 import {
   getVideoGenModelById,
   VideoGenModelId,
-} from "../../agent/video-generation/models";
+} from "../../agent/media/video-generation/models";
+import { getModelPrice } from "../../agent/models/models";
+import { ModelSelectionType } from "../../agent/skills/enum";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
@@ -111,7 +111,7 @@ async function pickedModel(
     await Promise.all([
       import("../../agent/skills/resolver"),
       import("../../agent/ai-stream/repository/core/modality-resolver"),
-      import("../../agent/media-studio/defaults/repository").then(
+      import("../../agent/media/media-studio/defaults/repository").then(
         ({ StudioDefaultsRepository }) =>
           StudioDefaultsRepository.load(user.id, logger),
       ),

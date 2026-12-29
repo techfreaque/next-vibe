@@ -89,9 +89,9 @@ RUN bun --no-env-file -e 'for (const path of new Bun.Glob("*/*.json").scanSync("
 FROM next-deps AS run-code-packages
 ENV VIBE_IMAGE_LAYOUT=true
 COPY src/vibe/working-paths.ts ./src/vibe/working-paths.ts
-COPY src/vibe/agent/run-code/sandbox/packages.ts src/vibe/agent/run-code/sandbox/bake-packages.ts \
-    ./src/vibe/agent/run-code/sandbox/
-RUN bun --no-env-file src/vibe/agent/run-code/sandbox/bake-packages.ts
+COPY src/vibe/agent/tools/run-code/sandbox/packages.ts src/vibe/agent/tools/run-code/sandbox/bake-packages.ts \
+    ./src/vibe/agent/tools/run-code/sandbox/
+RUN bun --no-env-file src/vibe/agent/tools/run-code/sandbox/bake-packages.ts
 
 # Opt-in production image. BuildKit skips this stage for the default image.
 FROM base AS tanstack

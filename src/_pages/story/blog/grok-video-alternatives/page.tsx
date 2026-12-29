@@ -5,7 +5,7 @@
  * /[locale]/story/blog/grok-video-alternatives
  *
  * Frame support, footage input, native audio, clip lengths and prices come
- * from src/vibe/agent/video-generation/models.ts with the same route and
+ * from src/vibe/agent/media/video-generation/models.ts with the same route and
  * billing math as the video generator. Lab facts (xAI, Alibaba, MiniMax,
  * ByteDance, OpenRouter) are dated in SOURCES.
  */
@@ -14,8 +14,16 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/media/video-generation/constants";
+import {
+  getVideoGenModelById,
+  resolveVideoClipSeconds,
+  videoClipCredits,
+  videoGenModelDefinitions,
+  VideoGenModelId,
+} from "next-vibe/agent/media/video-generation/models";
 import {
   ApiProvider,
   type ModelProviderConfig,
@@ -30,14 +38,6 @@ import {
   liveVideoIds,
   videoCopyParams,
 } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
-import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
-import {
-  getVideoGenModelById,
-  resolveVideoClipSeconds,
-  videoClipCredits,
-  videoGenModelDefinitions,
-  VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";

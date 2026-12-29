@@ -30,6 +30,7 @@ import type { UsageUpstreamCost } from "@/credits/db";
 import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { chatMessages, type MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import {
@@ -41,7 +42,6 @@ import {
   createMessagesEmitter,
 } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
-import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   type ChatModelId,

@@ -7,7 +7,8 @@
  * locale, so the pages only render data.
  */
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
 import { allModelDefinitions } from "next-vibe/agent/models/all-models";
 import type {
   ModelChangelogContent,
@@ -18,7 +19,6 @@ import type {
 } from "next-vibe/agent/models/model-changelog/types";
 import type { ModelRetirement } from "next-vibe/agent/models/models";
 import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
-import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import {
   ContentLevel,
   type ContentLevelValue,

@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
 
-import { closeTabsAtAgentEnd } from "../../../../browser/tabs";
+import { closeTabsAtAgentEnd } from "../../../../tools/browser/tabs";
 import { AntigravityResumeMismatchError } from "../antigravity/run";
 import { CodexResumeMismatchError } from "../codex/run";
 import type { NativeEvent } from "../native-events";

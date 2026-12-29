@@ -33,7 +33,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../../env";
-import { imageGenModelDefinitions } from "../../../image-generation/models";
+import { imageGenModelDefinitions } from "../../../media/image-generation/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult, SettingsUpdate } from "./base";
 import { PriceFetcher } from "./base";

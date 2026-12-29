@@ -38,17 +38,17 @@ import {
   publicThreadPlacementErrorMap,
 } from "../../chat/threads/public-placement";
 import { CHAT_LARGE_UPLOAD_MAX_FILES } from "../../chat/uploads/constants";
-import { imageGenModelSelectionSchema } from "../../image-generation/models";
-import { translations as modelTranslations } from "../../models/i18n/en";
-import { musicGenModelSelectionSchema } from "../../music-generation/models";
+import { imageGenModelSelectionSchema } from "../../media/image-generation/models";
+import { musicGenModelSelectionSchema } from "../../media/music-generation/models";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
-} from "../../shared/speech-language";
+} from "../../media/shared/speech-language";
+import { sttModelSelectionSchema } from "../../media/speech-to-text/models";
+import { voiceModelSelectionSchema } from "../../media/text-to-speech/models";
+import { videoGenModelSelectionSchema } from "../../media/video-generation/models";
+import { translations as modelTranslations } from "../../models/i18n/en";
 import { normalizeSelectedSkill } from "../../skills/constants";
-import { sttModelSelectionSchema } from "../../speech-to-text/models";
-import { voiceModelSelectionSchema } from "../../text-to-speech/models";
-import { videoGenModelSelectionSchema } from "../../video-generation/models";
 import {
   ChatModelId,
   ChatModelIdOptions,

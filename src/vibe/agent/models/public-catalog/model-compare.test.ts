@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import {

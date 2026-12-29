@@ -19,8 +19,8 @@ import "server-only";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { sttModelDefinitions } from "../../../speech-to-text/models";
-import { ttsModelDefinitions } from "../../../text-to-speech/models";
+import { sttModelDefinitions } from "../../../media/speech-to-text/models";
+import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import {
   EDEN_AI_STT_MODEL_PREFIX,
   EDEN_AI_TTS_MODEL_PREFIX,

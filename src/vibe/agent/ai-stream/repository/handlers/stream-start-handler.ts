@@ -12,10 +12,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import type { ToolCall } from "../../../chat/db";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import type { AgentEnvAvailability } from "../../../env-availability";
-import type { VoiceModelSelection } from "../../../text-to-speech/models";
+import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
 import type { EmitThreadTitleFn } from "../core/message-db-writer";
 import { ToolExecutionContextImpl } from "../core/stream";
 import {

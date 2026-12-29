@@ -14,7 +14,7 @@ import { z } from "zod";
 import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
-} from "../../fetch-url-content/constants";
+} from "../../tools/fetch-url-content/constants";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,

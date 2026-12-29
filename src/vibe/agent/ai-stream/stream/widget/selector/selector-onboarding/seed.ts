@@ -15,10 +15,10 @@ import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
+import type { AgentEnvAvailability } from "../../../../../availability/env-availability";
 import chatSettingsDefinition from "../../../../../chat/settings/definition";
 import { ChatSettingsRepositoryClient } from "../../../../../chat/settings/repository-client";
 import { formatSkillId, parseSkillId } from "../../../../../chat/slugify";
-import type { AgentEnvAvailability } from "../../../../../env-availability";
 import skillSingleDefinition from "../../../../../skills/[id]/definition";
 import {
   COMPANION_SKILLS,

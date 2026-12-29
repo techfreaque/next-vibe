@@ -2,21 +2,21 @@
 import {
   IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
   IMAGE_GEN_ALIAS,
-} from "../../../image-generation/constants";
-import type { ImageGenModelOption } from "../../../image-generation/models";
-import { getImagePromptLimit } from "../../../image-generation/prompt-limits";
-import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
+} from "../../../media/image-generation/constants";
+import type { ImageGenModelOption } from "../../../media/image-generation/models";
+import { getImagePromptLimit } from "../../../media/image-generation/prompt-limits";
+import { MUSIC_GEN_ALIAS } from "../../../media/music-generation/constants";
 import {
   type MusicGenModelOption,
   musicModelTakesReference,
-} from "../../../music-generation/models";
-import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
-import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
+} from "../../../media/music-generation/models";
+import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
+import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
 import {
   type VideoGenModelOption,
   videoGenModelRequiresImage,
-} from "../../../video-generation/models";
-import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
+} from "../../../media/video-generation/models";
+import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
 
 /**
  * What to do when the set model cannot do it. A model the person picked is

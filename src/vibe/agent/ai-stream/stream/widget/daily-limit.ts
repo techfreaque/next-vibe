@@ -9,7 +9,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,

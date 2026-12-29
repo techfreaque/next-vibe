@@ -12,16 +12,16 @@ import { trackOpenRouterFetch } from "next-vibe/agent/ai-stream/provider-costs/r
 import { createFixtureFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { estimateEmbeddingTokens } from "next-vibe/agent/cortex/embeddings/chunking";
 import { agentEnv } from "next-vibe/agent/env";
+import { checkMediaBalance } from "next-vibe/agent/media/shared/media-generation";
+import { resolveOpenRouterUsageCost } from "next-vibe/agent/media/shared/openrouter-usage-cost";
+import {
+  extractHeaderRequestId,
+  normalizeProviderJobId,
+} from "next-vibe/agent/media/shared/provider-job-id";
 import {
   ApiProvider,
   listedCostToCredits,
 } from "next-vibe/agent/models/models";
-import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
-import { resolveOpenRouterUsageCost } from "next-vibe/agent/shared/openrouter-usage-cost";
-import {
-  extractHeaderRequestId,
-  normalizeProviderJobId,
-} from "next-vibe/agent/shared/provider-job-id";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";

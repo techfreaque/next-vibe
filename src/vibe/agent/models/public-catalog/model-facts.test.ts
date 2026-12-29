@@ -4,8 +4,8 @@ import {
   ChatModelId,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import {
   calculateCreditCost,
   CHAT_MESSAGE_PRICE_REFERENCE,

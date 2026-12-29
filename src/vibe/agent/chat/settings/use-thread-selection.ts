@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import type { ChatModelId } from "../../ai-stream/models";
-import { getClientAvailability } from "../../env-availability-state";
+import { getClientAvailability } from "../../availability/env-availability-state";
 import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { useChatStore } from "../hooks/store";
 import { getIncognitoThread } from "../incognito/storage";

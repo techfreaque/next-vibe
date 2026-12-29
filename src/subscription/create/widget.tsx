@@ -1,6 +1,6 @@
 "use client";
 
-import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
+import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import {

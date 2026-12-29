@@ -24,7 +24,7 @@ import { z } from "zod";
 import { CAPABILITIES_VERSION } from "@/generated/remote-capabilities/version";
 
 import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
-import { FETCH_URL_ALIAS } from "../../../../fetch-url-content/constants";
+import { FETCH_URL_ALIAS } from "../../../../tools/fetch-url-content/constants";
 import { gatewayWalletSnapshot } from "./gateway-wallet.fixture";
 
 export const GATEWAY_CALLER = "gateway-caller";

@@ -17,10 +17,10 @@ import { useWidgetItem } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import React, { useCallback, useState } from "react";
 
+import { processMessageGroupForTTS } from "../../../../../../media/text-to-speech/content-processing";
+import { useTTSAudio } from "../../../../../../media/text-to-speech/hooks";
+import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
 import { useSkill } from "../../../../../../skills/[id]/hooks";
-import { processMessageGroupForTTS } from "../../../../../../text-to-speech/content-processing";
-import { useTTSAudio } from "../../../../../../text-to-speech/hooks";
-import type { TtsModelId } from "../../../../../../text-to-speech/models";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import { useChatNavigationStore } from "../../../../../hooks/use-chat-navigation-store";

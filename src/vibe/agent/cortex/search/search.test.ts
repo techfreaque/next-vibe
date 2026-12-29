@@ -33,7 +33,7 @@ import {
 } from "../../ai-stream/testing/e2e-credit-user";
 import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
-import { studioGenerations } from "../../media-studio/db";
+import { studioGenerations } from "../../media/media-studio/db";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
 import { cortexNodes } from "../db";

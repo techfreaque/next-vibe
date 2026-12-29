@@ -1,14 +1,14 @@
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { describe, expect, test } from "bun:test";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { SkillsRepository } from "next-vibe/agent/skills/repository";
 import {
   seoLanguageAlternates,
   SEO_LOCALES,
 } from "next-vibe/core/i18n/core/seo-locales";
 
-import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
+import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import { moreComparisons } from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   canonicalComparisonPath,

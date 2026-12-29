@@ -8,14 +8,14 @@
 
 import "server-only";
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { ApiProvider } from "next-vibe/agent/models/models";
-import { STT_AUTO_LANGUAGE } from "next-vibe/agent/shared/speech-language";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { STT_AUTO_LANGUAGE } from "next-vibe/agent/media/shared/speech-language";
 import {
   SpeechToTextRepository,
   type SttSegment,
   type SttTranscription,
-} from "next-vibe/agent/speech-to-text/repository";
+} from "next-vibe/agent/media/speech-to-text/repository";
+import { ApiProvider } from "next-vibe/agent/models/models";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {

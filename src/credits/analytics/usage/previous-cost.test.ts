@@ -10,7 +10,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { createTestDatabase } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";

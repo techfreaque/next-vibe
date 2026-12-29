@@ -16,7 +16,7 @@ import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
-import { studioGenerations } from "../../../../../media-studio/db";
+import { studioGenerations } from "../../../../../media/media-studio/db";
 import folderEndpoints from "../../../../folders/subfolders/[subFolderId]/definition";
 import { getStorageAdapter } from "../../../../storage";
 import { signChatFileUrl } from "../../../../storage/signed-file-url";

@@ -6,8 +6,8 @@ import { ChatMessageRole } from "next-vibe/agent/chat/enum";
 import {
   type CreateKind,
   isCreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+} from "next-vibe/agent/media/media-studio/create-kinds";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";

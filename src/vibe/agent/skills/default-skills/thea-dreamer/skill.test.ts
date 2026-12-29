@@ -7,7 +7,7 @@ import {
   type ChatModelOption,
   getBestChatModel,
 } from "../../../ai-stream/models";
-import { getEnvAvailability } from "../../../env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { calculateCreditCost } from "../../../models/models";
 import { pickSkillVariant } from "../../pick-variant";
 import { THEA_VARIANTS } from "../_shared/companion-selections";

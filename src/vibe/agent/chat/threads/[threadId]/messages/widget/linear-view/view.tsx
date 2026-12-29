@@ -17,7 +17,7 @@ import type { JSX } from "react";
 import React, { memo, useMemo } from "react";
 
 import type { SendMessageParams } from "../../../../../../ai-stream/stream/hooks/send-message";
-import type { TtsModelId } from "../../../../../../text-to-speech/models";
+import type { TtsModelId } from "../../../../../../media/text-to-speech/models";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import { PublicMessageVoteButtons } from "../../[messageId]/vote/buttons";

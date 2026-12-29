@@ -1,12 +1,12 @@
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { ChatModelId } from "../../../ai-stream/models";
-import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../../../media/music-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
 import { MODEL_LIST_ALIAS } from "../../../models/list/constants";
-import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
-import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { FETCH_URL_SHORT_ALIAS } from "../../../tools/fetch-url-content/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {

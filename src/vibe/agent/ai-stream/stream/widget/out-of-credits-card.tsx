@@ -48,9 +48,9 @@ import { useSubscription } from "@/subscription/hooks";
 import { isLivePlan } from "@/subscription/plan-offers";
 import { VerifyEmailCreditsPrompt } from "@/user/public/verify-email/credits-prompt";
 
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { useChatReturnPath } from "../../../chat/hooks/use-chat-navigation-store";
 import { useModelSelectorState } from "../../../chat/model-selector-state";
-import { useProviderAvailability } from "../../../env-availability-store";
 import { scopedTranslation } from "../i18n";
 import { describeReset, findLighterModel } from "./daily-limit";
 

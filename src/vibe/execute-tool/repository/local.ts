@@ -25,7 +25,7 @@ import {
 } from "next-vibe/core/execution-context";
 
 import { inheritChatMediaNames } from "../../agent/chat/storage/chat-media-names";
-import { inheritCallMessages } from "../../agent/fetch-url-content/address-origin";
+import { inheritCallMessages } from "../../agent/tools/fetch-url-content/address-origin";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
 import { success } from "../../core/route/response.schema";

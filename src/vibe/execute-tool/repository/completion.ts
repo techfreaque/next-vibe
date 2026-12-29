@@ -28,13 +28,13 @@ import {
   parseToolFailureOutput,
   toolCallTarget,
 } from "../../agent/ai-stream/repository/core/tool-failure-log";
+import { getEnvAvailability } from "../../agent/availability/env-availability";
 import type { MessageMetadata, ToolCall } from "../../agent/chat/db";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
 import { isCompletedMediaToolResult } from "../../agent/chat/threads/media/items";
 import { publishMediaChangeByThread } from "../../agent/chat/threads/media/list-invalidation";
-import { getEnvAvailability } from "../../agent/env-availability";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import {

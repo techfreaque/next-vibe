@@ -42,7 +42,6 @@
  * the model learns from.
  */
 
-import { AUDIO_CONCAT_ALIAS } from "next-vibe/agent/audio-concat/constants";
 import { mediaUrlSchema } from "next-vibe/agent/chat/storage/storage-url";
 import { CHAT_THREADS_ALIAS } from "next-vibe/agent/chat/threads/constants";
 import {
@@ -56,26 +55,24 @@ import {
   CORTEX_SAVE_MEDIA_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "next-vibe/agent/cortex/constants";
-import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/describe-audio/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
-import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/describe-video/constants";
-import {
-  FETCH_URL_ALIAS,
-  FETCH_URL_SHORT_ALIAS,
-} from "next-vibe/agent/fetch-url-content/constants";
-import { IMAGE_CONCAT_ALIAS } from "next-vibe/agent/image-concat/constants";
-import { IMAGE_CROP_ALIAS } from "next-vibe/agent/image-crop/constants";
-import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/image-upscale/constants";
+import { AUDIO_CONCAT_ALIAS } from "next-vibe/agent/media/audio-concat/constants";
+import { DESCRIBE_AUDIO_ALIAS } from "next-vibe/agent/media/describe-audio/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/media/describe-image/constants";
+import { DESCRIBE_VIDEO_ALIAS } from "next-vibe/agent/media/describe-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "next-vibe/agent/media/image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "next-vibe/agent/media/image-crop/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/media/image-upscale/constants";
+import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
+import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
+import { IMAGE_BACKGROUND_PATTERN } from "next-vibe/agent/media/shared/image-format";
+import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/media/text-to-speech/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/media/video-audio-mux/constants";
+import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/media/video-frame/constants";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import { MODEL_LIST_ALIAS } from "next-vibe/agent/models/list/constants";
-import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
-import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
-import {
-  RUN_CODE_ALIAS,
-  RUN_CODE_KEBAB_ALIAS,
-} from "next-vibe/agent/run-code/constants";
-import { IMAGE_BACKGROUND_PATTERN } from "next-vibe/agent/shared/image-format";
 import {
   SKILL_CREATE_ALIAS,
   SKILL_UPDATE_ALIAS,
@@ -89,12 +86,15 @@ import {
   FAVORITE_GET_ALIAS,
   FAVORITE_UPDATE_ALIAS,
 } from "next-vibe/agent/skills/favorites/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/text-to-speech/constants";
-import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
-import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/video-frame/constants";
-import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "next-vibe/agent/tools/fetch-url-content/constants";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_KEBAB_ALIAS,
+} from "next-vibe/agent/tools/run-code/constants";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";

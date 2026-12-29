@@ -5,8 +5,8 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import generateImage from "../../agent/image-generation/definition";
-import webSearch from "../../agent/web-search/definition";
+import generateImage from "../../agent/media/image-generation/definition";
+import webSearch from "../../agent/tools/web-search/definition";
 import executeTool from "../../execute-tool/definition";
 import toolHelp from "../../help-tool/definition";
 import { createToolFromEndpoint } from "./tools-loader";

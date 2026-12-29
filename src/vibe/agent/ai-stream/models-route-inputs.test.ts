@@ -24,8 +24,8 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { ChatMessageRole } from "../chat/enum";
 import { createMessagesEmitter } from "../chat/threads/[threadId]/messages/emitter";
-import * as agentAvailability from "../env-availability";
-import type { AgentEnvAvailability } from "../env-availability";
+import * as agentAvailability from "../availability/env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { ApiProvider } from "../models/models";
 import { ModelSelectionType } from "../skills/enum";
 import {

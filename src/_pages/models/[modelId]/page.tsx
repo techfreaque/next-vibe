@@ -17,7 +17,7 @@ import {
   ChatModelId,
   isChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { scopedTranslation as agentScopedTranslation } from "next-vibe/agent/i18n";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import type { ModelHistoryView } from "next-vibe/agent/models/public-catalog/model-changelog";

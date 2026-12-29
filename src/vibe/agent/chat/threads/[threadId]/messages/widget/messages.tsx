@@ -53,7 +53,8 @@ import {
 } from "../../../../../ai-stream/stream/hooks/store";
 import { useAIStream } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import { scopedTranslation as aiStreamTranslation } from "../../../../../ai-stream/stream/i18n";
-import { useProviderAvailability } from "../../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
+import type { TtsModelId } from "../../../../../media/text-to-speech/models";
 import characterDefinitions from "../../../../../skills/[id]/definition";
 import {
   ModelSelectionType,
@@ -61,7 +62,6 @@ import {
 } from "../../../../../skills/enum";
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../../../skills/favorites/repository-client";
-import type { TtsModelId } from "../../../../../text-to-speech/models";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, NEW_MESSAGE_ID, ViewMode } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";

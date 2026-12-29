@@ -24,8 +24,8 @@ import { ChatModelId, ChatModelIdOptions } from "../../ai-stream/models";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
-} from "../../shared/speech-language";
-import { SearchProviderDB, SearchProviderOptions } from "../../web-search/enum";
+} from "../../media/shared/speech-language";
+import { SearchProviderDB, SearchProviderOptions } from "../../tools/web-search/enum";
 import { ViewMode, ViewModeDB, ViewModeOptions } from "../enum";
 import {
   CHAT_SETTINGS_GET_ALIAS,

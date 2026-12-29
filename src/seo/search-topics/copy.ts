@@ -6,7 +6,12 @@ import {
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
+import {
+  getVideoGenModelById,
+  resolveVideoClipSeconds,
+  VideoGenModelId,
+} from "next-vibe/agent/media/video-generation/models";
 import {
   chargeForRouteCredits,
   isModelOptionImageBased,
@@ -15,11 +20,6 @@ import {
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
-import {
-  getVideoGenModelById,
-  resolveVideoClipSeconds,
-  VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 

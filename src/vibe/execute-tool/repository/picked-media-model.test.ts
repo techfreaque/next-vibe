@@ -6,9 +6,9 @@ import {
 } from "next-vibe/core/execution-context";
 
 import type { ToolCall } from "../../agent/chat/db";
-import { ImageGenModelId } from "../../agent/image-generation/models";
+import { ImageGenModelId } from "../../agent/media/image-generation/models";
 import { ModelSelectionType } from "../../agent/skills/enum";
-import { VideoGenModelId } from "../../agent/video-generation/models";
+import { VideoGenModelId } from "../../agent/media/video-generation/models";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
 import { UserPermissionRole } from "../../identity/roles/enum";

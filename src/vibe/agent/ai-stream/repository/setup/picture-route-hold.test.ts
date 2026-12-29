@@ -9,7 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
 import * as agentEnvironment from "../../../env";
-import { getEnvAvailability } from "../../../env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import {
   ChatModelId,

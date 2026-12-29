@@ -15,9 +15,9 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { imageGenModelDefinitions } from "../../../image-generation/models";
-import { musicGenModelDefinitions } from "../../../music-generation/models";
-import { videoGenModelDefinitions } from "../../../video-generation/models";
+import { imageGenModelDefinitions } from "../../../media/image-generation/models";
+import { musicGenModelDefinitions } from "../../../media/music-generation/models";
+import { videoGenModelDefinitions } from "../../../media/video-generation/models";
 import type { Modality } from "../../enum";
 import {
   ApiProvider,

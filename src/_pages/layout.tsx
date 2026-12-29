@@ -3,8 +3,8 @@
 import "next-vibe/ui/global-css";
 
 import type { Metadata, Viewport } from "next";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   getAvailableChatModelCount,
   getAvailableChatProviderCount,

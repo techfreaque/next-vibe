@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SKILLS } from "@/generated/skills";
 
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { ModelUtility } from "../models/enum";
 import { ModelsListRepository } from "../models/list/repository";
 import { ApiProvider } from "../models/models";

@@ -23,7 +23,7 @@ import {
 } from "../../../chat/storage/chat-media-names";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { ChatFileRepository } from "../../../chat/threads/files/[threadId]/[filename]/repository";
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import { chatModelOptionsPool, getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";

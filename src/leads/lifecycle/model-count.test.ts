@@ -7,7 +7,7 @@ import { mockV1Providers } from "@/v1/test-providers";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { getEnvAvailability } from "@/vibe/agent/env-availability";
+import { getEnvAvailability } from "@/vibe/agent/availability/env-availability";
 
 import { loadModelCounts } from "./emails";
 

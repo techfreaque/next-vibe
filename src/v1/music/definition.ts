@@ -6,7 +6,7 @@
  * authenticated by API key only. The declared response is nominal.
  */
 
-import { MUSIC_PROMPT_MAX_CHARS } from "next-vibe/agent/music-generation/prompt-limits";
+import { MUSIC_PROMPT_MAX_CHARS } from "next-vibe/agent/media/music-generation/prompt-limits";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,

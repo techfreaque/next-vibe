@@ -11,11 +11,11 @@ import {
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { chatModelDefinitions } from "../../ai-stream/models";
-import { imageGenModelDefinitions } from "../../image-generation/models";
-import { musicGenModelDefinitions } from "../../music-generation/models";
-import { sttModelDefinitions } from "../../speech-to-text/models";
-import { ttsModelDefinitions } from "../../text-to-speech/models";
-import { videoGenModelDefinitions } from "../../video-generation/models";
+import { imageGenModelDefinitions } from "../../media/image-generation/models";
+import { musicGenModelDefinitions } from "../../media/music-generation/models";
+import { sttModelDefinitions } from "../../media/speech-to-text/models";
+import { ttsModelDefinitions } from "../../media/text-to-speech/models";
+import { videoGenModelDefinitions } from "../../media/video-generation/models";
 import { ModelUtility } from "../enum";
 import type { PriceUpdate } from "../model-prices/providers/base";
 import type {

@@ -7,16 +7,16 @@ import { z } from "zod";
 
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { CORTEX_WRITE_ALIAS } from "../../../cortex/constants";
-import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
-import FETCH_URL_DEFINITION from "../../../fetch-url-content/definition";
 import {
   IMAGE_EDIT_MODEL_CHOICE_GUIDANCE,
   IMAGE_GEN_ALIAS,
   IMAGE_TOOL_ARGUMENT_GUIDANCE,
-} from "../../../image-generation/constants";
-import { imageGenModelsAcceptingReference } from "../../../image-generation/models";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
-import SEARCH_DEFINITION from "../../../web-search/definition";
+} from "../../../media/image-generation/constants";
+import { imageGenModelsAcceptingReference } from "../../../media/image-generation/models";
+import { FETCH_URL_ALIAS } from "../../../tools/fetch-url-content/constants";
+import FETCH_URL_DEFINITION from "../../../tools/fetch-url-content/definition";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
+import SEARCH_DEFINITION from "../../../tools/web-search/definition";
 import { type CacheControl, cacheControlSchema } from "./prompt-cache";
 import { stripEchoedToolResults } from "./prompt-tool-call-parser";
 

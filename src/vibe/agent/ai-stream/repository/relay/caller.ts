@@ -39,6 +39,7 @@ import {
   type EnclosingCall,
   runningTaskId,
 } from "../../../../core/execution-context";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { getDefaultToolIdsForUser } from "../../../chat/constants";
 import {
   CHAT_MESSAGE_COLUMNS,
@@ -49,11 +50,10 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
-import { getEnvAvailability } from "../../../env-availability";
+import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { ApiProvider } from "../../../models/models";
 import { resolveAgentContext } from "../../../skills/resolve-context";
 import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
-import { stripThinkTags } from "../../../text-to-speech/content-processing";
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import { recordOwnerRemoteUsage } from "../../../usage-meter/remote";
 import { getChatModelForUser } from "../../models";

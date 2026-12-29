@@ -8,11 +8,11 @@ import "server-only";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { DEFAULT_CHAT_MODEL_SELECTION } from "next-vibe/agent/ai-stream/constants";
 import { getBestChatModel } from "next-vibe/agent/ai-stream/models";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { formatSkillId } from "next-vibe/agent/chat/slugify";
 import { enqueueStoragePurge } from "next-vibe/agent/chat/storage/storage-purge/enqueue";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { getModelDisplayName } from "next-vibe/agent/models/all-models";
 import { modelProviders } from "next-vibe/agent/models/models";
 import {

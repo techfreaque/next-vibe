@@ -3,11 +3,11 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   imageGenModelDefinitions,
   ImageGenModelId,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
 import {
   countOfferedChatModels,
   type ModelCountsByContentLevel,

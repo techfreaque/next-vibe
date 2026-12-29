@@ -47,15 +47,15 @@ import {
 import {
   useKnownProviderAvailability,
   useProviderAvailability,
-} from "../../env-availability-store";
-import { imageGenModelOptions } from "../../image-generation/models";
-import { musicGenModelOptions } from "../../music-generation/models";
+} from "../../availability/env-availability-store";
+import { imageGenModelOptions } from "../../media/image-generation/models";
+import { musicGenModelOptions } from "../../media/music-generation/models";
 import {
   hasVariableSttPrice,
   sttModelOptions,
-} from "../../speech-to-text/models";
-import { ttsModelOptions } from "../../text-to-speech/models";
-import { videoGenModelOptions } from "../../video-generation/models";
+} from "../../media/speech-to-text/models";
+import { ttsModelOptions } from "../../media/text-to-speech/models";
+import { videoGenModelOptions } from "../../media/video-generation/models";
 import type { AnyModelOptionWithVision } from "../all-models";
 import { type ChatPriceBasis, estimateChatCredits } from "../chat-price";
 import { scopedTranslation } from "../i18n";

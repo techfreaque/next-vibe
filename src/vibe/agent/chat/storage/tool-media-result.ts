@@ -4,17 +4,17 @@ import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
 
-import { IMAGE_GEN_ALIAS } from "../../image-generation/constants";
-import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
-import { IMAGE_UPSCALER } from "../../image-upscale/models";
-import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
-import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
-import { TRANSCRIBE_AUDIO_ALIAS } from "../../speech-to-text/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
+import { IMAGE_GEN_ALIAS } from "../../media/image-generation/constants";
+import { UPSCALE_IMAGE_ALIAS } from "../../media/image-upscale/constants";
+import { IMAGE_UPSCALER } from "../../media/image-upscale/models";
+import { MUSIC_GEN_ALIAS } from "../../media/music-generation/constants";
+import { SOUND_EFFECT_ALIAS } from "../../media/sound-effects/constants";
+import { TRANSCRIBE_AUDIO_ALIAS } from "../../media/speech-to-text/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../media/text-to-speech/constants";
 import {
   VIDEO_GEN_ALIAS,
   VIDEO_GEN_TOOL_NAME,
-} from "../../video-generation/constants";
+} from "../../media/video-generation/constants";
 import type { ToolCall } from "../db";
 import { isDeletedMediaResult } from "./deleted-media";
 import { isStorageUrl } from "./storage-url";

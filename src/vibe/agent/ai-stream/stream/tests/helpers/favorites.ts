@@ -14,12 +14,12 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { rootlessToolExecutionContext } from "../../../../../core/execution-context";
-import { getEnvAvailability } from "../../../../env-availability";
-import type { ImageGenModelId } from "../../../../image-generation/models";
-import { getBestImageGenModel } from "../../../../image-generation/models";
-import { StudioDefaultsRepository } from "../../../../media-studio/defaults/repository";
-import type { MusicGenModelId } from "../../../../music-generation/models";
-import { getBestMusicGenModel } from "../../../../music-generation/models";
+import { getEnvAvailability } from "../../../../availability/env-availability";
+import type { ImageGenModelId } from "../../../../media/image-generation/models";
+import { getBestImageGenModel } from "../../../../media/image-generation/models";
+import { StudioDefaultsRepository } from "../../../../media/media-studio/defaults/repository";
+import type { MusicGenModelId } from "../../../../media/music-generation/models";
+import { getBestMusicGenModel } from "../../../../media/music-generation/models";
 import {
   resolveFavorite,
   resolveSkillFavoriteContext,

@@ -26,9 +26,9 @@ import {
 } from "../../../chat/testing/e2e-seed";
 import messages from "../../../chat/threads/[threadId]/messages/definition";
 import { NO_SKILL_ID } from "../../../skills/constants";
-import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
-import { VideoGenModelId } from "../../../video-generation/models";
-import { VideoGenerationRepository } from "../../../video-generation/repository";
+import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
+import { VideoGenModelId } from "../../../media/video-generation/models";
+import { VideoGenerationRepository } from "../../../media/video-generation/repository";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import * as modelCreditPhase from "../../repository/setup/model-credit-phase";
 import { waitForThreadIdle } from "../../testing/headless-test-runner";

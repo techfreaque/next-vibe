@@ -6,11 +6,11 @@
  * or prices. Legacy models are excluded.
  */
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   createHref,
   IMAGE_MODE_PARAM,
-} from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/media/media-studio/create-kinds";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {

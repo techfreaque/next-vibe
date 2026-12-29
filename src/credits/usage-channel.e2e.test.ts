@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, it, spyOn } from "bun:test";
 import { and, eq, inArray, or } from "drizzle-orm";
-import { FETCH_URL_ALIAS } from "next-vibe/agent/fetch-url-content/constants";
-import fetchDefinition from "next-vibe/agent/fetch-url-content/definition";
-import { FetchUrlContentRepository } from "next-vibe/agent/fetch-url-content/repository";
-import { GET as fetchRoute } from "next-vibe/agent/fetch-url-content/route";
+import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
+import fetchDefinition from "next-vibe/agent/tools/fetch-url-content/definition";
+import { FetchUrlContentRepository } from "next-vibe/agent/tools/fetch-url-content/repository";
+import { GET as fetchRoute } from "next-vibe/agent/tools/fetch-url-content/route";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";

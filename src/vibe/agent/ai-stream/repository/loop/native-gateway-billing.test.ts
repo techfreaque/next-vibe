@@ -29,8 +29,8 @@ import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
-import fetchUrlDefinitions from "../../../fetch-url-content/definition";
+import { FETCH_URL_ALIAS } from "../../../tools/fetch-url-content/constants";
+import fetchUrlDefinitions from "../../../tools/fetch-url-content/definition";
 import { ChatModelId, getChatModelById } from "../../models";
 import { scopedTranslation } from "../../stream/i18n";
 import { NativeRunMeter, takeNativeWireCharge } from "../core/native-run-meter";

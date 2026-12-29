@@ -7,7 +7,7 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   canonicalComparisonPath,

@@ -10,7 +10,7 @@ import {
   getTtsEngineId,
   ttsModelDefinitions,
   TtsModelId,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
 import {
   allModelDefinitions,
   getModelCatalogCounts,

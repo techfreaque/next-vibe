@@ -64,7 +64,7 @@ import { ChatEmptyState } from "../../../chat/threads/widget/new-thread/empty-st
 import { CortexModal } from "../../../cortex/widget/cortex-modal";
 import { refreshPublicFolderConsent } from "../../../models/uncensored-consent/hooks";
 import { PublicFolderGate } from "../../../models/uncensored-consent/widget/public-folder-gate";
-import { AIToolsModal } from "../../../tools/widget/ai-tools-modal";
+import { AIToolsModal } from "../../../tools/picker/widget/ai-tools-modal";
 import type definition from "../definition";
 import type { AiStreamPostResponseOutput } from "../definition";
 import { IncognitoStreamKeeper } from "../hooks/incognito-stream-keeper";

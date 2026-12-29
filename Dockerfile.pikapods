@@ -39,7 +39,7 @@ RUN bun build next.config.ts --target=node --format=esm --packages=external --ou
 
 FROM oven/bun:1.4.4-alpine
 WORKDIR /app
-# ffmpeg: image_audio_to_video and concat_video (src/vibe/agent/shared/ffmpeg.ts).
+# ffmpeg: image_audio_to_video and concat_video (src/vibe/agent/media/shared/ffmpeg.ts).
 # No Node.js: the server, renderer and CLI all run on Bun, whose own ICU
 # carries every locale (Node and icu-data-full were 84 MB of the image).
 RUN apk upgrade --no-cache && apk add --no-cache libxml2-utils ffmpeg

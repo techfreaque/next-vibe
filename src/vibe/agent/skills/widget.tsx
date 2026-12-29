@@ -67,10 +67,10 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useProviderAvailability } from "../availability/env-availability-store";
 import { useModelSelectorState } from "../chat/model-selector-state";
 import { useChatSettings } from "../chat/settings/hooks";
 import { parseSkillId } from "../chat/slugify";
-import { useProviderAvailability } from "../env-availability-store";
 import { getAvailableChatModelCount } from "../models/all-models";
 import { ViewerModelCreditDisplay } from "../models/widget/model-credit-display";
 import skillDetailDefinitions from "./[id]/definition";

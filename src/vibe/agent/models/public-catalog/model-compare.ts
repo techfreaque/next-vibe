@@ -10,7 +10,7 @@
  * paper get no invented edge (see CompareVerdict.similar).
  */
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
 import {

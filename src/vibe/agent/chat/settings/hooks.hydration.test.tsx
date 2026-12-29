@@ -11,11 +11,11 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
 import { ChatModelId, getChatModelById } from "../../ai-stream/models";
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import {
   AgentAvailabilityProvider,
   useProviderAvailability,
-} from "../../env-availability-store";
+} from "../../availability/env-availability-store";
 import type { ChatSettingsGetResponseOutput } from "./definition";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 

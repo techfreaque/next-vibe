@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { WidgetDataSchema } from "../../core/utils/json";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
-import { TtsModelId } from "../../agent/text-to-speech/models";
+import { TtsModelId } from "../../agent/media/text-to-speech/models";
 import {
   dropEnumValues,
   inlineRecursiveRefs,

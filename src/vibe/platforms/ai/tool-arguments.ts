@@ -11,7 +11,7 @@ import { MODEL_LIST_ALIAS } from "../../agent/models/list/constants";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
-} from "../../agent/run-code/constants";
+} from "../../agent/tools/run-code/constants";
 import { getFullPath } from "../../core/core-utils/path";
 import type { WidgetData } from "../../core/utils/json";
 import { WidgetDataSchema } from "../../core/utils/json";

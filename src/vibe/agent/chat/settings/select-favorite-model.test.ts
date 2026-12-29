@@ -15,7 +15,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { describe, expect, it } from "vitest";
 
 import { ChatModelId } from "../../ai-stream/models";
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 
 const user: JwtPrivatePayloadType = {

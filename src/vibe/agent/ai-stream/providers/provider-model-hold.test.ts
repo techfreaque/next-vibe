@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../models/models";
-import { isRouteProviderPaused } from "../../route-availability";
+import { isRouteProviderPaused } from "../../availability/route-availability";
 import { ChatModelId, chatModelOptionsPool } from "../models";
 import {
   activeModelHoldForModel,

@@ -4,17 +4,17 @@ import {
   ImageGenModelId,
   imageGenModelDefinitions,
   imageGenModelOptions,
-} from "../../image-generation/models";
+} from "../../media/image-generation/models";
 import {
   MusicGenModelId,
   musicGenModelDefinitions,
-} from "../../music-generation/models";
-import { sttModelDefinitions } from "../../speech-to-text/models";
+} from "../../media/music-generation/models";
+import { sttModelDefinitions } from "../../media/speech-to-text/models";
 import {
   TtsModelId,
   ttsModelDefinitions,
-} from "../../text-to-speech/models";
-import { videoGenModelDefinitions } from "../../video-generation/models";
+} from "../../media/text-to-speech/models";
+import { videoGenModelDefinitions } from "../../media/video-generation/models";
 import { ApiProvider, type ModelDefinition } from "../models";
 import {
   CommercialUse,

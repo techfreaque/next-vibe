@@ -2,8 +2,8 @@ import {
   CREATE_KINDS,
   createHref,
   type CreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+} from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";

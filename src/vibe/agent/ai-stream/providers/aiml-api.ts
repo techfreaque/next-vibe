@@ -40,13 +40,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { aimlapiEndUserBlocks } from "../../image-generation/providers/aimlapi-end-user-block";
-import { ApiProvider } from "../../models/models";
-import { parseAimlApiFamilyRestriction } from "../../shared/aimlapi-family-restriction";
+import { aimlapiEndUserBlocks } from "../../media/image-generation/providers/aimlapi-end-user-block";
+import { parseAimlApiFamilyRestriction } from "../../media/shared/aimlapi-family-restriction";
 import {
   aimlapiGuard,
   parseAimlapiEndUserBlockUntil,
-} from "../../shared/aimlapi-guard";
+} from "../../media/shared/aimlapi-guard";
+import { ApiProvider } from "../../models/models";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import type { RouteRefusalKind } from "./content-refusal-failover";
 import { parseJsonValue } from "./openrouter/routing";

@@ -11,8 +11,10 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/media/video-generation/constants";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   formatNumber,
@@ -23,8 +25,6 @@ import {
   liveVideoIds,
   videoCopyParams,
 } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
-import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
@@ -193,7 +193,7 @@ const SOURCES: readonly {
   },
   {
     key: "registry",
-    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/video-generation/models.ts",
+    url: "https://github.com/techfreaque/next-vibe/blob/main/src/vibe/agent/media/video-generation/models.ts",
   },
 ];
 

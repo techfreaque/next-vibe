@@ -620,7 +620,8 @@ export async function fetchFavoriteConfigAndModel(
   // Resolve the model the favorite would run — same cascade the client uses:
   // favorite modelSelection → skill variant modelSelection.
   const { getBestChatModel } = await import("../models");
-  const { getEnvAvailability } = await import("../../env-availability");
+  const { getEnvAvailability } =
+    await import("../../availability/env-availability");
   const availability = await getEnvAvailability();
   let model: ChatModelId | undefined;
   if (favoriteConfig.modelSelection) {
@@ -722,7 +723,8 @@ export async function runTestStream(
     skill = skillParam ?? resolved.skill;
   } else if (favoriteConfig) {
     const { getBestChatModel } = await import("../models");
-    const { getEnvAvailability } = await import("../../env-availability");
+    const { getEnvAvailability } =
+      await import("../../availability/env-availability");
     if (favoriteConfig.modelSelection) {
       model = getBestChatModel(
         favoriteConfig.modelSelection,

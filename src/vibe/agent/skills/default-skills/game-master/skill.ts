@@ -1,5 +1,5 @@
 import { ChatModelId } from "../../../ai-stream/models";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
 import type { Skill } from "../../config";
 import { tool } from "../../constants";
 import {

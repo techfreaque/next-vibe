@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import {
   filterImageGenModels,
   getImageGenModelById,
@@ -16,7 +16,34 @@ import {
   ImageGenModelId,
   type ImageGenModelOption,
   imageGenModelOptions,
-} from "next-vibe/agent/image-generation/models";
+} from "next-vibe/agent/media/image-generation/models";
+import {
+  filterMusicGenModels,
+  getMusicGenModelById,
+  MusicGenModelId,
+  type MusicGenModelOption,
+  musicGenModelOptions,
+} from "next-vibe/agent/media/music-generation/models";
+import {
+  filterSttModels,
+  SttModelId,
+  type SttModelOption,
+} from "next-vibe/agent/media/speech-to-text/models";
+import {
+  getTtsEngineId,
+  ttsModelDefinitions,
+  TtsModelId,
+  type TtsModelOption,
+  ttsModelOptions,
+} from "next-vibe/agent/media/text-to-speech/models";
+import {
+  filterVideoGenModels,
+  getVideoGenModelById,
+  getVideoModelRetirement,
+  VideoGenModelId,
+  type VideoGenModelOption,
+  videoGenModelOptions,
+} from "next-vibe/agent/media/video-generation/models";
 import {
   ApiProvider,
   calculateCreditCost,
@@ -27,34 +54,7 @@ import {
   type ModelOptionBase,
 } from "next-vibe/agent/models/models";
 import type { ModelRetirement } from "next-vibe/agent/models/requested-model";
-import {
-  filterMusicGenModels,
-  getMusicGenModelById,
-  MusicGenModelId,
-  type MusicGenModelOption,
-  musicGenModelOptions,
-} from "next-vibe/agent/music-generation/models";
 import { ModelSelectionType } from "next-vibe/agent/skills/enum";
-import {
-  filterSttModels,
-  SttModelId,
-  type SttModelOption,
-} from "next-vibe/agent/speech-to-text/models";
-import {
-  getTtsEngineId,
-  ttsModelDefinitions,
-  TtsModelId,
-  type TtsModelOption,
-  ttsModelOptions,
-} from "next-vibe/agent/text-to-speech/models";
-import {
-  filterVideoGenModels,
-  getVideoGenModelById,
-  getVideoModelRetirement,
-  VideoGenModelId,
-  type VideoGenModelOption,
-  videoGenModelOptions,
-} from "next-vibe/agent/video-generation/models";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 /** What a model does on the /v1 surface (the `modality` field of /v1/models). */

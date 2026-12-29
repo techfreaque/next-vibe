@@ -26,6 +26,10 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import {
+  type AgentEnvAvailability,
+  getEnvAvailability,
+} from "../../availability/env-availability";
 import { chatSettings } from "../../chat/settings/db";
 import { scopedTranslation as settingsScopedTranslation } from "../../chat/settings/i18n";
 import { ChatSettingsRepository } from "../../chat/settings/repository";
@@ -35,11 +39,7 @@ import {
   isUuid,
   parseSkillId,
 } from "../../chat/slugify";
-import {
-  type AgentEnvAvailability,
-  getEnvAvailability,
-} from "../../env-availability";
-import type { VoiceModelSelection } from "../../text-to-speech/models";
+import type { VoiceModelSelection } from "../../media/text-to-speech/models";
 import { DEFAULT_SKILLS } from "../config";
 import { NO_SKILL_ID } from "../constants";
 import { scopedTranslation as charactersScopedTranslation } from "../i18n";

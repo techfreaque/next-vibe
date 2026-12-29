@@ -297,8 +297,8 @@ describe("every change to a file that asks first gets the card", () => {
   /** Everything outside src/vibe/agent/cortex that changes files. */
   const OTHER_WRITERS = [
     // A step of a longer run: it reports the file it could not save.
-    "src/vibe/agent/run-code/cortex-mount.ts",
-    "src/vibe/agent/fetch-url-content/save-file.ts",
+    "src/vibe/agent/tools/run-code/cortex-mount.ts",
+    "src/vibe/agent/tools/fetch-url-content/save-file.ts",
     // The run itself, never a tool call.
     "src/vibe/agent/ai-stream/repository/compacting/notice.ts",
     "src/vibe/agent/chat/folders/subfolders/[subFolderId]/project/import/repository.ts",

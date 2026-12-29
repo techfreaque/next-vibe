@@ -14,7 +14,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import {
   envAvailability,
   getEnvAvailability,
-} from "../../../../agent/env-availability";
+} from "../../../../agent/availability/env-availability";
 import { getFullPath } from "../../../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";

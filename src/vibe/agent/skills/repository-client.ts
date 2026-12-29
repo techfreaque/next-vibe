@@ -36,13 +36,33 @@ import {
   type VideoVisionModelOption,
   videoVisionModelOptions,
 } from "../ai-stream/vision-models";
+import type { AgentEnvAvailability } from "../availability/env-availability";
 import { formatSkillId } from "../chat/slugify";
-import type { AgentEnvAvailability } from "../env-availability";
-import type { ImageGenModelSelection } from "../image-generation/models";
+import type { ImageGenModelSelection } from "../media/image-generation/models";
 import {
   type ImageGenModelOption,
   imageGenModelOptions,
-} from "../image-generation/models";
+} from "../media/image-generation/models";
+import type { MusicGenModelSelection } from "../media/music-generation/models";
+import {
+  type MusicGenModelOption,
+  musicGenModelOptions,
+} from "../media/music-generation/models";
+import type { SttModelSelection } from "../media/speech-to-text/models";
+import {
+  type SttModelOption,
+  sttModelOptions,
+} from "../media/speech-to-text/models";
+import type { VoiceModelSelection } from "../media/text-to-speech/models";
+import {
+  type TtsModelOption,
+  ttsModelOptions,
+} from "../media/text-to-speech/models";
+import type { VideoGenModelSelection } from "../media/video-generation/models";
+import {
+  type VideoGenModelOption,
+  videoGenModelOptions,
+} from "../media/video-generation/models";
 import { getModelDisplayName } from "../models/all-models";
 import type { ModelOptionBase, ModelOptionTokenBased } from "../models/models";
 import {
@@ -55,20 +75,6 @@ import {
   isModelProviderAvailable,
   modelProviders,
 } from "../models/models";
-import type { MusicGenModelSelection } from "../music-generation/models";
-import {
-  type MusicGenModelOption,
-  musicGenModelOptions,
-} from "../music-generation/models";
-import type { SttModelSelection } from "../speech-to-text/models";
-import { type SttModelOption, sttModelOptions } from "../speech-to-text/models";
-import type { VoiceModelSelection } from "../text-to-speech/models";
-import { type TtsModelOption, ttsModelOptions } from "../text-to-speech/models";
-import type { VideoGenModelSelection } from "../video-generation/models";
-import {
-  type VideoGenModelOption,
-  videoGenModelOptions,
-} from "../video-generation/models";
 import type { SkillListItem } from "./definition";
 import {
   ContentLevelDB,

@@ -31,7 +31,7 @@ import {
 import { getStorageAdapter } from "next-vibe/agent/chat/storage";
 import { cortexNodes } from "next-vibe/agent/cortex/db";
 import { cortexDreamLines } from "next-vibe/agent/cortex/dream/db";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { customSkills } from "next-vibe/agent/skills/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
 import {

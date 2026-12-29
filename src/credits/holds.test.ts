@@ -16,7 +16,7 @@ import "server-only";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";

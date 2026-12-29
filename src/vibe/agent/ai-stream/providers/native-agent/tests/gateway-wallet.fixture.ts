@@ -11,8 +11,8 @@ import { CreditTransactionType } from "@/credits/enum";
 import { scopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
-import fetchUrl from "../../../../fetch-url-content/definition";
-import type { FetchUrlContentRepository } from "../../../../fetch-url-content/repository";
+import fetchUrl from "../../../../tools/fetch-url-content/definition";
+import type { FetchUrlContentRepository } from "../../../../tools/fetch-url-content/repository";
 import { agentUsageLedger } from "../../../../usage-meter/db";
 import { ChatModelId } from "../../../models";
 

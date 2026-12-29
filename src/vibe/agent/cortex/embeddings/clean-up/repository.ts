@@ -22,7 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
 import { chatMessages, chatThreads } from "../../../chat/db";
-import { studioGenerations } from "../../../media-studio/db";
+import { studioGenerations } from "../../../media/media-studio/db";
 import { customSkills } from "../../../skills/db";
 import { cortexNodes } from "../../db";
 import { fileName } from "../sync-virtual";

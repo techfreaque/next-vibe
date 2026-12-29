@@ -14,13 +14,13 @@ import { trackOpenRouterFetch } from "../../ai-stream/provider-costs/recorder";
 import { readGenerationId } from "../../ai-stream/providers/openrouter/generation-attempts";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
-import { ApiProvider, listedCostToCredits } from "../../models/models";
 /**
  * Cortex Embedding Service
  * Generates text embeddings via OpenRouter (baai/bge-m3, 1024 dims, 8192-token input limit).
  * Used for semantic search across cortex nodes and chat messages.
  */
-import { resolveOpenRouterUsageCost } from "../../shared/openrouter-usage-cost";
+import { resolveOpenRouterUsageCost } from "../../media/shared/openrouter-usage-cost";
+import { ApiProvider, listedCostToCredits } from "../../models/models";
 import {
   chunkTextForEmbedding,
   EMBEDDING_MIN_SPLIT_CHARS,

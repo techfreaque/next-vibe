@@ -4,7 +4,7 @@
  */
 
 import { chatModelSelectionSchema } from "next-vibe/agent/ai-stream/models";
-import { voiceModelSelectionSchema } from "next-vibe/agent/text-to-speech/models";
+import { voiceModelSelectionSchema } from "next-vibe/agent/media/text-to-speech/models";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
@@ -21,8 +21,8 @@ import {
   widgetField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
-import { CALLBACK_URL_MAX_LENGTH } from "../login/callback-url";
 
+import { CALLBACK_URL_MAX_LENGTH } from "../login/callback-url";
 import { scopedTranslation } from "./i18n";
 
 const SignupFormContainer = lazyWidget(() =>

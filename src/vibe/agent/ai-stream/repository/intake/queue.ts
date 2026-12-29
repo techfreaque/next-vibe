@@ -34,7 +34,7 @@ import type { QueueDelivery } from "../../../chat/queue-delivery";
 import { parseSkillId } from "../../../chat/slugify";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
-import { sttLanguageSchema } from "../../../shared/speech-language";
+import { sttLanguageSchema } from "../../../media/shared/speech-language";
 import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { persistBackgroundQueuedMessage } from "../../run/scheduling/queue";

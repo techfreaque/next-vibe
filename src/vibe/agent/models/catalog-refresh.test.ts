@@ -12,9 +12,9 @@ import {
 } from "../ai-stream/models";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { agentEnv } from "../env";
-import { getVideoGenRoutes, VideoGenModelId } from "../video-generation/models";
-import { generateVideoWithOpenRouter } from "../video-generation/providers/openrouter";
-import { generateVideoWithVenice } from "../video-generation/providers/venice";
+import { getVideoGenRoutes, VideoGenModelId } from "../media/video-generation/models";
+import { generateVideoWithOpenRouter } from "../media/video-generation/providers/openrouter";
+import { generateVideoWithVenice } from "../media/video-generation/providers/venice";
 import { ApiProvider } from "./models";
 
 const logger = createEndpointLogger(false, defaultLocale);

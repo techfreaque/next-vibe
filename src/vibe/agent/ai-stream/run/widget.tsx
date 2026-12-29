@@ -84,7 +84,7 @@ import messagesDefinition from "../../chat/threads/[threadId]/messages/definitio
 import { useToolCallErrorKey } from "../../chat/threads/[threadId]/messages/widget/tool-call-outcome-context";
 import { CortexModal } from "../../cortex/widget/cortex-modal";
 import type { FavoriteCard } from "../../skills/favorites/definition";
-import { AIToolsModal } from "../../tools/widget/ai-tools-modal";
+import { AIToolsModal } from "../../tools/picker/widget/ai-tools-modal";
 import cancelEndpoints from "../cancel/definition";
 import { type ChatModelId } from "../models";
 import { WidgetChatInput } from "../stream/widget/chat-input";

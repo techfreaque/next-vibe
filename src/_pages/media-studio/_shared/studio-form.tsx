@@ -5,19 +5,22 @@ import {
   createHref,
   type CreateKind,
   rerunHref,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import { toStudioSettings } from "next-vibe/agent/media-studio/settings";
+} from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
+import { toStudioSettings } from "next-vibe/agent/media/media-studio/settings";
 import {
   findLighterStudioModel,
   isStudioRefusalBlocked,
-} from "next-vibe/agent/media-studio/studio-allowance";
-import { refreshStudioHistory } from "next-vibe/agent/media-studio/studio-history";
-import type { StudioModelQuote } from "next-vibe/agent/media-studio/studio-quote";
+} from "next-vibe/agent/media/media-studio/studio-allowance";
+import { refreshStudioHistory } from "next-vibe/agent/media/media-studio/studio-history";
+import type { StudioModelQuote } from "next-vibe/agent/media/media-studio/studio-quote";
 import {
   matchEnumValue,
   type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
+} from "next-vibe/agent/media/media-studio/studio-types";
+import { hasVariableSttPrice } from "next-vibe/agent/media/speech-to-text/models";
+import { videoCapabilityNote } from "next-vibe/agent/media/video-generation/capability-labels";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import {
   CommercialUse,
   type CommercialUseInfo,
@@ -32,9 +35,6 @@ import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
 import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
-import { hasVariableSttPrice } from "next-vibe/agent/speech-to-text/models";
-import { videoCapabilityNote } from "next-vibe/agent/video-generation/capability-labels";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import {

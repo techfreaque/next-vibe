@@ -38,7 +38,7 @@ const OUTPUT_FILE = `${GENERATED_DIR}/seo/page-revisions.ts`;
 const PAGES_REL_DIR = "src/_pages";
 const SEARCH_TOPICS_DIR = "src/seo/search-topics";
 const MODEL_CATALOG_DIR = "src/vibe/agent/models/public-catalog";
-const MEDIA_STUDIO_DIR = "src/vibe/agent/media-studio";
+const MEDIA_STUDIO_DIR = "src/vibe/agent/media/media-studio";
 const HASH_LENGTH = 8;
 
 const SKIP_DIRS = new Set(["node_modules", ".next", ".tmp", "__tests__"]);

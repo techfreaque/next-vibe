@@ -16,37 +16,37 @@ import {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import {
+  type EndedRoute,
+  isRouteProviderPaused,
+} from "../../availability/route-availability";
 import {
   getBestImageGenModel,
   ImageGenModelId,
   imageGenModelOptions,
-} from "../../image-generation/models";
+} from "../../media/image-generation/models";
 import {
   getBestMusicGenModel,
   MusicGenModelId,
   musicGenModelOptions,
-} from "../../music-generation/models";
-import {
-  type EndedRoute,
-  isRouteProviderPaused,
-} from "../../route-availability";
-import { ModelSelectionType } from "../../skills/enum";
+} from "../../media/music-generation/models";
 import {
   getBestSttModel,
   SttModelId,
   sttModelOptions,
-} from "../../speech-to-text/models";
+} from "../../media/speech-to-text/models";
 import {
   getBestTtsModel,
   TtsModelId,
   ttsModelOptions,
-} from "../../text-to-speech/models";
+} from "../../media/text-to-speech/models";
 import {
   getBestVideoGenModel,
   VideoGenModelId,
   videoGenModelOptions,
-} from "../../video-generation/models";
+} from "../../media/video-generation/models";
+import { ModelSelectionType } from "../../skills/enum";
 import type { AnyModelOptionWithVision } from "../all-models";
 import type { ModelRole } from "../enum";
 import type { AnyModelId, AnyModelOption } from "../models";

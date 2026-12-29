@@ -6,9 +6,9 @@ import { GroupedAssistantMessage } from "next-vibe/agent/chat/threads/[threadId]
 import type { MessageGroup } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/message-grouping";
 import { StaticUserMessageBubble } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/user-message-bubble";
 import type cortexSearchDefinitions from "next-vibe/agent/cortex/search/definition";
-import type fetchUrlDefinitions from "next-vibe/agent/fetch-url-content/definition";
 import type { ModelCountsByContentLevel } from "next-vibe/agent/models/all-models";
-import type braveSearchDefinitions from "next-vibe/agent/web-search/brave/definition";
+import type fetchUrlDefinitions from "next-vibe/agent/tools/fetch-url-content/definition";
+import type braveSearchDefinitions from "next-vibe/agent/tools/web-search/brave/definition";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";

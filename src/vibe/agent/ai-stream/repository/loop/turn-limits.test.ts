@@ -52,9 +52,9 @@ import { ProviderFactory } from "../core/infra";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
-import * as envAvailability from "../../../env-availability";
-import { getEnvAvailability } from "../../../env-availability";
-import { scopedTranslation as imageGenTranslation } from "../../../image-generation/i18n";
+import * as envAvailability from "../../../availability/env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
+import { scopedTranslation as imageGenTranslation } from "../../../media/image-generation/i18n";
 import {
   ApiProvider,
   calculateCreditCost,
@@ -62,12 +62,12 @@ import {
   upstreamCostToCredits,
 } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
-import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
+import { scopedTranslation as ttsTranslation } from "../../../media/text-to-speech/i18n";
 import {
   ttsModelDefinitions,
   TtsModelId,
-} from "../../../text-to-speech/models";
-import { TtsSynthesis } from "../../../text-to-speech/synthesis";
+} from "../../../media/text-to-speech/models";
+import { TtsSynthesis } from "../../../media/text-to-speech/synthesis";
 import {
   ChatModelId,
   type ChatModelOption,

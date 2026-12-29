@@ -36,6 +36,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import {
@@ -43,7 +44,6 @@ import {
   startChatMediaNames,
 } from "../../../chat/storage/chat-media-names";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import type { AgentEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import { providerGenerationAttempts } from "../../provider-costs/db";

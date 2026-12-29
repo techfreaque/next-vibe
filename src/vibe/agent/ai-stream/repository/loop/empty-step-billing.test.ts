@@ -62,7 +62,7 @@ import { markProviderRequestFailureLogged } from "../../providers/shared/provide
 import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation } from "../../stream/i18n";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import {
   AbortReason,
   StreamAbortError,

@@ -130,7 +130,7 @@ async function serveFixturePeer(): Promise<void> {
     const { scopedTranslation: creditsTranslation } =
       await import("@/credits/i18n");
     const { FetchUrlContentRepository } =
-      await import("../../../../fetch-url-content/repository");
+      await import("../../../../tools/fetch-url-content/repository");
     FetchUrlContentRepository.fetchUrl = syntheticFetchResult;
     const funded = await CreditRepository.addUserCredits(
       user.id,

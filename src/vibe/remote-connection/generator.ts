@@ -560,9 +560,9 @@ export const generator: GeneratorDefinition = {
       join(agentDir, "ai-stream", "models-definitions.ts"),
       join(agentDir, "ai-stream", "vision-models.ts"),
       join(agentDir, "ai-stream", "vision-models.generated.ts"),
-      join(agentDir, "image-generation", "models.ts"),
-      join(agentDir, "music-generation", "models.ts"),
-      join(agentDir, "video-generation", "models.ts"),
+      join(agentDir, "media", "image-generation", "models.ts"),
+      join(agentDir, "media", "music-generation", "models.ts"),
+      join(agentDir, "media", "video-generation", "models.ts"),
     ];
     if (live) {
       return [

@@ -19,7 +19,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { formatContextWindow } from "../../../models/context-window";
 import { isModelProviderAvailable } from "../../../models/models";
 import type { ChatModelOption } from "../../models";

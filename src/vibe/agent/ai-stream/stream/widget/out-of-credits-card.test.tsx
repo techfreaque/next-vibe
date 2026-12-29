@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it, mock } from "bun:test";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
-import * as availabilityStoreModule from "next-vibe/agent/env-availability-store";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import * as availabilityStoreModule from "next-vibe/agent/availability/env-availability-store";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -80,7 +80,7 @@ void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
   useWidgetUser: (): JwtPrivatePayloadType => member,
   useWidgetLogger: (): typeof logger => logger,
 }));
-void mock.module("next-vibe/agent/env-availability-store", () => ({
+void mock.module("next-vibe/agent/availability/env-availability-store", () => ({
   ...availabilityStore,
   useProviderAvailability: (): AgentEnvAvailability => ALL,
 }));

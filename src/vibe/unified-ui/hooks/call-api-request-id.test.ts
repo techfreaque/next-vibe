@@ -5210,7 +5210,7 @@ describe("request id propagation", () => {
     const { shouldRetryPreRequestFormMutation } =
       await import("./use-api-mutation-form");
     const imageGenDef = (
-      await import("../../agent/image-generation/definition")
+      await import("../../agent/media/image-generation/definition")
     ).default;
 
     // Credit-bearing form mutations must not auto-retry on Chromium's

@@ -22,25 +22,25 @@ import { ChatModelId } from "../../agent/ai-stream/models";
 import { argumentKeyPaths } from "../../agent/ai-stream/providers/shared/tool-call-delta-buffer";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
-import * as providerAvailability from "../../agent/env-availability";
-import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
+import * as providerAvailability from "../../agent/availability/env-availability";
+import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
 import {
   DEFAULT_IMAGE_GEN_MODEL_SELECTION,
   IMAGE_GEN_ALIAS,
-} from "../../agent/image-generation/constants";
-import * as imageModels from "../../agent/image-generation/models";
-import { ImageGenModelId } from "../../agent/image-generation/models";
+} from "../../agent/media/image-generation/constants";
+import * as imageModels from "../../agent/media/image-generation/models";
+import { ImageGenModelId } from "../../agent/media/image-generation/models";
 import {
   formatShortImagePromptLimits,
   getImagePromptLimit,
-} from "../../agent/image-generation/prompt-limits";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
-import { RUN_CODE_ALIAS } from "../../agent/run-code/constants";
+} from "../../agent/media/image-generation/prompt-limits";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/media/music-generation/constants";
+import { RUN_CODE_ALIAS } from "../../agent/tools/run-code/constants";
 import { ModelSelectionType, SkillCategory } from "../../agent/skills/enum";
-import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/video-generation/constants";
-import { VideoGenModelId } from "../../agent/video-generation/models";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
-import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/media/video-generation/constants";
+import { VideoGenModelId } from "../../agent/media/video-generation/models";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
+import { WEB_SEARCH_ALIAS } from "../../agent/tools/web-search/constants";
 import { CallbackModeDB } from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
 import { Platform } from "../platforms";

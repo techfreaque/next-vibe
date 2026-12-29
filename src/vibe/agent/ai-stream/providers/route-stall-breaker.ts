@@ -31,7 +31,10 @@
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { type HeldRoute, providerModelFamily } from "../../route-availability";
+import {
+  type HeldRoute,
+  providerModelFamily,
+} from "../../availability/route-availability";
 
 export { providerModelFamily };
 

@@ -28,8 +28,8 @@ import { z } from "zod";
 
 import { ChatModelId } from "../../ai-stream/models";
 import { parseSkillId } from "../../chat/slugify";
-import { DEFAULT_TTS_VOICE_ID } from "../../text-to-speech/constants";
-import { TtsModelId } from "../../text-to-speech/models";
+import { DEFAULT_TTS_VOICE_ID } from "../../media/text-to-speech/constants";
+import { TtsModelId } from "../../media/text-to-speech/models";
 import { FAVORITES_COLLECTION, FAVORITES_LIST_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 

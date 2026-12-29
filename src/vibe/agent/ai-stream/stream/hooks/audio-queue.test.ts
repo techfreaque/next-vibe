@@ -3,7 +3,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
-import { SILENT_WAV_DATA_URI } from "../../../text-to-speech/audio-diagnostics";
+import { SILENT_WAV_DATA_URI } from "../../../media/text-to-speech/audio-diagnostics";
 import { getAudioQueue } from "./audio-queue";
 
 it("uses the player unlocked during the gesture for every streamed chunk", async () => {

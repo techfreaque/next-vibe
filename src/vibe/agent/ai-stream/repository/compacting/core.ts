@@ -37,13 +37,13 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
-import { type Modality, ModelUtility } from "../../../models/enum";
-import { ApiProvider } from "../../../models/models";
-import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
+import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
 import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
-} from "../../../shared/provider-job-id";
+} from "../../../media/shared/provider-job-id";
+import { type Modality, ModelUtility } from "../../../models/enum";
+import { ApiProvider } from "../../../models/models";
 import { ChatModelId, type ChatModelOption } from "../../models";
 import {
   ATTEMPT_REPLACE_HEADER,

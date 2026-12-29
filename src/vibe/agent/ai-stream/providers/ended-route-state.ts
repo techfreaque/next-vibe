@@ -4,11 +4,11 @@ import { and, eq, gte, inArray, like, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { EndedRoute } from "../../availability/route-availability";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { platformKv } from "../../cortex/db";
 import type { ApiProvider } from "../../models/models";
-import type { EndedRoute } from "../../route-availability";
 import { chatModelDefinitions, ChatModelId } from "../models-definitions";
 import { rememberEndedRoute } from "./ended-route-cache";
 import { type EndedRouteCode, endedRouteCodeSchema } from "./ended-route-code";

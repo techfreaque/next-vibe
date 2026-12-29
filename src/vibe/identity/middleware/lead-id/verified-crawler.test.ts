@@ -9,7 +9,7 @@ import * as geo from "@/leads/geo/lookup";
 import * as crawlerVisitsModule from "@/leads/growth/crawler-visits";
 import { proxy } from "@/proxy";
 
-import { studioHistoryPage } from "../../../agent/media-studio/history";
+import { studioHistoryPage } from "../../../agent/media/media-studio/history";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { createEndpointLogger } from "../../../logger/server";

@@ -21,14 +21,14 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../../cortex/constants";
-import { DESCRIBE_IMAGE_ALIAS } from "../../../describe-image/constants";
-import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
-import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
-import { MEDIA_HISTORY_ALIAS } from "../../../media-studio/history/constants";
+import { DESCRIBE_IMAGE_ALIAS } from "../../../media/describe-image/constants";
+import { IMAGE_CROP_ALIAS } from "../../../media/image-crop/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { MEDIA_HISTORY_ALIAS } from "../../../media/media-studio/history/constants";
 import { ApiProvider } from "../../../models/models";
-import { RUN_CODE_ALIAS } from "../../../run-code/constants";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { FETCH_URL_ALIAS } from "../../../tools/fetch-url-content/constants";
+import { RUN_CODE_ALIAS } from "../../../tools/run-code/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import { ChatModelId, type ChatModelOption } from "../../models";
 
 /**

@@ -8,7 +8,7 @@ import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
-import { scopedTranslation as createT } from "next-vibe/agent/media-studio/i18n";
+import { scopedTranslation as createT } from "next-vibe/agent/media/media-studio/i18n";
 import { scopedTranslation as docsApiT } from "@/v1/reference/i18n";
 import { scopedTranslation as helpT } from "../help/i18n";
 import { scopedTranslation as layoutT } from "@/seo/i18n";

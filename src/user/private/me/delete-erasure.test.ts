@@ -8,7 +8,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { storagePurgeJobs } from "next-vibe/agent/chat/storage/storage-purge/db";
 import { cortexDreamLines } from "next-vibe/agent/cortex/dream/db";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";

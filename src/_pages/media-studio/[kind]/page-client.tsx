@@ -1,61 +1,61 @@
 "use client";
 
-import imageDefinitions from "next-vibe/agent/image-generation/definition";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import upscaleDefinitions from "next-vibe/agent/image-upscale/definition";
-import { isUpscaleFactor } from "next-vibe/agent/image-upscale/models";
+import imageDefinitions from "next-vibe/agent/media/image-generation/definition";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import upscaleDefinitions from "next-vibe/agent/media/image-upscale/definition";
+import { isUpscaleFactor } from "next-vibe/agent/media/image-upscale/models";
 import {
   CREATE_MODEL_PARAM,
   CREATE_SETTINGS_PARAM,
   IMAGE_MODE_PARAM,
   parseImageMode,
   parseSettingsParam,
-} from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/media/media-studio/create-kinds";
 import {
   fitImageDefaults,
   fitVideoDefaults,
   imageRouteSupport,
   videoRouteSupport,
-} from "next-vibe/agent/media-studio/defaults/apply";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
+} from "next-vibe/agent/media/media-studio/defaults/apply";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import {
   refreshStudioHistory,
   StudioHistory,
-} from "next-vibe/agent/media-studio/studio-history";
-import { confirmStudioRunStarted } from "next-vibe/agent/media-studio/studio-lost-response";
+} from "next-vibe/agent/media/media-studio/studio-history";
+import { confirmStudioRunStarted } from "next-vibe/agent/media/media-studio/studio-lost-response";
 import {
   findStudioModel,
   type StudioModel,
-} from "next-vibe/agent/media-studio/studio-types";
-import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
-import musicDefinitions from "next-vibe/agent/music-generation/definition";
-import { MusicDuration } from "next-vibe/agent/music-generation/enum";
+} from "next-vibe/agent/media/media-studio/studio-types";
+import musicDefinitions from "next-vibe/agent/media/music-generation/definition";
+import { MusicDuration } from "next-vibe/agent/media/music-generation/enum";
 import {
   getMusicGenModelById,
   MusicGenModelId,
-} from "next-vibe/agent/music-generation/models";
+} from "next-vibe/agent/media/music-generation/models";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
-} from "next-vibe/agent/shared/speech-language";
-import soundDefinitions from "next-vibe/agent/sound-effects/definition";
+} from "next-vibe/agent/media/shared/speech-language";
+import soundDefinitions from "next-vibe/agent/media/sound-effects/definition";
 import {
   DEFAULT_SOUND_EFFECT_MODEL,
   getSoundEffectModel,
   SoundEffectModelId,
-} from "next-vibe/agent/sound-effects/models";
-import sttDefinitions from "next-vibe/agent/speech-to-text/definition";
-import { SttModelId } from "next-vibe/agent/speech-to-text/models";
-import ttsDefinitions from "next-vibe/agent/text-to-speech/definition";
-import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
-import videoDefinitions from "next-vibe/agent/video-generation/definition";
+} from "next-vibe/agent/media/sound-effects/models";
+import sttDefinitions from "next-vibe/agent/media/speech-to-text/definition";
+import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
+import ttsDefinitions from "next-vibe/agent/media/text-to-speech/definition";
+import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
+import videoDefinitions from "next-vibe/agent/media/video-generation/definition";
 import {
   cheapestVideoResolution,
   getVideoGenModelById,
   videoFrameNeeds,
   videoGenModelCapabilities,
   VideoGenModelId,
-} from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/video-generation/models";
+import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";

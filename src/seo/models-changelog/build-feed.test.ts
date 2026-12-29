@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 

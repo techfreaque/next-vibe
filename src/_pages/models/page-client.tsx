@@ -1,6 +1,6 @@
 "use client";
 
-import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
+import { useProviderAvailability } from "next-vibe/agent/availability/env-availability-store";
 import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { ModelCatalog } from "next-vibe/agent/models/public-catalog/model-catalog";

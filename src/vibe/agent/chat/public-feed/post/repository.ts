@@ -24,8 +24,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getChatModelById } from "../../../ai-stream/models";
+import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { ContentLevel } from "../../../skills/enum";
-import { stripThinkTags } from "../../../text-to-speech/content-processing";
 import { chatFolders, chatMessages, chatThreads } from "../../db";
 import {
   ChatMessageRole,

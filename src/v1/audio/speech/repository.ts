@@ -8,15 +8,15 @@
 
 import "server-only";
 
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { DEFAULT_TTS_VOICE_ID } from "next-vibe/agent/text-to-speech/constants";
-import { scopedTranslation as ttsScopedTranslation } from "next-vibe/agent/text-to-speech/i18n";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import { DEFAULT_TTS_VOICE_ID } from "next-vibe/agent/media/text-to-speech/constants";
+import { scopedTranslation as ttsScopedTranslation } from "next-vibe/agent/media/text-to-speech/i18n";
 import {
   TextToSpeechRepository,
   TTS_FORMATS_BY_PROVIDER,
   TTS_SPEED_PROVIDERS,
-} from "next-vibe/agent/text-to-speech/repository";
-import { VOICE_CLONE_ROUTES } from "next-vibe/agent/text-to-speech/voices/clone-models";
+} from "next-vibe/agent/media/text-to-speech/repository";
+import { VOICE_CLONE_ROUTES } from "next-vibe/agent/media/text-to-speech/voices/clone-models";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {

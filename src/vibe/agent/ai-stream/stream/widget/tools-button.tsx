@@ -20,7 +20,7 @@ import {
   ModelChoiceContext,
   useChatSettings,
 } from "../../../chat/settings/hooks";
-import { useToolsModalStore } from "../../../tools/store";
+import { useToolsModalStore } from "../../../tools/picker/store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
 
 const noopUnsubscribe = (): void => undefined;

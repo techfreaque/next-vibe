@@ -1,16 +1,16 @@
 "use client";
 
-import type upscaleDefinitions from "next-vibe/agent/image-upscale/definition";
+import type upscaleDefinitions from "next-vibe/agent/media/image-upscale/definition";
 import {
   DEFAULT_UPSCALE_FACTOR,
   upscaleCredits,
-} from "next-vibe/agent/image-upscale/models";
+} from "next-vibe/agent/media/image-upscale/models";
 import {
   UpscaleFactorPicker,
   UpscaleResult,
-} from "next-vibe/agent/image-upscale/widget";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import type { StudioModel } from "next-vibe/agent/media-studio/studio-types";
+} from "next-vibe/agent/media/image-upscale/widget";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
+import type { StudioModel } from "next-vibe/agent/media/media-studio/studio-types";
 import {
   useWidgetForm,
   useWidgetLocale,

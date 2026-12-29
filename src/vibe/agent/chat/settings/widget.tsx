@@ -99,12 +99,12 @@ import {
 import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
 import cortexDreamDefinitions from "../../cortex/dream/definition";
 import { MemoryRunReceipt } from "../../cortex/dream/receipt";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { useProviderAvailability } from "../../env-availability-store";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { useProviderAvailability } from "../../availability/env-availability-store";
 import { formatContextWindow } from "../../models/context-window";
 import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
-import { SpeechLanguageSelect } from "../../shared/speech-language-select";
-import { TurnCreditLimitInput } from "../../shared/turn-credit-limit-input";
+import { SpeechLanguageSelect } from "../../media/shared/speech-language-select";
+import { TurnCreditLimitInput } from "../../media/shared/turn-credit-limit-input";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import { useFavoriteCreate } from "../../skills/favorites/create/hooks";
@@ -115,8 +115,8 @@ import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { scopedTranslation as skillsScopedTranslation } from "../../skills/i18n";
 import { pickSkillVariant } from "../../skills/pick-variant";
 import { getSkillVariantLabel } from "../../skills/variant-label";
-import { SearchProvider, SearchProviderOptions } from "../../web-search/enum";
-import { scopedTranslation as searchScopedTranslation } from "../../web-search/i18n";
+import { SearchProvider, SearchProviderOptions } from "../../tools/web-search/enum";
+import { scopedTranslation as searchScopedTranslation } from "../../tools/web-search/i18n";
 import { parseSkillId } from "../slugify";
 import { turnStepLimitSchema } from "./constants";
 import type {

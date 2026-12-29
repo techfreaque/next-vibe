@@ -1,6 +1,6 @@
-import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import type { StudioModel } from "next-vibe/agent/media-studio/studio-types";
+import type { CreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
+import type { StudioModel } from "next-vibe/agent/media/media-studio/studio-types";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   formatMoney,

@@ -14,8 +14,32 @@ import type { Metadata } from "next";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "next-vibe/agent/env-availability";
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
+} from "next-vibe/agent/availability/env-availability";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "next-vibe/agent/media/music-generation/constants";
+import { MUSIC_DURATION_SECONDS } from "next-vibe/agent/media/music-generation/enum";
+import {
+  getMusicGenModelById,
+  musicGenModelDefinitions,
+  MusicGenModelId,
+} from "next-vibe/agent/media/music-generation/models";
+import { DEFAULT_STT_MODEL_ID } from "next-vibe/agent/media/speech-to-text/constants";
+import {
+  NEMOTRON_MULTILINGUAL_ASR_LOCALE_COUNT,
+  sttModelDefinitions,
+  SttModelId,
+  sttModelOptions,
+  WHISPER_LARGE_V3_LANGUAGE_COUNT,
+} from "next-vibe/agent/media/speech-to-text/models";
+import {
+  DEFAULT_TTS_VOICE_ID,
+  GEMINI_FLASH_LITE_TTS_LANGUAGE_COUNT,
+} from "next-vibe/agent/media/text-to-speech/constants";
+import {
+  getTtsModelById,
+  ttsModelDefinitions,
+  TtsModelId,
+} from "next-vibe/agent/media/text-to-speech/models";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import {
   calculateTtsCreditCost,
@@ -32,31 +56,7 @@ import {
   listMediaFacts,
   type MediaType,
 } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "next-vibe/agent/music-generation/constants";
-import { MUSIC_DURATION_SECONDS } from "next-vibe/agent/music-generation/enum";
-import {
-  getMusicGenModelById,
-  musicGenModelDefinitions,
-  MusicGenModelId,
-} from "next-vibe/agent/music-generation/models";
 import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
-import { DEFAULT_STT_MODEL_ID } from "next-vibe/agent/speech-to-text/constants";
-import {
-  NEMOTRON_MULTILINGUAL_ASR_LOCALE_COUNT,
-  sttModelDefinitions,
-  SttModelId,
-  sttModelOptions,
-  WHISPER_LARGE_V3_LANGUAGE_COUNT,
-} from "next-vibe/agent/speech-to-text/models";
-import {
-  DEFAULT_TTS_VOICE_ID,
-  GEMINI_FLASH_LITE_TTS_LANGUAGE_COUNT,
-} from "next-vibe/agent/text-to-speech/constants";
-import {
-  getTtsModelById,
-  ttsModelDefinitions,
-  TtsModelId,
-} from "next-vibe/agent/text-to-speech/models";
 import type {
   CountryLanguage,
   Currencies,

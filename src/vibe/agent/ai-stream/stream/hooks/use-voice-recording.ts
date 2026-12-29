@@ -13,7 +13,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import {
   type SttErrorDetails,
   useEdenAISpeech,
-} from "../../../speech-to-text/hooks";
+} from "../../../media/speech-to-text/hooks";
 
 /** Recording submit mode - determines what happens after recording stops */
 type RecordingSubmitMode = "toInput" | "directSubmit" | "transcribeAndSubmit";

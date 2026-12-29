@@ -21,7 +21,7 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { agentEnv } from "../../../env";
-import * as envAvailability from "../../../env-availability";
+import * as envAvailability from "../../../availability/env-availability";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { scopedTranslation as cancelTranslation } from "../../cancel/i18n";
 import { cancelRepository } from "../../cancel/repository";

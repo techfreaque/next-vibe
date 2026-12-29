@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 import {
   type CreateKind,
   isCreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import { studioData } from "next-vibe/agent/media-studio/studio-data";
+} from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
+import { studioData } from "next-vibe/agent/media/media-studio/studio-data";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { notFound } from "next-vibe/ui/lib/not-found";

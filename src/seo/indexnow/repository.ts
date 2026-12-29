@@ -6,7 +6,7 @@ import "server-only";
  * incremental batches (prioritizing dated blog posts, skills and changelog
  * ahead of bulk compare pages). Idempotent; submits on production only.
  */
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { warmModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   ErrorResponseTypes,

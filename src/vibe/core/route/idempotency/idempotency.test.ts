@@ -38,7 +38,7 @@ import { AiStreamRepository } from "../../../agent/ai-stream/repository";
 import streamDefinitions from "../../../agent/ai-stream/stream/definition";
 import { scopedTranslation as streamTranslation } from "../../../agent/ai-stream/stream/i18n";
 import { ChatStreamRepository } from "../../../agent/ai-stream/stream/repository";
-import runCodeDefinitions from "../../../agent/run-code/definition";
+import runCodeDefinitions from "../../../agent/tools/run-code/definition";
 import { IdempotencyCleanupRepository } from "./cleanup/repository";
 import {
   IDEMPOTENCY_KEY_HEADER_NAME,

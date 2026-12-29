@@ -1,4 +1,4 @@
-import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
+import { isCreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";

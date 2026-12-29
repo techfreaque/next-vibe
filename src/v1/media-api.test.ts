@@ -26,23 +26,23 @@ import { fixtures } from "next-vibe/agent/ai-stream/testing/fixtures.db";
 import { getStorageAdapter } from "next-vibe/agent/chat/storage/index";
 import { parseStorageFileRef } from "next-vibe/agent/chat/storage/storage-url";
 import { agentEnv } from "next-vibe/agent/env";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { ApiProvider, getFreeTierCreditRatio, resolveMediaCharge } from "next-vibe/agent/models/models";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
-import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
-import { STT_AUTO_LANGUAGE } from "next-vibe/agent/shared/speech-language";
-import { SttModelId } from "next-vibe/agent/speech-to-text/models";
-import { SpeechToTextRepository } from "next-vibe/agent/speech-to-text/repository";
-import { TtsSynthesis } from "next-vibe/agent/text-to-speech/synthesis";
-import { PRIMARY_VOICE_CLONE_ROUTE } from "next-vibe/agent/text-to-speech/voices/clone-models";
+import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
+import { STT_AUTO_LANGUAGE } from "next-vibe/agent/media/shared/speech-language";
+import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
+import { SpeechToTextRepository } from "next-vibe/agent/media/speech-to-text/repository";
+import { TtsSynthesis } from "next-vibe/agent/media/text-to-speech/synthesis";
+import { PRIMARY_VOICE_CLONE_ROUTE } from "next-vibe/agent/media/text-to-speech/voices/clone-models";
 import {
   customVoices,
   voiceCloneConsents,
-} from "next-vibe/agent/text-to-speech/voices/db";
-import { scopedTranslation as voicesScopedTranslation } from "next-vibe/agent/text-to-speech/voices/i18n";
-import { VoicesRepository } from "next-vibe/agent/text-to-speech/voices/repository";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+} from "next-vibe/agent/media/text-to-speech/voices/db";
+import { scopedTranslation as voicesScopedTranslation } from "next-vibe/agent/media/text-to-speech/voices/i18n";
+import { VoicesRepository } from "next-vibe/agent/media/text-to-speech/voices/repository";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import {
   makeHeadlessContext,
   rootlessToolExecutionContext,

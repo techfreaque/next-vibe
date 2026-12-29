@@ -11,8 +11,8 @@ import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { onlyChatMediaName } from "../../../chat/storage/chat-media-names";
 import { findStorageUrls } from "../../../chat/storage/storage-url";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../../media/view-image/constants";
 import type { ModelOptionBase, RouteMediaLimits } from "../../../models/models";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../../view-image/constants";
 
 type Route = Pick<
   ModelOptionBase,

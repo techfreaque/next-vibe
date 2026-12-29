@@ -10,15 +10,15 @@ import {
   CORTEX_EDIT_ALIAS,
   CORTEX_READ_ALIAS,
 } from "../agent/cortex/constants";
+import { IMAGE_GEN_ALIAS } from "../agent/media/image-generation/constants";
 import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
-} from "../agent/fetch-url-content/constants";
-import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
+} from "../agent/tools/fetch-url-content/constants";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
-} from "../agent/run-code/constants";
+} from "../agent/tools/run-code/constants";
 import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import {

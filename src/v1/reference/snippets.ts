@@ -9,10 +9,10 @@ import {
   ChatModelId,
   chatModelOptionsIndex,
 } from "next-vibe/agent/ai-stream/models";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
-import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
+import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
+import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 
 import {
   API_KEY_PLACEHOLDER,

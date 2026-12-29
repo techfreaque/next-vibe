@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import cortexAudit from "../../agent/cortex/audit/definition";
 import cortexEdit from "../../agent/cortex/edit/definition";
 import cortexWrite from "../../agent/cortex/write/definition";
-import webSearch from "../../agent/web-search/definition";
+import webSearch from "../../agent/tools/web-search/definition";
 import { mergeResultSummaries } from "./result-summary";
 
 describe("mergeResultSummaries", () => {

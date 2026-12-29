@@ -28,7 +28,7 @@ import Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { DefaultFolderId } from "next-vibe/core/execution-context";

@@ -2,7 +2,7 @@ import { expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import * as agentEnvironment from "next-vibe/agent/env";
-import type { EndedRoute } from "next-vibe/agent/route-availability";
+import type { EndedRoute } from "next-vibe/agent/availability/route-availability";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as databaseModule from "next-vibe/database";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
@@ -63,7 +63,7 @@ it("renders marked public documents without a lead or optional database reads", 
   const { NewsletterStatusRepository } =
     await import("@/newsletter/status/repository");
   const { getEnvAvailability } =
-    await import("next-vibe/agent/env-availability");
+    await import("next-vibe/agent/availability/env-availability");
   const { tanstackLoader: loadIndex } =
     await import("@/_pages/story/refusal-index/page");
   const { RootProviders } = await import("@/_pages/layout-shared");
@@ -223,7 +223,7 @@ it("renders marked public documents without a lead or optional database reads", 
 
 it("shares provider retirement reads and retains them across independent availability failures", async () => {
   const { getEnvAvailability } =
-    await import("next-vibe/agent/env-availability");
+    await import("next-vibe/agent/availability/env-availability");
   const { rememberEndedRoute } =
     await import("next-vibe/agent/ai-stream/providers/ended-route-cache");
   const endedRouteState =

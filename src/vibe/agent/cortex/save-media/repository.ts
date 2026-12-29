@@ -34,8 +34,8 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
-import { collectMediaFailure } from "../../shared/media-generation";
-import { loadOwnMediaFile } from "../../shared/own-media-file";
+import { collectMediaFailure } from "../../media/shared/media-generation";
+import { loadOwnMediaFile } from "../../media/shared/own-media-file";
 import { linkedFilePath, linkToFile } from "../_shared/file-links";
 import { resolveGenMedia } from "../mounts/gens";
 import { resolveUploadAttachment } from "../mounts/uploads";

@@ -3,7 +3,7 @@
  */
 import "server-only";
 
-import { getEnvAvailability } from "../../../agent/env-availability";
+import { getEnvAvailability } from "../../../agent/availability/env-availability";
 import { getUnavailableModelIds } from "../../../agent/models/all-models";
 import type { IDefinitionLoader } from "../../../core/definition/loader";
 import type { CountryLanguage } from "../../../core/i18n/core/config";

@@ -10,7 +10,7 @@ import type {
   SystemPromptFragment,
   SystemPromptServerParams,
 } from "../agent/ai-stream/system-prompt/types";
-import { getEnvAvailability } from "../agent/env-availability";
+import { getEnvAvailability } from "../agent/availability/env-availability";
 import { getAvailableChatModelCount } from "../agent/models/all-models";
 import { coreClientEnv as envClient } from "../core/env-client";
 import { db } from "../database";

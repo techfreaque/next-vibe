@@ -46,7 +46,7 @@ import {
   decodeUtf8,
   isTextExtension,
   mimeTypeForPath,
-} from "../../run-code/file-types";
+} from "../../tools/run-code/file-types";
 import type { CortexNode } from "../db";
 import { CortexNodeType } from "../enum";
 import {

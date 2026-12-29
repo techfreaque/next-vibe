@@ -61,6 +61,8 @@ import {
   chatModelOptionsIndex,
   type ChatModelSelection,
 } from "../ai-stream/models";
+import type { AgentEnvAvailability } from "../availability/env-availability";
+import { getEnvAvailability } from "../availability/env-availability";
 import {
   ensureUniqueSlug,
   formatSkillId,
@@ -74,14 +76,12 @@ import {
 } from "../chat/slugify";
 import { syncSkillRows } from "../cortex/embeddings/sync-listed";
 import { cortexActor } from "../cortex/store";
-import type { AgentEnvAvailability } from "../env-availability";
-import { getEnvAvailability } from "../env-availability";
-import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../image-generation/constants";
-import type { ImageGenModelSelection } from "../image-generation/models";
-import { DEFAULT_STT_MODEL_SELECTION } from "../speech-to-text/constants";
-import type { SttModelSelection } from "../speech-to-text/models";
-import { DEFAULT_TTS_MODEL_SELECTION } from "../text-to-speech/constants";
-import type { VoiceModelSelection } from "../text-to-speech/models";
+import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../media/image-generation/constants";
+import type { ImageGenModelSelection } from "../media/image-generation/models";
+import { DEFAULT_STT_MODEL_SELECTION } from "../media/speech-to-text/constants";
+import type { SttModelSelection } from "../media/speech-to-text/models";
+import { DEFAULT_TTS_MODEL_SELECTION } from "../media/text-to-speech/constants";
+import type { VoiceModelSelection } from "../media/text-to-speech/models";
 import type {
   SkillDeleteResponseOutput,
   SkillGetResponseOutput,

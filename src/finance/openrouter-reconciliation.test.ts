@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   ttsModelDefinitions,
   TtsModelId,
-} from "@/vibe/agent/text-to-speech/models";
-import { PRIMARY_VOICE_CLONE_ROUTE } from "@/vibe/agent/text-to-speech/voices/clone-models";
+} from "@/vibe/agent/media/text-to-speech/models";
+import { PRIMARY_VOICE_CLONE_ROUTE } from "@/vibe/agent/media/text-to-speech/voices/clone-models";
 
 import {
   type OpenRouterLedgerCost,

@@ -27,7 +27,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { StreamErrorType } from "next-vibe/agent/ai-stream/repository/core/constants";
-import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { studioGenerations } from "next-vibe/agent/media/media-studio/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";

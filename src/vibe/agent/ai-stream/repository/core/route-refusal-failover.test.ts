@@ -32,8 +32,8 @@ import { z } from "zod";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
-import type { AgentEnvAvailability } from "../../../env-availability";
-import * as envAvailabilityModule from "../../../env-availability";
+import type { AgentEnvAvailability } from "../../../availability/env-availability";
+import * as envAvailabilityModule from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
 import {

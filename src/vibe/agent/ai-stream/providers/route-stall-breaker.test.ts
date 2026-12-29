@@ -14,7 +14,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import type { AgentEnvAvailability } from "../../env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { ApiProvider } from "../../models/models";
 import { ChatModelId, getChatModelForUser } from "../models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";

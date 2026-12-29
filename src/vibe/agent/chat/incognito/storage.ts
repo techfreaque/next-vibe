@@ -15,7 +15,7 @@ import { z } from "zod";
 import { EXECUTE_TOOL_ALIAS } from "../../../execute-tool/constants";
 import { reportStorageFailure } from "../../../logger/storage-failure";
 import type { EndpointLogger } from "../../../logger/types";
-import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../../media/video-generation/constants";
 import type { ChatFolder, ChatMessage, ChatThread } from "../db";
 import {
   ChatMessageRole,

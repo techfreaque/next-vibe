@@ -8,7 +8,7 @@
  */
 
 import { resolveIdAlias } from "next-vibe/agent/chat/slugify";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import type { AgentEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { canonicalComparisonPathForSlugs } from "next-vibe/agent/models/public-catalog/compare-canonical";
 import {
   CLAUDE_COMPARISON_ANCHORS,
@@ -28,7 +28,7 @@ import {
   suggestComparisons,
 } from "next-vibe/agent/models/public-catalog/model-facts";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import { withoutRouteHolds } from "next-vibe/agent/route-availability";
+import { withoutRouteHolds } from "next-vibe/agent/availability/route-availability";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -37,7 +37,7 @@ import {
   seoLanguageAlternates,
 } from "next-vibe/core/i18n/core/seo-locales";
 
-import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
+import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
 import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";

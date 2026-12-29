@@ -4,11 +4,11 @@ import type { JSONValue } from "ai";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { z } from "zod";
 
-import { ApiProvider } from "../../../models/models";
 import {
   extractHeaderRequestId,
   readProviderResponseDate,
-} from "../../../shared/provider-job-id";
+} from "../../../media/shared/provider-job-id";
+import { ApiProvider } from "../../../models/models";
 import {
   type AbortReason,
   isStreamAbort,

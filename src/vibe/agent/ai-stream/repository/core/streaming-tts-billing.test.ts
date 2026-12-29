@@ -16,14 +16,14 @@ import { z } from "zod";
 
 import { CreditRepository } from "@/credits/repository";
 
-import { getEnvAvailability } from "../../../env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { ModelSelectionType } from "../../../skills/enum";
-import { TtsModelId } from "../../../text-to-speech/models";
+import { TtsModelId } from "../../../media/text-to-speech/models";
 import {
   type TtsReportedCost,
   TtsSynthesis,
-} from "../../../text-to-speech/synthesis";
-import { VoicesRepository } from "../../../text-to-speech/voices/repository";
+} from "../../../media/text-to-speech/synthesis";
+import { VoicesRepository } from "../../../media/text-to-speech/voices/repository";
 import { StreamingTTSHandler } from "./streaming-tts";
 
 const owner = {

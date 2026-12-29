@@ -1,7 +1,7 @@
-import { createHref } from "next-vibe/agent/media-studio/create-kinds";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
-import { HUB_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/studio-constants";
-import { StudioHistory } from "next-vibe/agent/media-studio/studio-history";
+import { createHref } from "next-vibe/agent/media/media-studio/create-kinds";
+import { scopedTranslation } from "next-vibe/agent/media/media-studio/i18n";
+import { HUB_HISTORY_PAGE_SIZE } from "next-vibe/agent/media/media-studio/studio-constants";
+import { StudioHistory } from "next-vibe/agent/media/media-studio/studio-history";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Link } from "next-vibe/ui/components/link";

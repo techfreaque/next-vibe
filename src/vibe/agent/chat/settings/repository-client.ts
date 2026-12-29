@@ -15,12 +15,12 @@ import { z } from "zod";
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import type { ChatModelId } from "../../ai-stream/models";
 import { getBestChatModel, pickedChatModelId } from "../../ai-stream/models";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { getClientAvailability } from "../../env-availability-state";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { getClientAvailability } from "../../availability/env-availability-state";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
-} from "../../shared/speech-language";
+} from "../../media/shared/speech-language";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { pickSkillVariant } from "../../skills/pick-variant";

@@ -1,4 +1,4 @@
-import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
+import { getMediaModelName } from "next-vibe/agent/media/media-studio/model-name";
 import { allModelDefinitions } from "next-vibe/agent/models/all-models";
 
 const modelNames = new Map<string, string>();

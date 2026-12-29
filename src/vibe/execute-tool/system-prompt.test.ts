@@ -8,7 +8,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { VibeMode } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { selfHostPageUrl } from "../agent/fetch-url-content/self-host-guidance";
+import { selfHostPageUrl } from "../agent/tools/fetch-url-content/self-host-guidance";
 import {
   buildSystemPrompt,
   type SystemPromptParams,

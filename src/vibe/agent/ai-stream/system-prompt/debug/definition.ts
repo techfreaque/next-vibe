@@ -20,9 +20,9 @@ import {
 import { z } from "zod";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { imageGenModelSelectionSchema } from "../../../image-generation/models";
-import { musicGenModelSelectionSchema } from "../../../music-generation/models";
-import { videoGenModelSelectionSchema } from "../../../video-generation/models";
+import { imageGenModelSelectionSchema } from "../../../media/image-generation/models";
+import { musicGenModelSelectionSchema } from "../../../media/music-generation/models";
+import { videoGenModelSelectionSchema } from "../../../media/video-generation/models";
 import { scopedTranslation } from "./i18n";
 
 const SystemPromptDebugWidget = lazyWidget(() =>

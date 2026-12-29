@@ -10,7 +10,7 @@ import { db } from "next-vibe/database";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { isUuid } from "../../chat/slugify";
-import { stripThinkTags } from "../../text-to-speech/content-processing";
+import { stripThinkTags } from "../../media/text-to-speech/content-processing";
 import type { ChatModelId } from "../models";
 import type { NativeRunOptions } from "../providers/native-agent/options/schema";
 import { parseNativeToolName } from "../providers/native-agent/tool-name";

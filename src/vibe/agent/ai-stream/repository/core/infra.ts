@@ -13,8 +13,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
+import { mediaToolProgress } from "../../../media/shared/media-tool-timing";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
-import { mediaToolProgress } from "../../../shared/media-tool-timing";
 import { withCancelledBeforeHeadersEstimate } from "../../provider-costs/cancelled-before-headers";
 import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
 import {

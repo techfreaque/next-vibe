@@ -33,7 +33,7 @@ import {
   productsRepository,
   SUBSCRIPTION_TIER_PRODUCT_IDS,
 } from "../../../products/repository-client";
-import { getEnvAvailability } from "../../../vibe/agent/env-availability";
+import { getEnvAvailability } from "../../../vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "../../../vibe/agent/models/all-models";
 import type { PaymentInterval } from "../types";
 import { scopedTranslation } from "./i18n";

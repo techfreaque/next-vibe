@@ -21,33 +21,33 @@ import { z } from "zod";
 import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
+import type { AgentEnvAvailability } from "../agent/availability/env-availability";
 import {
   isToolDiscoverable,
   isToolPinnedByDefault,
   mergeWebPins,
 } from "../agent/chat/settings/tool-preferences";
 import { THREAD_RENAME_ALIAS } from "../agent/chat/threads/rename/constants";
-import type { AgentEnvAvailability } from "../agent/env-availability";
-import { IMAGE_GEN_ALIAS } from "../agent/image-generation/constants";
-import { scopedTranslation as imageGenTranslation } from "../agent/image-generation/i18n";
+import { IMAGE_GEN_ALIAS } from "../agent/media/image-generation/constants";
+import { scopedTranslation as imageGenTranslation } from "../agent/media/image-generation/i18n";
 import {
   getBestImageGenModel,
   getImageGenModelById,
   imageGenModelsAcceptingReference,
-} from "../agent/image-generation/models";
+} from "../agent/media/image-generation/models";
 import {
   formatShortImagePromptLimits,
   getImagePromptLimit,
-} from "../agent/image-generation/prompt-limits";
-import { formatPromptChars } from "../agent/models/prompt-limits";
-import { ModelSelectionType } from "../agent/skills/enum";
-import { VIDEO_GEN_ALIAS } from "../agent/video-generation/constants";
-import { scopedTranslation as videoGenTranslation } from "../agent/video-generation/i18n";
+} from "../agent/media/image-generation/prompt-limits";
+import { VIDEO_GEN_ALIAS } from "../agent/media/video-generation/constants";
+import { scopedTranslation as videoGenTranslation } from "../agent/media/video-generation/i18n";
 import {
   getBestVideoGenModel,
   getVideoGenModelById,
   videoGenModelRequiresImage,
-} from "../agent/video-generation/models";
+} from "../agent/media/video-generation/models";
+import { formatPromptChars } from "../agent/models/prompt-limits";
+import { ModelSelectionType } from "../agent/skills/enum";
 import {
   getPreferredName,
   getPreferredToolName,
@@ -525,9 +525,10 @@ export class HelpRepository {
     // availability once if this request actually expands a parameter schema.
     let availabilityPromise: Promise<AgentEnvAvailability> | undefined;
     const envAvailability = (): Promise<AgentEnvAvailability> =>
-      (availabilityPromise ??= import("../agent/env-availability").then(
-        (environment) => environment.getEnvAvailability(),
-      ));
+      (availabilityPromise ??=
+        import("../agent/availability/env-availability").then((environment) =>
+          environment.getEnvAvailability(),
+        ));
     let modelIds: Promise<ReadonlySet<string>> | undefined;
     const unavailableModelIds = (): Promise<ReadonlySet<string>> =>
       (modelIds ??= Promise.all([

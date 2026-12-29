@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 
-import * as availability from "../../../../agent/env-availability";
+import * as availability from "../../../../agent/availability/env-availability";
 import generate from "../../../../core/generators/definition";
 import { defaultLocale } from "../../../../core/i18n/core/config";
 import { createEndpointLogger } from "../../../../logger/server";

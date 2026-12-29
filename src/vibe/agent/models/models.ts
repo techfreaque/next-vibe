@@ -18,20 +18,32 @@ import type {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../env-availability";
+import type { AgentEnvAvailability } from "../availability/env-availability";
+import {
+  endedProviderRoute,
+  isRouteProviderPaused,
+} from "../availability/route-availability";
 import type { AgentTranslationKey } from "../i18n";
 import type {
   ImageGenModelId,
   ImageGenModelOption,
-} from "../image-generation/models";
+} from "../media/image-generation/models";
 import type {
   MusicGenModelId,
   MusicGenModelOption,
-} from "../music-generation/models";
-import {
-  endedProviderRoute,
-  isRouteProviderPaused,
-} from "../route-availability";
+} from "../media/music-generation/models";
+import type {
+  SttModelId,
+  SttModelOption,
+} from "../media/speech-to-text/models";
+import type {
+  TtsModelId,
+  TtsModelOption,
+} from "../media/text-to-speech/models";
+import type {
+  VideoGenModelId,
+  VideoGenModelOption,
+} from "../media/video-generation/models";
 import {
   ContentLevelDB,
   type ContentLevelValue,
@@ -43,12 +55,6 @@ import {
   PriceLevel,
   PriceLevelDB,
 } from "../skills/enum";
-import type { SttModelId, SttModelOption } from "../speech-to-text/models";
-import type { TtsModelId, TtsModelOption } from "../text-to-speech/models";
-import type {
-  VideoGenModelId,
-  VideoGenModelOption,
-} from "../video-generation/models";
 import type { CommercialUseInfo } from "./commercial-use/enum";
 import { type Modality, ModelUtility, type ModelUtilityValue } from "./enum";
 import { activeTokenRates, type TokenTariff } from "./token-tariffs";

@@ -5,7 +5,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import { ApiProvider } from "../../models/models";
-import { extractLanguageModelRequestId } from "../../shared/provider-job-id";
+import { extractLanguageModelRequestId } from "../../media/shared/provider-job-id";
 import { ChatModelId, getChatModelById } from "../models";
 import { REPEATED_EMPTY_RESPONSE_HEADER } from "./content-refusal-failover";
 import {

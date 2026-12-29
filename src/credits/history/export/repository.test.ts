@@ -6,7 +6,7 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
-import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";

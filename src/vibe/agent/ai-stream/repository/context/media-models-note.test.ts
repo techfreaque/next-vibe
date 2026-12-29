@@ -2,15 +2,15 @@ import { beforeAll, expect, it } from "bun:test";
 import {
   getImageGenModelById,
   ImageGenModelId,
-} from "../../../image-generation/models";
+} from "../../../media/image-generation/models";
 import {
   musicGenModelOptions,
   musicModelTakesReference,
-} from "../../../music-generation/models";
+} from "../../../media/music-generation/models";
 import {
   videoGenModelOptions,
   videoGenModelRequiresImage,
-} from "../../../video-generation/models";
+} from "../../../media/video-generation/models";
 import { mediaModelsNote } from "./media-models-note";
 
 const note = (

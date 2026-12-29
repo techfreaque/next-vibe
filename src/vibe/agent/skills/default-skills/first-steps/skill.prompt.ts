@@ -13,9 +13,9 @@ import { scopedTranslation as accountT } from "@/user/private/me/i18n";
 
 import { INCOGNITO_CHAT_DESCRIPTION } from "../../../chat/incognito/constants";
 import { CORTEX_LIST_ALIAS } from "../../../cortex/constants";
-import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
 import { MODEL_LIST_ALIAS } from "../../../models/list/constants";
-import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
+import { WEB_SEARCH_ALIAS } from "../../../tools/web-search/constants";
 import { SKILLS_LIST_ALIAS } from "../../constants";
 import type { SkillPrompts } from "../../prompts";
 

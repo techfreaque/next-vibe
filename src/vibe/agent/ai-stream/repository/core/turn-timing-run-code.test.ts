@@ -2,7 +2,7 @@ import { expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { recordRunCodeTurnTiming } from "../../../run-code/turn-timing-evidence";
+import { recordRunCodeTurnTiming } from "../../../tools/run-code/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import { TurnTiming } from "./turn-timing";
 

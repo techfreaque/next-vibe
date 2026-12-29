@@ -30,10 +30,10 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 
 import { getBestChatModel } from "../../../../ai-stream/models";
-import { useProviderAvailability } from "../../../../env-availability-store";
+import { useProviderAvailability } from "../../../../availability/env-availability-store";
+import type { VoiceModelSelection } from "../../../../media/text-to-speech/models";
 import { AddModeProvider } from "../../../../skills/favorites/create/add-mode-context";
 import favoriteCreateDefinition from "../../../../skills/favorites/create/definition";
-import type { VoiceModelSelection } from "../../../../text-to-speech/models";
 import { ChatSettingsRepositoryClient } from "../../../settings/repository-client";
 import { scopedTranslation } from "../../i18n";
 

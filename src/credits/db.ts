@@ -30,15 +30,15 @@ import { CREDIT_DECIMAL_PLACES } from "@/credits/precision";
 
 import { paymentTransactions } from "../payment/db";
 import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/core/turn-timing-schema";
-import type { ImageUpscaleModelId } from "../vibe/agent/image-upscale/models";
+import type { ImageUpscaleModelId } from "../vibe/agent/media/image-upscale/models";
+import type { SoundEffectModelId } from "../vibe/agent/media/sound-effects/models";
+import type { VoiceCloneModelId } from "../vibe/agent/media/text-to-speech/voices/clone-models";
+import type { VideoUpscaleModelId } from "../vibe/agent/media/video-upscale/pricing";
 import type {
   AnyModelId,
   ApiProvider,
   EmbeddingModelId,
 } from "../vibe/agent/models/models";
-import type { SoundEffectModelId } from "../vibe/agent/sound-effects/models";
-import type { VoiceCloneModelId } from "../vibe/agent/text-to-speech/voices/clone-models";
-import type { VideoUpscaleModelId } from "../vibe/agent/video-upscale/pricing";
 import { CreditRevokeReasonDB } from "./admin-revoke/enum";
 import type { ChargeWaiver } from "./charge-waiver";
 import {

@@ -24,13 +24,13 @@ import {
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
 import { useLayoutEffect, useRef } from "react";
 
+import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { NEW_MESSAGE_ID } from "../../../chat/enum";
 import type { ChatSettingsGetResponseOutput } from "../../../chat/settings/definition";
 import {
   applyLinkedChatModel,
   resolveLinkedChatModel,
 } from "../../../chat/settings/link-model";
-import { useProviderAvailability } from "../../../env-availability-store";
 import { useArrivalStore } from "../widget/selector/selector-onboarding/arrival-store";
 import { useChatInputStore } from "./input-store";
 import { getDraftKey } from "./use-input-autosave";

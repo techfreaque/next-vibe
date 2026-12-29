@@ -70,22 +70,43 @@ import {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../../ai-stream/vision-models";
-import type { AgentEnvAvailability } from "../../env-availability";
-import { useProviderAvailability } from "../../env-availability-store";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { useProviderAvailability } from "../../availability/env-availability-store";
 import {
   filterImageGenModels,
   getBestImageGenModel,
   ImageGenModelId,
   imageGenModelOptions,
-} from "../../image-generation/models";
-import type { MediaModelSource } from "../../media-studio/defaults/apply";
+} from "../../media/image-generation/models";
+import type { MediaModelSource } from "../../media/media-studio/defaults/apply";
 import {
   filterMusicGenModels,
   getBestMusicGenModel,
   MusicGenModelId,
   musicGenModelOptions,
-} from "../../music-generation/models";
-import { baseSpeechLanguage } from "../../shared/speech-language";
+} from "../../media/music-generation/models";
+import { baseSpeechLanguage } from "../../media/shared/speech-language";
+import {
+  filterSttModels,
+  getBestSttModel,
+  hasVariableSttPrice,
+  SttModelId,
+  sttModelOptions,
+} from "../../media/speech-to-text/models";
+import { supportsTtsLanguage } from "../../media/text-to-speech/language";
+import {
+  filterTtsModels,
+  getBestTtsModel,
+  TtsModelId,
+  type TtsModelOption,
+  ttsModelOptions,
+} from "../../media/text-to-speech/models";
+import {
+  filterVideoGenModels,
+  getBestVideoGenModel,
+  VideoGenModelId,
+  videoGenModelOptions,
+} from "../../media/video-generation/models";
 import {
   CONTENT_DISPLAY,
   INTELLIGENCE_DISPLAY,
@@ -95,27 +116,6 @@ import {
   ModelSortFieldOptions,
   PRICE_DISPLAY,
 } from "../../skills/enum";
-import {
-  filterSttModels,
-  getBestSttModel,
-  hasVariableSttPrice,
-  SttModelId,
-  sttModelOptions,
-} from "../../speech-to-text/models";
-import { supportsTtsLanguage } from "../../text-to-speech/language";
-import {
-  filterTtsModels,
-  getBestTtsModel,
-  TtsModelId,
-  type TtsModelOption,
-  ttsModelOptions,
-} from "../../text-to-speech/models";
-import {
-  filterVideoGenModels,
-  getBestVideoGenModel,
-  VideoGenModelId,
-  videoGenModelOptions,
-} from "../../video-generation/models";
 import { type AnyModelOptionWithVision } from "../all-models";
 import { CommercialUseBadge } from "../commercial-use/widget/commercial-use-label";
 import type { Modality, ModelRole } from "../enum";

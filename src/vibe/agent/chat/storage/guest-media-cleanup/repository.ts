@@ -17,7 +17,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import { studioGenerations } from "../../../media-studio/db";
+import { studioGenerations } from "../../../media/media-studio/db";
 import { chatThreads } from "../../db";
 import { CHAT_LARGE_UPLOAD_STALE_MS } from "../../uploads/constants";
 import {

@@ -10,7 +10,7 @@
  * currency.
  */
 
-import { isCreateKind } from "next-vibe/agent/media-studio/create-kinds";
+import { isCreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
 import { SETUP_PATH_SEGMENT } from "next-vibe/identity/setup-state";

@@ -41,9 +41,9 @@ import {
   readCacheUsage,
   readImageOutputTokens,
 } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+import { createFixtureDownload } from "next-vibe/agent/media/shared/fixture-download";
+import { extractLanguageModelRequestId } from "next-vibe/agent/media/shared/provider-job-id";
 import { ApiProvider } from "next-vibe/agent/models/models";
-import { createFixtureDownload } from "next-vibe/agent/shared/fixture-download";
-import { extractLanguageModelRequestId } from "next-vibe/agent/shared/provider-job-id";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
