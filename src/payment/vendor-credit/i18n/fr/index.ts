@@ -206,10 +206,10 @@ export const translations: typeof enTranslations = {
       description: "Montant dans la devise de l'avoir.",
     },
     accountNodeId: {
-      label: "Compte bancaire",
+      label: "Où as-tu reçu le remboursement ?",
       description:
-        "Où le remboursement est arrivé. Vide : le compte bancaire principal.",
-      placeholder: "Choisir un compte bancaire",
+        "Choisis ton compte bancaire ou la caisse. Si tu laisses le champ vide, le compte bancaire principal sera utilisé.",
+      placeholder: "Choisir un compte",
     },
     refundDate: {
       label: "Date du remboursement",

@@ -199,9 +199,10 @@ export const translations: typeof enTranslations = {
       description: "Jumlah dalam mata uang nota kredit.",
     },
     accountNodeId: {
-      label: "Rekening bank",
-      description: "Tempat dana masuk. Kosong: rekening bank utama.",
-      placeholder: "Pilih rekening bank",
+      label: "Di mana kamu menerima pengembalian dana?",
+      description:
+        "Pilih rekening bank atau kas. Jika dikosongkan, rekening bank utama akan digunakan.",
+      placeholder: "Pilih rekening",
     },
     refundDate: {
       label: "Tanggal pengembalian",

@@ -208,10 +208,10 @@ export const translations: typeof enTranslations = {
       description: "Importo nella valuta della nota di credito.",
     },
     accountNodeId: {
-      label: "Conto bancario",
+      label: "Dove hai ricevuto il rimborso?",
       description:
-        "Conto su cui hai ricevuto il rimborso. Se non ne scegli uno, viene usato il conto bancario principale.",
-      placeholder: "Scegli un conto bancario",
+        "Scegli il conto bancario o la cassa. Se lasci il campo vuoto, si usa il conto bancario principale.",
+      placeholder: "Scegli un conto",
     },
     refundDate: {
       label: "Data del rimborso",

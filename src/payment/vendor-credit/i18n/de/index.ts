@@ -211,10 +211,10 @@ export const translations: typeof enTranslations = {
       description: "Betrag in der Währung der Gutschrift.",
     },
     accountNodeId: {
-      label: "Bankkonto",
+      label: "Wo hast du die Erstattung erhalten?",
       description:
-        "Wo die Erstattung eingegangen ist. Leer: das Hauptbankkonto.",
-      placeholder: "Bankkonto wählen",
+        "Wähle dein Bankkonto oder die Kasse. Lässt du das Feld leer, wird das Hauptbankkonto verwendet.",
+      placeholder: "Konto auswählen",
     },
     refundDate: {
       label: "Erstattungsdatum",
@@ -258,7 +258,7 @@ export const translations: typeof enTranslations = {
     subtotal: "Netto",
     taxAmount: "USt",
     total: "Gesamt",
-    remaining: "Noch nicht verrechnet",
+    remaining: "Verbleibendes Guthaben",
     allocated: "Verrechnet",
     reason: "Grund",
     originalBillOpen: "Auf dieser Rechnung noch offen",

@@ -199,9 +199,10 @@ export const translations: typeof enTranslations = {
       description: "Kwota w walucie korekty.",
     },
     accountNodeId: {
-      label: "Konto bankowe",
-      description: "Gdzie wpłynął zwrot. Puste: główne konto bankowe.",
-      placeholder: "Wybierz konto bankowe",
+      label: "Gdzie wpłynął zwrot?",
+      description:
+        "Wybierz konto bankowe lub kasę. Jeśli pole zostawisz puste, użyjemy głównego konta bankowego.",
+      placeholder: "Wybierz konto",
     },
     refundDate: {
       label: "Data zwrotu",

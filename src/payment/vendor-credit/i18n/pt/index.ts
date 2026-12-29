@@ -202,9 +202,10 @@ export const translations: typeof enTranslations = {
       description: "Valor na moeda da nota de crédito.",
     },
     accountNodeId: {
-      label: "Conta bancária",
-      description: "Onde o reembolso caiu. Vazia: a conta bancária principal.",
-      placeholder: "Escolha uma conta bancária",
+      label: "Onde você recebeu o reembolso?",
+      description:
+        "Escolha a conta bancária ou o caixa. Se deixar o campo em branco, será usada a conta bancária principal.",
+      placeholder: "Escolha uma conta",
     },
     refundDate: {
       label: "Data do reembolso",

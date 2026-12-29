@@ -206,10 +206,10 @@ export const translations: typeof enTranslations = {
       description: "Importe en la divisa de la nota de crédito.",
     },
     accountNodeId: {
-      label: "Cuenta bancaria",
+      label: "¿Dónde recibiste el reembolso?",
       description:
-        "Cuenta en la que recibiste el reembolso. Si no eliges ninguna, se usa la cuenta bancaria principal.",
-      placeholder: "Elige una cuenta bancaria",
+        "Elige tu cuenta bancaria o la caja. Si dejas el campo vacío, se usa la cuenta bancaria principal.",
+      placeholder: "Elige una cuenta",
     },
     refundDate: {
       label: "Fecha del reembolso",

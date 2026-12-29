@@ -22,13 +22,6 @@ import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
@@ -50,7 +43,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { scopedTranslation as frameworkCopy } from "next-vibe/unified-ui/hooks/i18n";
-import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   AdminForm,
@@ -65,10 +57,12 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
-import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
-import accountsDefinition from "@/chart-of-accounts/account/list/definition";
-import { AccountSubtype } from "@/chart-of-accounts/enum";
-import { DocumentField } from "@/finance/document-form";
+import {
+  AccountFieldWidget,
+  paymentAccountSubtypes,
+  usePostingAccounts,
+} from "@/chart-of-accounts/account/account-field";
+import { useAutoBankAccount } from "@/finance/bank/shared/account-picker";
 import { BillStatus } from "@/payment/enum";
 import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
 
@@ -194,28 +188,12 @@ export function BillPayWidget({
   // from the company's bank account.
   const companyId = bill?.companyId;
   const openAmount = bill?.openAmount ?? undefined;
-  const accounts = useApiQuery({
-    endpoint: accountsDefinition.GET,
-    requestData: {
-      companyId,
-      postableOnly: true,
-      subtypes: [AccountSubtype.BANK, AccountSubtype.CASH],
-      page: 1,
-      pageSize: 200,
-    },
-    options: {
-      enabled: canPay && !complete && Boolean(companyId),
-      queryKey: `bill-payment-accounts:${companyId ?? ""}`,
-    },
-    logger,
-    user,
-  }).data?.accounts;
-  const payAccounts = (accounts ?? []).filter((account) => account.isActive);
-  const bankAccounts = payAccounts.filter(
-    (account) => account.subtype === AccountSubtype.BANK,
+  const accounts = usePostingAccounts(
+    companyId,
+    canPay && !complete,
+    paymentAccountSubtypes,
   );
-  const onlyBankId =
-    bankAccounts.length === 1 ? bankAccounts[0]?.id : undefined;
+  const selectedAccount = accounts?.find(({ id }) => id === accountId);
   const [today] = useState(() => utcDayFromPickerDate(new Date()));
   const prefilledBill = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -235,15 +213,14 @@ export function BillPayWidget({
       form.setValue("paidAt", today);
     }
   }, [billId, canPay, complete, form, openAmount, prefilledBill, today]);
-  const accountSet = useRef(false);
-  useEffect(() => {
-    if (onlyBankId && canPay && !accountSet.current) {
-      accountSet.current = true;
-      if (!form.getValues("accountNodeId")) {
-        form.setValue("accountNodeId", onlyBankId);
-      }
-    }
-  }, [canPay, form, onlyBankId]);
+  useAutoBankAccount(
+    {
+      companyId,
+      accountId,
+      bankAccounts: canPay && !complete ? accounts : undefined,
+    },
+    (id) => form.setValue("accountNodeId", id),
+  );
   const reference = bill
     ? [
         bill.billNumber,
@@ -286,7 +263,7 @@ export function BillPayWidget({
             <AlertDialogTrigger asChild>
               <Button
                 type="button"
-                disabled={!paymentSummary || !accountId || submitting}
+                disabled={!paymentSummary || !selectedAccount || submitting}
               >
                 {t("post.widget.reviewPayment")}
               </Button>
@@ -300,6 +277,11 @@ export function BillPayWidget({
                   {paymentSummary}
                 </AlertDialogDescription>
               </AlertDialogHeader>
+              {selectedAccount && (
+                <Span className="text-sm text-muted-foreground">
+                  {[t("accountNodeId.label"), selectedAccount.name].join(" · ")}
+                </Span>
+              )}
               {paidAt && (
                 <Span className="text-sm text-muted-foreground">
                   {[t("paidAt.label"), formatDocDate(paidAt, locale)].join(
@@ -390,39 +372,18 @@ export function BillPayWidget({
                 field={{ ...field.children.amount, description: undefined }}
               />
             )}
-            {interactive ? (
-              <DocumentField label={t("accountNodeId.label")}>
-                <Select
-                  disabled={submitting}
-                  value={accountId ?? ""}
-                  onValueChange={(id) =>
-                    form.setValue("accountNodeId", id, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    className="h-10"
-                    aria-label={t("accountNodeId.label")}
-                  >
-                    <SelectValue placeholder={t("post.widget.pickAccount")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {payAccounts.map((account) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </DocumentField>
-            ) : (
-              <AccountFieldWidget
-                fieldName="accountNodeId"
-                field={withValue(field.children.accountNodeId, undefined, null)}
-              />
-            )}
+            <AccountFieldWidget
+              fieldName="accountNodeId"
+              field={{
+                ...field.children.accountNodeId,
+                description: undefined,
+                disabled: submitting,
+                placeholder: "post.widget.pickAccount",
+              }}
+              companyId={companyId}
+              subtypes={paymentAccountSubtypes}
+              nameFirst
+            />
             <DateFieldWidget
               fieldName="paidAt"
               utcCalendarDay

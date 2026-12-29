@@ -192,9 +192,9 @@ export const translations: typeof enTranslations = {
       description: "क्रेडिट नोट की करेंसी में राशि।",
     },
     accountNodeId: {
-      label: "बैंक अकाउंट",
-      description: "रिफ़ंड कहाँ आया। खाली: मुख्य बैंक अकाउंट।",
-      placeholder: "बैंक अकाउंट चुनें",
+      label: "रिफ़ंड कहाँ मिला?",
+      description: "बैंक खाता या नकद चुनें। खाली छोड़ने पर मुख्य बैंक खाता इस्तेमाल होगा।",
+      placeholder: "खाता चुनें",
     },
     refundDate: {
       label: "रिफ़ंड की तारीख",

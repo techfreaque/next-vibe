@@ -197,9 +197,10 @@ export const translations = {
       description: "Amount in the credit note currency.",
     },
     accountNodeId: {
-      label: "Bank account",
-      description: "Where the refund arrived. Empty: the main bank account.",
-      placeholder: "Pick a bank account",
+      label: "Where did you receive the refund?",
+      description:
+        "Choose your bank account or cash. Leave blank to use the main bank account.",
+      placeholder: "Choose an account",
     },
     refundDate: {
       label: "Refund date",

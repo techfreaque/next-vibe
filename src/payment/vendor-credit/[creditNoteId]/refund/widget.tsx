@@ -7,11 +7,16 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
+import {
+  AccountFieldWidget,
+  paymentAccountSubtypes,
+  usePostingAccounts,
+} from "@/chart-of-accounts/account/account-field";
+import { useAutoBankAccount } from "@/finance/bank/shared/account-picker";
 import { billDateToday } from "@/payment/bill/create/dates";
 
 import { useVendorCredit, VendorCreditActionPage } from "../../action-page";
@@ -28,6 +33,25 @@ export function VendorCreditRefundWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const creditNoteId = form?.watch("creditNoteId") ?? "";
   const { note: current } = useVendorCredit(creditNoteId);
+  const companyId = current?.companyId;
+  const canRefund =
+    data?.note === undefined &&
+    current?.canWrite === true &&
+    current.status === VendorCreditStatus.POSTED &&
+    current.remaining > 0;
+  const accounts = usePostingAccounts(
+    companyId,
+    canRefund,
+    paymentAccountSubtypes,
+  );
+  useAutoBankAccount(
+    {
+      companyId,
+      accountId: form?.watch("accountNodeId"),
+      bankAccounts: canRefund ? accounts : undefined,
+    },
+    (id) => form?.setValue("accountNodeId", id),
+  );
 
   // Suggest the whole remaining credit, received today.
   const filledFor = useRef<string | null>(null);
@@ -67,16 +91,20 @@ export function VendorCreditRefundWidget({
           <NumberFieldWidget
             fieldName="amount"
             presentation="money"
+            currency={note.currency}
             field={withValue(field.children.amount, undefined, null)}
           />
-          <EntityPickerFieldWidget
+          <AccountFieldWidget
             fieldName="accountNodeId"
             field={field.children.accountNodeId}
-            listData={{ companyId: note.companyId }}
+            companyId={note.companyId}
+            subtypes={paymentAccountSubtypes}
+            nameFirst
           />
           <DateFieldWidget
             fieldName="refundDate"
             utcCalendarDay
+            localizedDate
             field={withValue(field.children.refundDate, undefined, null)}
           />
         </>

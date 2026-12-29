@@ -200,9 +200,10 @@ export const translations: typeof enTranslations = {
       description: "Suma v mene dobropisu.",
     },
     accountNodeId: {
-      label: "Bankový účet",
-      description: "Kam prišli vrátené peniaze. Prázdne: hlavný bankový účet.",
-      placeholder: "Vyberte bankový účet",
+      label: "Kam ti prišli vrátené peniaze?",
+      description:
+        "Vyber bankový účet alebo pokladňu. Ak pole necháš prázdne, použije sa hlavný bankový účet.",
+      placeholder: "Vyber účet",
     },
     refundDate: {
       label: "Dátum vrátenia",

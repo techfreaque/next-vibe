@@ -81,6 +81,14 @@ export function VendorCreditGetWidget({
   const isDraft = note.status === VendorCreditStatus.DRAFT;
   const isPosted = note.status === VendorCreditStatus.POSTED;
   const live = note.allocations.filter(({ reversedAt }) => reversedAt === null);
+  const liveRefunds = live.filter(
+    ({ kind }) => kind === VendorCreditAllocationKind.REFUND,
+  );
+  const appliedToBills = live.reduce(
+    (total, { kind, amount }) =>
+      kind === VendorCreditAllocationKind.BILL ? total + amount : total,
+    0,
+  );
   const pushOptions = {
     urlPathParams: { creditNoteId: note.id },
     popNavigationOnSuccess: 1,
@@ -398,9 +406,7 @@ export function VendorCreditGetWidget({
             {
               id: "bill",
               label: t("response.originalBillNumber"),
-              value: note.originalBillId
-                ? (note.originalBillNumber ?? note.originalBillId.slice(0, 8))
-                : null,
+              value: note.originalBillNumber,
             },
             {
               id: "reason",
@@ -427,11 +433,23 @@ export function VendorCreditGetWidget({
             ...(isDraft
               ? []
               : [
-                  {
-                    id: "allocated",
-                    label: t("response.allocated"),
-                    value: money(note.allocated),
-                  },
+                  ...(appliedToBills > 0 || liveRefunds.length === 0
+                    ? [
+                        {
+                          id: "allocated",
+                          label: t("response.allocated"),
+                          value: money(appliedToBills),
+                        },
+                      ]
+                    : []),
+                  ...liveRefunds.map(({ id, amount, allocatedAt }) => ({
+                    id,
+                    label: t(VendorCreditAllocationKind.REFUND),
+                    value: [
+                      money(amount),
+                      formatDocDate(allocatedAt, locale),
+                    ].join(" · "),
+                  })),
                   {
                     id: "remaining",
                     label: t("response.remaining"),

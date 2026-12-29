@@ -10,6 +10,7 @@ import {
 } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
@@ -59,7 +60,7 @@ export function VendorCreditActionPage({
   creditNoteId,
   title,
   consequence,
-  tone = "info",
+  tone,
   allowed,
   blockedMessage,
   primaryAction,
@@ -173,7 +174,11 @@ export function VendorCreditActionPage({
           message={blockedMessage}
         />
       ) : consequence ? (
-        <ResultBanner variant={tone} title={title} message={consequence} />
+        tone ? (
+          <ResultBanner variant={tone} title={title} message={consequence} />
+        ) : (
+          <P className="text-sm text-muted-foreground">{consequence}</P>
+        )
       ) : null}
     </AdminForm>
   );
