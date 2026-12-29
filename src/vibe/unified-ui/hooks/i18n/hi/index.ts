@@ -3,6 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "यह हिस्सा लोड नहीं हुआ",
+      notLoadedOffline: "आप ऑफ़लाइन हैं। कनेक्शन लौटते ही यह लोड हो जाएगा।",
+      notLoadedOnline: "दोबारा कोशिश करें। फिर भी न हो, तो पेज रीलोड करें।",
+      retry: "दोबारा कोशिश करें",
       title: "कुछ गड़बड़ हो गई",
       defaultMessage: "कोई अनपेक्षित एरर हुआ",
       errorDetails: "एरर की जानकारी",

@@ -3,6 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Esta parte no se ha cargado",
+      notLoadedOffline: "No tienes conexión. Se cargará en cuanto vuelva.",
+      notLoadedOnline: "Inténtalo de nuevo. Si sigue igual, recarga la página.",
+      retry: "Reintentar",
       title: "Algo salió mal",
       defaultMessage: "Ocurrió un error inesperado",
       errorDetails: "Detalles del error",

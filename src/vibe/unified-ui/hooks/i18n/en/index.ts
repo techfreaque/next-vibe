@@ -1,6 +1,11 @@
 export const translations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "This part did not load",
+      notLoadedOffline:
+        "You are offline. It loads as soon as the connection is back.",
+      notLoadedOnline: "Try it again. If it stays like this, reload the page.",
+      retry: "Try again",
       title: "Something went wrong",
       defaultMessage: "An unexpected error occurred",
       errorDetails: "Error details",

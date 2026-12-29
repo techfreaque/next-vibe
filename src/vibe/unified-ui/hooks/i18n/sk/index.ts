@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Táto časť sa nenačítala",
+      notLoadedOffline:
+        "Ste offline. Načíta sa, hneď ako sa pripojenie obnoví.",
+      notLoadedOnline: "Skúste to znova. Ak to nepomôže, obnovte stránku.",
+      retry: "Skúsiť znova",
       title: "Niečo sa pokazilo",
       defaultMessage: "Vyskytla sa neočakávaná chyba",
       errorDetails: "Podrobnosti o chybe",

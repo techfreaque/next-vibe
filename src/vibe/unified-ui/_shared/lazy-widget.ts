@@ -35,6 +35,27 @@ export type CliComponent = AnyComponent & {
   resolved: AnyComponent | null;
 };
 
+/** Code that did not arrive, e.g. without a connection. */
+const _loadFailures = new WeakSet<Error>();
+
+/** Whether a widget broke because its code did not arrive. */
+export function isWidgetLoadFailure(error: Error): boolean {
+  return _loadFailures.has(error);
+}
+
+/** Loads a widget module and remembers a failure as what it is. */
+export async function loadWidgetModule<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    if (error instanceof Error) {
+      _loadFailures.add(error);
+    }
+    // oxlint-disable-next-line restricted/restricted-syntax -- the error boundary around the widget shows it
+    throw error;
+  }
+}
+
 export type UpdateCallback = (newDefault: AnyComponent) => void;
 
 declare global {
@@ -204,7 +225,7 @@ export function lazyWidget(
     }
     if (state.modulePromise === null) {
       const load = async (): Promise<AnyComponent> => {
-        const mod = await factory();
+        const mod = await loadWidgetModule(factory);
         state.resolved = mod.default;
         return mod.default;
       };

@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   widgets: {
     errorBoundary: {
+      notLoaded: "Bagian ini tidak termuat",
+      notLoadedOffline:
+        "Anda sedang offline. Bagian ini dimuat begitu koneksi kembali.",
+      notLoadedOnline: "Coba lagi. Jika masih sama, muat ulang halaman.",
+      retry: "Coba lagi",
       title: "Terjadi kesalahan",
       defaultMessage: "Terjadi kesalahan yang tidak terduga",
       errorDetails: "Detail kesalahan",

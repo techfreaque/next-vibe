@@ -97,7 +97,14 @@ export function HmrWrapper({
       setCurrent({ promise: null, component: Component });
     };
     const registration = (async (): Promise<(() => void) | null> => {
-      const mod = (await factory()) as WidgetModule;
+      const mod = (await getModulePromise()?.then(factory, () => null)) as
+        | WidgetModule
+        | null
+        | undefined;
+      if (!mod) {
+        // It did not load. The error boundary says so and asks again.
+        return null;
+      }
 
       const moduleId: string | undefined =
         mod.__vibeWidgetModuleId ??
@@ -126,7 +133,7 @@ export function HmrWrapper({
     return (): void => {
       void registration.then((cleanup) => cleanup?.());
     };
-  }, [factory]);
+  }, [factory, getModulePromise]);
 
   // Choose the mounted path once. The promise resolving must not insert or
   // remove a component layer around a widget that is already mounted.
