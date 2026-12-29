@@ -38,6 +38,10 @@ const InventoryStockListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InventoryStockListWidget })),
 );
 
+const StockCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.StockCollectionControls })),
+);
+
 const fields = customWidgetObject({
   usage: { request: "data", response: true } as const,
   render: InventoryStockListWidget,
@@ -89,6 +93,12 @@ const fields = customWidgetObject({
       labelField: "name",
     }),
 
+    canWrite: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "stockList.get.title",
+      hidden: true,
+      schema: z.boolean().optional(),
+    }),
     selectedCompanyId: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "company.label",
@@ -243,6 +253,7 @@ const { GET } = createEndpoint({
     recordOf: "stock-level",
     scope: "company",
     view: {
+      controls: StockCollectionControls,
       rows: "stockLevels",
       identity: "id",
       title: "productName",
@@ -298,7 +309,7 @@ const { GET } = createEndpoint({
           "stockLevels",
           stockReceive.POST,
           { data: { warehouseId: "warehouseId", productId: "productId" } },
-          { ask: ["quantity", "unitCost", "reference"], placement: "button" },
+          { ask: ["quantity", "unitCost", "reference"] },
         ),
         resourceViewRef(
           fields,

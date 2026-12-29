@@ -20,6 +20,8 @@ export const translations = {
       message: "Create a warehouse to start receiving and moving stock.",
     },
     actions: {
+      createProduct: "Add product",
+      reorder: "Reorder",
       newTransfer: "New transfer",
       receiveStock: "Receive stock",
       createWarehouse: "Create warehouse",

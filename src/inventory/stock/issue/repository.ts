@@ -65,12 +65,20 @@ export class InventoryStockIssueRepository {
         type: "ISSUE",
         quantity: -data.quantity,
         reference: data.reference,
+        notes: data.breakage ? t("breakage.title") : undefined,
+        requireAvailable: data.breakage,
         counterAccountId: data.counterAccountId,
-        description: `Stock issue${data.reference ? ` ${data.reference}` : ""}`,
+        description: data.breakage
+          ? t("breakage.title")
+          : `Stock issue${data.reference ? ` ${data.reference}` : ""}`,
         userId,
         logger,
         locale,
-        insufficientStockError: t("stockIssue.post.errors.conflict.title"),
+        insufficientStockError: t(
+          data.breakage
+            ? "breakage.quantityError"
+            : "stockIssue.post.errors.conflict.title",
+        ),
         serverError: t("stockIssue.post.errors.server.title"),
       });
 

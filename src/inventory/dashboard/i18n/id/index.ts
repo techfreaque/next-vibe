@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       message: "Buat gudang untuk mulai menerima dan memindahkan stok.",
     },
     actions: {
+      createProduct: "Tambah produk",
+      reorder: "Pesan ulang",
       newTransfer: "Transfer baru",
       receiveStock: "Terima stok",
       createWarehouse: "Buat gudang",

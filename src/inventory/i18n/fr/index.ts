@@ -546,6 +546,10 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    quantityOnly:
+      "La quantité est enregistrée. Sans coût d’achat, la valeur dans vos comptes reste la même.",
+    accountHelp:
+      "Pour vos comptes : où faut-il inscrire l’autre partie de l’opération ?",
     shortfallCatchUp:
       "Rattrapage du coût des unités sorties avant l'arrivée du stock",
     booked: "Comptabilisé au grand livre",
@@ -575,6 +579,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "Autres informations",
     onHandNow: "En stock maintenant :",
     viewStock: "Voir les niveaux de stock",
     again: "En saisir un autre",
@@ -747,6 +752,14 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock issue
+  breakage: {
+    title: "Signaler de la casse",
+    quantity: "Combien de pièces sont cassées ?",
+    saved: "Casse enregistrée",
+    result: "Quantité retirée : {{removed}}. Reste en stock : {{remaining}}.",
+    quantityError:
+      "Saisissez une quantité supérieure à 0 que vous avez en stock.",
+  },
   stockIssue: {
     post: {
       title: "Sortir du stock",

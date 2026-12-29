@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
         "Crea un magazzino per registrare arrivi e trasferimenti di merce.",
     },
     actions: {
+      createProduct: "Aggiungi prodotto",
+      reorder: "Riordina",
       newTransfer: "Nuovo trasferimento",
       receiveStock: "Ricevi merce",
       createWarehouse: "Crea magazzino",

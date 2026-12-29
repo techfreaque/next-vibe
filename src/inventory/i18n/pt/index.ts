@@ -547,6 +547,10 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    quantityOnly:
+      "A quantidade foi salva. Sem o custo de compra, o valor na contabilidade continua igual.",
+    accountHelp:
+      "Para a contabilidade: onde registrar o outro lado da operação?",
     shortfallCatchUp:
       "Ajuste de custo das unidades baixadas antes da entrada do estoque",
     booked: "Lançado no razão",
@@ -576,6 +580,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "Mais informações",
     onHandNow: "Saldo atual:",
     viewStock: "Ver níveis de estoque",
     again: "Registrar outro",
@@ -745,6 +750,13 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock issue
+  breakage: {
+    title: "Registrar quebra",
+    quantity: "Quantas unidades quebraram?",
+    saved: "Quebra registrada",
+    result: "{{removed}} removidas. Em estoque agora: {{remaining}}.",
+    quantityError: "Digite uma quantidade maior que 0 que você tem em estoque.",
+  },
   stockIssue: {
     post: {
       title: "Dar saída no estoque",

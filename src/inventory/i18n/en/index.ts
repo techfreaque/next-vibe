@@ -531,6 +531,9 @@ export const translations = {
 
   // Stock adjust
   valuation: {
+    quantityOnly:
+      "The quantity is saved. Without a purchase cost, the value in your books stays the same.",
+    accountHelp: "For your books: where should the other side of the entry go?",
     shortfallCatchUp: "Cost catch-up for units issued before stock arrived",
     booked: "Booked to the ledger",
     notBooked: "Stock moved, nothing booked to the ledger",
@@ -559,6 +562,7 @@ export const translations = {
     },
   },
   stockWrite: {
+    more: "More details",
     onHandNow: "On hand now:",
     viewStock: "View stock levels",
     again: "Record another",
@@ -727,6 +731,13 @@ export const translations = {
   },
 
   // Stock issue
+  breakage: {
+    title: "Record breakage",
+    quantity: "How many broke?",
+    saved: "Breakage recorded",
+    result: "{{removed}} removed. In stock now: {{remaining}}.",
+    quantityError: "Enter a quantity above 0 that you have in stock.",
+  },
   stockIssue: {
     post: {
       title: "Issue stock",

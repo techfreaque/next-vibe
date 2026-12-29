@@ -539,16 +539,21 @@ export const translations: typeof enTranslations = {
   },
 
   valuation: {
+    quantityOnly:
+      "Die Menge wurde gespeichert. Ohne Einkaufspreis ändert sich der Wert in deiner Buchhaltung nicht.",
+    accountHelp:
+      "Für die Buchhaltung: Wo soll der Wert zusätzlich erfasst werden?",
     shortfallCatchUp:
       "Kostennachbuchung für Einheiten, die vor dem Wareneingang ausgegeben wurden",
-    booked: "Im Hauptbuch gebucht",
-    notBooked: "Bestand bewegt, keine Buchung im Hauptbuch",
-    openChart: "Kontenplan öffnen",
+    booked: "Der Warenwert steht auch in deiner Buchhaltung",
+    notBooked:
+      "Die Menge wurde gespeichert. Der Wert in deiner Buchhaltung ist noch offen.",
+    openChart: "Buchhaltung öffnen (Liste der Konten)",
     fields: {
       counterAccountId: {
-        label: "Gegenkonto",
+        label: "Zweites Konto für den Warenwert",
         description:
-          "Konto, das gegen den Warenbestand gebucht wird. Lass das Feld leer, wenn du das Standardkonto für Wareneinsatz verwenden willst.",
+          "Lass das Feld frei, wenn du den Einkauf oder Verlust wie üblich in deiner Buchhaltung erfassen willst.",
       },
       posted: "Gebucht",
       journalEntryId: "Buchungssatz",
@@ -568,9 +573,10 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
-    onHandNow: "Jetzt am Lager:",
+    more: "Weitere Angaben",
+    onHandNow: "Jetzt auf Lager:",
     viewStock: "Bestand ansehen",
-    again: "Weitere Buchung",
+    again: "Weitere Menge erfassen",
   },
   stockAdjust: {
     post: {
@@ -605,7 +611,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Inventurkorrektur",
       },
       unitCost: {
-        label: "Stückkosten",
+        label: "Einkaufspreis je Stück",
         description: "Kosten pro Einheit (optional)",
         placeholder: "0,00",
       },
@@ -666,7 +672,7 @@ export const translations: typeof enTranslations = {
       title: "Wareneingang buchen",
       titleShort: "Wareneingang",
       description:
-        "Ware ist angekommen. Trag die Menge und den Einkaufspreis je Stück ein.",
+        "Trag ein, wie viel angekommen ist. Wenn du den Einkaufspreis kennst, kannst du ihn dazuschreiben.",
       widget: {
         backToStock: "Zurück zum Bestand",
       },
@@ -681,14 +687,15 @@ export const translations: typeof enTranslations = {
         placeholder: "100",
       },
       unitCost: {
-        label: "Stückkosten",
-        description: "Kosten pro empfangener Einheit",
+        label: "Einkaufspreis je Stück",
+        description:
+          "Den Preis findest du auf der Rechnung deines Lieferanten.",
         placeholder: "0,00",
       },
       reference: {
         label: "Referenz",
         description: "Bestellnummer oder Lieferschein",
-        placeholder: "PO-2024-001",
+        placeholder: "z. B. Lieferschein 15",
       },
       errors: {
         validation: {
@@ -739,6 +746,13 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  breakage: {
+    title: "Bruch melden",
+    quantity: "Wie viel ist kaputt?",
+    saved: "Bruch erfasst",
+    result: "{{removed}} abgezogen. Jetzt auf Lager: {{remaining}}.",
+    quantityError: "Gib eine Menge über 0 ein, die du auf Lager hast.",
+  },
   stockIssue: {
     post: {
       title: "Warenausgang buchen",
@@ -764,7 +778,7 @@ export const translations: typeof enTranslations = {
         placeholder: "WO-2024-001",
       },
       unitCost: {
-        label: "Stückkosten",
+        label: "Einkaufspreis je Stück",
         description:
           "Kosten pro Einheit (Standard: aktueller gewichteter Durchschnitt)",
         placeholder: "0,00",

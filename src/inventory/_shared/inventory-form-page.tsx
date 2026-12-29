@@ -19,20 +19,24 @@ import type { JSX, ReactNode } from "react";
  */
 export function InventoryFormPage({
   title,
+  overrideTitle,
   subtitle,
   backLabel,
   onBackFallback,
   result,
+  alert,
   children,
   footer,
   submit,
 }: {
   title: string;
+  overrideTitle?: boolean;
   subtitle?: string;
   backLabel: string;
   onBackFallback?: () => void;
   /** Rendered instead of the form once the write succeeded. */
   result?: ReactNode;
+  alert?: ReactNode;
   children: ReactNode;
   /** Optional block between the fields card and the submit row (preview). */
   footer?: ReactNode;
@@ -51,6 +55,8 @@ export function InventoryFormPage({
   return (
     <AdminForm
       title={title}
+      overrideTitle={overrideTitle}
+      alert={alert}
       description={subtitle}
       backButton={
         interactive &&
@@ -67,6 +73,7 @@ export function InventoryFormPage({
           </Button>
         )
       }
+      stickyPrimaryAction
       primaryAction={result ? null : submit}
     >
       {result ?? (

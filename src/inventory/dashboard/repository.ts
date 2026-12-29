@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -10,8 +10,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { scopedTranslation as productCreateTranslation } from "@/products/catalog/create/i18n";
+import { ProductType } from "@/products/enum";
 
 import { warehouses } from "../db";
+import { INVENTORY_REPLENISHMENT_ALIAS } from "../replenishment/constants";
 import { INVENTORY_STOCK_ALIAS } from "../stock/list/constants";
 import { INVENTORY_TRANSFERS_ALIAS } from "../transfer/list/constants";
 import { INVENTORY_WAREHOUSES_ALIAS } from "../warehouse/list/constants";
@@ -44,15 +47,27 @@ export class InventoryDashboardRepository {
     const data = member ? { companyId: member.companyId } : undefined;
     const canWrite =
       member !== null && member.role !== CompanyMemberRole.VIEWER;
-    const warehouseCount = member
-      ? await db.$count(
-          warehouses,
-          and(
-            eq(warehouses.companyId, member.companyId),
-            eq(warehouses.isActive, true),
-          ),
-        )
-      : 0;
+    const canCreateProduct =
+      member?.role === CompanyMemberRole.OWNER ||
+      member?.role === CompanyMemberRole.ADMIN;
+    const activeWarehouses = member
+      ? await db
+          .select({ id: warehouses.id, isDefault: warehouses.isDefault })
+          .from(warehouses)
+          .where(
+            and(
+              eq(warehouses.companyId, member.companyId),
+              eq(warehouses.isActive, true),
+            ),
+          )
+          .orderBy(desc(warehouses.isDefault), asc(warehouses.id))
+          .limit(2)
+      : [];
+    const firstWarehouse = activeWarehouses[0];
+    const openingWarehouseId =
+      firstWarehouse?.isDefault || activeWarehouses.length === 1
+        ? firstWarehouse?.id
+        : undefined;
     return SenseDashboardRepository.open({
       shipped: inventoryDashboard,
       title: t("get.title"),
@@ -66,7 +81,7 @@ export class InventoryDashboardRepository {
       logger,
       notice: !member
         ? { title: t("get.noCompany") }
-        : warehouseCount === 0
+        : activeWarehouses.length === 0
           ? {
               title: t("get.noWarehouses.title"),
               message: t("get.noWarehouses.message"),
@@ -84,28 +99,58 @@ export class InventoryDashboardRepository {
                 : undefined,
             }
           : undefined,
-      actions: canWrite
-        ? [
-            ...(warehouseCount > 1
-              ? [
-                  {
-                    tool: "inventory_transfer_create_POST",
-                    label: t("get.actions.newTransfer"),
-                    data,
-                    created: {
-                      tool: "inventory_transfer_transferId_get_GET",
-                      param: "transferId",
-                      idPath: ["result", "id"],
+      actions: [
+        {
+          tool: INVENTORY_STOCK_ALIAS,
+          label: t("get.links.stock"),
+          data,
+        },
+        {
+          tool: INVENTORY_REPLENISHMENT_ALIAS,
+          label: t("get.actions.reorder"),
+          data,
+        },
+        ...(canWrite
+          ? [
+              ...(activeWarehouses.length > 1
+                ? [
+                    {
+                      tool: "inventory_transfer_create_POST",
+                      label: t("get.actions.newTransfer"),
+                      data,
+                      created: {
+                        tool: "inventory_transfer_transferId_get_GET",
+                        param: "transferId",
+                        idPath: ["result", "id"],
+                      },
                     },
+                  ]
+                : []),
+              {
+                tool: "inventory_stock_receive_POST",
+                label: t("get.actions.receiveStock"),
+              },
+            ]
+          : []),
+        ...(canCreateProduct
+          ? [
+              {
+                tool: "products_catalog_create_POST",
+                label: t("get.actions.createProduct"),
+                data: {
+                  details: {
+                    companyId: member.companyId,
+                    ...(openingWarehouseId && { openingWarehouseId }),
+                    type: ProductType.PHYSICAL,
+                    unit: productCreateTranslation
+                      .scopedT(locale)
+                      .t("opening.piece"),
                   },
-                ]
-              : []),
-            {
-              tool: "inventory_stock_receive_POST",
-              label: t("get.actions.receiveStock"),
-            },
-          ]
-        : [],
+                },
+              },
+            ]
+          : []),
+      ],
       links: [
         { tool: INVENTORY_STOCK_ALIAS, label: t("get.links.stock"), data },
         {

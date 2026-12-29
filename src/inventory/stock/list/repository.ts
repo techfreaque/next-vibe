@@ -57,6 +57,7 @@ export class InventoryStockListRepository {
 
     try {
       let companyId = data.companyId;
+      let canWrite = false;
       if (data.warehouseId) {
         const [warehouse] = await db
           .select({ companyId: warehouses.companyId })
@@ -81,6 +82,9 @@ export class InventoryStockListRepository {
         if (!access.success) {
           return access;
         }
+        canWrite =
+          access.data.role === CompanyMemberRole.ADMIN ||
+          access.data.role === CompanyMemberRole.OWNER;
       }
       const term = data.search ? `%${escapeLike(data.search)}%` : undefined;
       const available = sql`${stockLevels.quantityOnHand}-${stockLevels.quantityReserved}`;
@@ -176,6 +180,7 @@ export class InventoryStockListRepository {
         : all;
       return success({
         selectedCompanyId: companyId ?? null,
+        canWrite,
         valueTotals: collectionAmounts(
           shown.flatMap(({ currency, stockValue }) =>
             currency && typeof stockValue === "number"

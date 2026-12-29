@@ -541,6 +541,10 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    quantityOnly:
+      "La quantità è salvata. Senza costo d’acquisto, il valore in contabilità resta lo stesso.",
+    accountHelp:
+      "Per la contabilità: dove vuoi registrare l’altra parte dell’operazione?",
     shortfallCatchUp:
       "Rettifica del costo delle unità scaricate prima dell'arrivo della merce",
     booked: "Registrato in contabilità generale",
@@ -570,6 +574,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "Altri dati",
     onHandNow: "Giacenza attuale:",
     viewStock: "Vedi giacenze",
     again: "Registra un'altra",
@@ -741,6 +746,13 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock issue
+  breakage: {
+    title: "Segna merce rotta",
+    quantity: "Quanti pezzi si sono rotti?",
+    saved: "Merce rotta registrata",
+    result: "Rimossi {{removed}}. In magazzino ora: {{remaining}}.",
+    quantityError: "Inserisci una quantità maggiore di 0 che hai in magazzino.",
+  },
   stockIssue: {
     post: {
       title: "Titolo",

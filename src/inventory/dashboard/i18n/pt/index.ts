@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       message: "Crie um depósito para começar a receber e movimentar estoque.",
     },
     actions: {
+      createProduct: "Adicionar produto",
+      reorder: "Repor estoque",
       newTransfer: "Nova transferência",
       receiveStock: "Receber estoque",
       createWarehouse: "Criar depósito",

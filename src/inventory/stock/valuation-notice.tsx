@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetIsInteractive,
@@ -14,6 +15,7 @@ import type { JSX } from "react";
 import { scopedTranslation } from "../i18n";
 import {
   type StockValuation,
+  ValuationSkipReason,
   ValuationSkipReasonOptions,
 } from "./valuation-enum";
 
@@ -48,6 +50,22 @@ export function ValuationNotice({
       ({ default: list }) => navigation.push(list.GET, {}),
     );
   };
+  if (valuation.reason === ValuationSkipReason.NO_VALUE) {
+    return (
+      <SectionGroup
+        title={t("stockWrite.more")}
+        subtitle={t("valuation.quantityOnly")}
+        collapsible
+        defaultOpen={false}
+      >
+        {interactive && (
+          <Button type="button" variant="outline" onClick={openChart}>
+            {t("valuation.openChart")}
+          </Button>
+        )}
+      </SectionGroup>
+    );
+  }
   return (
     <Div className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
       <Div className="flex items-start gap-3">

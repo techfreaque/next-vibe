@@ -536,6 +536,9 @@ export const translations: typeof enTranslations = {
   },
 
   valuation: {
+    quantityOnly:
+      "Ilość została zapisana. Bez ceny zakupu wartość w księgach pozostaje bez zmian.",
+    accountHelp: "Do księgowości: gdzie zapisać drugą stronę operacji?",
     shortfallCatchUp:
       "Korekta kosztu jednostek wydanych przed przyjęciem towaru",
     booked: "Zaksięgowano w księdze głównej",
@@ -565,6 +568,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "Więcej danych",
     onHandNow: "Stan teraz:",
     viewStock: "Zobacz stany",
     again: "Zapisz kolejną",
@@ -731,6 +735,13 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  breakage: {
+    title: "Zgłoś uszkodzenie",
+    quantity: "Ile sztuk się uszkodziło?",
+    saved: "Uszkodzenie zapisane",
+    result: "Odjęto {{removed}}. W magazynie pozostało {{remaining}}.",
+    quantityError: "Podaj ilość większą od 0, którą masz w magazynie.",
+  },
   stockIssue: {
     post: {
       title: "Wydanie towaru",

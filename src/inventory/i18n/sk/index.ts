@@ -539,6 +539,9 @@ export const translations: typeof enTranslations = {
     },
   },
   valuation: {
+    quantityOnly:
+      "Množstvo je uložené. Bez nákupnej ceny sa hodnota v účtovníctve nezmení.",
+    accountHelp: "Pre účtovníctvo: kam patrí druhá strana zápisu?",
     shortfallCatchUp:
       "Doúčtovanie nákladov na jednotky vydané pred príjmom tovaru",
     booked: "Zaúčtované v hlavnej knihe",
@@ -567,6 +570,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "Ďalšie údaje",
     onHandNow: "Teraz na sklade:",
     viewStock: "Zobraziť zásoby",
     again: "Zapísať ďalší",
@@ -739,6 +743,13 @@ export const translations: typeof enTranslations = {
         unitCost: "Nová jednotková obstarávacia cena",
       },
     },
+  },
+  breakage: {
+    title: "Nahlásiť poškodenie",
+    quantity: "Koľko kusov sa poškodilo?",
+    saved: "Poškodenie zaznamenané",
+    result: "Odpočítané: {{removed}}. Zostáva na sklade: {{remaining}}.",
+    quantityError: "Zadajte množstvo väčšie ako 0, ktoré máte na sklade.",
   },
   stockIssue: {
     post: {

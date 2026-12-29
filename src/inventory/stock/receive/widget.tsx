@@ -1,6 +1,7 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -40,7 +41,10 @@ export function InventoryStockReceiveWidget({
   const viewStock = (): void => {
     void import("../list/definition").then(({ default: list }) =>
       navigation.push(list.GET, {
-        data: warehouseId ? { warehouseId } : undefined,
+        data: {
+          warehouseId,
+          productId: result?.productId ?? form.getValues("productId"),
+        },
       }),
     );
   };
@@ -109,14 +113,30 @@ export function InventoryStockReceiveWidget({
           field={withValue(field.children.unitCost, undefined, null)}
         />
       </Div>
-      <TextFieldWidget
-        fieldName="reference"
-        field={withValue(field.children.reference, undefined, null)}
-      />
-      <AccountFieldWidget
-        fieldName="counterAccountId"
-        field={withValue(field.children.counterAccountId, undefined, null)}
-      />
+      <SectionGroup
+        title={t("stockWrite.more")}
+        collapsible
+        defaultOpen={false}
+      >
+        <Div className="flex flex-col gap-3">
+          <TextFieldWidget
+            fieldName="reference"
+            field={withValue(field.children.reference, undefined, null)}
+          />
+          <AccountFieldWidget
+            fieldName="counterAccountId"
+            presentation="cost"
+            field={withValue(
+              {
+                ...field.children.counterAccountId,
+                description: "valuation.accountHelp",
+              },
+              undefined,
+              null,
+            )}
+          />
+        </Div>
+      </SectionGroup>
     </InventoryFormPage>
   );
 }

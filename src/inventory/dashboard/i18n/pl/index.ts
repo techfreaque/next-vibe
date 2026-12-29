@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       message: "Utwórz magazyn, aby przyjmować i przesuwać towar.",
     },
     actions: {
+      createProduct: "Dodaj produkt",
+      reorder: "Zamów ponownie",
       newTransfer: "Nowe przesunięcie",
       receiveStock: "Przyjmij towar",
       createWarehouse: "Utwórz magazyn",

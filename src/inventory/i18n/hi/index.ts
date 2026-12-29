@@ -529,6 +529,8 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    quantityOnly: "मात्रा सेव है। खरीद की लागत के बिना बही में दर्ज मूल्य वही रहेगा।",
+    accountHelp: "बही के लिए: लेन-देन का दूसरा हिस्सा कहाँ दर्ज करें?",
     shortfallCatchUp: "स्टॉक आने से पहले निकाली गई इकाइयों की लागत का समायोजन",
     booked: "लेजर में दर्ज हो गया",
     notBooked: "स्टॉक बदला, लेजर में कुछ दर्ज नहीं हुआ",
@@ -554,6 +556,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "और जानकारी",
     onHandNow: "अभी हाथ में:",
     viewStock: "स्टॉक लेवल देखें",
     again: "एक और दर्ज करें",
@@ -722,6 +725,13 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock issue
+  breakage: {
+    title: "टूटा माल दर्ज करें",
+    quantity: "कितने नग टूटे?",
+    saved: "टूटा माल दर्ज हो गया",
+    result: "{{removed}} घटाए। अब स्टॉक में {{remaining}} हैं।",
+    quantityError: "0 से ज़्यादा की मात्रा डालें, जो आपके स्टॉक में हो।",
+  },
   stockIssue: {
     post: {
       title: "स्टॉक जारी करें",

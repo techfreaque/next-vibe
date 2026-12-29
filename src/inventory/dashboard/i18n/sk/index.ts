@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Vytvorte sklad a začnite prijímať a presúvať zásoby.",
     },
     actions: {
+      createProduct: "Pridať produkt",
+      reorder: "Doobjednať",
       newTransfer: "Nový presun",
       receiveStock: "Prijať zásoby",
       createWarehouse: "Vytvoriť sklad",

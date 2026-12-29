@@ -543,6 +543,10 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    quantityOnly:
+      "Jumlah sudah disimpan. Tanpa biaya beli, nilai dalam pembukuan tetap sama.",
+    accountHelp:
+      "Untuk pembukuan: di mana bagian lain transaksi ini perlu dicatat?",
     shortfallCatchUp:
       "Penyesuaian biaya unit yang dikeluarkan sebelum stok masuk",
     booked: "Sudah dijurnal ke buku besar",
@@ -572,6 +576,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "Rincian lainnya",
     onHandNow: "Stok fisik saat ini:",
     viewStock: "Lihat level stok",
     again: "Catat lagi",
@@ -740,6 +745,13 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock issue
+  breakage: {
+    title: "Catat barang rusak",
+    quantity: "Berapa banyak yang rusak?",
+    saved: "Barang rusak tercatat",
+    result: "{{removed}} dikurangi. Stok sekarang: {{remaining}}.",
+    quantityError: "Masukkan jumlah di atas 0 yang tersedia di gudang.",
+  },
   stockIssue: {
     post: {
       title: "Keluarkan stok",

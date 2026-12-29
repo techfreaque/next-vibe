@@ -72,6 +72,13 @@ const { POST } = createEndpoint({
           (await import("@/products/catalog/list/definition")).default.GET,
         labelField: "name",
       }),
+      breakage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "breakage.title",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       quantity: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,

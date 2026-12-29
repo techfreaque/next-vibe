@@ -23,14 +23,96 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useId, useState } from "react";
+import { type JSX, type ReactNode, useId, useState } from "react";
+
+import { scopedTranslation as productTranslation } from "@/products/catalog/create/i18n";
+import { ProductType } from "@/products/enum";
 
 import type definition from "./definition";
 import type { InventoryStockListGetResponseOutput } from "./definition";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "./threshold";
 
 type StockRow = InventoryStockListGetResponseOutput["stockLevels"][number];
+
+export function StockCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const view = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const { t: productT } = productTranslation.scopedT(locale);
+  const companyId = view?.selectedCompanyId ?? form.watch("companyId");
+  const warehouseId = form.watch("warehouseId");
+  const productId = form.watch("productId");
+  const receive = (): void => {
+    void import("../receive/definition").then(({ default: endpoint }) =>
+      navigation.push(endpoint.POST, { data: { warehouseId, productId } }),
+    );
+  };
+  const create = (): void => {
+    void import("@/products/catalog/create/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.POST, {
+          data: {
+            details: {
+              companyId,
+              openingWarehouseId: warehouseId,
+              type: ProductType.PHYSICAL,
+              unit: productT("opening.piece"),
+            },
+          },
+        }),
+    );
+  };
+  return (
+    <CollectionButtons
+      allowed={view?.canWrite}
+      main={
+        productId
+          ? { label: t("stockReceive.post.title"), onClick: receive }
+          : { label: productT("post.titleShort"), onClick: create }
+      }
+      more={
+        productId
+          ? []
+          : [{ label: t("stockReceive.post.title"), onClick: receive }]
+      }
+      rowActions={({ id }) => {
+        const row = view?.stockLevels.find((level) => level.id === id);
+        if (!view?.canWrite || !row || row.quantityAvailable <= 0) {
+          return [];
+        }
+        return [
+          {
+            id: "breakage",
+            label: t("breakage.title"),
+            placement: "button",
+            showOnPhone: true,
+            run: () => {
+              void import("../issue/definition").then(({ default: endpoint }) =>
+                navigation.push(endpoint.POST, {
+                  data: {
+                    warehouseId: row.warehouseId,
+                    productId: row.productId,
+                    breakage: true,
+                  },
+                }),
+              );
+            },
+          },
+        ];
+      }}
+    >
+      {children}
+    </CollectionButtons>
+  );
+}
 
 export function InventoryStockListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();

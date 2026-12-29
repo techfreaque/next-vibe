@@ -548,6 +548,10 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    quantityOnly:
+      "La cantidad se guardó. Sin precio de compra, el valor en tu contabilidad queda igual.",
+    accountHelp:
+      "Para tu contabilidad: ¿dónde debe anotarse la otra parte del movimiento?",
     shortfallCatchUp:
       "Ajuste de coste de unidades entregadas antes de la entrada de stock",
     booked: "Contabilizado en el libro mayor",
@@ -577,6 +581,7 @@ export const translations: typeof enTranslations = {
     },
   },
   stockWrite: {
+    more: "Más datos",
     onHandNow: "Existencias ahora:",
     viewStock: "Ver niveles de stock",
     again: "Registrar otra",
@@ -746,6 +751,14 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock issue
+  breakage: {
+    title: "Registrar rotura",
+    quantity: "¿Cuántas unidades se rompieron?",
+    saved: "Rotura registrada",
+    result: "Se retiraron {{removed}}. Quedan {{remaining}} en el almacén.",
+    quantityError:
+      "Introduce una cantidad mayor que 0 que tengas en el almacén.",
+  },
   stockIssue: {
     post: {
       title: "Stock de números",

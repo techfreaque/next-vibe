@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
       message: "स्टॉक लेने और एक जगह से दूसरी जगह भेजने के लिए वेयरहाउस बनाएँ।",
     },
     actions: {
+      createProduct: "उत्पाद जोड़ें",
+      reorder: "फिर से मँगाएँ",
       newTransfer: "नया ट्रांसफ़र",
       receiveStock: "स्टॉक प्राप्त करें",
       createWarehouse: "वेयरहाउस बनाएँ",

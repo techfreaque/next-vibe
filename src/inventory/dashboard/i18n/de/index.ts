@@ -19,9 +19,11 @@ export const translations: typeof enTranslations = {
       "Du gehörst noch zu keinem Unternehmen. Leg eines an oder lass dich einladen.",
     noWarehouses: {
       title: "Noch keine Lager",
-      message: "Legen Sie ein Lager an, um Ware einzubuchen und umzulagern.",
+      message: "Leg ein Lager an, um Ware zu erfassen oder umzulagern.",
     },
     actions: {
+      createProduct: "Produkt anlegen",
+      reorder: "Nachbestellen",
       newTransfer: "Neue Umlagerung",
       receiveStock: "Wareneingang buchen",
       createWarehouse: "Lager anlegen",
