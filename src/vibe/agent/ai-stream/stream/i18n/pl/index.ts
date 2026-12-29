@@ -647,17 +647,17 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "Odpowiedź osiągnęła limit długości. Wybierz „Kontynuuj”, aby dokończyć ją od miejsca przerwania.",
     turnStepLimit:
-      "AI zrobiła przerwę po {{steps}} krokach. Wpisz „Kontynuuj”, by wrócić do tego miejsca.",
+      "AI zrobiła przerwę po {{steps}} krokach. Kontynuuj od tego miejsca.",
     runStepLimit:
-      "AI zrobiła przerwę. Limit kroków tego uruchomienia: {{steps}}. Wpisz „Kontynuuj” albo uruchom ją ponownie z wyższym limitem.",
+      "AI zrobiła przerwę. Limit kroków tego uruchomienia: {{steps}}. Kontynuuj od tego miejsca albo uruchom ją ponownie z wyższym limitem.",
     raiseTurnStepLimit: "Zwiększ limit kroków w ustawieniach czatu",
     turnCreditLimit:
-      "AI zrobiła przerwę: ta odpowiedź zużyła {{used}} kredytów (limit: {{limit}}). Wpisz „Kontynuuj”, by wrócić do tego miejsca.",
+      "AI zrobiła przerwę: ta odpowiedź zużyła {{used}} kredytów (limit: {{limit}}). Kontynuuj od tego miejsca.",
     raiseTurnCreditLimit: "Zmień limit kredytów w ustawieniach czatu",
     truncatedToolCall:
-      "AI zrobiła przerwę: wywołanie „{{tool}}” dwa razy z rzędu urwało się na limicie odpowiedzi modelu, więc nic nie zapisano. Wpisz „Kontynuuj”, a napisze to w mniejszych częściach.",
+      "AI zrobiła przerwę: wywołanie „{{tool}}” dwa razy z rzędu urwało się na limicie odpowiedzi modelu, więc nic nie zapisano. Kontynuuj, a napisze to w mniejszych częściach.",
     unavailableNextStep:
-      "AI zatrzymała się przed kolejnym krokiem: sprawdzenie kredytów nie zostało dokończone. Nic nie zginęło. Napisz „kontynuuj”, a wróci do miejsca, w którym przerwała.",
+      "AI zatrzymała się przed kolejnym krokiem: sprawdzenie kredytów nie zostało dokończone. Nic nie zginęło. Kontynuuj od tego miejsca.",
   },
   modelRetiredNotice:
     "Model {{model}} został wycofany. Zastąpił go {{successor}}. Historia rozmowy pozostaje dostępna.",

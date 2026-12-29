@@ -4867,13 +4867,13 @@ it("preserves the pause count on valid history and tolerates malformed metadata"
 });
 
 it.each([
-  ["en-US", "continue"],
-  ["de-DE", "Mach weiter"],
+  ["en-US", "Continue"],
+  ["de-DE", "Mach hier weiter"],
   ["pl-PL", "Kontynuuj"],
   ["fr-FR", "Continue"],
   ["it-IT", "Continua"],
   ["es-ES", "Continúa"],
-  ["sk-SK", "pokračuj"],
+  ["sk-SK", "Pokračuj"],
 ] as const)(
   "renders the pause and settings keys in %s",
   (language, continueWord) => {
@@ -5159,13 +5159,13 @@ it("validates the per-turn credit limit in settings and both relay modes", () =>
 });
 
 it.each([
-  ["en-US", "continue"],
-  ["de-DE", "Mach weiter"],
+  ["en-US", "Continue"],
+  ["de-DE", "Mach hier weiter"],
   ["pl-PL", "Kontynuuj"],
   ["fr-FR", "Continue"],
   ["it-IT", "Continua"],
   ["es-ES", "Continúa"],
-  ["sk-SK", "pokračuj"],
+  ["sk-SK", "Pokračuj"],
 ] as const)(
   "renders the credit-limit and truncated-call pauses in %s",
   (language, continueWord) => {

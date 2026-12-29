@@ -561,18 +561,18 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "La risposta ha raggiunto la lunghezza massima. Premi «Continua» per riprendere da dove si è interrotta.",
     turnStepLimit:
-      "L’IA si è fermata dopo {{steps}} passaggi. Scrivi «Continua» per riprendere da dove si era fermata.",
+      "L’IA si è fermata dopo {{steps}} passaggi. Continua da qui.",
     runStepLimit:
-      "L’IA si è fermata. Limite di passaggi per questa esecuzione: {{steps}}. Scrivi «Continua» per proseguire o riavviala con un limite più alto.",
+      "L’IA si è fermata. Limite di passaggi per questa esecuzione: {{steps}}. Continua da qui o riavviala con un limite più alto.",
     raiseTurnStepLimit: "Aumenta il limite nelle impostazioni della chat",
     turnCreditLimit:
-      "L’IA si è fermata: questa risposta ha già speso {{used}} crediti (limite: {{limit}}). Scrivi «Continua» per riprendere da dove si era fermata.",
+      "L’IA si è fermata: questa risposta ha già speso {{used}} crediti (limite: {{limit}}). Continua da qui.",
     raiseTurnCreditLimit:
       "Modifica il limite di crediti nelle impostazioni della chat",
     truncatedToolCall:
-      "L’IA si è fermata: la sua chiamata a «{{tool}}» ha sbattuto due volte di fila contro il limite di output del modello ed è stata troncata, quindi non è stato salvato nulla. Scrivi «Continua» e lo scriverà in parti più piccole.",
+      "L’IA si è fermata: la sua chiamata a «{{tool}}» ha sbattuto due volte di fila contro il limite di output del modello ed è stata troncata, quindi non è stato salvato nulla. Continua e lo scriverà in parti più piccole.",
     unavailableNextStep:
-      "L'IA si è fermata prima del passo successivo: il controllo dei crediti non è andato a buon fine. Non si è perso nulla. Scrivi «continua» per riprendere da dove si era fermata.",
+      "L'IA si è fermata prima del passo successivo: il controllo dei crediti non è andato a buon fine. Non si è perso nulla. Continua da qui.",
   },
   errors: {
     toolExecutionError:

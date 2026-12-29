@@ -556,17 +556,17 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "Odpoveď dosiahla maximálnu dĺžku. Tlačidlom „Pokračovať“ nadviažete tam, kde sa skončila.",
     turnStepLimit:
-      "AI sa pozastavila. Počet vykonaných krokov: {{steps}}. Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
+      "AI sa pozastavila. Počet vykonaných krokov: {{steps}}. Pokračuj odtiaľto.",
     runStepLimit:
-      "AI sa pozastavila. Limit krokov pre toto spustenie: {{steps}}. Napíš „pokračuj“ alebo ju spusti znova s vyšším limitom.",
+      "AI sa pozastavila. Limit krokov pre toto spustenie: {{steps}}. Pokračuj odtiaľto alebo ju spusti znova s vyšším limitom.",
     raiseTurnStepLimit: "Zvýš limit krokov v nastaveniach četu",
     turnCreditLimit:
-      "AI sa pozastavila. Táto odpoveď už minula {{used}} kreditov (limit: {{limit}}). Napíš „pokračuj“, aby nadviazala tam, kde skončila.",
+      "AI sa pozastavila. Táto odpoveď už minula {{used}} kreditov (limit: {{limit}}). Pokračuj odtiaľto.",
     raiseTurnCreditLimit: "Zmeň limit kreditov v nastaveniach četu",
     truncatedToolCall:
-      "AI sa pozastavila: volanie „{{tool}}“ sa dvakrát po sebe odseklo na výstupnom limite modelu, takže sa nič neuložilo. Napíš „pokračuj“ a napíše to po menších častiach.",
+      "AI sa pozastavila: volanie „{{tool}}“ sa dvakrát po sebe odseklo na výstupnom limite modelu, takže sa nič neuložilo. Pokračuj a napíše to po menších častiach.",
     unavailableNextStep:
-      "AI sa zastavila pred ďalším krokom: kontrola kreditov sa nedokončila. Nič sa nestratilo. Napíš „pokračuj“ a naviaže tam, kde skončila.",
+      "AI sa zastavila pred ďalším krokom: kontrola kreditov sa nedokončila. Nič sa nestratilo. Pokračuj odtiaľto.",
   },
   errors: {
     toolExecutionError: "Nástroj sa nepodarilo spustiť. Skús znova.",

@@ -559,18 +559,18 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "La réponse a atteint sa longueur maximale. Cliquez sur « Continuer » pour reprendre la suite.",
     turnStepLimit:
-      "L’IA a fait une pause après {{steps}} étapes. Écrivez « Continue » pour reprendre là où elle en était.",
+      "L’IA a fait une pause après {{steps}} étapes. Continuez à partir d’ici.",
     runStepLimit:
-      "L’IA a fait une pause. Limite d’étapes pour cette exécution : {{steps}}. Écrivez « Continue » pour poursuivre, ou relancez-la avec une limite plus élevée.",
+      "L’IA a fait une pause. Limite d’étapes pour cette exécution : {{steps}}. Continuez à partir d’ici ou relancez-la avec une limite plus élevée.",
     raiseTurnStepLimit: "Augmenter la limite dans les paramètres du chat",
     turnCreditLimit:
-      "L’IA a fait une pause : cette réponse a déjà coûté {{used}} crédits (limite : {{limit}}). Écrivez « Continue » pour reprendre là où elle en était.",
+      "L’IA a fait une pause : cette réponse a déjà coûté {{used}} crédits (limite : {{limit}}). Continuez à partir d’ici.",
     raiseTurnCreditLimit:
       "Modifier la limite de crédits dans les paramètres du chat",
     truncatedToolCall:
-      "L’IA a fait une pause : son appel à « {{tool}} » a buté deux fois de suite sur la limite de sortie du modèle et a été coupé, rien n’a été enregistré. Écrivez « Continue » et elle l’écrira en morceaux plus courts.",
+      "L’IA a fait une pause : son appel à « {{tool}} » a buté deux fois de suite sur la limite de sortie du modèle et a été coupé, rien n’a été enregistré. Continuez et elle l’écrira en morceaux plus courts.",
     unavailableNextStep:
-      "L'IA s'est arrêtée avant son étape suivante : la vérification des crédits n'a pas abouti. Rien n'est perdu. Écris « continue » pour reprendre où elle s'est arrêtée.",
+      "L'IA s'est arrêtée avant son étape suivante : la vérification des crédits n'a pas abouti. Rien n'est perdu. Continuez à partir d’ici.",
   },
   errors: {
     toolExecutionError:

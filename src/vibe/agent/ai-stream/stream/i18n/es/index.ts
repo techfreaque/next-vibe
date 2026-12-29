@@ -558,18 +558,18 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "La respuesta llegó a su límite de longitud. Pulsa «Continuar» para retomarla donde se quedó.",
     turnStepLimit:
-      "La IA hizo una pausa tras {{steps}} pasos. Escribe «Continúa» para retomar desde ahí.",
+      "La IA hizo una pausa tras {{steps}} pasos. Continúa desde aquí.",
     runStepLimit:
-      "La IA hizo una pausa. Límite de pasos de esta ejecución: {{steps}}. Escribe «Continúa» para seguir o iníciala de nuevo con un límite más alto.",
+      "La IA hizo una pausa. Límite de pasos de esta ejecución: {{steps}}. Continúa desde aquí o iníciala de nuevo con un límite más alto.",
     raiseTurnStepLimit: "Sube el límite de pasos en los ajustes del chat",
     turnCreditLimit:
-      "La IA hizo una pausa: esta respuesta ya gastó {{used}} créditos (límite: {{limit}}). Escribe «Continúa» para retomar desde ahí.",
+      "La IA hizo una pausa: esta respuesta ya gastó {{used}} créditos (límite: {{limit}}). Continúa desde aquí.",
     raiseTurnCreditLimit:
       "Cambia el límite de créditos en los ajustes del chat",
     truncatedToolCall:
-      "La IA hizo una pausa: su llamada a «{{tool}}» chocó dos veces seguidas con el límite de salida del modelo y se cortó, así que no se guardó nada. Escribe «Continúa» y lo escribirá en partes más pequeñas.",
+      "La IA hizo una pausa: su llamada a «{{tool}}» chocó dos veces seguidas con el límite de salida del modelo y se cortó, así que no se guardó nada. Continúa y lo escribirá en partes más pequeñas.",
     unavailableNextStep:
-      "La IA se detuvo antes de su siguiente paso: la comprobación de créditos no se completó. No se perdió nada. Escribe «continúa» para retomarlo donde lo dejó.",
+      "La IA se detuvo antes de su siguiente paso: la comprobación de créditos no se completó. No se perdió nada. Continúa desde aquí.",
   },
   errors: {
     toolExecutionError:

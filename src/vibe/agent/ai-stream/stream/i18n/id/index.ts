@@ -561,17 +561,17 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "Jawaban mencapai batas panjang. Pilih Lanjutkan untuk menyambung dari bagian terakhir.",
     turnStepLimit:
-      "AI berhenti setelah {{steps}} langkah. Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
+      "AI berhenti setelah {{steps}} langkah. Lanjutkan dari sini.",
     runStepLimit:
-      "AI berhenti setelah {{steps}} langkah, batas untuk proses ini. Ketik “lanjutkan” untuk meneruskan, atau mulai lagi dengan batas yang lebih tinggi.",
+      "AI berhenti setelah {{steps}} langkah, batas untuk proses ini. Lanjutkan dari sini, atau mulai lagi dengan batas yang lebih tinggi.",
     raiseTurnStepLimit: "Naikkan batas langkah di Pengaturan obrolan",
     turnCreditLimit:
-      "AI berhenti sementara: jawaban ini sudah memakai {{used}} kredit (batas: {{limit}}). Ketik “lanjutkan” untuk menyambung dari langkah terakhir.",
+      "AI berhenti sementara: jawaban ini sudah memakai {{used}} kredit (batas: {{limit}}). Lanjutkan dari sini.",
     raiseTurnCreditLimit: "Ubah batas kredit di Pengaturan obrolan",
     truncatedToolCall:
-      "AI berhenti sementara: panggilan “{{tool}}” terpotong dua kali berturut-turut di batas output model, jadi tidak ada yang tersimpan. Ketik “lanjutkan” agar ia menulisnya dalam bagian-bagian yang lebih kecil.",
+      "AI berhenti sementara: panggilan “{{tool}}” terpotong dua kali berturut-turut di batas output model, jadi tidak ada yang tersimpan. Lanjutkan agar ia menulisnya dalam bagian-bagian yang lebih kecil.",
     unavailableNextStep:
-      "AI berhenti sebelum langkah berikutnya: pemeriksaan kredit belum selesai. Tidak ada yang hilang. Ketik “lanjutkan” untuk melanjutkan dari titik terakhir.",
+      "AI berhenti sebelum langkah berikutnya: pemeriksaan kredit belum selesai. Tidak ada yang hilang. Lanjutkan dari sini.",
   },
   errors: {
     toolExecutionError: "Alat gagal berjalan dengan semestinya. Coba lagi.",

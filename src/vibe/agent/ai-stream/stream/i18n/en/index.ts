@@ -551,18 +551,17 @@ export const translations = {
       "Stopped: the task watchdog ended this run because it exceeded its time, turn or tool-call limit.",
     turnOutputLimit:
       "The model reached its response limit. Continue to pick up where it stopped.",
-    turnStepLimit:
-      "The AI paused after {{steps}} steps. Type “continue” to pick up where it left off.",
+    turnStepLimit: "The AI paused after {{steps}} steps. Continue from here.",
     runStepLimit:
-      "The AI paused. Step limit for this run: {{steps}}. Type “continue” to go on, or start it again with a higher limit.",
+      "The AI paused. Step limit for this run: {{steps}}. Continue from here, or start it again with a higher limit.",
     raiseTurnStepLimit: "Raise the step limit in Chat Settings",
     turnCreditLimit:
-      "The AI paused after spending {{used}} credits on this answer (limit: {{limit}}). Type “continue” to pick up where it left off.",
+      "The AI paused after spending {{used}} credits on this answer (limit: {{limit}}). Continue from here.",
     raiseTurnCreditLimit: "Change the credit limit in Chat Settings",
     truncatedToolCall:
-      "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Type “continue” to let it write in smaller parts.",
+      "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Continue and it writes in smaller parts.",
     unavailableNextStep:
-      "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Type “continue” to pick up where it left off.",
+      "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Continue from here.",
   },
   errors: {
     toolExecutionError: "A tool failed to execute properly. Please try again.",

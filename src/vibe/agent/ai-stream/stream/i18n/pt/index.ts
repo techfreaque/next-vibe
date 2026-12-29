@@ -559,19 +559,18 @@ export const translations: typeof enTranslations = {
       "O monitor encerrou a execução porque ela excedeu o limite de tempo, rodadas ou chamadas de ferramentas.",
     turnOutputLimit:
       "A resposta chegou ao limite de extensão. Selecione «Continuar» para retomar de onde parou.",
-    turnStepLimit:
-      "A IA pausou após {{steps}} etapas. Digite “continue” para retomar de onde parou.",
+    turnStepLimit: "A IA pausou após {{steps}} etapas. Continue daqui.",
     runStepLimit:
-      "A IA pausou. Limite de etapas desta execução: {{steps}}. Digite “continue” para prosseguir ou inicie de novo com um limite maior.",
+      "A IA pausou. Limite de etapas desta execução: {{steps}}. Continue daqui ou inicie de novo com um limite maior.",
     raiseTurnStepLimit: "Aumentar o limite de etapas nas configurações do chat",
     turnCreditLimit:
-      "A IA pausou: esta resposta já gastou {{used}} créditos (limite: {{limit}}). Digite “continue” para retomar de onde parou.",
+      "A IA pausou: esta resposta já gastou {{used}} créditos (limite: {{limit}}). Continue daqui.",
     raiseTurnCreditLimit:
       "Alterar o limite de créditos nas configurações do chat",
     truncatedToolCall:
-      "A IA pausou: a chamada de “{{tool}}” bateu duas vezes seguidas no limite de saída do modelo e foi cortada, então nada foi salvo. Digite “continue” e ela vai escrever em partes menores.",
+      "A IA pausou: a chamada de “{{tool}}” bateu duas vezes seguidas no limite de saída do modelo e foi cortada, então nada foi salvo. Continue e ela vai escrever em partes menores.",
     unavailableNextStep:
-      "A IA parou antes do passo seguinte: a verificação de créditos não terminou. Nada se perdeu. Escreve «continua» para retomar de onde parou.",
+      "A IA parou antes do passo seguinte: a verificação de créditos não terminou. Nada se perdeu. Continue daqui.",
   },
   errors: {
     toolExecutionError:

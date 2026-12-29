@@ -658,17 +658,17 @@ export const translations: typeof enTranslations = {
     turnOutputLimit:
       "Die Antwort hat ihre maximale Länge erreicht. Wähle „Weiter“, um hier anzuknüpfen.",
     turnStepLimit:
-      "Die KI hat nach {{steps}} Schritten pausiert. Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
+      "Die KI hat nach {{steps}} Schritten pausiert. Mach hier weiter.",
     runStepLimit:
-      "Die KI hat pausiert. Schrittlimit für diesen Lauf: {{steps}}. Schreib „Mach weiter“ oder starte ihn mit einem höheren Limit neu.",
+      "Die KI hat pausiert. Schrittlimit für diesen Lauf: {{steps}}. Mach hier weiter oder starte ihn mit einem höheren Limit neu.",
     raiseTurnStepLimit: "Schrittlimit in den Chat-Einstellungen erhöhen",
     turnCreditLimit:
-      "Die KI hat pausiert: Diese Antwort hat {{used}} Credits verbraucht (Limit: {{limit}}). Schreib „Mach weiter“, um an dieser Stelle fortzufahren.",
+      "Die KI hat pausiert: Diese Antwort hat {{used}} Credits verbraucht (Limit: {{limit}}). Mach hier weiter.",
     raiseTurnCreditLimit: "Credit-Limit in den Chat-Einstellungen ändern",
     truncatedToolCall:
-      "Die KI hat pausiert: Ihr Aufruf von „{{tool}}“ ist zweimal hintereinander am Ausgabelimit des Modells abgebrochen, gespeichert wurde nichts. Schreib „Mach weiter“, dann schreibt sie in kleineren Teilen.",
+      "Die KI hat pausiert: Ihr Aufruf von „{{tool}}“ ist zweimal hintereinander am Ausgabelimit des Modells abgebrochen, gespeichert wurde nichts. Mach hier weiter, dann schreibt sie in kleineren Teilen.",
     unavailableNextStep:
-      "Die KI hat vor dem nächsten Schritt pausiert: Die Guthabenprüfung dafür ist nicht durchgelaufen. Nichts ist verloren gegangen. Schreib „Mach weiter“, dann geht es an derselben Stelle weiter.",
+      "Die KI hat vor dem nächsten Schritt pausiert: Die Guthabenprüfung dafür ist nicht durchgelaufen. Nichts ist verloren gegangen. Mach hier weiter.",
   },
   modelRetiredNotice:
     "{{model}} wurde eingestellt. {{successor}} ist der Nachfolger. Dein Chatverlauf bleibt erhalten.",
