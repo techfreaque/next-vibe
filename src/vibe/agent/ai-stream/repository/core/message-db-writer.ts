@@ -60,6 +60,8 @@ export class MessageDbWriter {
   lastAssistantContent: string | null = null;
   /** Tracks the URL of the last generated media (image/audio/video) - used by headless callers */
   lastGeneratedMediaUrl: string | null = null;
+  /** The last error card's text - headless callers answer with the same one */
+  lastErrorText: TranslatedKeyType | null = null;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
   totalCreditsDeducted = 0;
   /** What the wallets lost of it: free credits keep the lower price. */
@@ -617,6 +619,7 @@ export class MessageDbWriter {
     /** Why the provider refused the request; stored on the error message. */
     refusal?: ProviderFailureDetail;
   }): Promise<void> {
+    this.lastErrorText = params.content ?? null;
     return notificationWrites.emitErrorMessage(this, params);
   }
 

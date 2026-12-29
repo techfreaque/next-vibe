@@ -71,9 +71,6 @@ void mock.module("../../../../../env", () => ({
 }));
 void mock.module("next-vibe/database", () => ({
   ...database,
-  retryPgliteOperation: async <T>(
-    operation: () => PromiseLike<T>,
-  ): Promise<T> => operation(),
   db: {
     select: (): typeof threadQuery => threadQuery,
     insert: () => ({

@@ -580,6 +580,9 @@ export const translations: typeof enTranslations = {
     userRefusedTool:
       "Refusé. Rien n'a été exécuté ni modifié. Ne pas réessayer, sauf demande explicite.",
     streamError: "La réponse de l'IA n'a pas pu aboutir. Veuillez réessayer.",
+    agentStopped: "L'agent s'est arrêté avant d'avoir terminé : {{cause}}",
+    answerNotSaved:
+      "La réponse n'a pas pu être enregistrée en entier à cause d'une erreur de base de données ({{cause}}). Veuillez réessayer.",
     pendingToolCall:
       "Un outil tourne encore en arrière-plan. Attendez qu'il se termine avant de continuer.",
     streamProcessingError:

@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -315,9 +316,19 @@ export async function flushLocalNativeChatSteers(
   logger: EndpointLogger,
   tip?: { messageId: string | null; placed: Set<string> },
 ): Promise<string | null> {
-  const [thread] = await db
-    .select(nativeClaimFields)
-    .from(chatThreads)
-    .where(nativeClaimGuard(fence));
-  return thread ? flushNativeChatSteers({ thread, user, logger, tip }) : null;
+  // Receipts are stored by request id, so a repeat stores none twice.
+  return repeatAfterConnectionLoss(
+    "messages sent to a running agent",
+    async () => {
+      const [thread] = await db
+        .select(nativeClaimFields)
+        .from(chatThreads)
+        .where(nativeClaimGuard(fence));
+      return thread
+        ? flushNativeChatSteers({ thread, user, logger, tip })
+        : null;
+    },
+    logger,
+    { threadId: fence.threadId, runId: fence.runId },
+  );
 }

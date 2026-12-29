@@ -584,6 +584,9 @@ export const translations: typeof enTranslations = {
       "Rifiutato. Non è stato eseguito né modificato nulla. Non riprovare se non viene chiesto espressamente.",
     streamError:
       "La risposta AI non è riuscita a completare. Per favore, riprovate.",
+    agentStopped: "L'agente si è fermato prima di finire: {{cause}}",
+    answerNotSaved:
+      "La risposta non è stata salvata per intero a causa di un errore del database ({{cause}}). Riprova.",
     pendingToolCall:
       "Uno strumento è ancora in esecuzione in background. Si prega di aspettare che si completa prima di continuare.",
     streamProcessingError:

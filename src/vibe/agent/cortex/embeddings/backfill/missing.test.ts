@@ -22,7 +22,6 @@ mock.module("next-vibe/database", () => ({
   db,
   getLongRunningDb: () => db,
   isDatabaseClosing: () => false,
-  retryPgliteOperation: <T>(operation: () => PromiseLike<T>) => operation(),
 }));
 const generateEmbedding = mock(async () => [0.5]);
 mock.module("../service", () => ({
@@ -36,6 +35,8 @@ afterAll(async () => {
 });
 
 beforeAll(async () => {
+  // The installation's own .env may switch it off.
+  cortexEnv.CORTEX_EMBED_CHATS = true;
   await pg.exec(`
     CREATE TABLE cortex_nodes (
       id uuid PRIMARY KEY, user_id uuid, path text, content text,

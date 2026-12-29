@@ -13,6 +13,9 @@ import type { Pool } from "pg";
  *    chat_messages" because bundled prod stacks carry no source paths).
  *  - `lane` sends checkouts from one pool to another, so heavy admin reads
  *    run on the long-running pool and never queue user requests behind them.
+ *  - `outlast` marks work that goes on while the database is away (an AI run:
+ *    its agent keeps working). Connecting waits until the database is back or
+ *    the signal aborts, and `repeatAfterConnectionLoss` does not give up.
  */
 export interface PgPoolLane {
   readonly from: Pool;
@@ -22,6 +25,7 @@ export interface PgPoolLane {
 export interface PgQueryContext {
   readonly caller?: string;
   readonly lane?: PgPoolLane;
+  readonly outlast?: AbortSignal;
 }
 
 declare global {
@@ -46,4 +50,9 @@ export function runWithPgCaller<T>(caller: string, fn: () => T): T {
 /** Every checkout from `from` inside `fn` is served by `to` instead. */
 export function runOnPgPoolLane<T>(lane: PgPoolLane, fn: () => T): T {
   return storage().run({ ...storage().getStore(), lane }, fn);
+}
+
+/** Queries inside `fn` wait out a database outage until `until` aborts. */
+export function runThroughPgOutages<T>(until: AbortSignal, fn: () => T): T {
+  return storage().run({ ...storage().getStore(), outlast: until }, fn);
 }

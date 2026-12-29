@@ -571,6 +571,9 @@ export const translations = {
     userRefusedTool:
       "Declined. Nothing was run or changed. Do not try this again unless you are asked to.",
     streamError: "The AI response failed to complete. Please try again.",
+    agentStopped: "The agent stopped before it was done: {{cause}}",
+    answerNotSaved:
+      "The answer could not be saved completely because of a database error ({{cause}}). Please try again.",
     pendingToolCall:
       "A tool is still running in the background. Please wait for it to complete before continuing.",
     streamProcessingError:

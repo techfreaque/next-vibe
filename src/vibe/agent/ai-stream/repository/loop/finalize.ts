@@ -47,6 +47,7 @@ import {
 } from "../core/constants";
 import { hostContentRefusalMessage } from "../core/route-refusal-failover";
 import { clearStreamingState } from "../core/stream";
+import { failureText } from "../errors/failure-text";
 import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
@@ -1502,6 +1503,12 @@ export async function complete(
       const errorKey = providerFailed
         ? (providerKey ?? "errors.streamError")
         : emptyAnswerKey;
+      const errorText = failureText(
+        t,
+        errorKey,
+        ctx.lastProviderErrorText,
+        modelConfig.apiProvider,
+      );
       const errorMessageId = crypto.randomUUID();
       if (isEmptyAnswer) {
         const [rawFinishReason, toolCalls, finalProviderMetadata] =
@@ -1591,10 +1598,10 @@ export async function complete(
         messageId: errorMessageId,
         errorType: StreamErrorType.STREAM_ERROR,
         error: fail({
-          message: t(errorKey),
+          message: errorText,
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         }),
-        content: t(errorKey),
+        content: errorText,
         parentId: ctx.lastParentId,
         sequenceId: ctx.lastSequenceId,
         user,
@@ -1722,7 +1729,14 @@ export async function complete(
       !checkpointedToolStep
     ) {
       const emptyMessage =
-        emptyKey === budgetMessageKey ? budgetMessage : t(emptyKey);
+        emptyKey === budgetMessageKey
+          ? budgetMessage
+          : failureText(
+              t,
+              emptyKey,
+              ctx.lastProviderErrorText,
+              modelConfig.apiProvider,
+            );
       await ctx.dbWriter.emitErrorMessage({
         threadId,
         messageId: errorMessageId,

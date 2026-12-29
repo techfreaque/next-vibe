@@ -23,6 +23,7 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { runThroughPgOutages } from "next-vibe/database/query-context";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -2240,6 +2241,7 @@ export class AiStreamRepository {
     let capturedAssistantMessageWritten = false;
     let cancelledBeforeOutput = false;
     let capturedLastGeneratedMediaUrl: string | null = null;
+    let capturedErrorText: HeadlessAiStreamResult["errorText"] = null;
     let capturedProviderErrorText: string | null = null;
     let capturedProviderFailureFinishReason: HeadlessAiStreamResult["providerFailureFinishReason"] =
       null;
@@ -3564,6 +3566,7 @@ export class AiStreamRepository {
             );
           }
           capturedProviderFailureFinishReason = ctx.providerFailureFinishReason;
+          capturedErrorText = ctx.dbWriter.lastErrorText;
           capturedProviderErrorText =
             ctx.providerFailureFinishReason === "content-filter"
               ? ctx.providerFailureFinishReason
@@ -3958,56 +3961,61 @@ export class AiStreamRepository {
               );
             },
           },
-          async (setPhase, reportProgress) => {
-            reportRunProgress = reportProgress;
-            deregisterLocalRun = registerLocalRun();
-            try {
-              if (kind === "interactive") {
-                await runStream().catch((error: Error) => {
-                  logger.error("[AI Stream] Background stream failed", {
-                    error:
-                      error instanceof Error ? error.message : String(error),
-                    threadId: threadResultThreadId,
-                  });
-                });
-              } else {
-                await runStream();
-              }
-            } finally {
+          (setPhase, reportProgress) =>
+            runThroughPgOutages(streamAbortController.signal, async () => {
+              reportRunProgress = reportProgress;
+              deregisterLocalRun = registerLocalRun();
               try {
                 if (kind === "interactive") {
-                  await finalizeStream(setPhase).catch(async (error: Error) => {
-                    logger.error("[AI Stream] Stream finalization failed", {
+                  await runStream().catch((error: Error) => {
+                    logger.error("[AI Stream] Background stream failed", {
                       error:
                         error instanceof Error ? error.message : String(error),
                       threadId: threadResultThreadId,
                     });
-                    // Keep clients from staying in streaming/aborting if DB cleanup failed.
-                    await emitStreamFinished({
-                      threadId: threadResultThreadId,
-                      state: ThreadStreamingState.IDLE,
-                      updatedAt: new Date(),
-                      rootFolderId: data.rootFolderId,
-                      logger,
-                      user,
-                    });
                   });
                 } else {
-                  await finalizeStream(setPhase);
+                  await runStream();
                 }
               } finally {
-                deregisterLocalRun();
-                if (!isIncognito && !user.isPublic) {
-                  trackPendingDbWork(
-                    syncThreadRows(threadResultThreadId, {
-                      toolExecutionContext,
-                      logger,
-                    }),
-                  );
+                try {
+                  if (kind === "interactive") {
+                    await finalizeStream(setPhase).catch(
+                      async (error: Error) => {
+                        logger.error("[AI Stream] Stream finalization failed", {
+                          error:
+                            error instanceof Error
+                              ? error.message
+                              : String(error),
+                          threadId: threadResultThreadId,
+                        });
+                        // Keep clients from staying in streaming/aborting if DB cleanup failed.
+                        await emitStreamFinished({
+                          threadId: threadResultThreadId,
+                          state: ThreadStreamingState.IDLE,
+                          updatedAt: new Date(),
+                          rootFolderId: data.rootFolderId,
+                          logger,
+                          user,
+                        });
+                      },
+                    );
+                  } else {
+                    await finalizeStream(setPhase);
+                  }
+                } finally {
+                  deregisterLocalRun();
+                  if (!isIncognito && !user.isPublic) {
+                    trackPendingDbWork(
+                      syncThreadRows(threadResultThreadId, {
+                        toolExecutionContext,
+                        logger,
+                      }),
+                    );
+                  }
                 }
               }
-            }
-          },
+            }),
         );
 
       lease.handedOff = true;
@@ -4069,6 +4077,7 @@ export class AiStreamRepository {
             cancelledBeforeOutput,
             lastGeneratedMediaUrl: capturedLastGeneratedMediaUrl,
             providerErrorText: capturedProviderErrorText,
+            errorText: capturedErrorText,
             providerFailureFinishReason: capturedProviderFailureFinishReason,
             totalCreditsDeducted: capturedTotalCreditsDeducted,
             totalCreditsCharged: capturedTotalCreditsCharged,

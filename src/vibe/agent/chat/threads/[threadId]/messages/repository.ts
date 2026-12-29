@@ -38,6 +38,7 @@ import {
 } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -224,27 +225,34 @@ const PARENT_GONE = "parent-gone";
 async function insertUnderHeldParent<T>(
   threadId: string,
   parentId: string | null,
+  logger: EndpointLogger,
+  /** Idempotent by message id: a lost connection runs it again. */
   insert: (tx: DbTransaction) => Promise<T>,
 ): Promise<{ value: T } | typeof PARENT_GONE> {
-  return db.transaction(async (tx) => {
-    if (parentId) {
-      const [parent] = await tx
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.id, parentId),
-            eq(chatMessages.threadId, threadId),
-          ),
-        )
-        .limit(1)
-        .for("key share");
-      if (!parent) {
-        return PARENT_GONE;
-      }
-    }
-    return { value: await insert(tx) };
-  });
+  return repeatAfterConnectionLoss(
+    "message insert",
+    () =>
+      db.transaction(async (tx) => {
+        if (parentId) {
+          const [parent] = await tx
+            .select({ id: chatMessages.id })
+            .from(chatMessages)
+            .where(
+              and(
+                eq(chatMessages.id, parentId),
+                eq(chatMessages.threadId, threadId),
+              ),
+            )
+            .limit(1)
+            .for("key share");
+          if (!parent) {
+            return PARENT_GONE;
+          }
+        }
+        return { value: await insert(tx) };
+      }),
+    logger,
+  );
 }
 
 /** A parent this run wrote, saw land, and now cannot find was deleted. */
@@ -730,30 +738,35 @@ export class MessagesRepository {
         }
       | typeof PARENT_GONE
     > =>
-      insertUnderHeldParent(params.threadId, parentId, async (tx) => {
-        const [row] = await tx
-          .insert(chatMessages)
-          .values({
-            id: params.messageId,
-            threadId: params.threadId,
-            role: params.role,
-            content: params.content,
-            parentId,
-            authorId: params.userId ?? null,
-            authorName: params.authorName ?? null,
-            isAI: false,
-            metadata: hasMetadata ? metadata : undefined,
-          })
-          // Queue processor already inserted + updated this message before calling
-          // createAiStream — skip the duplicate rather than failing the stream.
-          .onConflictDoNothing()
-          .returning({
-            authorId: chatMessages.authorId,
-            authorName: chatMessages.authorName,
-            parentId: chatMessages.parentId,
-          });
-        return row;
-      });
+      insertUnderHeldParent(
+        params.threadId,
+        parentId,
+        params.logger,
+        async (tx) => {
+          const [row] = await tx
+            .insert(chatMessages)
+            .values({
+              id: params.messageId,
+              threadId: params.threadId,
+              role: params.role,
+              content: params.content,
+              parentId,
+              authorId: params.userId ?? null,
+              authorName: params.authorName ?? null,
+              isAI: false,
+              metadata: hasMetadata ? metadata : undefined,
+            })
+            // Queue processor already inserted + updated this message before calling
+            // createAiStream — skip the duplicate rather than failing the stream.
+            .onConflictDoNothing()
+            .returning({
+              authorId: chatMessages.authorId,
+              authorName: chatMessages.authorName,
+              parentId: chatMessages.parentId,
+            });
+          return row;
+        },
+      );
 
     let resolvedParentId = await resolveParent(params.parentId, parentStored);
     let insertResult = await insertUserRow(resolvedParentId);
@@ -975,92 +988,101 @@ export class MessagesRepository {
       ? params.content
       : params.content.toWellFormed();
 
-    const created = await db.transaction(async (tx) => {
-      // Lock the thread so concurrent deletion either wins before the insert
-      // or waits for it to commit instead of hitting a thread_id FK error.
-      const [threadExists] = await tx
-        .select({ id: chatThreads.id })
-        .from(chatThreads)
-        .where(eq(chatThreads.id, params.threadId))
-        .for("key share");
-      if (!threadExists) {
-        params.logger.warn(
-          "createErrorMessage: thread does not exist, dropping ERROR message",
-          {
-            threadId: params.threadId,
-            messageId: params.messageId,
-            parentId: params.parentId,
-            errorType: params.errorType,
-          },
-        );
-        return false;
-      }
+    const created = await repeatAfterConnectionLoss(
+      "error message",
+      () =>
+        db.transaction(async (tx) => {
+          // Lock the thread so concurrent deletion either wins before the insert
+          // or waits for it to commit instead of hitting a thread_id FK error.
+          const [threadExists] = await tx
+            .select({ id: chatThreads.id })
+            .from(chatThreads)
+            .where(eq(chatThreads.id, params.threadId))
+            .for("key share");
+          if (!threadExists) {
+            params.logger.warn(
+              "createErrorMessage: thread does not exist, dropping ERROR message",
+              {
+                threadId: params.threadId,
+                messageId: params.messageId,
+                parentId: params.parentId,
+                errorType: params.errorType,
+              },
+            );
+            return false;
+          }
 
-      // Verify parent exists: an error bubble emitted during stream failure or
-      // cancellation can point at an assistant placeholder that never flushed.
-      // Fall back to the thread's last committed message so the chain stays
-      // connected without violating chat_messages_parent_id_chat_messages_id_fk.
-      // The key-share lock holds a found parent until this insert commits, so
-      // a concurrent message delete cannot void it in between (the parent FK
-      // race the tool and user writes retry on).
-      let resolvedParentId = params.parentId;
-      if (resolvedParentId) {
-        const [parent] = await tx
-          .select({ id: chatMessages.id })
-          .from(chatMessages)
-          .where(
-            and(
-              eq(chatMessages.id, resolvedParentId),
-              eq(chatMessages.threadId, params.threadId),
-            ),
-          )
-          .limit(1)
-          .for("key share");
-        if (!parent) {
-          const [lastCommitted] = await tx
-            .select({ id: chatMessages.id })
-            .from(chatMessages)
-            .where(eq(chatMessages.threadId, params.threadId))
-            .orderBy(desc(chatMessages.createdAt))
-            .limit(1);
-          params.logger.warn(
-            "createErrorMessage: parent not found, using last committed message",
-            {
-              requestedParentId: resolvedParentId,
-              resolvedParentId: lastCommitted?.id ?? null,
-              messageId: params.messageId,
+          // Verify parent exists: an error bubble emitted during stream failure or
+          // cancellation can point at an assistant placeholder that never flushed.
+          // Fall back to the thread's last committed message so the chain stays
+          // connected without violating chat_messages_parent_id_chat_messages_id_fk.
+          // The key-share lock holds a found parent until this insert commits, so
+          // a concurrent message delete cannot void it in between (the parent FK
+          // race the tool and user writes retry on).
+          let resolvedParentId = params.parentId;
+          if (resolvedParentId) {
+            const [parent] = await tx
+              .select({ id: chatMessages.id })
+              .from(chatMessages)
+              .where(
+                and(
+                  eq(chatMessages.id, resolvedParentId),
+                  eq(chatMessages.threadId, params.threadId),
+                ),
+              )
+              .limit(1)
+              .for("key share");
+            if (!parent) {
+              const [lastCommitted] = await tx
+                .select({ id: chatMessages.id })
+                .from(chatMessages)
+                .where(eq(chatMessages.threadId, params.threadId))
+                .orderBy(desc(chatMessages.createdAt))
+                .limit(1);
+              params.logger.warn(
+                "createErrorMessage: parent not found, using last committed message",
+                {
+                  requestedParentId: resolvedParentId,
+                  resolvedParentId: lastCommitted?.id ?? null,
+                  messageId: params.messageId,
+                  threadId: params.threadId,
+                  errorType: params.errorType,
+                },
+              );
+              resolvedParentId = lastCommitted?.id ?? null;
+            }
+          }
+
+          await tx
+            .insert(chatMessages)
+            .values({
+              id: params.messageId,
               threadId: params.threadId,
+              role: ChatMessageRole.ERROR,
+              content: safeContent,
+              parentId: resolvedParentId,
+              authorId: isCreditRefusalMessage({
+                role: ChatMessageRole.ERROR,
+                metadata,
+                errorType: params.errorType,
+                errorCode: null,
+                content: safeContent,
+              })
+                ? creditRefusalAuthor(params.user)
+                : (params.user.id ?? null),
+              isAI: false,
+              sequenceId: params.sequenceId ?? null,
+              // The column is what reloads read (message.errorType); metadata alone
+              // turned a reloaded "stopped" indicator into a generic error bubble.
               errorType: params.errorType,
-            },
-          );
-          resolvedParentId = lastCommitted?.id ?? null;
-        }
-      }
-
-      await tx.insert(chatMessages).values({
-        id: params.messageId,
-        threadId: params.threadId,
-        role: ChatMessageRole.ERROR,
-        content: safeContent,
-        parentId: resolvedParentId,
-        authorId: isCreditRefusalMessage({
-          role: ChatMessageRole.ERROR,
-          metadata,
-          errorType: params.errorType,
-          errorCode: null,
-          content: safeContent,
-        })
-          ? creditRefusalAuthor(params.user)
-          : (params.user.id ?? null),
-        isAI: false,
-        sequenceId: params.sequenceId ?? null,
-        // The column is what reloads read (message.errorType); metadata alone
-        // turned a reloaded "stopped" indicator into a generic error bubble.
-        errorType: params.errorType,
-        metadata,
-      });
-      return true;
-    });
+              metadata,
+            })
+            .onConflictDoNothing({ target: chatMessages.id });
+          return true;
+        }),
+      params.logger,
+      { messageId: params.messageId },
+    );
 
     if (!created) {
       return;
@@ -1096,11 +1118,17 @@ export class MessagesRepository {
     // createUserMessage guards against: queued/streamed messages can arrive
     // after a thread is deleted, which would otherwise surface as an opaque
     // FK-violation error instead of a clear, expected "thread gone" outcome.
-    const [threadExists] = await db
-      .select({ id: chatThreads.id })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, params.threadId))
-      .limit(1);
+    const [threadExists] = await repeatAfterConnectionLoss(
+      "message thread",
+      () =>
+        db
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, params.threadId))
+          .limit(1),
+      params.logger,
+      { messageId: params.messageId },
+    );
     if (!threadExists) {
       params.logger.warn(
         "createTextMessage: thread does not exist, dropping ASSISTANT message",
@@ -1126,16 +1154,22 @@ export class MessagesRepository {
       if (!requestedParentId) {
         return null;
       }
-      const [parent] = await db
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.id, requestedParentId),
-            eq(chatMessages.threadId, params.threadId),
-          ),
-        )
-        .limit(1);
+      const [parent] = await repeatAfterConnectionLoss(
+        "message parent",
+        () =>
+          db
+            .select({ id: chatMessages.id })
+            .from(chatMessages)
+            .where(
+              and(
+                eq(chatMessages.id, requestedParentId),
+                eq(chatMessages.threadId, params.threadId),
+              ),
+            )
+            .limit(1),
+        params.logger,
+        { messageId: params.messageId },
+      );
       if (parent) {
         return requestedParentId;
       }
@@ -1196,22 +1230,26 @@ export class MessagesRepository {
         const held = await insertUnderHeldParent(
           params.threadId,
           parentId,
+          params.logger,
           async (tx) => {
-            await tx.insert(chatMessages).values({
-              id: params.messageId,
-              threadId: params.threadId,
-              role: ChatMessageRole.ASSISTANT,
-              content: params.content.trim() || null, // Save null if content is empty/whitespace
-              parentId,
-              authorId: params.userId ?? null,
-              sequenceId: params.sequenceId,
-              isAI: true,
-              model: params.model,
-              skill: params.skill,
-              ...(params.createdAt
-                ? { createdAt: params.createdAt, updatedAt: params.createdAt }
-                : {}),
-            });
+            await tx
+              .insert(chatMessages)
+              .values({
+                id: params.messageId,
+                threadId: params.threadId,
+                role: ChatMessageRole.ASSISTANT,
+                content: params.content.trim() || null, // Save null if content is empty/whitespace
+                parentId,
+                authorId: params.userId ?? null,
+                sequenceId: params.sequenceId,
+                isAI: true,
+                model: params.model,
+                skill: params.skill,
+                ...(params.createdAt
+                  ? { createdAt: params.createdAt, updatedAt: params.createdAt }
+                  : {}),
+              })
+              .onConflictDoNothing({ target: chatMessages.id });
           },
         );
         return held === PARENT_GONE ? PARENT_GONE : null;
@@ -1328,11 +1366,17 @@ export class MessagesRepository {
     // createUserMessage guards against: a tool result can land after the
     // thread was deleted, which would otherwise surface as an opaque
     // FK-violation error instead of a clear, expected "thread gone" outcome.
-    const [threadExists] = await db
-      .select({ id: chatThreads.id })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, params.threadId))
-      .limit(1);
+    const [threadExists] = await repeatAfterConnectionLoss(
+      "message thread",
+      () =>
+        db
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, params.threadId))
+          .limit(1),
+      params.logger,
+      { messageId: params.messageId },
+    );
     if (!threadExists) {
       params.logger.warn(
         "createToolMessage: thread does not exist, dropping TOOL message",
@@ -1359,16 +1403,22 @@ export class MessagesRepository {
       if (!requestedParentId) {
         return null;
       }
-      const [parent] = await db
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.id, requestedParentId),
-            eq(chatMessages.threadId, params.threadId),
-          ),
-        )
-        .limit(1);
+      const [parent] = await repeatAfterConnectionLoss(
+        "message parent",
+        () =>
+          db
+            .select({ id: chatMessages.id })
+            .from(chatMessages)
+            .where(
+              and(
+                eq(chatMessages.id, requestedParentId),
+                eq(chatMessages.threadId, params.threadId),
+              ),
+            )
+            .limit(1),
+        params.logger,
+        { messageId: params.messageId },
+      );
       if (parent) {
         return requestedParentId;
       }
@@ -1414,23 +1464,27 @@ export class MessagesRepository {
         const held = await insertUnderHeldParent(
           params.threadId,
           parentId,
+          params.logger,
           async (tx) => {
-            await tx.insert(chatMessages).values({
-              id: params.messageId,
-              threadId: params.threadId,
-              role: ChatMessageRole.TOOL,
-              content: null, // Tool messages don't have text content, only metadata with toolCall info
-              parentId,
-              authorId: params.userId ?? null,
-              sequenceId: params.sequenceId,
-              isAI: true,
-              model: params.model,
-              skill: params.skill,
-              metadata,
-              ...(params.createdAt
-                ? { createdAt: params.createdAt, updatedAt: params.createdAt }
-                : {}),
-            });
+            await tx
+              .insert(chatMessages)
+              .values({
+                id: params.messageId,
+                threadId: params.threadId,
+                role: ChatMessageRole.TOOL,
+                content: null, // Tool messages don't have text content, only metadata with toolCall info
+                parentId,
+                authorId: params.userId ?? null,
+                sequenceId: params.sequenceId,
+                isAI: true,
+                model: params.model,
+                skill: params.skill,
+                metadata,
+                ...(params.createdAt
+                  ? { createdAt: params.createdAt, updatedAt: params.createdAt }
+                  : {}),
+              })
+              .onConflictDoNothing({ target: chatMessages.id });
           },
         );
         return held === PARENT_GONE ? PARENT_GONE : null;

@@ -388,6 +388,8 @@ export interface HeadlessAiStreamResult {
    * instead of a generic "nothing was produced" message.
    */
   providerErrorText?: string | null;
+  /** Text of the error card in the chat, when the run ended with one. */
+  errorText?: TranslatedKeyType | null;
   /** Provider-declared terminal outcome when the stream ended in a failure. */
   providerFailureFinishReason?: "error" | "content-filter" | null;
   /** Total credits deducted during this stream (model + tools) - for cost display in callers */

@@ -21,9 +21,12 @@ import { createServer, connect, type Server, type Socket } from "node:net";
 
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { repeatAfterConnectionLoss } from "./connection-loss";
 import { databaseFailureDiagnostics } from "./error-diagnostics";
 import {
   type ConnectRetryOptions,
@@ -31,6 +34,7 @@ import {
   isTransientConnectError,
   retryTransientConnect,
 } from "./pool";
+import { runThroughPgOutages } from "./query-context";
 
 function errorWithCode(code: string, message = code): Error {
   return Object.assign(new Error(message), { code });
@@ -447,6 +451,78 @@ describe("pool reconnect after an outage (real Postgres)", () => {
       );
       expect(second.rows[0]?.pid).not.toBe(first.rows[0]?.pid);
     } finally {
+      await pool.end();
+    }
+  });
+
+  it("a run that outlasts an outage saves every row once and in order", async () => {
+    if (!reachable) {
+      return;
+    }
+    const proxy = await startOutageProxy(new URL(PG_URL), true);
+    proxies.push(proxy);
+    const pool = createStandardPool({
+      connectionString: proxy.url,
+      max: 1,
+      statementTimeoutMs: 0,
+      connectionTimeoutMs: 2_000,
+      connectRetry: { retries: 1, baseDelayMs: 20, maxDelayMs: 50 },
+    });
+    const run = new AbortController();
+    const logger = createEndpointLogger(false, defaultLocale);
+    const table = `outage_test_${crypto.randomUUID().replaceAll("-", "")}`;
+    const direct = new Client({ connectionString: PG_URL });
+    await direct.connect();
+    try {
+      await direct.query(
+        `CREATE TABLE ${table} (id int PRIMARY KEY, at bigserial)`,
+      );
+      let answersLost = 0;
+      const save = (id: number): Promise<void> =>
+        repeatAfterConnectionLoss(
+          "test row",
+          async () => {
+            await pool.query(
+              `INSERT INTO ${table} (id) VALUES ($1) ON CONFLICT DO NOTHING`,
+              [id],
+            );
+            // The row landed, but the answer never came back.
+            if (id === 2 && answersLost++ === 0) {
+              await proxy.down();
+              setTimeout(() => void proxy.up(), 1_500);
+              return Promise.reject(errorWithCode("ECONNRESET"));
+            }
+          },
+          logger,
+        );
+      await runThroughPgOutages(run.signal, async () => {
+        for (const id of [1, 2, 3, 4]) {
+          await save(id);
+        }
+      });
+      const { rows } = await direct.query<{ id: number }>(
+        `SELECT id FROM ${table} ORDER BY at`,
+      );
+      expect(rows.map(({ id }) => id)).toEqual([1, 2, 3, 4]);
+
+      // A stopped run no longer waits.
+      await proxy.down();
+      setTimeout(() => run.abort(), 300);
+      const stopped = await runThroughPgOutages(run.signal, () =>
+        repeatAfterConnectionLoss(
+          "stopped run",
+          () => pool.query("SELECT 1"),
+          logger,
+        ).then(
+          () => null,
+          (error: Error) => error,
+        ),
+      );
+      expect(run.signal.aborted).toBe(true);
+      expect(stopped && isTransientConnectError(stopped)).toBe(true);
+    } finally {
+      await direct.query(`DROP TABLE IF EXISTS ${table}`);
+      await direct.end();
       await pool.end();
     }
   });

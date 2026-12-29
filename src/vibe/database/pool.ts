@@ -2,6 +2,7 @@ import "server-only";
 
 import { Pool, type PoolClient, type PoolConfig } from "pg";
 
+import { parseError } from "../core/utils/parse-error";
 import { recordCheckoutTimeoutEvidence } from "./checkout-evidence";
 import { databaseEnv } from "./env";
 import {
@@ -127,6 +128,8 @@ export interface ConnectRetryOptions {
   random: () => number;
   onRetry?: (error: Error, attempt: number, delayMs: number) => void;
   recover?: (error: Error) => Promise<void>;
+  /** Until it aborts, an outage never uses up the retries. */
+  outlast?: AbortSignal;
 }
 
 export const CONNECT_RETRY_MAX_DELAY_MS = 2_000;
@@ -160,6 +163,22 @@ const TRANSIENT_CONNECT_CODES: ReadonlySet<string> = new Set([
 ]);
 
 const PG_STARTUP_TIMEOUT = "Connection terminated due to connection timeout";
+
+/** pg's answers for a statement whose connection was already gone. */
+const LOST_CONNECTION_MESSAGES: ReadonlySet<string> = new Set([
+  "Connection terminated",
+  "Client was closed and is not queryable",
+  "Client has encountered a connection error and is not queryable",
+]);
+
+/** The statement ended without an answer: it may or may not have run. */
+export function isConnectionLoss(error: Error): boolean {
+  const driver = error.cause instanceof Error ? error.cause : error;
+  return (
+    isTransientConnectError(driver) ||
+    LOST_CONNECTION_MESSAGES.has(driver.message)
+  );
+}
 
 /**
  * A failed new connection can be retried before a query reaches PostgreSQL.
@@ -204,10 +223,12 @@ export async function retryTransientConnect<T>(
       const error =
         caught instanceof Error ? caught : new Error(String(caught));
       const startupTimedOut = error.message === PG_STARTUP_TIMEOUT;
+      const outlasting = opts.outlast?.aborted === false;
       if (
-        attempt >= opts.retries ||
         !isTransientConnectError(error) ||
-        (startupTimedOut && retriedStartupTimeout)
+        (!outlasting &&
+          (attempt >= opts.retries ||
+            (startupTimedOut && retriedStartupTimeout)))
       ) {
         // eslint-disable-next-line restricted/restricted-syntax -- propagate the original pg error unchanged; callers (drizzle, pg-pool) expect a rejection
         throw error;
@@ -216,9 +237,20 @@ export async function retryTransientConnect<T>(
       // fresh checkout without extending the existing fast-failure budget.
       retriedStartupTimeout ||= startupTimedOut;
       const delayMs = connectRetryDelay(attempt, opts);
-      opts.onRetry?.(error, attempt + 1, delayMs);
-      // eslint-disable-next-line no-await-in-loop -- recovery must finish before the next connection attempt
-      await opts.recover?.(error);
+      // A long outage reports attempts 1, 2, 4, 8, ... instead of every one.
+      if (attempt < opts.retries || Number.isInteger(Math.log2(attempt + 1))) {
+        opts.onRetry?.(error, attempt + 1, delayMs);
+      }
+      try {
+        // eslint-disable-next-line no-await-in-loop -- recovery must finish before the next connection attempt
+        await opts.recover?.(error);
+      } catch (recoveryFailure) {
+        if (!outlasting) {
+          // eslint-disable-next-line restricted/restricted-syntax -- pg connect must reject with the recovery failure
+          throw recoveryFailure;
+        }
+        opts.onRetry?.(parseError(recoveryFailure), attempt + 1, delayMs);
+      }
       await opts.sleep(delayMs);
     }
   }
@@ -340,43 +372,46 @@ export class ResilientPool extends Pool {
     let attempts = 0;
     let lastAttemptAt = requestedAt;
     let lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
-    const connected = retryTransientConnect(async () => {
-      attempts++;
-      lastAttemptAt = performance.now();
-      lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
-      const client = await (globalThis.__vibeRootAsyncSnapshot ||
-      this.idleCount === 0
-        ? runDetachedFromAsyncContext(() => super.connect())
-        : super.connect());
-      const { stream } = client.connection;
-      const connectionError =
-        this.connectionErrors.get(client) ?? stream.errored;
-      if (
-        !connectionError &&
-        !stream.destroyed &&
-        !stream.readableEnded &&
-        !stream.writableEnded
-      ) {
-        // pg-pool installs a fresh `client.release` per acquire; wrap it so
-        // its 30s idle timer and `_pulseQueue()` -> `newClient()` never bind
-        // to the releasing request's AsyncLocalStorage context.
-        recordPgClientCaller(client, caller);
-        const originalRelease = client.release.bind(client);
-        client.release = (releaseErr?: Error | boolean): void => {
-          runSyncDetached(() => {
-            originalRelease(releaseErr);
+    const connected = retryTransientConnect(
+      async () => {
+        attempts++;
+        lastAttemptAt = performance.now();
+        lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
+        const client = await (globalThis.__vibeRootAsyncSnapshot ||
+        this.idleCount === 0
+          ? runDetachedFromAsyncContext(() => super.connect())
+          : super.connect());
+        const { stream } = client.connection;
+        const connectionError =
+          this.connectionErrors.get(client) ?? stream.errored;
+        if (
+          !connectionError &&
+          !stream.destroyed &&
+          !stream.readableEnded &&
+          !stream.writableEnded
+        ) {
+          // pg-pool installs a fresh `client.release` per acquire; wrap it so
+          // its 30s idle timer and `_pulseQueue()` -> `newClient()` never bind
+          // to the releasing request's AsyncLocalStorage context.
+          recordPgClientCaller(client, caller);
+          const originalRelease = client.release.bind(client);
+          client.release = (releaseErr?: Error | boolean): void => {
+            runSyncDetached(() => {
+              originalRelease(releaseErr);
+            });
+          };
+          return client;
+        }
+        const error =
+          connectionError ??
+          Object.assign(new Error("Database socket closed during checkout"), {
+            code: "08003",
           });
-        };
-        return client;
-      }
-      const error =
-        connectionError ??
-        Object.assign(new Error("Database socket closed during checkout"), {
-          code: "08003",
-        });
-      client.release(error);
-      return Promise.reject(error);
-    }, this.connectRetry).catch((caught: Error) => {
+        client.release(error);
+        return Promise.reject(error);
+      },
+      { ...this.connectRetry, outlast: context?.outlast },
+    ).catch((caught: Error) => {
       if (PG_CHECKOUT_FAILURE_MESSAGES.has(caught.message)) {
         const now = performance.now();
         recordCheckoutTimeoutEvidence(caught, {

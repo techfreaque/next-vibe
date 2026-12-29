@@ -63,7 +63,6 @@ beforeAll(async () => {
     supportsAdvancedSql: (): boolean => true,
     getLivePgliteClient: (): null => null,
     pgliteClient: null,
-    retryPgliteOperation: async <T>(fn: () => Promise<T>): Promise<T> => fn(),
     serialisePgliteAccess: async <T>(fn: () => Promise<T>): Promise<T> => fn(),
     describeAppPoolCheckouts: (): undefined => undefined,
     getLongRunningDb: () => mockDb,

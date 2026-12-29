@@ -3,6 +3,8 @@ import { chmodSync, readFileSync, unlinkSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { dirname, join, resolve } from "node:path";
 
+import { parseError } from "next-vibe/core/utils/parse-error";
+
 import { closeTabsAtAgentEnd } from "../../../../browser/tabs";
 import { AntigravityResumeMismatchError } from "../antigravity/run";
 import { CodexResumeMismatchError } from "../codex/run";
@@ -346,7 +348,7 @@ async function supervise(root: string, key: NativeRunKey): Promise<void> {
       terminal.error =
         error instanceof AgentError
           ? error.message
-          : "Native worker failed while starting or reading its CLI.";
+          : `Native worker failed while starting or reading its CLI: ${parseError(error).message}`;
     }
   } finally {
     ending = true;

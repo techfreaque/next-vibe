@@ -76,8 +76,6 @@ mock.module("../../database", () => ({
   jsonbBool: (): SQL => sql.raw("false"),
   pgliteClient: pg,
   rawPool: undefined,
-  retryPgliteOperation: <T>(operation: () => PromiseLike<T>): PromiseLike<T> =>
-    operation(),
   supportsAdvancedSql: false,
   trackPendingDbWork: (): void => undefined,
 }));

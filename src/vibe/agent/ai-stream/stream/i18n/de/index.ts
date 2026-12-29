@@ -549,6 +549,9 @@ export const translations: typeof enTranslations = {
       "Ein Werkzeug läuft noch im Hintergrund. Bitte warten Sie, bis es abgeschlossen ist.",
     streamError:
       "Die KI-Antwort konnte nicht vollständig verarbeitet werden. Bitte versuchen Sie es erneut.",
+    agentStopped: "Der Agent hat vorzeitig aufgehört: {{cause}}",
+    answerNotSaved:
+      "Die Antwort konnte wegen eines Datenbankfehlers nicht vollständig gespeichert werden ({{cause}}). Bitte versuchen Sie es erneut.",
     streamProcessingError:
       "Fehler beim Verarbeiten der KI-Antwort. Bitte versuchen Sie es erneut.",
     timeout: "Die KI antwortet nicht mehr. Versuch es erneut.",

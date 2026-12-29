@@ -570,11 +570,7 @@ async function waitForHandOffTarget(port: number): Promise<void> {
 async function ensurePgliteOwner(
   port: number,
   resolvedUrl: string,
-  reason:
-    | "startup"
-    | "connection-recovery"
-    | "idle-recovery"
-    | "operation-recovery",
+  reason: "startup" | "connection-recovery" | "idle-recovery",
 ): Promise<void> {
   if (!hostsPgliteEngine()) {
     globalThis.__vibePgliteOwnership ??= (async (): Promise<void> => {
@@ -659,36 +655,6 @@ function logOwnership(
     pgliteLogger.debug("[pglite] Loopback ownership acquired", ownership);
   } else {
     pgliteLogger.info("[pglite] Loopback ownership recovered", ownership);
-  }
-}
-
-/** Replay a read or an explicitly idempotent statement once after transport loss. */
-export async function retryPgliteOperation<T>(
-  operation: () => PromiseLike<T>,
-  onRetry: (error: Error) => void,
-): Promise<T> {
-  if (!isPglite) {
-    return operation();
-  }
-  try {
-    return await operation();
-  } catch (error) {
-    if (!(error instanceof Error)) {
-      return Promise.reject(error);
-    }
-    const driver = error.cause instanceof Error ? error.cause : error;
-    if (!isTransientConnectError(driver)) {
-      return Promise.reject(error);
-    }
-
-    onRetry(error);
-    const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
-    await ensurePgliteOwner(
-      getPglitePort(resolvedUrl),
-      resolvedUrl,
-      "operation-recovery",
-    );
-    return operation();
   }
 }
 

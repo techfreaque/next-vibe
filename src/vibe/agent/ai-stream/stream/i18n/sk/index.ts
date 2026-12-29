@@ -575,6 +575,9 @@ export const translations: typeof enTranslations = {
     userRefusedTool:
       "Zamietnuté. Nič sa nespustilo ani nezmenilo. Neskúšať znova, pokiaľ to nie je výslovne žiadané.",
     streamError: "Odpoveď AI sa nedokončila. Skús znova.",
+    agentStopped: "Agent skončil skôr, než prácu dokončil: {{cause}}",
+    answerNotSaved:
+      "Odpoveď sa pre chybu databázy nepodarilo uložiť celú ({{cause}}). Skús znova.",
     pendingToolCall:
       "Nástroj ešte beží na pozadí. Pred pokračovaním počkaj, kým sa dokončí.",
     streamProcessingError: "Odpoveď AI sa nepodarilo spracovať. Skús znova.",

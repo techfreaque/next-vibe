@@ -540,6 +540,9 @@ export const translations: typeof enTranslations = {
     pendingToolCall:
       "Narzędzie jest nadal uruchomione w tle. Poczekaj na jego zakończenie przed kontynuowaniem.",
     streamError: "Odpowiedź AI nie mogła zostać ukończona. Spróbuj ponownie.",
+    agentStopped: "Agent przerwał pracę przed końcem: {{cause}}",
+    answerNotSaved:
+      "Nie udało się zapisać całej odpowiedzi z powodu błędu bazy danych ({{cause}}). Spróbuj ponownie.",
     streamProcessingError:
       "Nie udało się przetworzyć odpowiedzi AI. Spróbuj ponownie.",
     timeout: "AI przestała odpowiadać. Spróbuj ponownie.",

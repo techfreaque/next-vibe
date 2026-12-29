@@ -15,7 +15,8 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
-import { db, retryPgliteOperation } from "../../database";
+import { db } from "../../database";
+import { repeatAfterConnectionLoss } from "../../database/connection-loss";
 import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import { publishAccountToolsChange } from "../../help-tool/list-invalidation";
 import type { EndpointLogger } from "../../logger/types";
@@ -50,14 +51,10 @@ export class UserRolesRepository {
         return success([]);
       }
 
-      const results = await retryPgliteOperation(
+      const results = await repeatAfterConnectionLoss(
+        "user roles",
         () => db.select().from(userRoles).where(eq(userRoles.userId, userId)),
-        (error) => {
-          logger.error(
-            "Error finding user roles by user ID. Retrying.",
-            databaseFailureDiagnostics(error),
-          );
-        },
+        logger,
       );
 
       return success(results);

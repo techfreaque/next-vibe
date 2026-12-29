@@ -13,6 +13,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
+import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { withStoppedMark } from "next-vibe/execute-tool/tool-cancel";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
@@ -90,109 +91,115 @@ export async function restorePendingToolMessage(params: {
   }
   const safeToolCall = sanitizeToolCallForJsonb(interruptedCall ?? toolCall);
   try {
-    return await db.transaction(async (tx) => {
-      // Deleting a thread commits before it cancels the stream. Lock the
-      // thread through the insert so either restoration or deletion wins.
-      const [thread] = await tx
-        .select({ id: chatThreads.id })
-        .from(chatThreads)
-        .where(eq(chatThreads.id, threadId))
-        .for("key share");
-      if (!thread) {
-        const deleted = await findDeletedThreadNamespaces(tx, [threadId]);
-        if (deleted.size === 0) {
-          params.logger.error(
-            "[AI Stream] Failed to save pending tool message on abort",
-            {
-              threadId,
-              messageId,
-              parentId,
-              reason: "thread-missing-without-deletion",
-            },
-          );
-        }
-        return undefined;
-      }
+    return await repeatAfterConnectionLoss(
+      "interrupted tool call",
+      () =>
+        db.transaction(async (tx) => {
+          // Deleting a thread commits before it cancels the stream. Lock the
+          // thread through the insert so either restoration or deletion wins.
+          const [thread] = await tx
+            .select({ id: chatThreads.id })
+            .from(chatThreads)
+            .where(eq(chatThreads.id, threadId))
+            .for("key share");
+          if (!thread) {
+            const deleted = await findDeletedThreadNamespaces(tx, [threadId]);
+            if (deleted.size === 0) {
+              params.logger.error(
+                "[AI Stream] Failed to save pending tool message on abort",
+                {
+                  threadId,
+                  messageId,
+                  parentId,
+                  reason: "thread-missing-without-deletion",
+                },
+              );
+            }
+            return undefined;
+          }
 
-      // On abort, the preceding assistant/tool row referenced by parentId may
-      // never have been committed to chat_messages. Fall back to the thread's
-      // last committed message so restoration never trips the parent_id FK.
-      let resolvedParentId = parentId;
-      if (resolvedParentId) {
-        const [parent] = await tx
-          .select({ id: chatMessages.id })
-          .from(chatMessages)
-          .where(
-            and(
-              eq(chatMessages.id, resolvedParentId),
-              eq(chatMessages.threadId, threadId),
-            ),
-          )
-          .limit(1);
-        if (!parent) {
-          const [lastCommitted] = await tx
-            .select({ id: chatMessages.id })
-            .from(chatMessages)
-            .where(eq(chatMessages.threadId, threadId))
-            .orderBy(desc(chatMessages.createdAt))
-            .limit(1);
-          params.logger.debug(
-            "[AI Stream] Pending tool parent missing on abort, using last committed message",
-            {
-              threadId,
-              messageId,
-              requestedParentId: resolvedParentId,
-              resolvedParentId: lastCommitted?.id ?? null,
-            },
-          );
-          resolvedParentId = lastCommitted?.id ?? null;
-        }
-      }
+          // On abort, the preceding assistant/tool row referenced by parentId may
+          // never have been committed to chat_messages. Fall back to the thread's
+          // last committed message so restoration never trips the parent_id FK.
+          let resolvedParentId = parentId;
+          if (resolvedParentId) {
+            const [parent] = await tx
+              .select({ id: chatMessages.id })
+              .from(chatMessages)
+              .where(
+                and(
+                  eq(chatMessages.id, resolvedParentId),
+                  eq(chatMessages.threadId, threadId),
+                ),
+              )
+              .limit(1);
+            if (!parent) {
+              const [lastCommitted] = await tx
+                .select({ id: chatMessages.id })
+                .from(chatMessages)
+                .where(eq(chatMessages.threadId, threadId))
+                .orderBy(desc(chatMessages.createdAt))
+                .limit(1);
+              params.logger.debug(
+                "[AI Stream] Pending tool parent missing on abort, using last committed message",
+                {
+                  threadId,
+                  messageId,
+                  requestedParentId: resolvedParentId,
+                  resolvedParentId: lastCommitted?.id ?? null,
+                },
+              );
+              resolvedParentId = lastCommitted?.id ?? null;
+            }
+          }
 
-      const insert = tx.insert(chatMessages).values({
-        id: messageId,
-        threadId,
-        role: ChatMessageRole.TOOL,
-        content: null,
-        parentId: resolvedParentId,
-        authorId: userId ?? null,
-        sequenceId,
-        isAI: true,
-        model,
-        skill: null,
-        metadata: { toolCall: safeToolCall },
-      });
-      if (!interruptedCall) {
-        await insert.onConflictDoNothing({ target: chatMessages.id });
-        return undefined;
-      }
+          const insert = tx.insert(chatMessages).values({
+            id: messageId,
+            threadId,
+            role: ChatMessageRole.TOOL,
+            content: null,
+            parentId: resolvedParentId,
+            authorId: userId ?? null,
+            sequenceId,
+            isAI: true,
+            model,
+            skill: null,
+            metadata: { toolCall: safeToolCall },
+          });
+          if (!interruptedCall) {
+            await insert.onConflictDoNothing({ target: chatMessages.id });
+            return undefined;
+          }
 
-      // The persisted row may already have a result, a task dispatch or a
-      // confirmation marker that the stream's pending map has not seen yet.
-      const storedCall = sql`${chatMessages.metadata}->'toolCall'`;
-      const [updated] = await insert
-        .onConflictDoUpdate({
-          target: chatMessages.id,
-          set: {
-            metadata: sql`jsonb_set(coalesce(${chatMessages.metadata}, '{}'::jsonb), '{toolCall}', excluded.metadata->'toolCall')`,
-            updatedAt: new Date(),
-          },
-          setWhere: and(
-            eq(chatMessages.threadId, threadId),
-            eq(chatMessages.role, ChatMessageRole.TOOL),
-            sql`coalesce(${storedCall}->>'status', 'pending') = 'pending'`,
-            sql`(${storedCall}->>'result' IS NULL OR ${storedCall}->>'isPartial' = 'true')`,
-            sql`${storedCall}->'result'->>'taskId' IS NULL`,
-            sql`${storedCall}->>'error' IS NULL`,
-            sql`${storedCall}->>'remoteTaskId' IS NULL`,
-            sql`${storedCall}->>'pendingCallId' IS NULL`,
-            sql`${storedCall}->>'waitingForConfirmation' IS DISTINCT FROM 'true'`,
-            sql`${storedCall}->>'isConfirmed' IS DISTINCT FROM 'true'`,
-          ),
-        })
-        .returning({ id: chatMessages.id });
-      return updated ? safeToolCall : undefined;
-    });
+          // The persisted row may already have a result, a task dispatch or a
+          // confirmation marker that the stream's pending map has not seen yet.
+          const storedCall = sql`${chatMessages.metadata}->'toolCall'`;
+          const [updated] = await insert
+            .onConflictDoUpdate({
+              target: chatMessages.id,
+              set: {
+                metadata: sql`jsonb_set(coalesce(${chatMessages.metadata}, '{}'::jsonb), '{toolCall}', excluded.metadata->'toolCall')`,
+                updatedAt: new Date(),
+              },
+              setWhere: and(
+                eq(chatMessages.threadId, threadId),
+                eq(chatMessages.role, ChatMessageRole.TOOL),
+                sql`coalesce(${storedCall}->>'status', 'pending') = 'pending'`,
+                sql`(${storedCall}->>'result' IS NULL OR ${storedCall}->>'isPartial' = 'true')`,
+                sql`${storedCall}->'result'->>'taskId' IS NULL`,
+                sql`${storedCall}->>'error' IS NULL`,
+                sql`${storedCall}->>'remoteTaskId' IS NULL`,
+                sql`${storedCall}->>'pendingCallId' IS NULL`,
+                sql`${storedCall}->>'waitingForConfirmation' IS DISTINCT FROM 'true'`,
+                sql`${storedCall}->>'isConfirmed' IS DISTINCT FROM 'true'`,
+              ),
+            })
+            .returning({ id: chatMessages.id });
+          return updated ? safeToolCall : undefined;
+        }),
+      params.logger,
+      { messageId },
+    );
   } catch (error) {
     params.logger.error(
       "[AI Stream] Failed to save pending tool message on abort",
@@ -476,11 +483,17 @@ export async function emitToolResult(
     dispatchedTaskId === undefined &&
     toolCall.status !== "failed";
   if (!w.deps.isIncognito && !skipWakeUpClobber) {
-    const [threadExists] = await db
-      .select({ id: chatThreads.id })
-      .from(chatThreads)
-      .where(eq(chatThreads.id, threadId))
-      .limit(1);
+    const [threadExists] = await repeatAfterConnectionLoss(
+      "tool result thread",
+      () =>
+        db
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, threadId))
+          .limit(1),
+      w.deps.logger,
+      { messageId: toolMessageId },
+    );
     if (!threadExists) {
       noteThreadGoneWrite(w, "tool result write", {
         threadId,
@@ -511,11 +524,17 @@ export async function emitToolResult(
                 ELSE '{}'::jsonb
               END
           )`;
-    const updateResult = await db
-      .update(chatMessages)
-      .set({ metadata, updatedAt: new Date() })
-      .where(eq(chatMessages.id, toolMessageId))
-      .returning({ id: chatMessages.id });
+    const updateResult = await repeatAfterConnectionLoss(
+      "tool result",
+      () =>
+        db
+          .update(chatMessages)
+          .set({ metadata, updatedAt: new Date() })
+          .where(eq(chatMessages.id, toolMessageId))
+          .returning({ id: chatMessages.id }),
+      w.deps.logger,
+      { messageId: toolMessageId },
+    );
 
     if (updateResult.length > 0 && isCompletedMediaToolResult(safeToolCall)) {
       await publishMediaChangeByThread(threadId, w.deps.logger);
@@ -624,11 +643,17 @@ export async function emitToolResultUpdated(
   // DB: backfill the result into the tool message
   if (!w.deps.isIncognito) {
     try {
-      const [updated] = await db
-        .update(chatMessages)
-        .set({ metadata: { toolCall }, updatedAt: new Date() })
-        .where(eq(chatMessages.id, messageId))
-        .returning({ threadId: chatMessages.threadId });
+      const [updated] = await repeatAfterConnectionLoss(
+        "late tool result",
+        () =>
+          db
+            .update(chatMessages)
+            .set({ metadata: { toolCall }, updatedAt: new Date() })
+            .where(eq(chatMessages.id, messageId))
+            .returning({ threadId: chatMessages.threadId }),
+        w.deps.logger,
+        { messageId },
+      );
       if (updated && isCompletedMediaToolResult(toolCall)) {
         await publishMediaChangeByThread(updated.threadId, w.deps.logger);
       }
@@ -670,10 +695,16 @@ export async function emitPartialToolResult(
   // DB: persist partial result so page refresh shows latest state
   if (!w.deps.isIncognito) {
     try {
-      await db
-        .update(chatMessages)
-        .set({ metadata: { toolCall }, updatedAt: new Date() })
-        .where(eq(chatMessages.id, toolMessageId));
+      await repeatAfterConnectionLoss(
+        "partial tool result",
+        () =>
+          db
+            .update(chatMessages)
+            .set({ metadata: { toolCall }, updatedAt: new Date() })
+            .where(eq(chatMessages.id, toolMessageId)),
+        w.deps.logger,
+        { messageId: toolMessageId },
+      );
     } catch (err) {
       w.deps.logger.warn(
         "[MessageDbWriter] Failed to persist partial tool result",
@@ -722,21 +753,30 @@ export async function emitSyntheticToolMessage(
 
   try {
     const createdAt = new Date();
-    await db.insert(chatMessages).values({
-      id: messageId,
-      threadId,
-      role: ChatMessageRole.TOOL,
-      content: null,
-      parentId,
-      authorId: params.userId ?? null,
-      sequenceId,
-      isAI: true,
-      model,
-      skill,
-      metadata: { toolCall },
-      createdAt,
-      updatedAt: createdAt,
-    });
+    await repeatAfterConnectionLoss(
+      "generated file message",
+      () =>
+        db
+          .insert(chatMessages)
+          .values({
+            id: messageId,
+            threadId,
+            role: ChatMessageRole.TOOL,
+            content: null,
+            parentId,
+            authorId: params.userId ?? null,
+            sequenceId,
+            isAI: true,
+            model,
+            skill,
+            metadata: { toolCall },
+            createdAt,
+            updatedAt: createdAt,
+          })
+          .onConflictDoNothing({ target: chatMessages.id }),
+      w.deps.logger,
+      { messageId },
+    );
 
     // FULL message-created first: without role/parentId on the wire a
     // mirror can only materialize a parentless stub — a phantom second

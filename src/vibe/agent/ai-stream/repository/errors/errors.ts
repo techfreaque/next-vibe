@@ -100,6 +100,7 @@ import {
   upstreamDisconnectCode,
   upstreamHttpAttempt,
 } from "./error-utils";
+import { failureText } from "./failure-text";
 import {
   explicitUpstreamHttpStatus,
   isProviderTermsRefusalText,
@@ -1393,6 +1394,8 @@ export class StreamErrorHandler {
     } = params;
 
     const databaseError = error instanceof DrizzleQueryError ? error : null;
+    const databaseFailure =
+      databaseError && databaseFailureDiagnostics(databaseError);
     const errorMessage = databaseError
       ? ""
       : error instanceof Error
@@ -1451,7 +1454,10 @@ export class StreamErrorHandler {
     if (providerKey === "errors.providerCreditsUnavailable") {
       void reportProviderCreditsExhausted(modelConfig.apiProvider, logger);
     }
-    if (providerKey) {
+    if (databaseFailure) {
+      translationKey = "errors.answerNotSaved";
+      errorType = ErrorResponseTypes.DATABASE_ERROR;
+    } else if (providerKey) {
       // The provider said why (overload, content filter, unavailable): tell
       // the user that, not a generic "no response".
       translationKey = providerKey;
@@ -1582,7 +1588,19 @@ export class StreamErrorHandler {
                   user,
                   await getEnvAvailability(),
                 )
-              : t(translationKey),
+              : databaseFailure
+                ? t("errors.answerNotSaved", {
+                    cause:
+                      databaseFailure.driverFailure ??
+                      databaseFailure.databaseCode ??
+                      databaseFailure.errorType,
+                  })
+                : failureText(
+                    t,
+                    translationKey,
+                    providerErrorText ?? errorMessage,
+                    modelConfig.apiProvider,
+                  ),
       errorType,
     });
     const preserveAnswer =
@@ -1595,9 +1613,7 @@ export class StreamErrorHandler {
     const errorMessageId = preserveAnswer ? null : crypto.randomUUID();
     const streamErrorMeta = {
       errorType: errorName,
-      ...(databaseError && {
-        databaseFailure: databaseFailureDiagnostics(databaseError),
-      }),
+      ...(databaseFailure && { databaseFailure }),
       model,
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,

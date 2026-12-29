@@ -167,11 +167,11 @@ export async function shapeRunResult(params: {
         : "ai-run-provider-stream-error";
     return withRouteFailureSource(
       fail({
-        message: t(
-          contentFiltered
-            ? "errors.contentFiltered"
-            : (providerErrorKey ?? "errors.streamError"),
-        ),
+        message: contentFiltered
+          ? t("errors.contentFiltered")
+          : providerErrorKey
+            ? t(providerErrorKey)
+            : (headlessResult.errorText ?? t("errors.streamError")),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
       "handler-result",

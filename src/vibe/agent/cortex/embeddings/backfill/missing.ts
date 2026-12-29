@@ -23,13 +23,8 @@ import {
   DefaultFolderId,
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
-import {
-  db,
-  getLongRunningDb,
-  isDatabaseClosing,
-  retryPgliteOperation,
-} from "next-vibe/database";
-import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { db, getLongRunningDb, isDatabaseClosing } from "next-vibe/database";
+import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cortexNodes } from "../../db";
@@ -332,7 +327,8 @@ export async function writeVector(
   embedding: number[],
   logger: EndpointLogger,
 ): Promise<boolean> {
-  const updated = await retryPgliteOperation(
+  const updated = await repeatAfterConnectionLoss(
+    "node embedding",
     () =>
       db
         .update(cortexNodes)
@@ -347,12 +343,8 @@ export async function writeVector(
           ),
         )
         .returning({ id: cortexNodes.id }),
-    (error) => {
-      logger.warn("[cortex] node embedding write failed. Retrying.", {
-        nodeId: node.id,
-        ...databaseFailureDiagnostics(error),
-      });
-    },
+    logger,
+    { nodeId: node.id },
   );
   return updated.length > 0;
 }
@@ -504,7 +496,8 @@ export async function backfillMessageEmbeddings(
         continue;
       }
 
-      const updated = await retryPgliteOperation(
+      const updated = await repeatAfterConnectionLoss(
+        "message embedding",
         () =>
           db
             .update(chatMessages)
@@ -518,12 +511,8 @@ export async function backfillMessageEmbeddings(
               ),
             )
             .returning({ id: chatMessages.id }),
-        (error) => {
-          logger.warn("[cortex] message embedding write failed. Retrying.", {
-            messageId: msg.id,
-            ...databaseFailureDiagnostics(error),
-          });
-        },
+        logger,
+        { messageId: msg.id },
       );
       processed += updated.length;
       skipped += updated.length === 0 ? 1 : 0;

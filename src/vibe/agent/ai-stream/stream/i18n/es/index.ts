@@ -581,6 +581,9 @@ export const translations: typeof enTranslations = {
       "Rechazado. No se ha ejecutado ni cambiado nada. No volver a intentarlo salvo petición expresa.",
     streamError:
       "La respuesta de AI no pudo completarse. Por favor, inténtalo de nuevo.",
+    agentStopped: "El agente se detuvo antes de terminar: {{cause}}",
+    answerNotSaved:
+      "La respuesta no se pudo guardar completa por un error de la base de datos ({{cause}}). Inténtalo de nuevo.",
     pendingToolCall:
       "Una herramienta sigue funcionando en el fondo. Por favor, espere a que se complete antes de continuar.",
     streamProcessingError:

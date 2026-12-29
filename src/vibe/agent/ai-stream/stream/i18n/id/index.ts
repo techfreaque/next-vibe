@@ -579,6 +579,9 @@ export const translations: typeof enTranslations = {
     userRefusedTool:
       "Ditolak. Tidak ada yang dijalankan atau diubah. Jangan coba lagi kecuali diminta secara jelas.",
     streamError: "Respons AI gagal diselesaikan. Coba lagi.",
+    agentStopped: "Agen berhenti sebelum selesai: {{cause}}",
+    answerNotSaved:
+      "Jawaban tidak tersimpan lengkap karena kesalahan database ({{cause}}). Coba lagi.",
     pendingToolCall:
       "Ada alat yang masih berjalan di latar belakang. Tunggu sampai selesai untuk melanjutkan.",
     streamProcessingError: "Respons AI gagal diproses. Coba lagi.",

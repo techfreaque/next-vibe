@@ -1,11 +1,19 @@
 import "server-only";
 
 import { spawn } from "node:child_process";
-import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createConnection, type Socket } from "node:net";
 import { dirname, resolve as resolvePath } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 
 import { NativeRunJournal } from "./journal";
@@ -74,12 +82,27 @@ function workerEnv(): NodeJS.ProcessEnv {
   };
 }
 
-function settleLost(journal: NativeRunJournal, error: string): void {
+const LOG_TAIL_CHARS = 600;
+
+/** The last words of the worker, or nothing when it wrote none. */
+function workerLogTail(paths: NativeSupervisionPaths): string {
+  return isPrivateFile(paths.log)
+    ? readFileSync(paths.log, "utf8").trim().slice(-LOG_TAIL_CHARS)
+    : "";
+}
+
+function settleLost(
+  paths: NativeSupervisionPaths,
+  journal: NativeRunJournal,
+  reason: string,
+): void {
   const recorded = journal.recordedTerminal();
   if (recorded) {
     journal.settle(recorded);
     return;
   }
+  const tail = workerLogTail(paths);
+  const error = tail ? `${reason} ${tail}` : reason;
   journal.settle(
     { type: "settled", status: "lost", sessionId: "", error },
     { type: "turn-end", status: "failed", finalText: "", error },
@@ -136,6 +159,7 @@ export async function startNativeWorker(
       flag: "wx",
     });
     const lifetime = nativeTestLifetime(workspaceRoot);
+    const log = openSync(paths.log, "ax", 0o600);
     const child = spawn(
       process.versions.bun ? process.execPath : "bun",
       [
@@ -147,10 +171,11 @@ export async function startNativeWorker(
       ],
       {
         detached: true,
-        stdio: [lifetime?.stdin ?? "ignore", "pipe", "ignore"],
+        stdio: [lifetime?.stdin ?? "ignore", "pipe", log],
         env: workerEnv(),
       },
     );
+    closeSync(log);
     lifetime?.track(child);
     child.unref();
     const startup = Promise.withResolvers<boolean>();
@@ -173,12 +198,17 @@ export async function startNativeWorker(
       unlinkSync(paths.launch);
     }
     settleLost(
+      paths,
       journal,
       "Native worker exited before opening its control socket.",
     );
     return "unavailable";
   } catch (error) {
-    settleLost(journal, "Native worker could not start.");
+    settleLost(
+      paths,
+      journal,
+      `Native worker could not start: ${parseError(error).message}`,
+    );
     return Promise.reject(error);
   } finally {
     journal.close();
@@ -274,6 +304,7 @@ export async function followNativeWorker(
       if (!socket) {
         if (!journal.isSettled() && (refused || workerExited(journal))) {
           settleLost(
+            paths,
             journal,
             "Native worker disconnected before completing its turn.",
           );

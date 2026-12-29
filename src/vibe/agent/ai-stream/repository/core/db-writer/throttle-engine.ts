@@ -13,6 +13,7 @@ import "server-only";
 
 import { eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 
@@ -207,10 +208,16 @@ export class ThrottleEngine {
     content: string | null,
   ): Promise<void> {
     try {
-      await db
-        .update(chatMessages)
-        .set({ content, updatedAt: new Date() })
-        .where(eq(chatMessages.id, messageId));
+      await repeatAfterConnectionLoss(
+        "message content",
+        () =>
+          db
+            .update(chatMessages)
+            .set({ content, updatedAt: new Date() })
+            .where(eq(chatMessages.id, messageId)),
+        this.deps.logger,
+        { messageId },
+      );
     } catch (err) {
       this.deps.logger.error(
         "[MessageDbWriter] Failed to update message content",
@@ -313,13 +320,19 @@ export class ThrottleEngine {
         return;
       }
 
-      await db
-        .update(chatMessages)
-        .set({
-          metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
-          updatedAt: new Date(),
-        })
-        .where(eq(chatMessages.id, messageId));
+      await repeatAfterConnectionLoss(
+        "message tokens",
+        () =>
+          db
+            .update(chatMessages)
+            .set({
+              metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
+              updatedAt: new Date(),
+            })
+            .where(eq(chatMessages.id, messageId)),
+        this.deps.logger,
+        { messageId },
+      );
     } catch (err) {
       this.deps.logger.error(
         "[MessageDbWriter] Failed to write token metadata",
@@ -353,21 +366,22 @@ export class ThrottleEngine {
     try {
       const tokenMetadata = ThrottleEngine.buildTokenMetadata(tokens);
 
-      if (Object.keys(tokenMetadata).length > 0) {
-        await db
-          .update(chatMessages)
-          .set({
-            content: content.trim() || null,
-            metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
-            updatedAt: new Date(),
-          })
-          .where(eq(chatMessages.id, messageId));
-      } else {
-        await db
-          .update(chatMessages)
-          .set({ content: content.trim() || null, updatedAt: new Date() })
-          .where(eq(chatMessages.id, messageId));
-      }
+      await repeatAfterConnectionLoss(
+        "final message content",
+        () =>
+          db
+            .update(chatMessages)
+            .set({
+              content: content.trim() || null,
+              ...(Object.keys(tokenMetadata).length > 0 && {
+                metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
+              }),
+              updatedAt: new Date(),
+            })
+            .where(eq(chatMessages.id, messageId)),
+        this.deps.logger,
+        { messageId },
+      );
     } catch (err) {
       this.deps.logger.error(
         "[MessageDbWriter] Failed to write content and token metadata",
