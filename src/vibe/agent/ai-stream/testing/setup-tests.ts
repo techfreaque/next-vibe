@@ -27,6 +27,7 @@ import {
   passPreloadToChildProcesses,
 } from "next-vibe/tooling/testing/production-guard.mjs";
 import { installTestFetchGuard } from "next-vibe/tooling/testing/test-fetch-guard";
+import { installTestTempDirectory } from "next-vibe/tooling/testing/test-temp-directory";
 
 loadEnvironment();
 installTestPreload(installTestFetchGuard);
@@ -36,6 +37,7 @@ passPreloadToChildProcesses(
   ),
 );
 installTransactionGuard();
+installTestTempDirectory();
 
 // A test must never start an installed coding agent: it would use the owner's
 // account and quota. A test that needs one names its own fake.

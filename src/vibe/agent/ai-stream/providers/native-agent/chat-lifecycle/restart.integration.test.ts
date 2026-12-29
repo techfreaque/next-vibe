@@ -1256,6 +1256,7 @@ async function runPhase(
 ): Promise<void> {
   const env: NodeJS.ProcessEnv = {
     PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}`,
+    TMPDIR: tmpdir(),
     HOME: root,
     NODE_ENV: "test",
     NEXT_PUBLIC_VIBE_MODE: "dev",
@@ -1310,6 +1311,9 @@ async function runPhase(
   expect(code).toBe(0);
 }
 
+// The workspace, run directory and tools.sock must fit Unix's socket path limit.
+const restartRootPrefix = join(tmpdir(), "vnr-");
+
 async function restartCase(
   method:
     | "terminal"
@@ -1324,7 +1328,7 @@ async function restartCase(
     | "wallet-recover"
     | "wallet-live",
 ): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), "vibe-native-chat-restart-"));
+  const root = mkdtempSync(restartRootPrefix);
   const workerLifetimes: Array<() => void> = [];
   try {
     mkdirSync(join(root, "bin"));
@@ -1405,9 +1409,7 @@ function socketCanBind(): boolean {
 if (childPhase) {
   it("runs the isolated application fixture phase", async () => {
     const root = process.env["NATIVE_CHAT_RECOVERY_ROOT"] ?? "";
-    expect(root.startsWith(join(tmpdir(), "vibe-native-chat-restart-"))).toBe(
-      true,
-    );
+    expect(root.startsWith(restartRootPrefix)).toBe(true);
     if (process.env["NATIVE_CHAT_RECOVERY_METHOD"] !== "remote-receipt") {
       registerNativeTestLifetime(join(root, "workspace"), {
         stdin: NATIVE_TEST_LIFETIME_FD,
@@ -1434,7 +1436,7 @@ if (childPhase) {
   }, 110_000);
 
   it("replays a peer billing receipt after app replacement without charging either wallet again", async () => {
-    const root = mkdtempSync(join(tmpdir(), "vibe-native-chat-restart-"));
+    const root = mkdtempSync(restartRootPrefix);
     try {
       await runPhase(root, "peer-charge", "remote-receipt", false);
       await runPhase(root, "launch", "remote-receipt", true);

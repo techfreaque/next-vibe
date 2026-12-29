@@ -228,9 +228,12 @@ export function useE2E(
   // Explicit timeout: bun's 5s default cuts browser.close() short, and the
   // orphaned Chromium is then reaped mid-way through the NEXT suite.
   afterAll(async () => {
-    flushCoverage(suite);
-    await browser?.close();
-    browser = null;
+    try {
+      flushCoverage(suite);
+    } finally {
+      await browser?.close();
+      browser = null;
+    }
   }, E2E_TEST_TIMEOUT_MS);
 
   // Fixture folders are slugified + cut to 60 chars, so long suite ids leave

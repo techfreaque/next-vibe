@@ -9,8 +9,6 @@
  * run-release.sh starts it for the exported commit, without the project's .env.
  */
 
-import { mkdtemp, rmdir, unlink } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { Glob } from "bun";
@@ -255,19 +253,12 @@ async function runShard(): Promise<number> {
 }
 
 async function runWithDatabaseSnapshot(): Promise<number> {
-  const snapshotDirectory = await mkdtemp(join(tmpdir(), "vibe-test-schema-"));
-  const snapshotPath = join(snapshotDirectory, "schema.tar");
-  try {
-    const snapshot = await buildTestDatabaseSnapshot();
-    await Bun.write(snapshotPath, snapshot);
-    process.env.VIBE_TEST_DATABASE_SNAPSHOT = snapshotPath;
-    return await runShard();
-  } finally {
-    if (await Bun.file(snapshotPath).exists()) {
-      await unlink(snapshotPath);
-    }
-    await rmdir(snapshotDirectory);
-  }
+  using scratch = createTestTempDirectory();
+  const snapshotPath = join(scratch.path, "schema.tar");
+  const snapshot = await buildTestDatabaseSnapshot();
+  await Bun.write(snapshotPath, snapshot);
+  process.env.VIBE_TEST_DATABASE_SNAPSHOT = snapshotPath;
+  return await runShard();
 }
 
 void runWithDatabaseSnapshot().then((code) => process.exit(code));
