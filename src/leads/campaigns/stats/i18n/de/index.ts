@@ -4,30 +4,30 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
-  title: "Kampagnen-Leistung",
+  title: "Ergebnisse aller E-Mails",
   description:
-    "Geht Kampagnen-Mail raus, was hängt in der Queue und wie schlägt sich jede Journey",
+    "Sieh, wie viele E-Mails deine Empfänger bekommen, geöffnet oder angeklickt haben.",
   enums: {
     emailJourneyVariantFilter: {
       all: "Alle",
       uncensoredConvert: "Unzensierter Konverter",
       sideHustle: "Nebenverdienst",
       quietRecommendation: "Stille Empfehlung",
-      signupNurture: "Anmeldungs-Nurturing",
+      signupNurture: "E-Mails nach der Anmeldung",
       retention: "Kundenbindung",
       winback: "Rückgewinnung",
-      newsletterMay2026: "Newsletter Mai 2026",
-      newsletterNov2026: "Newsletter November 2026",
+      newsletterMay2026: "Rundbrief Mai 2026",
+      newsletterNov2026: "Rundbrief November 2026",
     },
     emailJourneyVariant: {
       uncensoredConvert: "Unzensierter Konverter",
       sideHustle: "Nebenverdienst",
       quietRecommendation: "Stille Empfehlung",
-      signupNurture: "Anmeldungs-Nurturing",
+      signupNurture: "E-Mails nach der Anmeldung",
       retention: "Kundenbindung",
       winback: "Rückgewinnung",
-      newsletterMay2026: "Newsletter Mai 2026",
-      newsletterNov2026: "Newsletter November 2026",
+      newsletterMay2026: "Rundbrief Mai 2026",
+      newsletterNov2026: "Rundbrief November 2026",
     },
     emailCampaignStageFilter: {
       all: "Alle",
@@ -43,15 +43,15 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Kampagnen-Leistung",
+    title: "Ergebnisse aller E-Mails",
     titleShort: "Kampagnen",
     description:
-      "Engine-Status, Queue-Zustand und E-Mail-Leistung im Verlauf: gesendet, geöffnet, geklickt, abgemeldet, gebounct und fehlgeschlagen pro Journey-Variante, Stufe und Sprache. Jede Zahl öffnet die passenden Leads.",
+      "Vergleiche, wie viele E-Mails je Folge, Stufe und Sprache verschickt, geöffnet und angeklickt wurden. Die Zahlen führen zu den passenden Kontakten.",
     fields: {
       journeyVariant: {
-        label: "Journey-Variante",
-        description: "Nur diese E-Mail-Journey",
-        placeholder: "Jede Journey",
+        label: "E-Mail-Folge",
+        description: "Nur diese E-Mail-Folge",
+        placeholder: "Jede E-Mail-Folge",
       },
       stage: {
         label: "Stufe",
@@ -60,21 +60,21 @@ export const translations: typeof enTranslations = {
       },
       locale: {
         label: "Sprache",
-        description: "Gerenderte Locale (de-DE) oder Sprache (de)",
+        description: "Grenze die Übersicht nach der Sprache der E-Mails ein.",
         placeholder: "Jede Sprache",
       },
     },
     response: {
-      variantTrend: "Gesendet nach Journey",
+      variantTrend: "Gesendet nach E-Mail-Folge",
       window: "Zeitraum",
-      engine: "Engine-Status",
-      queue: "Queue-Zustand",
+      engine: "Versandstatus",
+      queue: "Wartende E-Mails",
       kpis: "Kennzahlen",
       totals: "Summen",
       trend: "Gesendet, geöffnet, geklickt",
-      problems: "Fehler, Bounces, Abmeldungen",
-      funnel: "E-Mail-Funnel",
-      byVariant: "Nach Journey-Variante",
+      problems: "Fehler, unzustellbare E-Mails, Abmeldungen",
+      funnel: "Vom Versand zum Klick",
+      byVariant: "Nach E-Mail-Folge",
       byStage: "Nach Stufe",
       byLocale: "Nach Sprache",
       topErrors: "Häufigste Sendefehler",
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Nicht autorisiert",
-        description: "Sie müssen angemeldet sein",
+        description: "Melde dich an, um die Ergebnisse zu sehen.",
       },
       forbidden: {
         title: "Verboten",
@@ -109,54 +109,54 @@ export const translations: typeof enTranslations = {
   widget: {
     noSends: "In diesem Zeitraum wurde keine E-Mail versendet.",
     bounceProcessingOff:
-      "Die Bounce-Verarbeitung ist aus. Die Zahl kann zu niedrig sein.",
+      "Unzustellbare E-Mails werden gerade nicht erfasst. Ihre Zahl kann höher sein.",
     groups: {
       now: "Jetzt",
       period: "Im gewählten Zeitraum",
     },
     stuck: "Kein Versand im Zeitraum",
-    title: "Kampagnen-Leistung",
+    title: "Ergebnisse aller E-Mails",
     loading: "Kampagnenzahlen werden geladen...",
     filters: "Filter",
-    openQueue: "Queue öffnen",
+    openQueue: "Wartende E-Mails ansehen",
     empty: "Keine Sendungen in diesem Zeitraum.",
     emptySendingOff:
       "Keine Sendungen in diesem Zeitraum. Der Versand ist aus, siehe oben.",
-    noProblems: "Keine Fehler, Bounces oder Abmeldungen in diesem Zeitraum.",
+    noProblems:
+      "Keine Fehler, unzustellbare E-Mails oder Abmeldungen in diesem Zeitraum.",
     noErrors: "Keine Sendefehler in diesem Zeitraum.",
     sentNoteOff:
-      "Null Sendungen heißt hier: die Engine ist aus. Nicht: niemand reagiert.",
+      "Der Versand ist ausgeschaltet. Deshalb gehen zurzeit keine fälligen E-Mails raus.",
     errors: {
       duplicate: "Übersprungen: doppelter Empfänger",
-      statusChange: "Übersprungen: Lead ist jetzt {{status}}",
+      statusChange: "Übersprungen: Kontakt ist jetzt {{status}}",
     },
     engine: {
       dryRun: "Testmodus",
       dryRunNote: "Im Testmodus werden keine echten E-Mails verschickt.",
       delayed: "Versand verzögert",
-      delayedNote: "Cron-Status und Versandzeitplan prüfen.",
+      delayedNote: "Prüf den Zeitplan und die letzten Versandversuche.",
       waiting: "Erster Lauf steht aus",
       waitingNote: "Der Versand ist geplant. Der erste Lauf steht noch aus.",
       details: "Automatisierungsdetails",
       missingSummary: "Für den Versand fehlt ein Zeitplan.",
       disabledSummary: "Der Versand ist deaktiviert.",
       starterOff:
-        "Auch campaign-starter ist aus: keine neuen Leads starten eine Journey.",
-      otherPath:
-        "Diese kamen über einen anderen Weg (Blast oder manueller Lauf), nicht vom Dispatcher.",
-      openDispatcher: "Dispatcher-Einstellungen öffnen",
+        "Die Automatik nimmt gerade keine neuen Kontakte in eine E-Mail-Folge auf.",
+      otherPath: "Diese E-Mails wurden als Rundbrief oder von Hand versendet.",
+      openDispatcher: "Versandeinstellungen ansehen",
       neverSent: "Noch nie wurde eine Kampagnen-E-Mail gesendet.",
       lastSend: "Letzter Versand {{when}}. Gesendet in 24 h: {{count}}.",
       offTitle: "Versand ist aus",
-      failingTitle: "Dispatcher schlägt fehl ({{count}} Läufe in Folge)",
+      failingTitle: "{{count}} Versandversuche in Folge fehlgeschlagen",
       onTitle: "Versand läuft",
       missing:
-        "Der email-campaigns-Dispatcher hat keinen Cron-Zeitplan. {{count}} fällige E-Mails liegen in der Queue und gehen nie raus, bis er eingeplant ist.",
+        "{{count}} E-Mails sind fällig. Lege einen Zeitplan fest, damit sie verschickt werden.",
       disabled:
-        "Der email-campaigns-Dispatcher ist deaktiviert. {{count}} fällige E-Mails warten in der Queue.",
+        "Der automatische Versand ist aus. {{count}} fällige E-Mails warten.",
       on: "Letzter Lauf {{last}}, nächster Lauf {{next}}.",
       noError: "Keine Fehlermeldung gespeichert.",
-      openDue: "{{count}} Leads zeigen",
+      openDue: "{{count}} Kontakte zeigen",
       state: {
         dryRun: "Testmodus",
         delayed: "Versand verzögert",
@@ -169,29 +169,30 @@ export const translations: typeof enTranslations = {
     },
     queue: {
       oldestBiggest:
-        "{{emails}} Leads. Größter Rückstau: {{journey}} ({{count}} E-Mails)",
+        "{{emails}} Kontakte. Größter Rückstau: {{journey}} ({{count}} E-Mails)",
       stuckClaims: "Stockender Versand",
       stuckClaimsHint: "Der Versand wurde begonnen, aber noch nicht bestätigt.",
       stuckDaysHint: "Fällig seit {{when}}",
       stuckDays: "Älteste fällig, Tage",
       nothingScheduled: "Nichts geplant",
       dueNow: "Fällige E-Mails",
-      oldest: "{{emails}} Leads warten",
+      oldest: "{{emails}} Kontakte warten",
       nothingDue: "Nichts wartet",
       scheduled: "Für später geplant",
       scheduledHint: "{{count}} in den nächsten 24 h, nächste {{when}}",
     },
     kpi: {
       bouncedOff:
-        "bounce-processor ist aus, Bounces fehlen evtl. {{rate}} der gesendeten",
+        "{{rate}} der verschickten E-Mails kamen zurück. Weitere Rückläufer können fehlen, weil die Erfassung aus ist.",
       ofSentRate: "{{rate}} der gesendeten",
-      skippedHint: "Duplikat- und Status-Skips nicht gezählt: {{count}}",
+      skippedHint:
+        "{{count}} übersprungen, weil die Adresse doppelt war oder sich der Kontaktstatus geändert hat.",
       sent: "Gesendet",
       openRate: "Öffnungsrate",
       clickRate: "Klickrate",
       ofSent: "{{count}} der gesendeten E-Mails",
       unsubscribed: "Abgemeldet",
-      bounced: "Gebounct",
+      bounced: "Unzustellbar",
       failed: "Sendefehler im Zeitraum",
     },
     series: {
@@ -199,26 +200,25 @@ export const translations: typeof enTranslations = {
       opened: "Geöffnet",
       clicked: "Geklickt",
       failed: "Sendefehler",
-      bounced: "Gebounct",
+      bounced: "Unzustellbar",
       unsubscribed: "Abgemeldet",
     },
     charts: {
       errorsHint:
-        "Nur echte Fehler. Duplikat- und Status-Skips ausgeblendet: {{count}}",
-      variantTrendHint:
-        "Gesendete E-Mails pro Intervall, nach Journey-Variante",
-      variantTrend: "Gesendet nach Journey",
+        "{{count}} ausgelassene E-Mails wegen doppelter Adressen oder geändertem Kontaktstatus sind hier nicht gezählt.",
+      variantTrendHint: "Gesendete E-Mails pro Intervall, nach E-Mail-Folge",
+      variantTrend: "Gesendet nach E-Mail-Folge",
       trend: "Gesendet, geöffnet, geklickt",
       trendHint:
-        "Nach Versandtag: gesendete E-Mails und wie viele davon später geöffnet oder geklickt wurden. Tag anklicken für diese Leads.",
+        "Nach Versandtag: gesendete E-Mails und wie viele davon später geöffnet oder geklickt wurden. Tag anklicken für diese Kontakte.",
       problems: "Probleme",
       problemsHint:
-        "Fehlgeschlagene Sendungen, Bounces und Abmeldungen pro Intervall",
-      funnel: "E-Mail-Funnel",
+        "Fehlgeschlagene Sendungen, unzustellbare E-Mails und Abmeldungen pro Intervall",
+      funnel: "Vom Versand zum Klick",
       funnelHint: "Im Zeitraum gesendete E-Mails und was Empfänger damit taten",
-      byVariant: "Nach Journey-Variante",
+      byVariant: "Nach E-Mail-Folge",
       byVariantHint:
-        "Im Zeitraum gesendet. Fällig = wartet jetzt in der Queue.",
+        "Die Sendungen stammen aus dem gewählten Zeitraum. Fällige E-Mails warten gerade auf den Versand.",
       byStage: "Nach Stufe",
       byLocale: "Nach Sprache",
       errors: "Sendefehler",
@@ -229,16 +229,16 @@ export const translations: typeof enTranslations = {
       openRate: "Öffn.",
       clickRate: "Klick",
       unsubscribed: "Abm.",
-      bounced: "Bounce",
+      bounced: "Unzustellbar",
       due: "Fällige E-Mails",
-      variant: "Journey",
+      variant: "E-Mail-Folge",
       stage: "Stufe",
       locale: "Sprache",
       error: "Fehler",
       count: "Anzahl",
     },
     definitions:
-      "Öffnungs- und Klickrate zählen im Zeitraum gesendete E-Mails, die irgendwann geöffnet oder geklickt wurden. Fällig = ausstehend und in der Vergangenheit geplant: nur der email-campaigns-Dispatcher verschickt sie. Sprache = gerenderte Locale, sonst Sprache und Land des Leads.",
+      "Öffnungen und Klicks gehören zum Versandtag der E-Mail. Fällig heißt, dass der geplante Zeitpunkt schon vorbei ist und die E-Mail noch auf den Versand wartet.",
   },
   figures: {
     latestNewsletter: "Letzter Rundbrief",

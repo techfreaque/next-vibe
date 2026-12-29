@@ -5,12 +5,12 @@ export const translations: typeof enTranslations = {
   tag: "E-Mail-Kampagnen",
   task: {
     description:
-      "Automatisierte E-Mail-Kampagnen an Leads basierend auf deren Phase und Timing senden",
+      "Verschickt fällige E-Mails automatisch zum gewählten Zeitpunkt.",
   },
   errors: {
     unauthorized: {
       title: "Nicht autorisiert",
-      description: "Authentifizierung erforderlich",
+      description: "Melde dich an, um fortzufahren.",
     },
     forbidden: {
       title: "Verboten",
@@ -48,11 +48,11 @@ export const translations: typeof enTranslations = {
   post: {
     title: "E-Mail-Kampagnen",
     titleShort: "Kampagnen senden",
-    description: "E-Mail-Kampagnen für Leads verarbeiten",
+    description: "Fällige E-Mails an Kontakte verschicken",
     errors: {
       unauthorized: {
         title: "Nicht autorisiert",
-        description: "Authentifizierung erforderlich",
+        description: "Melde dich an, um fortzufahren.",
       },
       forbidden: { title: "Verboten", description: "Zugriff verboten" },
       validation: {
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Serverfehler",
-        description: "Interner Serverfehler aufgetreten",
+        description: "Versuch es erneut.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -83,8 +83,8 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       batchSize: {
-        label: "Batch-Größe",
-        description: "Anzahl der Leads pro Batch",
+        label: "Kontakte pro Runde",
+        description: "So viele Kontakte werden zusammen verarbeitet.",
       },
       maxEmailsPerRun: {
         label: "Max. E-Mails pro Durchlauf",
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       emailsScheduled: "Geplante E-Mails",
       emailsSent: "Gesendete E-Mails",
       emailsFailed: "Fehlgeschlagene E-Mails",
-      leadsProcessed: "Verarbeitete Leads",
+      leadsProcessed: "Verarbeitete Kontakte",
     },
     success: {
       title: "Erfolg",
@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Nicht autorisiert",
-        description: "Authentifizierung erforderlich",
+        description: "Melde dich an, um fortzufahren.",
       },
       forbidden: { title: "Verboten", description: "Zugriff verboten" },
       validation: {
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Serverfehler",
-        description: "Interner Serverfehler aufgetreten",
+        description: "Versuch es erneut.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -144,12 +144,12 @@ export const translations: typeof enTranslations = {
     },
     response: {
       enabled: "Aktiviert",
-      dryRun: "Testmodus",
-      batchSize: "Batch-Größe",
+      dryRun: "Probelauf der Versandautomatik",
+      batchSize: "Kontakte pro Runde",
       maxEmailsPerRun: "Max. E-Mails pro Durchlauf",
       schedule: "Zeitplan",
       priority: "Priorität",
-      timeout: "Timeout",
+      timeout: "Höchstdauer",
       retries: "Wiederholungen",
       retryDelay: "Wiederholungsverzögerung",
     },
@@ -168,12 +168,12 @@ export const translations: typeof enTranslations = {
         "E-Mail-Kampagnen-Hintergrundaufgabe aktivieren oder deaktivieren",
     },
     dryRun: {
-      label: "Testmodus",
+      label: "Probelauf der Versandautomatik",
       description: "E-Mails verarbeiten ohne sie zu senden",
     },
     batchSize: {
-      label: "Batch-Größe",
-      description: "Anzahl der zu verarbeitenden Leads pro Batch (1–100)",
+      label: "Kontakte pro Runde",
+      description: "Wähle, wie viele Kontakte zusammen verarbeitet werden.",
     },
     maxEmailsPerRun: {
       label: "Max. E-Mails pro Durchlauf",
@@ -182,14 +182,14 @@ export const translations: typeof enTranslations = {
     },
     schedule: {
       label: "Zeitplan",
-      description: "Cron-Ausdruck für die E-Mail-Kampagnen-Ausführung",
+      description: "Lege fest, wann die fälligen E-Mails verschickt werden.",
     },
     priority: {
       label: "Priorität",
-      description: "Prioritätsstufe für die Task-Ausführung",
+      description: "Lege fest, wie dringend der Versand ist.",
     },
     timeout: {
-      label: "Timeout (ms)",
+      label: "Höchstdauer (ms)",
       description: "Maximale Ausführungszeit in Millisekunden",
     },
     retries: {
@@ -220,22 +220,22 @@ export const translations: typeof enTranslations = {
     save: "Einstellungen speichern",
     guidanceTitle: "E-Mail-Kampagnen-Hintergrundaufgabe konfigurieren",
     guidanceDescription:
-      "E-Mail-Kampagnen-Cron-Task aktivieren/deaktivieren und Zeitplan, Batch-Größe konfigurieren.",
+      "Schalte den automatischen Versand ein oder aus und leg fest, wann er läuft.",
     runButton: "Jetzt ausführen",
     running: "Wird ausgeführt...",
     done: "Fertig",
     sections: {
       general: "Allgemein",
       generalDescription:
-        "Hauptsteuerung für E-Mail-Kampagnen-Task und Testmodus.",
+        "Schalte den Versand ein oder prüf den Ablauf ohne Zustellung.",
       schedule: "Zeitplan",
-      scheduleDescription: "Cron-Zeitplan für E-Mail-Versand festlegen.",
+      scheduleDescription: "Wähle, wann die E-Mails verschickt werden.",
       processing: "Verarbeitung",
       processingDescription:
-        "Konfigurieren Sie, wie viele Leads und E-Mails pro Durchlauf verarbeitet werden.",
+        "Wähle, wie viele Kontakte und E-Mails pro Durchlauf verarbeitet werden.",
       advanced: "Erweitert",
       advancedDescription:
-        "Task-Ausführungseinstellungen wie Priorität, Timeouts und Wiederholungsverhalten.",
+        "Bestimme die Dauer und was bei einem Fehler passiert.",
     },
   },
 };

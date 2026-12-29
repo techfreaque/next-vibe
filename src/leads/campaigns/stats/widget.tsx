@@ -9,6 +9,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadsI18n } from "next-vibe/identity/lead/i18n";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
@@ -359,7 +360,7 @@ export function CampaignStatsWidget({
     chips.push({
       key: "locale",
       label: t("get.fields.locale.label"),
-      value: localeFilter,
+      value: formatLocaleDisplayName(localeFilter, locale),
       onRemove: () => {
         form.setValue("locale", "", { shouldDirty: true });
         submit();
@@ -832,7 +833,7 @@ export function CampaignStatsWidget({
 
       rows={value.byLocale.map((row): BreakdownTableRow => ({
         id: row.key ?? "none",
-        label: row.key ?? "-",
+        label: formatLocaleDisplayName(row.key, locale) || "-",
         values: perfValues(row.metrics),
         onClick: () =>
           openQueue({
@@ -915,6 +916,24 @@ export function CampaignStatsWidget({
           </Button>
         }
       />
+      {toolbar}
+      {filters}
+      {formAlert}
+      <Span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {t("widget.groups.period")}
+      </Span>
+      {performanceTiles}
+      {kpis.sent.value > 0 ? (
+        trendChart
+      ) : (
+        <EmptyBlock title={t("widget.noSends")} />
+      )}
+      {problemChart}
+      {kpis.sent.value > 0 && variantTrendChart}
+      {variantTable}
+      {stageTable}
+      {localeTable}
+      {errorTable}
       <EngineStatus
         dispatcher={engine.dispatcher}
         tasks={engine.tasks}
@@ -939,24 +958,6 @@ export function CampaignStatsWidget({
         {t("widget.groups.now")}
       </Span>
       {queueTiles}
-      {toolbar}
-      {filters}
-      {formAlert}
-      <Span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {t("widget.groups.period")}
-      </Span>
-      {performanceTiles}
-      {kpis.sent.value > 0 ? (
-        trendChart
-      ) : (
-        <EmptyBlock title={t("widget.noSends")} />
-      )}
-      {problemChart}
-      {kpis.sent.value > 0 && variantTrendChart}
-      {variantTable}
-      {stageTable}
-      {localeTable}
-      {errorTable}
       <Span className="text-xs text-muted-foreground">
         {t("widget.definitions")}
       </Span>

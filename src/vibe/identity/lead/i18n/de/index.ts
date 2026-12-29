@@ -1183,14 +1183,14 @@ export const translations: typeof enTranslations = {
                   "Reaktivierungskampagne für Nutzer, die inaktiv geworden sind oder abgebrochen haben",
               },
               newsletterMay2026: {
-                name: "Newsletter Mai 2026",
+                name: "Rundbrief Mai 2026",
                 description:
                   "Einmaliger Newsletter über Cortex, Dreamer, Autopilot und Mediengenerierung",
                 longDescription:
                   "Produkt-Update-Newsletter Mai 2026 für alle registrierten Nutzer mit ehrlichem Bug-Eingeständnis und Feature-Highlights",
               },
               newsletterNov2026: {
-                name: "Newsletter November 2026",
+                name: "Rundbrief November 2026",
                 description:
                   "Einmaliger Reaktivierungs-Newsletter: ein Begleiter auf deiner Seite, dein Filter und ein günstigeres Standardmodell",
                 longDescription:
@@ -5187,22 +5187,22 @@ export const translations: typeof enTranslations = {
       uncensoredConvert: "Unzensierter Konverter",
       sideHustle: "Nebenverdienst",
       quietRecommendation: "Stille Empfehlung",
-      signupNurture: "Anmeldungs-Nurturing",
+      signupNurture: "E-Mails nach der Anmeldung",
       retention: "Kundenbindung",
       winback: "Rückgewinnung",
-      newsletterMay2026: "Newsletter Mai 2026",
-      newsletterNov2026: "Newsletter November 2026",
+      newsletterMay2026: "Rundbrief Mai 2026",
+      newsletterNov2026: "Rundbrief November 2026",
     },
     emailJourneyVariantFilter: {
       all: "Alle",
       uncensoredConvert: "Unzensierter Konverter",
       sideHustle: "Nebenverdienst",
       quietRecommendation: "Stille Empfehlung",
-      signupNurture: "Anmeldungs-Nurturing",
+      signupNurture: "E-Mails nach der Anmeldung",
       retention: "Kundenbindung",
       winback: "Rückgewinnung",
-      newsletterMay2026: "Newsletter Mai 2026",
-      newsletterNov2026: "Newsletter November 2026",
+      newsletterMay2026: "Rundbrief Mai 2026",
+      newsletterNov2026: "Rundbrief November 2026",
     },
     sortOrder: {
       asc: "Aufsteigend",

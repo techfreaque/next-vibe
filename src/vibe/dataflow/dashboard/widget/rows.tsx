@@ -191,8 +191,8 @@ export function Rows({
   };
   if (result.rows.length === 0 || !name) {
     return (
-      <Section {...frame}>
-        <Note>{t("view.empty")}</Note>
+      <Section {...frame} note={undefined}>
+        <Note>{result.note || t("view.empty")}</Note>
       </Section>
     );
   }
