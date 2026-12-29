@@ -1296,6 +1296,8 @@ export class ServerStartRepository {
                   occurrenceEvidence: {
                     ...stealSample,
                     ...stallTimerOccurrence(profile),
+                    nativeBodyReads: stall?.nativeBodyReads,
+                    largeResponses: stall?.largeResponses,
                   },
                   hostCpuStealEvidence,
                   stallTaskOverlaps: stall?.taskOverlaps,
