@@ -8566,7 +8566,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     labels: {
       "en-US": "Employees",
       "en-GLOBAL": "Employees",
-      "de-DE": "Mitarbeiter",
+      "de-DE": "Personal",
       "pl-PL": "Pracownicy",
       "fr-FR": "Employés",
       "it-IT": "Dipendenti",
@@ -8731,7 +8731,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "Requests",
               "en-GLOBAL": "Requests",
-              "de-DE": "Anträge",
+              "de-DE": "Alle Abwesenheiten",
               "pl-PL": "Wnioski",
               "fr-FR": "Demandes",
               "it-IT": "Richieste",
@@ -8747,7 +8747,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "Allowances",
               "en-GLOBAL": "Allowances",
-              "de-DE": "Kontingente",
+              "de-DE": "Urlaubstage zuteilen",
               "pl-PL": "Przydziały",
               "fr-FR": "Allocations",
               "it-IT": "Assegnazioni",

@@ -20679,9 +20679,7 @@ const chunk1: EndpointMeta[] = [
         rows: "requests",
         identity: "id",
         title: "employeeName",
-        presentation: {
-          priority: ["status", "amount", "startDate", "typeName", "endDate"],
-        },
+        presentation: { priority: ["status", "amount", "typeName"] },
         columns: [
           "employeeName",
           "typeName",
@@ -20690,7 +20688,14 @@ const chunk1: EndpointMeta[] = [
           "amount",
           "status",
         ],
-        filters: ["search", "scope", "status", "employeeId", "typeId"],
+        filters: [
+          "search",
+          "scope",
+          "status",
+          "employeeId",
+          "typeId",
+          "nextWeek",
+        ],
         paging: {
           kind: "page",
           page: "page",
@@ -20700,10 +20705,15 @@ const chunk1: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         group: { field: "status", filter: "status" },
-        calendar: { basis: "date", field: "startDate" },
+        calendar: { basis: "date", field: "startDate", endField: "endDate" },
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["scope", "status"],
         presets: [
+          {
+            id: "next-week",
+            title: "workflow.nextWeek",
+            request: { nextWeek: true },
+          },
           {
             id: "to-approve",
             title: "enums.requestScope.toApprove",
@@ -20734,6 +20744,7 @@ const chunk1: EndpointMeta[] = [
             path: ["hr", "time-off", "request", "[requestId]", "submit"],
             bind: { urlPathParams: { requestId: "id" } },
             placement: "button",
+            showOnPhone: true,
             openForm: true,
             when: { field: "canSubmit", in: [true] },
           },
@@ -20742,6 +20753,7 @@ const chunk1: EndpointMeta[] = [
             path: ["hr", "time-off", "request", "[requestId]", "approve"],
             bind: { urlPathParams: { requestId: "id" } },
             placement: "button",
+            showOnPhone: true,
             openForm: true,
             when: { field: "canDecide", in: [true] },
           },
