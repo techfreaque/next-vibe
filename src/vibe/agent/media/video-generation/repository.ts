@@ -23,7 +23,7 @@ import {
   markHttpRefusalReported,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { formatCreditPrice } from "@/products/credit-money";
@@ -195,6 +195,7 @@ function providerFailure(
     model: string;
     apiProvider: ApiProvider;
     referenceCount: number;
+    providerReceipt?: LoggerMetadata;
   },
   /** lessFilteredModelNames: the models a content refusal offers. */
   lessFiltered: string,
@@ -1422,7 +1423,8 @@ export class VideoGenerationRepository {
       });
 
       if (!generationResult.success) {
-        const denialCode = httpFailureSource(generationResult)?.denialCode;
+        const failureSource = httpFailureSource(generationResult);
+        const denialCode = failureSource?.denialCode;
         if (
           pendingVideoJobId(generationResult) ||
           denialCode === AIMLAPI_VIDEO_ACCOUNT_POLICY ||
@@ -1459,6 +1461,10 @@ export class VideoGenerationRepository {
             t,
             logger,
             {
+              ...(denialCode === VENICE_VIDEO_POLICY_REFUSAL &&
+                failureSource?.evidence && {
+                  providerReceipt: failureSource.evidence,
+                }),
               model: videoModel.id,
               apiProvider: videoModel.apiProvider,
               referenceCount: resolvedFrameReferences?.length ?? 0,

@@ -10,7 +10,7 @@ import {
 import { parseJsonData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { FIXTURE_REPLAY_HEADER } from "../../../ai-stream/testing/fetch-cache";
@@ -278,6 +278,7 @@ function veniceHttpFailure(
   detail: string,
   status: number,
   t: VideoGenerationT,
+  receipt?: LoggerMetadata,
 ): ResponseType<never> {
   if (status === 422) {
     return withRouteFailureSource(
@@ -290,6 +291,7 @@ function veniceHttpFailure(
       }),
       "handler-result",
       VENICE_VIDEO_POLICY_REFUSAL,
+      receipt,
     );
   }
   if (status === 409) {
@@ -625,7 +627,10 @@ export async function generateVideoWithVenice(params: {
             { ...receipt, httpStatus: retrieveRes.status },
           );
         }
-        return veniceHttpFailure(detail, retrieveRes.status, t);
+        return veniceHttpFailure(detail, retrieveRes.status, t, {
+          ...receipt,
+          httpStatus: retrieveRes.status,
+        });
       }
 
       let statusData: VeniceVideoRetrieveResponse;

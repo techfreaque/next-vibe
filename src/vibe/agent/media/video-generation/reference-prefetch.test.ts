@@ -346,7 +346,7 @@ it.each([
     const providerPoll = mock(() =>
       isVenice
         ? Response.json(
-            { error: reason, ...(jobFailed && { credits_refunded: true }) },
+            { error: reason, credits_refunded: true },
             { status: 422, headers: { "x-venice-request-id": "fixture-poll-422" } },
           )
         : Response.json({ status: "error", error: { message: reason } }),
@@ -410,6 +410,20 @@ it.each([
         // Venice's adapter wrote the refusal's error row (checked below), so
         // the tool log adds no second one (prod 12-27, W2PJIOXZYSEGPILw).
         expect(hasReportedHttpRefusal(result)).toBe(isVenice && !jobFailed);
+        if (isVenice && !jobFailed) {
+          expect(httpFailureSource(result)).toMatchObject({
+            denialCode: "video-provider-content-rejected",
+            evidence: {
+              providerReceipt: {
+                httpStatus: 422,
+                providerRequestId: "fixture-poll-422",
+                providerJobId: "fixture-venice-policy",
+                providerFailureKind: "content-policy",
+                providerCreditsRefunded: true,
+              },
+            },
+          });
+        }
         if (jobFailed) {
           expect(result.errorType.errorKey).toBe(
             ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
@@ -434,7 +448,7 @@ it.each([
             status: 422,
             providerRequestId: "fixture-poll-422",
             providerJobId: "fixture-venice-policy",
-            providerCreditsRefunded: jobFailed ? true : null,
+            providerCreditsRefunded: true,
           },
         });
       }
