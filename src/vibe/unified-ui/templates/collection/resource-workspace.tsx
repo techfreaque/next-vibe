@@ -101,6 +101,7 @@ export interface ResourceRowLink {
 export interface ResourceRowView {
   key: string;
   title: string;
+  wrapTitle?: boolean;
   summary?: string;
   reference?: string;
   /** The column the reference comes from: shown once, not again as a fact. */
@@ -285,11 +286,14 @@ function RowTitle({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const tone = row.untitled && "font-normal text-muted-foreground italic";
+  const overflow = row.wrapTitle
+    ? "whitespace-normal wrap-anywhere"
+    : "truncate whitespace-nowrap";
   if (!row.open) {
     return (
       <Span
         title={row.title}
-        className={cn("block min-w-0 max-w-full truncate", tone, className)}
+        className={cn("block min-w-0 max-w-full", overflow, tone, className)}
       >
         {row.title}
       </Span>
@@ -302,7 +306,8 @@ function RowTitle({
       variant="ghost"
       size="unset"
       className={cn(
-        "block h-auto max-w-full min-w-0 justify-start truncate rounded-sm p-0 text-start font-medium whitespace-nowrap hover:bg-transparent hover:underline",
+        "block h-auto max-w-full min-w-0 justify-start rounded-sm p-0 text-start font-medium hover:bg-transparent hover:underline",
+        overflow,
         tone,
         className,
       )}
@@ -1282,12 +1287,14 @@ export function ResourceWorkspace({
           !tag && align === "start" && !row.empty?.includes(id),
       )
       .slice(0, 2);
-  const phoneReference = (row: ResourceRowView): JSX.Element | null =>
-    row.reference ? (
+  const phoneReference = (row: ResourceRowView): JSX.Element | null => {
+    const summary = row.reference ?? row.summary;
+    return summary ? (
       <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">
-        {row.reference}
+        {summary}
       </Span>
     ) : null;
+  };
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
     <Div
       key={row.key}

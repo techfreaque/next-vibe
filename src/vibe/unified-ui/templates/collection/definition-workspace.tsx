@@ -1062,6 +1062,7 @@ export function DefinitionWorkspace({
     return {
       key: id,
       title: name ?? panelT("untitled"),
+      wrapTitle: view.presentation?.wrapTitle,
       summary: referenceField ? undefined : detail,
       reference:
         referenceField && referenceLabel !== name ? referenceLabel : undefined,
@@ -1298,7 +1299,7 @@ export function DefinitionWorkspace({
     <Div
       role="tablist"
       ariaLabel={t("allViews")}
-      className="flex min-w-0 flex-wrap gap-1 border-b @2xl/rw:flex-nowrap @2xl/rw:overflow-x-auto @2xl/rw:overflow-y-hidden"
+      className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto overflow-y-hidden border-b"
     >
       {[
         {

@@ -176,6 +176,7 @@ export const resourceViewSchema = z.strictObject({
   presentation: z
     .strictObject({
       heading: fieldKey.optional(),
+      wrapTitle: z.literal(true).optional(),
       reference: fieldKey.optional(),
       priority: fieldList.optional(),
     })
@@ -482,6 +483,7 @@ type AuthoredView<
   title: MatchingKey<TRow, string | number | null | undefined>;
   presentation?: {
     heading?: MatchingKey<TRow, string | number | null | undefined>;
+    wrapTitle?: true;
     reference?: VisibleColumnKey<TFields, TRows, TRow>;
     priority?: VisibleColumnKey<TFields, TRows, TRow>[];
   };
