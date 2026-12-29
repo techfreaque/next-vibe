@@ -145,6 +145,12 @@ export const translations: typeof enTranslations = {
     a710: "Akun laba rugi",
   },
   /** Labels of the standard template accounts, keyed the same way. */
+  /** Accounts that modules add later on. */
+  added: {
+    offsetClearing: "Saling hapus antara pelanggan dan pemasok",
+    processorClearing: "Pembayaran kartu dalam perjalanan",
+    prepaidCredits: "Kredit yang dijual di muka",
+  },
   standard: {
     a1000: "Aset",
     a1100: "Aset lancar",

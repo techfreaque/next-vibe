@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, count, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, count, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -34,6 +34,7 @@ import {
 } from "../../enum";
 import { nextAccountingDay } from "../../shared/journal-validation";
 import { templateAccountLabel } from "../../templates/labels";
+import { TECHNICAL_ACCOUNT_CODES } from "../technical-accounts";
 import type {
   CoaAccountListRequestOutput,
   CoaAccountListResponseOutput,
@@ -138,6 +139,9 @@ export class CoaAccountListRepository {
         inArray(accountNodes.companyId, companyIds),
         data.postableOnly ? eq(accountNodes.isPostable, true) : undefined,
         data.postableOnly ? eq(accountNodes.isActive, true) : undefined,
+        data.postableOnly
+          ? notInArray(accountNodes.code, TECHNICAL_ACCOUNT_CODES)
+          : undefined,
         data.subtypes?.length
           ? inArray(accountNodes.subtype, data.subtypes)
           : undefined,

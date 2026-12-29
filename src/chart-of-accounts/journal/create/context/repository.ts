@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, notInArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -15,6 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { TECHNICAL_ACCOUNT_CODES } from "../../../account/technical-accounts";
 import { accountingPeriods, accountNodes } from "../../../db";
 import { PeriodStatus } from "../../../enum";
 import { templateAccountLabel } from "../../../templates/labels";
@@ -66,6 +67,8 @@ export class JournalDraftContextRepository {
             id: accountNodes.id,
             code: accountNodes.code,
             name: accountNodes.name,
+            type: accountNodes.type,
+            subtype: accountNodes.subtype,
           })
           .from(accountNodes)
           .where(
@@ -73,6 +76,7 @@ export class JournalDraftContextRepository {
               eq(accountNodes.companyId, companyId),
               eq(accountNodes.isActive, true),
               eq(accountNodes.isPostable, true),
+              notInArray(accountNodes.code, TECHNICAL_ACCOUNT_CODES),
             ),
           )
           .orderBy(asc(accountNodes.sortOrder), asc(accountNodes.code)),

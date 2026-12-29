@@ -182,11 +182,16 @@ export const category: CategoryDefinition = {
   order: 2,
   appHome: ["accounting-dashboard"],
   launcher: { group: "money", order: 4 },
-  createActions: ["coa-journal-create", "coa-period-create"],
+  createActions: [
+    "coa-expense-record",
+    "coa-journal-create",
+    "coa-period-create",
+  ],
   landing: {
     actions: [
       "companies_companyId_onboard_POST",
       "coa-period-create",
+      "coa-expense-record",
       "coa-journal-create",
     ],
     contextualActions: true,
@@ -456,6 +461,7 @@ export const category: CategoryDefinition = {
             id: "Pembukuan harian",
           }),
         },
+        "coa-expense-record",
         {
           alias: "coa-journal-list",
           label: menuLabel({

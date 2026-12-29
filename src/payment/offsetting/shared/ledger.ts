@@ -16,6 +16,7 @@ import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
+import { OFFSET_CLEARING_ACCOUNT } from "@/chart-of-accounts/account/technical-accounts";
 import { accountNodes, journalEntryLines } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
@@ -40,9 +41,6 @@ import {
   type OffsetValidationErrorCode,
   type OpenDocumentSummary,
 } from "./model";
-
-export const OFFSET_CLEARING_ACCOUNT_CODE = "OFFSET-CLR";
-export const OFFSET_CLEARING_ACCOUNT_NAME = "AR/AP Mutual Offset Clearing";
 
 export type DbSelectClient = Pick<typeof db, "select">;
 
@@ -457,7 +455,7 @@ export async function ensureOffsetClearingAccount(
     .where(
       and(
         eq(accountNodes.companyId, companyId),
-        eq(accountNodes.code, OFFSET_CLEARING_ACCOUNT_CODE),
+        eq(accountNodes.code, OFFSET_CLEARING_ACCOUNT.code),
       ),
     )
     .limit(1);
@@ -476,8 +474,8 @@ export async function ensureOffsetClearingAccount(
     .insert(accountNodes)
     .values({
       companyId,
-      code: OFFSET_CLEARING_ACCOUNT_CODE,
-      name: OFFSET_CLEARING_ACCOUNT_NAME,
+      code: OFFSET_CLEARING_ACCOUNT.code,
+      name: OFFSET_CLEARING_ACCOUNT.name,
       type: AccountType.ASSET,
       subtype: AccountSubtype.OTHER,
       isPostable: true,

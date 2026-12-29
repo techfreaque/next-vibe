@@ -838,7 +838,7 @@ function ReconcileLine({
                       aria-label={t("reconcile.bookTo")}
                       className="w-full @md:w-96"
                       value={bookTo ?? ""}
-                      options={accountOptions(bookable, [usualType], accountT)}
+                      options={accountOptions(bookable, [usualType], locale)}
                       allowCustom={false}
                       placeholder={t("reconcile.bookTo")}
                       searchPlaceholder={accountT("accountField.search")}

@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
       action: "Einrichtung starten",
     },
     actions: {
+      newExpense: "Ausgabe eintragen",
       newEntry: "Neue Buchung",
       createPeriod: "Periode erstellen",
     },

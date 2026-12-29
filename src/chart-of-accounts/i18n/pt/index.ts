@@ -129,7 +129,6 @@ export const translations: typeof enTranslations = {
     optional: "Escolher conta (opcional)",
     loading: "Carregando",
     search: "Número ou nome",
-    financialExpenseHint: "Tarifas bancárias, manutenção de conta, juros",
   },
   accountGet: {
     title: "Consultar conta",
@@ -348,7 +347,24 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Informe um valor positivo de débito ou crédito com até quatro casas decimais.",
     errorAccount: "Selecione uma conta válida desta empresa.",
+    post: {
+      label: "Contabilizar na hora",
+      description: "Contabiliza o lançamento na hora, sem salvar rascunho.",
+    },
+    corrects: {
+      label: "Corrige o lançamento",
+      description:
+        "O lançamento errado. Ele é estornado e substituído por este.",
+    },
     widget: {
+      posted: "Contabilizado",
+      post: "Contabilizar",
+      expenseHint:
+        "Só uma despesa paga do caixa ou do banco? Tem um jeito mais rápido.",
+      expenseAction: "Anotar uma despesa",
+      needsAccount: "Linha {{line}}: escolha a conta.",
+      needsAmount: "Linha {{line}}: informe um valor.",
+      needsDescription: "Escreva na descrição do que se trata.",
       entryTotals: "Totais do lançamento",
       lineDescription: "Descrição da linha",
       incomplete: "Informe um débito ou crédito em cada linha.",

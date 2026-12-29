@@ -129,8 +129,6 @@ export const translations: typeof enTranslations = {
     optional: "Elegir cuenta (opcional)",
     loading: "Cargando",
     search: "Número o nombre",
-    financialExpenseHint:
-      "Comisiones bancarias, mantenimiento de cuenta, intereses",
   },
   accountGet: {
     title: "Consultar cuenta",
@@ -348,7 +346,24 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Introduce un importe positivo en el debe o el haber con un máximo de cuatro decimales.",
     errorAccount: "Selecciona una cuenta válida de esta empresa.",
+    post: {
+      label: "Contabilizar al momento",
+      description:
+        "Contabiliza el asiento enseguida en vez de guardar un borrador.",
+    },
+    corrects: {
+      label: "Corrige el asiento",
+      description: "El asiento equivocado. Se anula y este lo sustituye.",
+    },
     widget: {
+      posted: "Contabilizado",
+      post: "Contabilizar",
+      expenseHint:
+        "¿Solo un gasto pagado con caja o banco? Hay una forma más rápida.",
+      expenseAction: "Anotar un gasto",
+      needsAccount: "Línea {{line}}: elige la cuenta.",
+      needsAmount: "Línea {{line}}: escribe un importe.",
+      needsDescription: "Escribe en la descripción de qué se trata.",
       entryTotals: "Totales del asiento",
       lineDescription: "Descripción de la línea",
       incomplete:

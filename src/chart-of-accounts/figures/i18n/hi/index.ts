@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
         label: "खर्च",
         description: "आज तक पोस्ट किया गया खर्च",
       },
+      topCosts: {
+        label: "पैसा कहाँ गया?",
+        description: "महीने के सबसे बड़े खर्च, सबसे महंगा पहले",
+        name: "खर्च का प्रकार",
+      },
       resultByMonth: {
         label: "हर महीने की आय और खर्च",
         description: "हर महीने की पोस्ट की गई आय, खर्च और मुनाफ़ा",

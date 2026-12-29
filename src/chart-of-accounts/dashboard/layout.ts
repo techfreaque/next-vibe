@@ -37,6 +37,12 @@ export const accountingDashboard: DashboardDefault = {
       width: 3,
     },
     {
+      id: "topCosts",
+      source: { tool: ACCOUNTING_FIGURES_ALIAS, figure: "topCosts" },
+      display: "ranking",
+      width: 12,
+    },
+    {
       id: "books",
       source: { tool: ACCOUNTING_FIGURES_ALIAS, figure: "books" },
       display: "list",

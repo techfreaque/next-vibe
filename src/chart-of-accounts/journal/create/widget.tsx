@@ -5,6 +5,7 @@ import {
   toIntlLocale,
 } from "next-vibe/core/i18n/core/language-utils";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
+import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -29,27 +30,30 @@ import {
   useWidgetDisabled,
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetIsSubmitting,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo, useState } from "react";
+import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 import { useFieldArray } from "react-hook-form";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import { accountOptions } from "../../account/account-field";
 import { LineType, type LineTypeValue } from "../../enum";
 import periodCreate from "../../period/create/definition";
 import chartSetup from "../../setup/definition";
@@ -62,6 +66,8 @@ import {
 } from "../../shared/journal-validation";
 import journalDetails from "../[entryId]/get/definition";
 import journalPosting from "../[entryId]/post/definition";
+import { scopedTranslation as correctionText } from "../correction/i18n";
+import { scopedTranslation as journalText } from "../shared/i18n";
 import { scopedTranslation as templatesTranslation } from "../templates/i18n";
 import draftContext from "./context/definition";
 import type definition from "./definition";
@@ -76,6 +82,7 @@ export function CoaJournalCreateWidget({
   const widgetLocale = useWidgetLocale();
   const locale = toIntlLocale(widgetLocale);
   const { t: templateT } = templatesTranslation.scopedT(widgetLocale);
+  const { t: correctionT } = correctionText.scopedT(widgetLocale);
   const form = useWidgetForm<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const user = useWidgetUser();
@@ -93,6 +100,12 @@ export function CoaJournalCreateWidget({
   const periodId = form.watch("periodId");
   const pickedDate = form.watch("date");
   const [amountEdits, setAmountEdits] = useState<Record<string, string>>({});
+  // With two lines the second amount is the first one, until somebody types it.
+  const [filledLine, setFilledLine] = useState<string>();
+  const correctsEntryId = form.watch("correctsEntryId");
+  const purpose = form.watch("description");
+  const onSubmit = useWidgetOnSubmit();
+  const isSubmitting = useWidgetIsSubmitting();
   const enabled = editing && !!companyId;
 
   const draftOptions = useMemo(
@@ -112,6 +125,13 @@ export function CoaJournalCreateWidget({
     scopeRead?.response?.success === false
       ? scopeRead.response.message
       : undefined;
+  const wrong = useApiQuery({
+    endpoint: journalDetails.GET,
+    urlPathParams: { entryId: correctsEntryId ?? "" },
+    options: { enabled: editing && Boolean(correctsEntryId) },
+    logger,
+    user,
+  }).data?.result;
   const company = scope?.scopeCompanyId === companyId ? scope : undefined;
   const accounts = company?.accounts;
   const periods = company?.periods;
@@ -168,8 +188,31 @@ export function CoaJournalCreateWidget({
   }, [activePeriod, editing, form, periodId, periods]);
 
   // An entry has at least two sides, so the form starts with both.
-  const canStartLines = editing && canWrite && Boolean(accounts?.length);
-  const { append } = lineEditor;
+  const canStartLines =
+    editing && canWrite && Boolean(accounts?.length) && !correctsEntryId;
+  const { append, replace } = lineEditor;
+  const filledFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wrong || !periods || filledFrom.current === wrong.id) {
+      return;
+    }
+    filledFrom.current = wrong.id;
+    if (periods.some(({ id }) => id === wrong.periodId)) {
+      form.setValue("periodId", wrong.periodId);
+      form.setValue("date", accountingCalendarDay(new Date(wrong.date)));
+    }
+    form.setValue("description", wrong.description);
+    form.setValue("memo", wrong.memo ?? undefined);
+    replace(
+      wrong.lines.map((line) => ({
+        accountId: line.accountId,
+        type: journalLineType(line.lineType) ?? LineType.DEBIT,
+        amount: line.amount,
+        currency: line.currency,
+        description: line.lineDescription ?? undefined,
+      })),
+    );
+  }, [form, periods, replace, wrong]);
   useEffect(() => {
     if (canStartLines && !form.getValues("lines")?.length) {
       append(
@@ -258,6 +301,10 @@ export function CoaJournalCreateWidget({
       ? [{ id, account, side, amount: exactAmountNumber.format(line.amount) }]
       : [];
   });
+  const accountChoices = useMemo(
+    () => accountOptions(accounts ?? [], [], widgetLocale, true),
+    [accounts, widgetLocale],
+  );
   const clearAmountEdit = (lineId: string): void => {
     setAmountEdits((edits) => {
       if (!(lineId in edits)) {
@@ -276,18 +323,65 @@ export function CoaJournalCreateWidget({
   ): void => {
     setAmountEdits((edits) => ({ ...edits, [lineId]: raw }));
     const decimal = raw.trim().replace(",", ".");
+    const amount = /^\d*(?:\.\d*)?$/.test(decimal)
+      ? Number(decimal)
+      : Number.NaN;
     form.setValue(`lines.${index}.type`, side, { shouldDirty: true });
-    form.setValue(
-      `lines.${index}.amount`,
-      /^\d*(?:\.\d*)?$/.test(decimal) ? Number(decimal) : Number.NaN,
-      { shouldDirty: true, shouldValidate: true },
-    );
+    form.setValue(`lines.${index}.amount`, amount, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    const other = 1 - index;
+    const otherId = lineEditor.fields[other]?.id;
+    if (lineId === filledLine) {
+      setFilledLine(undefined);
+    } else if (
+      lines.length === 2 &&
+      otherId &&
+      journalAmountUnits(amount) !== null &&
+      (lines[other]?.amount === 0 || filledLine === otherId)
+    ) {
+      setFilledLine(otherId);
+      form.setValue(
+        `lines.${other}.type`,
+        side === LineType.DEBIT ? LineType.CREDIT : LineType.DEBIT,
+        { shouldDirty: true },
+      );
+      form.setValue(`lines.${other}.amount`, amount, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
   };
   const balanced =
     lines.length >= 2 &&
     !hasEmptyAmount &&
     !invalidAmounts &&
     difference === BigInt(0);
+
+  const lineToFix = lines.findIndex(
+    ({ accountId, amount }) =>
+      !accountId || amount === 0 || journalAmountUnits(amount) === null,
+  );
+  const firstNeed = !purpose?.trim()
+    ? t("journalCreate.widget.needsDescription")
+    : lineToFix < 0
+      ? undefined
+      : t(
+          lines[lineToFix]?.accountId
+            ? "journalCreate.widget.needsAmount"
+            : "journalCreate.widget.needsAccount",
+          { line: lineToFix + 1 },
+        );
+  const save = (post: boolean): void => {
+    form.setValue("post", post);
+    onSubmit?.();
+  };
+  const openExpense = (): void => {
+    void import("../expense/definition").then(({ default: expense }) =>
+      navigation.push(expense.POST, { data: { companyId } }),
+    );
+  };
 
   const browseTemplates = (): void => {
     void import("../templates/definition").then(({ default: endpoint }) =>
@@ -323,24 +417,29 @@ export function CoaJournalCreateWidget({
       <WidgetShell layout="page">
         <ResultBanner
           variant="success"
-          title={t("journalCreate.widget.savedAsDraft")}
+          title={t(
+            data.posted
+              ? "journalCreate.widget.posted"
+              : "journalCreate.widget.savedAsDraft",
+          )}
           message={data.entryNumber}
         >
           {interactive && !responseOnly ? (
             <>
-              {permissionsRegistry.validateEndpointAccess(
-                journalPosting.POST,
-                user,
-                platform,
-              ).allowed && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => postEntry(entryId)}
-                >
-                  {t("journalCreate.widget.postNowButton")}
-                </Button>
-              )}
+              {!data.posted &&
+                permissionsRegistry.validateEndpointAccess(
+                  journalPosting.POST,
+                  user,
+                  platform,
+                ).allowed && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => postEntry(entryId)}
+                  >
+                    {t("journalCreate.widget.postNowButton")}
+                  </Button>
+                )}
               {permissionsRegistry.validateEndpointAccess(
                 journalDetails.GET,
                 user,
@@ -369,8 +468,14 @@ export function CoaJournalCreateWidget({
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={t("journalCreate.title")}
-        subtitle={t("journalCreate.description")}
+        title={
+          wrong
+            ? `${correctionT("corrects")} ${wrong.entryNumber}`
+            : t("journalCreate.title")
+        }
+        subtitle={
+          correctsEntryId ? correctionT("hint") : t("journalCreate.description")
+        }
         backButton={
           navigation.canGoBack && (
             <Button
@@ -416,6 +521,21 @@ export function CoaJournalCreateWidget({
         }
       />
       <FormAlertWidget field={{}} />
+      {!correctsEntryId && (
+        <Div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Span className="text-sm text-muted-foreground">
+            {t("journalCreate.widget.expenseHint")}
+          </Span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={openExpense}
+          >
+            {t("journalCreate.widget.expenseAction")}
+          </Button>
+        </Div>
+      )}
       {scopeError && companyId && (
         <ResultBanner variant="danger" title={scopeError} />
       )}
@@ -546,8 +666,8 @@ export function CoaJournalCreateWidget({
           <Div className="hidden min-w-0 grid-cols-[minmax(12rem,2fr)_minmax(8rem,1fr)_minmax(6rem,0.8fr)_minmax(6rem,0.8fr)_2.25rem] gap-3 px-2 text-sm font-medium text-muted-foreground @xl:grid">
             <Span>{t("journalCreate.widget.account")}</Span>
             <Span>{t("journalCreate.widget.lineDescription")}</Span>
-            <Span className="text-right">{t(LineType.DEBIT)}</Span>
-            <Span className="text-right">{t(LineType.CREDIT)}</Span>
+            <SideHeading side={LineType.DEBIT} />
+            <SideHeading side={LineType.CREDIT} />
           </Div>
         )}
         {lineEditor.fields.map((line, index) => {
@@ -561,34 +681,21 @@ export function CoaJournalCreateWidget({
                 <Span className="text-sm font-medium @xl:hidden">
                   {t("journalCreate.widget.account")}
                 </Span>
-                <Select
+                <AutocompleteField
+                  aria-label={t("journalCreate.widget.account")}
                   value={current.accountId}
+                  options={accountChoices}
+                  allowCustom={false}
                   disabled={disabled || !accounts?.length}
-                  onValueChange={(value) =>
+                  placeholder={t("accountField.choose")}
+                  searchPlaceholder={t("accountField.search")}
+                  onChange={(value) =>
                     form.setValue(`lines.${index}.accountId`, value, {
                       shouldDirty: true,
                       shouldValidate: true,
                     })
                   }
-                >
-                  <SelectTrigger
-                    aria-label={t("journalCreate.widget.account")}
-                    aria-invalid={Boolean(
-                      form.formState.errors.lines?.[index]?.accountId,
-                    )}
-                  >
-                    <SelectValue
-                      placeholder={t("journalCreate.widget.account")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts?.map((account) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.code} {account.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
               </Div>
               <Div className="col-span-2 flex min-w-0 flex-col gap-1 @xl:col-span-1">
                 <Span className="text-sm font-medium @xl:hidden">
@@ -620,9 +727,9 @@ export function CoaJournalCreateWidget({
 
                 return (
                   <Div key={side} className="flex min-w-0 flex-col gap-1">
-                    <Span className="text-sm font-medium @xl:hidden">
-                      {t(side)}
-                    </Span>
+                    <Div className="text-sm font-medium @xl:hidden">
+                      <SideHeading side={side} />
+                    </Div>
                     <Input
                       aria-label={t(side)}
                       aria-invalid={Boolean(
@@ -748,7 +855,7 @@ export function CoaJournalCreateWidget({
               </Span>
             ) : (
               <Span className="text-sm text-muted-foreground">
-                {t("journalCreate.widget.incomplete")}
+                {firstNeed ?? t("journalCreate.widget.incomplete")}
               </Span>
             )}
           </Div>
@@ -762,12 +869,48 @@ export function CoaJournalCreateWidget({
             />
           )}
           {canWrite && lineEditor.fields.length >= 2 && (
-            <SubmitButtonWidget<typeof definition.POST>
-              field={{ text: "journalCreate.widget.saveDraft" }}
-            />
+            <Div className="ml-auto flex flex-wrap items-center gap-2">
+              {!correctsEntryId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={disabled || isSubmitting}
+                  onClick={() => save(false)}
+                >
+                  {t("journalCreate.widget.saveDraft")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                disabled={disabled || isSubmitting}
+                onClick={() => save(true)}
+              >
+                {t("journalCreate.widget.post")}
+              </Button>
+            </Div>
           )}
         </Div>
       </SectionGroup>
     </WidgetShell>
+  );
+}
+
+/** Which way the money goes, with the bookkeeping term beneath. */
+function SideHeading({
+  side,
+}: {
+  side: typeof LineType.DEBIT | typeof LineType.CREDIT;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const { t: journalT } = journalText.scopedT(useWidgetLocale());
+  return (
+    <Div className="flex flex-col text-right">
+      <Span>
+        {journalT(side === LineType.DEBIT ? "leftSide" : "rightSide")}
+      </Span>
+      <Span className="text-xs font-normal text-muted-foreground">
+        {t(side)}
+      </Span>
+    </Div>
   );
 }

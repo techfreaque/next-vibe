@@ -145,6 +145,12 @@ export const translations: typeof enTranslations = {
     a710: "Účet ziskov a strát",
   },
   /** Labels of the standard template accounts, keyed the same way. */
+  /** Accounts that modules add later on. */
+  added: {
+    offsetClearing: "Zápočet medzi zákazníkmi a dodávateľmi",
+    processorClearing: "Platby kartou na ceste",
+    prepaidCredits: "Kredity predané vopred",
+  },
   standard: {
     a1000: "Majetok",
     a1100: "Obežný majetok",

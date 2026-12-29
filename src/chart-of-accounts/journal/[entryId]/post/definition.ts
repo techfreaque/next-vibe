@@ -45,6 +45,15 @@ const { POST } = createEndpoint({
   subCategory: "Journal",
   tags: ["tags.journal" as const],
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshJournal } = await import("../../shared/refresh");
+        await refreshJournal(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: CoaJournalPostWidgetLazy,
     usage: { request: "urlPathParams", response: true },

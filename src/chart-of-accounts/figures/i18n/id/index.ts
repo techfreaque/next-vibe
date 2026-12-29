@@ -37,6 +37,11 @@ export const translations: typeof enTranslations = {
         label: "Biaya",
         description: "Biaya yang dibukukan sampai hari ini",
       },
+      topCosts: {
+        label: "Uangnya ke mana?",
+        description: "Biaya terbesar bulan ini, dari yang paling mahal",
+        name: "Jenis biaya",
+      },
       resultByMonth: {
         label: "Pendapatan dan biaya per bulan",
         description: "Pendapatan, biaya, dan laba yang dibukukan per bulan",

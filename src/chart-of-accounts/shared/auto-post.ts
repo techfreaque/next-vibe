@@ -48,7 +48,8 @@ export interface AutoPostParams {
   date: Date;
   description: string;
   sourceType: (typeof JournalSourceTypeDB)[number];
-  sourceId: string;
+  /** The record behind the entry. An entry a person wrote has none. */
+  sourceId?: string;
   lines: AutoPostLine[];
   logger: EndpointLogger;
   postedByUserId?: string;

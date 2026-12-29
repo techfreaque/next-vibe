@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
         label: "Costi",
         description: "Costi registrati fino a oggi",
       },
+      topCosts: {
+        label: "Dove sono finiti i soldi?",
+        description: "Le spese più alte del mese, dalla più cara",
+        name: "Tipo di spesa",
+      },
       resultByMonth: {
         label: "Ricavi e costi per mese",
         description: "Ricavi, costi e utile registrati per mese",

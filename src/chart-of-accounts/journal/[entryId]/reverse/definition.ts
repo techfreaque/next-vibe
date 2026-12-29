@@ -49,19 +49,9 @@ const { POST } = createEndpoint({
 
   options: {
     mutationOptions: {
-      onSuccess: async ({ logger, pathParams }) => {
-        const [{ apiClient }, { default: detail }, { default: list }] =
-          await Promise.all([
-            import("next-vibe/unified-ui/hooks/store"),
-            import("../get/definition"),
-            import("../../list/definition"),
-          ]);
-        await Promise.all([
-          apiClient.refetchEndpoint(detail.GET, logger, {
-            urlPathParams: { entryId: pathParams.entryId },
-          }),
-          apiClient.refetchEndpointVariants(list.GET, logger),
-        ]);
+      onSuccess: async ({ logger }) => {
+        const { refreshJournal } = await import("../../shared/refresh");
+        await refreshJournal(logger);
       },
     },
   },

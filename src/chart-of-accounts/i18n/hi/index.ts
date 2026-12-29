@@ -117,7 +117,6 @@ export const translations: typeof enTranslations = {
     optional: "खाता चुनें (वैकल्पिक)",
     loading: "लोड हो रहा है",
     search: "नंबर या नाम",
-    financialExpenseHint: "बैंक शुल्क, खाता शुल्क, ब्याज",
   },
   accountGet: {
     title: "अकाउंट पाएँ",
@@ -327,7 +326,22 @@ export const translations: typeof enTranslations = {
     errorCurrency: "हर लाइन पर कंपनी की अकाउंटिंग करेंसी इस्तेमाल करें।",
     errorInvalidLine: "चार दशमलव तक की सकारात्मक डेबिट या क्रेडिट रकम डालें।",
     errorAccount: "इस कंपनी का कोई सही अकाउंट चुनें।",
+    post: {
+      label: "तुरंत पोस्ट करें",
+      description: "ड्राफ़्ट सेव करने के बजाय एंट्री तुरंत पोस्ट होती है।",
+    },
+    corrects: {
+      label: "इस एंट्री को सुधारती है",
+      description: "गलत एंट्री। वह रिवर्स होगी और उसकी जगह यह आएगी।",
+    },
     widget: {
+      posted: "पोस्ट हो गई",
+      post: "पोस्ट करें",
+      expenseHint: "बस एक खर्च है, नकद या बैंक से? इसका तेज़ तरीका है।",
+      expenseAction: "खर्च लिखें",
+      needsAccount: "लाइन {{line}}: खाता चुनें।",
+      needsAmount: "लाइन {{line}}: रकम डालें।",
+      needsDescription: "विवरण में लिखें कि यह किस लिए है।",
       entryTotals: "एंट्री का योग",
       lineDescription: "लाइन का विवरण",
       incomplete: "हर लाइन के लिए डेबिट या क्रेडिट डालें।",

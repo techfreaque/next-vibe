@@ -37,6 +37,11 @@ export const translations: typeof enTranslations = {
         label: "Náklady",
         description: "Zaúčtované náklady do dneška",
       },
+      topCosts: {
+        label: "Kam išli peniaze?",
+        description: "Najväčšie náklady mesiaca od najdrahších",
+        name: "Druh nákladu",
+      },
       resultByMonth: {
         label: "Výnosy a náklady po mesiacoch",
         description: "Zaúčtované výnosy, náklady a zisk za každý mesiac",

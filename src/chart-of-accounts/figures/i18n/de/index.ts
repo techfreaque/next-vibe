@@ -36,6 +36,11 @@ export const translations: typeof enTranslations = {
         label: "Kosten",
         description: "Gebuchte Kosten bis heute",
       },
+      topCosts: {
+        label: "Wohin ging das Geld?",
+        description: "Die größten Kosten im Monat, die teuersten zuerst",
+        name: "Art der Kosten",
+      },
       resultByMonth: {
         label: "Erträge und Kosten je Monat",
         description: "Gebuchte Erträge, Kosten und Gewinn je Monat",

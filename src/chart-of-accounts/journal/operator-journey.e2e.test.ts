@@ -102,9 +102,9 @@ describe("Manual journal operator journey", () => {
       const accounts = editor.getByRole("combobox", {
         name: t("journalCreate.widget.account"), exact: true,
       });
-      for (const [index, name] of ["1010 Fixture bank", "4100 Fixture revenue"].entries()) {
+      for (const [index, name] of [/^Fixture bank/u, /^Fixture revenue/u].entries()) {
         await accounts.nth(index).click();
-        await page.getByRole("option", { name, exact: true }).click();
+        await page.getByRole("option", { name }).click();
       }
       const rowDescriptions = editor.getByRole("textbox", {
         name: t("journalCreate.widget.lineDescription"), exact: true,

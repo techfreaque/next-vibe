@@ -173,6 +173,18 @@ function useJournalExport(enabled: boolean): {
   };
 }
 
+/** Opens the short form for a simple expense, the way most entries start. */
+function useExpenseForm(companyId: string | undefined): () => void {
+  const navigation = useWidgetNavigation();
+  return () => {
+    void import("../expense/definition").then(({ default: expense }) =>
+      navigation.push(expense.POST, {
+        data: companyId ? { companyId } : undefined,
+      }),
+    );
+  };
+}
+
 /** Header actions for the journal on the shared collection canvas. */
 export function JournalCollectionControls({
   children,
@@ -185,6 +197,7 @@ export function JournalCollectionControls({
   const navigation = useWidgetNavigation();
   const { watchedCompanyId, exportBlocked, handleExport } =
     useJournalExport(interactive);
+  const addExpense = useExpenseForm(watchedCompanyId);
   const create = (): void => {
     void import("../create/definition").then(({ default: def }) =>
       navigation.push(def.POST, {
@@ -202,7 +215,11 @@ export function JournalCollectionControls({
       buttons={
         interactive ? (
           <>
-            <Button type="button" size="sm" onClick={create}>
+            <Button type="button" size="sm" onClick={addExpense}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t("journalCreate.widget.expenseAction")}
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={create}>
               <Plus className="size-4" aria-hidden="true" />
               {t("journalList.widget.createButton")}
             </Button>
@@ -306,6 +323,7 @@ export function CoaJournalListWidget(
     handleExport,
     retryPeriod,
   } = useJournalExport(showActions);
+  const addExpense = useExpenseForm(watchedCompanyId);
 
   const selectedStatus = form.watch("status") ?? "";
   const selectedSource = form.watch("sourceType") ?? "";
@@ -605,9 +623,17 @@ export function CoaJournalListWidget(
               >
                 {t("journalList.widget.periodsButton")}
               </Button>
-              <Button type="button" size="sm" onClick={handleCreate}>
-                <Plus className="size-4" aria-hidden="true" />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCreate}
+              >
                 {t("journalList.widget.createButton")}
+              </Button>
+              <Button type="button" size="sm" onClick={addExpense}>
+                <Plus className="size-4" aria-hidden="true" />
+                {t("journalCreate.widget.expenseAction")}
               </Button>
             </Div>
           )

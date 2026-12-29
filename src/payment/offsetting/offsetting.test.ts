@@ -19,6 +19,7 @@
 
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { OFFSET_CLEARING_ACCOUNT } from "@/chart-of-accounts/account/technical-accounts";
 import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
@@ -54,7 +55,6 @@ import {
   validateOffsetAllocations,
 } from "./shared/model";
 import { scopedTranslation } from "./i18n";
-import { OFFSET_CLEARING_ACCOUNT_CODE } from "./shared/ledger";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
@@ -919,7 +919,7 @@ describe("Mutual AR/AP Offsetting — Isolated PGlite DB Integration", () => {
     expect((apAfter?.creditsCents ?? 0) - (apAfter?.debitsCents ?? 0)).toBe(0);
 
     const clearingAccount = [...tbAfter.byAccountId.values()].find(
-      (acc) => acc.code === OFFSET_CLEARING_ACCOUNT_CODE,
+      (acc) => acc.code === OFFSET_CLEARING_ACCOUNT.code,
     );
     expect(clearingAccount).toBeDefined();
     expect(clearingAccount?.debitsCents).toBe(60_000);
@@ -1109,7 +1109,7 @@ describe("Mutual AR/AP Offsetting — Isolated PGlite DB Integration", () => {
     ).toBe(60_000);
 
     const clearingRestored = [...tbRestored.byAccountId.values()].find(
-      (acc) => acc.code === OFFSET_CLEARING_ACCOUNT_CODE,
+      (acc) => acc.code === OFFSET_CLEARING_ACCOUNT.code,
     );
     expect(
       (clearingRestored?.debitsCents ?? 0) -
@@ -1189,7 +1189,7 @@ describe("Mutual AR/AP Offsetting — Isolated PGlite DB Integration", () => {
     const tb = await queryTrialBalanceByAccount(companyA);
     expect(tb.totalDebitsCents).toBe(tb.totalCreditsCents);
     const clearing = [...tb.byAccountId.values()].find(
-      (acc) => acc.code === OFFSET_CLEARING_ACCOUNT_CODE,
+      (acc) => acc.code === OFFSET_CLEARING_ACCOUNT.code,
     );
     expect((clearing?.debitsCents ?? 0) - (clearing?.creditsCents ?? 0)).toBe(
       0,

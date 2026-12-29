@@ -30,6 +30,7 @@ import {
 import { VAT_RETURN_ALIAS } from "@/tax/vat-return/definition";
 
 import { accountNodes } from "../db";
+import { EXPENSE_RECORD_ALIAS } from "../journal/expense/constants";
 import { findOpenPeriod } from "../shared/ledger-write";
 import { scopedTranslation as yearEndTranslation } from "../year-end/i18n";
 import type {
@@ -175,11 +176,18 @@ function headerActions(books: Books): SenseLink[] {
     });
   }
   if (period && canPost) {
-    actions.push({
-      tool: "coa-journal-create",
-      label: t("get.actions.newEntry"),
-      data,
-    });
+    actions.push(
+      {
+        tool: "coa-journal-create",
+        label: t("get.actions.newEntry"),
+        data,
+      },
+      {
+        tool: EXPENSE_RECORD_ALIAS,
+        label: t("get.actions.newExpense"),
+        data,
+      },
+    );
   } else if (!period && canConfigure) {
     actions.push({
       tool: "coa-period-create",

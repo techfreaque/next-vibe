@@ -38,6 +38,12 @@ export const translations: typeof enTranslations = {
         label: "Charges",
         description: "Charges comptabilisées jusqu’à aujourd’hui",
       },
+      topCosts: {
+        label: "Où est passé l'argent ?",
+        description:
+          "Les plus grosses dépenses du mois, de la plus chère à la moins chère",
+        name: "Type de dépense",
+      },
       resultByMonth: {
         label: "Produits et charges par mois",
         description: "Produits, charges et résultat comptabilisés par mois",

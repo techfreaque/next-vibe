@@ -46,6 +46,15 @@ const { POST } = createEndpoint({
   ui: { canvas: "workspace" },
   tags: ["tags.journal" as const],
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshJournal } = await import("../shared/refresh");
+        await refreshJournal(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: CoaJournalCreateWidgetLazy,
     usage: { request: "data", response: true },
@@ -152,6 +161,20 @@ const { POST } = createEndpoint({
           },
         }),
       }),
+      post: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "journalCreate.post.label",
+        description: "journalCreate.post.description",
+        schema: z.boolean().optional(),
+      }),
+      correctsEntryId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "journalCreate.corrects.label",
+        description: "journalCreate.corrects.description",
+        schema: z.uuid().optional(),
+      }),
       id: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "journalCreate.response.id" as const,
@@ -161,6 +184,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "journalCreate.response.entryNumber" as const,
         schema: z.string(),
+      }),
+      posted: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "journalPost.response.posted",
+        schema: z.boolean().optional(),
       }),
     },
   }),

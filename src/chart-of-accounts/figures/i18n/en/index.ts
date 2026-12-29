@@ -33,6 +33,11 @@ export const translations = {
         label: "Costs",
         description: "Posted costs up to today",
       },
+      topCosts: {
+        label: "Where the money went",
+        description: "The largest costs of the month, most expensive first",
+        name: "Kind of cost",
+      },
       resultByMonth: {
         label: "Income and costs by month",
         description: "Posted income, costs and profit per month",

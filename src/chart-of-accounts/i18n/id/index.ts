@@ -126,7 +126,6 @@ export const translations: typeof enTranslations = {
     optional: "Pilih akun (opsional)",
     loading: "Memuat",
     search: "Nomor atau nama",
-    financialExpenseHint: "Biaya bank, biaya rekening, bunga",
   },
   accountGet: {
     title: "Ambil akun",
@@ -340,7 +339,24 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Masukkan nominal debit atau kredit positif dengan maksimal empat angka desimal.",
     errorAccount: "Pilih akun yang valid milik perusahaan ini.",
+    post: {
+      label: "Langsung posting",
+      description: "Entri langsung diposting, tidak disimpan sebagai draf.",
+    },
+    corrects: {
+      label: "Mengoreksi entri",
+      description:
+        "Entri yang salah. Entri itu dibalik dan diganti dengan yang ini.",
+    },
     widget: {
+      posted: "Sudah diposting",
+      post: "Posting",
+      expenseHint:
+        "Hanya satu pengeluaran dari kas atau bank? Ada cara yang lebih cepat.",
+      expenseAction: "Catat pengeluaran",
+      needsAccount: "Baris {{line}}: pilih akun.",
+      needsAmount: "Baris {{line}}: isi nominal.",
+      needsDescription: "Tulis di keterangan untuk apa entri ini.",
       entryTotals: "Total entri",
       lineDescription: "Keterangan baris",
       incomplete: "Masukkan nominal debit atau kredit pada setiap baris.",

@@ -83,6 +83,10 @@ const { GET } = createEndpoint({
         label: "get.figures.costs.label",
         description: "get.figures.costs.description",
       }),
+      topCosts: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.topCosts.label",
+        description: "get.figures.topCosts.description",
+      }),
       resultByMonth: senseFigureField(scopedTranslation, "series", {
         label: "get.figures.resultByMonth.label",
         description: "get.figures.resultByMonth.description",

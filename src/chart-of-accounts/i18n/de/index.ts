@@ -129,7 +129,6 @@ export const translations: typeof enTranslations = {
     optional: "Konto wählen (optional)",
     loading: "Wird geladen",
     search: "Nummer oder Name",
-    financialExpenseHint: "Bankgebühren, Kontoführung, Zinsen",
   },
   accountGet: {
     widget: {
@@ -345,7 +344,24 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Gib einen positiven Soll- oder Habenbetrag mit höchstens vier Nachkommastellen ein.",
     errorAccount: "Wähle ein gültiges Konto dieses Unternehmens.",
+    post: {
+      label: "Sofort buchen",
+      description:
+        "Bucht den Eintrag gleich, statt einen Entwurf zu speichern.",
+    },
+    corrects: {
+      label: "Korrigiert Buchung",
+      description:
+        "Die falsche Buchung. Sie wird storniert und durch diese ersetzt.",
+    },
     widget: {
+      posted: "Gebucht",
+      post: "Buchen",
+      expenseHint: "Nur eine Ausgabe aus Kasse oder Bank? Das geht schneller.",
+      expenseAction: "Ausgabe eintragen",
+      needsAccount: "Zeile {{line}}: Wähle das Konto.",
+      needsAmount: "Zeile {{line}}: Gib einen Betrag ein.",
+      needsDescription: "Schreib in die Beschreibung, worum es geht.",
       entryTotals: "Buchungssummen",
       lineDescription: "Buchungstext",
       incomplete: "Gib für jede Zeile einen Soll- oder Habenbetrag ein.",

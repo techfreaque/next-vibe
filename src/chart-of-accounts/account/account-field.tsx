@@ -1,6 +1,7 @@
 "use client";
 
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   AutocompleteField,
@@ -37,6 +38,7 @@ import {
 
 import { AccountSubtype, AccountType } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { everydayCosts } from "./everyday-costs/everyday-costs";
 import accountListDefinition, {
   type CoaAccountListResponseOutput,
 } from "./list/definition";
@@ -71,7 +73,10 @@ export function usePostingAccounts(
   );
 }
 
-/** Accounts as searchable choices under their kind, the usual kinds first. */
+/**
+ * Accounts as searchable choices under their kind, the usual kinds first.
+ * Cost accounts say what belongs there and are found by it: "parking".
+ */
 export function accountOptions(
   accounts: readonly {
     id: string;
@@ -81,18 +86,17 @@ export function accountOptions(
     subtype: string;
   }[],
   first: readonly string[],
-  t: ReturnType<typeof scopedTranslation.scopedT>["t"],
-  nameFirst: boolean,
+  locale: CountryLanguage,
+  nameFirst = false,
 ): AutocompleteOption[] {
+  const { t } = scopedTranslation.scopedT(locale);
+  const costs = everydayCosts(accounts, locale);
   return [
     ...accounts.filter((account) => first.includes(account.type)),
     ...accounts.filter((account) => !first.includes(account.type)),
   ].map((account) => {
     const type = z.enum(AccountType).safeParse(account.type);
-    const hint =
-      account.subtype === AccountSubtype.FINANCIAL_EXPENSE
-        ? t("accountField.financialExpenseHint")
-        : undefined;
+    const examples = costs.examplesOf(account.id);
     return {
       value: account.id,
       label: nameFirst
@@ -102,9 +106,13 @@ export function accountOptions(
             name: account.name,
           }),
       category: type.success ? t(type.data) : undefined,
-      description: nameFirst
-        ? toTranslatedKey([account.code, hint].filter(Boolean).join(" · "))
-        : hint,
+      description:
+        nameFirst || examples
+          ? toTranslatedKey(
+              [nameFirst && account.code, examples].filter(Boolean).join(" · "),
+            )
+          : undefined,
+      matches: (search) => costs.suits(account.id, search),
     };
   });
 }
@@ -168,7 +176,7 @@ export function AccountFieldWidget<
   const usable = (accounts ?? []).filter(
     (account) => !allowed || allowed.includes(account.type),
   );
-  const options = accountOptions(usable, first, accountT, nameFirst);
+  const options = accountOptions(usable, first, locale, nameFirst);
   const theme = getTheme(field.theme);
   const isRequired = !(field.schema.isOptional() || field.schema.isNullable());
   const cleared = field.schema.isNullable() ? null : undefined;

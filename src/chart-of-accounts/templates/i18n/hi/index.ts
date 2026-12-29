@@ -145,6 +145,12 @@ export const translations: typeof enTranslations = {
     a710: "लाभ और हानि अकाउंट",
   },
   /** Labels of the standard template accounts, keyed the same way. */
+  /** Accounts that modules add later on. */
+  added: {
+    offsetClearing: "ग्राहकों और सप्लायर के बीच समायोजन",
+    processorClearing: "रास्ते में कार्ड पेमेंट",
+    prepaidCredits: "पहले से बेचे गए क्रेडिट",
+  },
   standard: {
     a1000: "संपत्ति",
     a1100: "चालू संपत्ति",

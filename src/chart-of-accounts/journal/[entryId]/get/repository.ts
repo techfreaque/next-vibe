@@ -28,7 +28,14 @@ import { accountNodes, journalEntries, journalEntryLines } from "../../../db";
 import { JournalEntryStatus, JournalSourceType } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { templateAccountLabel } from "../../../templates/labels";
+import {
+  canCorrectEntry,
+  findCorrected,
+  findCorrection,
+} from "../../correction/correction";
+import { expenseFromLines } from "../../expense/expense-lines";
 import { readableEntryText } from "../../shared/entry-text";
+import { canWriteJournal } from "../../templates/access";
 import type { CoaJournalEntryGetResponseOutput } from "./definition";
 
 function supplierPostingKind(
@@ -176,8 +183,22 @@ export class CoaJournalEntryGetRepository {
         }
       }
 
+      const [corrected, correction, correctable] = await db.transaction(
+        async (tx) => [
+          entry.reversalOfId ? undefined : await findCorrected(tx, entry),
+          await findCorrection(tx, entry),
+          await canCorrectEntry(tx, entry),
+        ],
+      );
+      if (corrected) {
+        linkedEntries.push({ ...corrected, relation: "corrected" });
+      }
+      if (correction) {
+        linkedEntries.push({ ...correction, relation: "correction" });
+      }
+
       const [company] = await db
-        .select({ country: companies.country })
+        .select({ country: companies.country, currency: companies.currency })
         .from(companies)
         .where(eq(companies.id, entry.companyId));
       const lines = await db
@@ -186,6 +207,8 @@ export class CoaJournalEntryGetRepository {
           accountId: journalEntryLines.accountId,
           accountCode: accountNodes.code,
           accountName: accountNodes.name,
+          accountType: accountNodes.type,
+          subtype: accountNodes.subtype,
           lineType: journalEntryLines.type,
           amount: journalEntryLines.amount,
           currency: journalEntryLines.currency,
@@ -232,8 +255,18 @@ export class CoaJournalEntryGetRepository {
             linkedEntries.find((link) => link.relation === "original")?.id ??
             null,
           linkedEntries,
+          correctable: correctable && canWriteJournal(authResult.data.role),
+          expense: expenseFromLines(
+            lines,
+            (company?.currency ?? "EUR").toUpperCase(),
+          ),
           lines: lines.map((line) => ({
-            ...line,
+            lineId: line.lineId,
+            accountId: line.accountId,
+            accountCode: line.accountCode,
+            lineType: line.lineType,
+            amount: line.amount,
+            currency: line.currency,
             accountName:
               line.accountCode && line.accountName
                 ? templateAccountLabel(

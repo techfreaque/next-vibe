@@ -40,6 +40,7 @@ import {
   formatFileSize,
   MAX_ATTACHMENT_BYTES,
 } from "../shared/limits";
+import { useFileReader } from "../shared/use-file-reader";
 import type definition from "./definition";
 
 export function AttachmentUploadWidget({
@@ -59,11 +60,6 @@ export function AttachmentUploadWidget({
   const [dismissedUploadId, setDismissedUploadId] = useState<string>();
   const saved =
     result?.id && result.id !== dismissedUploadId ? result : undefined;
-  const reader = useRef<FileReader | null>(null);
-  const [pending, setPending] = useState(false);
-  const [fileError, setFileError] = useState<"tooLarge" | "unreadable" | null>(
-    null,
-  );
   const [companyId, recordType, recordId, filename] = form
     ? form.watch(["companyId", "recordType", "recordId", "filename"])
     : [undefined, undefined, undefined, undefined];
@@ -80,43 +76,17 @@ export function AttachmentUploadWidget({
     form?.setValue("recordId", undefined, { shouldDirty: true });
   }, [form, recordGiven, recordType]);
 
-  const pick = (file: File | undefined): void => {
-    reader.current?.abort();
-    reader.current = null;
-    form?.setValue("contentBase64", "", { shouldDirty: true });
-    form?.setValue("filename", "", { shouldDirty: true });
-    form?.setValue("mimeType", "", { shouldDirty: true });
-    setPending(false);
-    setFileError(null);
-    if (!file) {
-      return;
-    }
-    if (!file.size || file.size > MAX_ATTACHMENT_BYTES) {
-      setFileError(file.size ? "tooLarge" : "unreadable");
-      return;
-    }
-    const next = new FileReader();
-    reader.current = next;
-    setPending(true);
-    next.addEventListener("loadend", () => {
-      if (reader.current !== next) {
-        return;
-      }
-      const contents =
-        typeof next.result === "string" ? next.result.split(",")[1] : undefined;
-      setPending(false);
-      if (!contents) {
-        setFileError("unreadable");
-        return;
-      }
-      form?.setValue("contentBase64", contents, { shouldDirty: true });
-      form?.setValue("filename", file.name, { shouldDirty: true });
-      form?.setValue("mimeType", file.type || "application/octet-stream", {
-        shouldDirty: true,
-      });
+  const {
+    pick,
+    pending,
+    problem: fileError,
+  } = useFileReader((file) => {
+    form?.setValue("contentBase64", file?.contentBase64 ?? "", {
+      shouldDirty: true,
     });
-    next.readAsDataURL(file);
-  };
+    form?.setValue("filename", file?.filename ?? "", { shouldDirty: true });
+    form?.setValue("mimeType", file?.mimeType ?? "", { shouldDirty: true });
+  });
 
   const submitText = isCompanyFileType(recordType)
     ? "list.widget.upload"

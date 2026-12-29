@@ -7,11 +7,15 @@ import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import {
   AdminForm,
   AdminFormSection,
@@ -19,9 +23,13 @@ import {
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
+import { accountingCalendarDay } from "../../../shared/calendar-date";
+import { scopedTranslation as correctionText } from "../../correction/i18n";
+import { useCorrectEntry } from "../../correction/use-correct-entry";
 import { JournalEntryPreview } from "../../shared/entry-preview";
+import journalDetails from "../get/definition";
 import type definition from "./definition";
 
 export function CoaJournalReverseWidget({
@@ -37,6 +45,21 @@ export function CoaJournalReverseWidget({
   const reversed = Boolean(data?.reversalEntryId);
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
+
+  const { t: correctionT } = correctionText.scopedT(useWidgetLocale());
+  useEffect(() => {
+    if (interactive && !responseOnly && !form.getValues("reversalDate")) {
+      form.setValue("reversalDate", accountingCalendarDay(new Date()));
+    }
+  }, [form, interactive, responseOnly]);
+  const entry = useApiQuery({
+    endpoint: journalDetails.GET,
+    urlPathParams: { entryId: entryId ?? "" },
+    options: { enabled: interactive && !responseOnly && Boolean(entryId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  }).data?.result;
+  const correct = useCorrectEntry();
 
   const handleViewEntry = (reversalEntryId: string): void => {
     void (async (): Promise<void> => {
@@ -64,6 +87,25 @@ export function CoaJournalReverseWidget({
       title={t("journalReverse.title")}
       description={t("journalReverse.description")}
       backButton={backButton}
+      notice={
+        entry?.correctable && !reversed ? (
+          <ResultBanner
+            variant="info"
+            title={correctionT("hintTitle")}
+            message={correctionT("hint")}
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="self-start"
+              onClick={() => correct(entry)}
+            >
+              {correctionT("action")}
+            </Button>
+          </ResultBanner>
+        ) : undefined
+      }
       primaryAction={
         reversed ? null : (
           <SubmitButtonWidget<typeof definition.POST>
@@ -88,6 +130,16 @@ export function CoaJournalReverseWidget({
           >
             {t("journalReverse.widget.viewReversalButton")}
           </Button>
+          {entry?.correctable && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => correct(entry)}
+            >
+              {correctionT("action")}
+            </Button>
+          )}
         </ResultBanner>
       ) : (
         <AdminFormSection title={t("journalReverse.title")}>

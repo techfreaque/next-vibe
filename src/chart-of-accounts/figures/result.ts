@@ -2,7 +2,17 @@
 
 import "server-only";
 
-import { and, eq, gte, inArray, lt, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lt,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import {
   type ResponseType,
   success,
@@ -15,6 +25,7 @@ import {
 } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 
+import { companies } from "@/companies/db";
 import { scopedTranslation as budgetTranslation } from "@/finance/budgets/i18n";
 import { BudgetVarianceRepository } from "@/finance/budgets/variance/repository";
 import { LedgerForecastRepository } from "@/finance/ledger-trends/forecast/repository";
@@ -29,6 +40,7 @@ import { DimensionReportRepository } from "../dimensions/report/repository";
 import { AccountType } from "../enum";
 import { scopedTranslation as equityTranslation } from "../reports/equity-changes/i18n";
 import { EquityChangesRepository } from "../reports/equity-changes/repository";
+import { labelTemplateAccounts } from "../templates/labels";
 import { debitMovement, postedLines } from "./ledger";
 import {
   amountColumn,
@@ -49,6 +61,7 @@ const RESULT = ["income", "costs", "profit"] as const;
 
 export const resultReaders: readonly FigureReader[] = [
   { figures: [...RESULT, "resultByMonth"], read: readResult },
+  { figures: ["topCosts"], read: readTopCosts },
   { figures: ["planAndActual"], read: readPlan },
   { figures: ["resultForecast"], read: readResultForecast },
   { figures: ["breakEven", "safetyMargin"], read: readBreakEven },
@@ -146,6 +159,60 @@ async function readResult(scope: Scope): Promise<ResponseType<Figures>> {
       link,
       lines,
     },
+  });
+}
+
+/** What the money was spent on: each kind of cost, the largest first. */
+async function readTopCosts(scope: Scope): Promise<ResponseType<Figures>> {
+  const range = rangeOr(scope, "this-month");
+  const { companyId, now, locale, t } = scope;
+  const spent = sumOf(AccountType.EXPENSE);
+  const [rows, [company]] = await Promise.all([
+    db
+      .select({
+        id: accountNodes.id,
+        code: accountNodes.code,
+        name: accountNodes.name,
+        currency: journalEntryLines.currency,
+        spent,
+      })
+      .from(journalEntryLines)
+      .innerJoin(
+        journalEntries,
+        eq(journalEntryLines.journalEntryId, journalEntries.id),
+      )
+      .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+      .where(
+        and(
+          postedLines(scope),
+          eq(accountNodes.type, AccountType.EXPENSE),
+          excludePeriodClosing(),
+          gte(journalEntries.date, range.from),
+          lt(journalEntries.date, range.to),
+        ),
+      )
+      .groupBy(accountNodes.id, journalEntryLines.currency)
+      .having(gt(spent, 0))
+      .orderBy(desc(spent)),
+    db
+      .select({ country: companies.country })
+      .from(companies)
+      .where(eq(companies.id, companyId)),
+  ]);
+  return success({
+    topCosts: groupsFigure(
+      t("get.figures.topCosts.name"),
+      [amountColumn("costs", t("get.figures.costs.label")), currencyColumn],
+      labelTemplateAccounts(company, rows, locale).map((row) => ({
+        key: `${row.id}-${row.currency}`,
+        cells: { name: row.name, costs: row.spent, currency: row.currency },
+      })),
+      {
+        tool: "coa-profit-loss",
+        data: { companyId, ...linkDays(reportDays(range, now)) },
+      },
+      range,
+    ),
   });
 }
 

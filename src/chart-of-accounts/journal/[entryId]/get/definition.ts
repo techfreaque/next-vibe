@@ -159,9 +159,33 @@ const { GET } = createEndpoint({
                 z.object({
                   id: z.uuid(),
                   entryNumber: z.string(),
-                  relation: z.enum(["original", "reversal"]),
+                  relation: z.enum([
+                    "original",
+                    "reversal",
+                    "corrected",
+                    "correction",
+                  ]),
                 }),
               )
+              .optional(),
+          }),
+          /** The viewer may replace this entry by a right one. */
+          correctable: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
+          /** The entry read as one simple expense, when it is one. */
+          expense: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z
+              .object({
+                amount: z.number(),
+                accountId: z.uuid(),
+                paidFromAccountId: z.uuid(),
+                taxRate: z.number(),
+              })
               .optional(),
           }),
           lines: responseArrayField(scopedTranslation, {

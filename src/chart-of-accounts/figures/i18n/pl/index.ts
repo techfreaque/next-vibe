@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
         label: "Koszty",
         description: "Zaksięgowane koszty do dziś",
       },
+      topCosts: {
+        label: "Na co poszły pieniądze?",
+        description: "Największe koszty miesiąca, od najdroższych",
+        name: "Rodzaj kosztu",
+      },
       resultByMonth: {
         label: "Przychody i koszty według miesięcy",
         description: "Zaksięgowane przychody, koszty i zysk w każdym miesiącu",

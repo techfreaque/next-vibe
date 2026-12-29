@@ -145,6 +145,12 @@ export const translations: typeof enTranslations = {
     a710: "Cuenta de pérdidas y ganancias",
   },
   /** Labels of the standard template accounts, keyed the same way. */
+  /** Accounts that modules add later on. */
+  added: {
+    offsetClearing: "Compensación entre clientes y proveedores",
+    processorClearing: "Pagos con tarjeta en camino",
+    prepaidCredits: "Saldos vendidos por adelantado",
+  },
   standard: {
     a1000: "Activo",
     a1100: "Activo corriente",

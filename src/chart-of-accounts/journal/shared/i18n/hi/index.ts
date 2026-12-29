@@ -2,8 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   vatToReclaim: "वापस पाने योग्य वैट",
-  leftSide: "बाईं ओर",
-  rightSide: "दाईं ओर",
+  leftSide: "कहाँ गया",
+  rightSide: "कहाँ से आया",
   customerInvoice: "इनवॉइस",
   customerInvoiceCancelled: "रद्द इनवॉइस",
   customerPayment: "ग्राहक का भुगतान",

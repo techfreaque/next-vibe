@@ -123,7 +123,6 @@ export const translations: typeof enTranslations = {
     optional: "Choisir un compte (facultatif)",
     loading: "Chargement",
     search: "Numéro ou nom",
-    financialExpenseHint: "Frais bancaires, tenue de compte, intérêts",
   },
   accountGet: {
     title: "Afficher le compte",
@@ -343,7 +342,25 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Saisissez un montant positif au débit ou au crédit avec quatre décimales au maximum.",
     errorAccount: "Sélectionnez un compte valide de cette entreprise.",
+    post: {
+      label: "Comptabiliser tout de suite",
+      description:
+        "Comptabilise l'écriture immédiatement au lieu d'enregistrer un brouillon.",
+    },
+    corrects: {
+      label: "Corrige l'écriture",
+      description:
+        "L'écriture erronée. Elle est contre-passée et remplacée par celle-ci.",
+    },
     widget: {
+      posted: "Comptabilisée",
+      post: "Comptabiliser",
+      expenseHint:
+        "Une seule dépense, payée en caisse ou par la banque ? Il y a plus rapide.",
+      expenseAction: "Noter une dépense",
+      needsAccount: "Ligne {{line}} : choisis le compte.",
+      needsAmount: "Ligne {{line}} : saisis un montant.",
+      needsDescription: "Indique dans la description de quoi il s'agit.",
       entryTotals: "Totaux de l’écriture",
       lineDescription: "Libellé de la ligne",
       incomplete: "Saisissez un débit ou un crédit sur chaque ligne.",

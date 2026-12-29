@@ -38,6 +38,11 @@ export const translations: typeof enTranslations = {
         label: "Gastos",
         description: "Gastos contabilizados hasta hoy",
       },
+      topCosts: {
+        label: "¿En qué se fue el dinero?",
+        description: "Los mayores gastos del mes, del más caro al más barato",
+        name: "Tipo de gasto",
+      },
       resultByMonth: {
         label: "Ingresos y gastos por mes",
         description: "Ingresos, gastos y resultado contabilizados por mes",

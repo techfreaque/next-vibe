@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       action: "शुरू करें",
     },
     actions: {
+      newExpense: "खर्च लिखें",
       newEntry: "नई एंट्री",
       createPeriod: "अवधि बनाएँ",
     },

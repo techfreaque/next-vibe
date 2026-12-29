@@ -132,7 +132,6 @@ export const translations: typeof enTranslations = {
     optional: "Vybrať účet (voliteľné)",
     loading: "Načítava sa",
     search: "Číslo alebo názov",
-    financialExpenseHint: "Bankové poplatky, vedenie účtu, úroky",
   },
   accountGet: {
     title: "Získať účet",
@@ -354,7 +353,23 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Na strane Má dať alebo Dal zadajte kladnú sumu s najviac štyrmi desatinnými miestami.",
     errorAccount: "Vyberte platný účet z účtového rozvrhu tejto firmy.",
+    post: {
+      label: "Zaúčtovať hneď",
+      description: "Zápis sa zaúčtuje hneď, neuloží sa ako koncept.",
+    },
+    corrects: {
+      label: "Opravuje zápis",
+      description: "Chybný zápis. Stornuje sa a nahradí ho tento.",
+    },
     widget: {
+      posted: "Zaúčtované",
+      post: "Zaúčtovať",
+      expenseHint:
+        "Iba jeden výdavok z pokladnice alebo z banky? Ide to aj rýchlejšie.",
+      expenseAction: "Zapísať výdavok",
+      needsAccount: "Riadok {{line}}: vyberte účet.",
+      needsAmount: "Riadok {{line}}: zadajte sumu.",
+      needsDescription: "Do opisu napíšte, o čo ide.",
       entryTotals: "Súčty zápisu",
       lineDescription: "Opis položky",
       incomplete: "Na každom riadku zadajte sumu na strane Má dať alebo Dal.",

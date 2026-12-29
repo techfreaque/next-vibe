@@ -126,7 +126,6 @@ export const translations: typeof enTranslations = {
     optional: "Scegli un conto (facoltativo)",
     loading: "Caricamento",
     search: "Numero o nome",
-    financialExpenseHint: "Commissioni bancarie, spese del conto, interessi",
   },
   accountGet: {
     title: "Consulta conto",
@@ -345,7 +344,25 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Inserisci un importo positivo in dare o avere con un massimo di quattro decimali.",
     errorAccount: "Seleziona un conto valido di questa azienda.",
+    post: {
+      label: "Contabilizza subito",
+      description:
+        "Contabilizza subito la scrittura invece di salvare una bozza.",
+    },
+    corrects: {
+      label: "Corregge la scrittura",
+      description:
+        "La scrittura sbagliata. Viene stornata e sostituita da questa.",
+    },
     widget: {
+      posted: "Contabilizzata",
+      post: "Contabilizza",
+      expenseHint:
+        "Solo una spesa pagata da cassa o banca? C'è un modo più rapido.",
+      expenseAction: "Annota una spesa",
+      needsAccount: "Riga {{line}}: scegli il conto.",
+      needsAmount: "Riga {{line}}: inserisci un importo.",
+      needsDescription: "Scrivi nella descrizione di cosa si tratta.",
       entryTotals: "Totali della registrazione",
       lineDescription: "Descrizione riga",
       incomplete: "Inserisci un importo in Dare o in Avere per ogni riga.",

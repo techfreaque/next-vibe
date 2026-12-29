@@ -115,7 +115,6 @@ export const translations = {
     optional: "Choose an account (optional)",
     loading: "Loading",
     search: "Number or name",
-    financialExpenseHint: "Bank fees, account fees, interest",
   },
   accountGet: {
     title: "Get Account",
@@ -329,7 +328,23 @@ export const translations = {
     errorInvalidLine:
       "Enter a positive debit or credit amount with up to four decimal places.",
     errorAccount: "Select a valid account belonging to this company.",
+    post: {
+      label: "Post at once",
+      description: "Books the entry right away instead of saving a draft.",
+    },
+    corrects: {
+      label: "Corrects entry",
+      description: "The wrong entry. It is reversed and replaced by this one.",
+    },
     widget: {
+      posted: "Posted",
+      post: "Post entry",
+      expenseHint:
+        "Only one cost, paid from cash or bank? Enter it as an expense.",
+      expenseAction: "Enter an expense",
+      needsAccount: "Line {{line}}: choose the account.",
+      needsAmount: "Line {{line}}: enter an amount.",
+      needsDescription: "Say what the entry is for.",
       entryTotals: "Entry totals",
       lineDescription: "Line description",
       incomplete: "Enter a debit or credit for each line.",

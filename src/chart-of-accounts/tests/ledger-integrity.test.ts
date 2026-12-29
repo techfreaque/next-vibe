@@ -476,7 +476,10 @@ test("accounting dashboard loads a single active company and its current open pe
   const { view } = dashboard.data;
   expect(view.companyId).toBe(companyId);
   expect(view.notice).toBeUndefined();
-  expect(view.actions.at(-1)?.tool).toBe("coa-journal-create");
+  expect(view.actions.slice(-2).map(({ tool }) => tool)).toEqual([
+    "coa-journal-create",
+    "coa-expense-record",
+  ]);
   const figures = await AccountingFiguresRepository.read(
     user,
     { companyId, figures: ["books"] },

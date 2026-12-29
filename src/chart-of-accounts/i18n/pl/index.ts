@@ -126,7 +126,6 @@ export const translations: typeof enTranslations = {
     optional: "Wybierz konto (opcjonalnie)",
     loading: "Wczytywanie",
     search: "Numer lub nazwa",
-    financialExpenseHint: "Opłaty bankowe, prowadzenie konta, odsetki",
   },
   accountGet: {
     widget: {
@@ -339,7 +338,23 @@ export const translations: typeof enTranslations = {
     errorInvalidLine:
       "Podaj dodatnią kwotę po stronie Wn lub Ma z dokładnością do czterech miejsc po przecinku.",
     errorAccount: "Wybierz odpowiednie konto tej firmy.",
+    post: {
+      label: "Zaksięguj od razu",
+      description: "Księguje zapis od razu zamiast zapisywać szkic.",
+    },
+    corrects: {
+      label: "Poprawia zapis",
+      description: "Błędny zapis. Zostanie wystornowany i zastąpiony tym.",
+    },
     widget: {
+      posted: "Zaksięgowano",
+      post: "Zaksięguj",
+      expenseHint:
+        "Tylko jeden wydatek z kasy albo banku? Zrobisz to szybciej.",
+      expenseAction: "Wpisz wydatek",
+      needsAccount: "Wiersz {{line}}: wybierz konto.",
+      needsAmount: "Wiersz {{line}}: wpisz kwotę.",
+      needsDescription: "Napisz w opisie, czego dotyczy zapis.",
       entryTotals: "Sumy zapisu",
       lineDescription: "Opis pozycji",
       incomplete: "Wpisz kwotę po stronie Wn lub Ma w każdym wierszu.",

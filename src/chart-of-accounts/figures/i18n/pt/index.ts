@@ -37,6 +37,11 @@ export const translations: typeof enTranslations = {
         label: "Custos",
         description: "Custos efetivados até hoje",
       },
+      topCosts: {
+        label: "Para onde foi o dinheiro?",
+        description: "Os maiores custos do mês, do mais caro ao mais barato",
+        name: "Tipo de custo",
+      },
       resultByMonth: {
         label: "Receitas e custos por mês",
         description: "Receitas, custos e lucro efetivados por mês",

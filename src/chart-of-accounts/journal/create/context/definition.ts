@@ -90,6 +90,16 @@ const { GET } = createEndpoint({
               label: "name",
               schema: z.string(),
             }),
+            type: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.string(),
+            }),
+            subtype: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.string(),
+            }),
           },
         }),
       }),

@@ -14,7 +14,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -22,7 +21,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountingPeriods, journalEntries, journalEntryLines } from "../../db";
-import { LineType, PeriodStatus } from "../../enum";
+import { JournalEntryStatus, LineType, PeriodStatus } from "../../enum";
 import {
   convertToFunctional,
   lookupExchangeRate,
@@ -36,8 +35,10 @@ import {
 import {
   haveCompanyAccounts,
   journalValidationMessages,
+  ledgerTransaction,
   nextJournalEntryNumber,
 } from "../../shared/ledger-write";
+import { withdrawForCorrection } from "../correction/correction";
 import { lockJournalWriteCompany } from "./authorization";
 import type { CoaJournalCreateRequestOutput } from "./definition";
 
@@ -47,7 +48,9 @@ export class CoaJournalCreateRepository {
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<ResponseType<{ id: string; entryNumber: string }>> {
+  ): Promise<
+    ResponseType<{ id: string; entryNumber: string; posted: boolean }>
+  > {
     try {
       const { t } = scopedTranslation.scopedT(locale);
 
@@ -71,7 +74,7 @@ export class CoaJournalCreateRepository {
         });
       }
 
-      const result = await db.transaction(async (tx) => {
+      const result = await ledgerTransaction(async (tx) => {
         const company = await lockJournalWriteCompany(
           tx,
           data.companyId,
@@ -192,6 +195,20 @@ export class CoaJournalCreateRepository {
           });
         }
 
+        // A correction replaces a booked entry, so it cannot stay a draft.
+        const posted = Boolean(data.post || data.correctsEntryId);
+        if (data.correctsEntryId) {
+          const withdrawn = await withdrawForCorrection(tx, {
+            entryId: data.correctsEntryId,
+            companyId: data.companyId,
+            userId: user.id,
+            locale,
+          });
+          if (!withdrawn.success) {
+            return withdrawn;
+          }
+        }
+
         const entryNumber = await nextJournalEntryNumber(
           tx,
           data.companyId,
@@ -206,6 +223,14 @@ export class CoaJournalCreateRepository {
             date,
             description: data.description,
             memo: data.memo ?? null,
+            sourceId: data.correctsEntryId,
+            ...(posted
+              ? {
+                  status: JournalEntryStatus.POSTED,
+                  postedAt: new Date(),
+                  postedByUserId: user.id,
+                }
+              : {}),
           })
           .returning({
             id: journalEntries.id,
@@ -234,7 +259,7 @@ export class CoaJournalCreateRepository {
           })),
         );
 
-        return success(entry);
+        return success({ ...entry, posted });
       });
 
       if (result.success) {

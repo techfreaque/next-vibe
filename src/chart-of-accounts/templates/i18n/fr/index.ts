@@ -145,6 +145,12 @@ export const translations: typeof enTranslations = {
     a710: "Compte de résultat",
   },
   /** Labels of the standard template accounts, keyed the same way. */
+  /** Accounts that modules add later on. */
+  added: {
+    offsetClearing: "Compensation entre clients et fournisseurs",
+    processorClearing: "Paiements par carte en cours",
+    prepaidCredits: "Crédits vendus d'avance",
+  },
   standard: {
     a1000: "Actif",
     a1100: "Actif circulant",

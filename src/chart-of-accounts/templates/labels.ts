@@ -9,6 +9,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 
+import { OFFSET_CLEARING_ACCOUNT } from "../account/technical-accounts";
 import { type CoaTemplatesTranslationKey, scopedTranslation } from "./i18n";
 import { translations as enTranslations } from "./i18n/en";
 import { skNodes } from "./sk";
@@ -20,6 +21,17 @@ const standardNames: ReadonlyMap<string, string> = new Map(
     name,
   ]),
 );
+
+/** Accounts a module adds later on, by the English name they are stored under. */
+const addedAccounts = {
+  [OFFSET_CLEARING_ACCOUNT.name]: "added.offsetClearing",
+  "Processor Clearing": "added.processorClearing",
+  "Deferred Studio Credits": "added.prepaidCredits",
+} as const satisfies Record<string, CoaTemplatesTranslationKey>;
+
+function isAddedAccount(name: string): name is keyof typeof addedAccounts {
+  return Object.hasOwn(addedAccounts, name);
+}
 
 /** Language whose label equals the stored official name, per template country. */
 const TEMPLATE_LANGUAGE = { SK: "sk" } as const;
@@ -62,6 +74,9 @@ export function templateAccountLabel(
     isTemplateLabelKey(standardKey)
   ) {
     return scopedTranslation.scopedT(locale).t(standardKey);
+  }
+  if (isAddedAccount(storedName)) {
+    return scopedTranslation.scopedT(locale).t(addedAccounts[storedName]);
   }
   const official = templateOfficialName(country, code);
   if (official === undefined || official !== storedName) {

@@ -16,6 +16,7 @@ import type {
   AutocompleteFieldProps,
   AutocompleteOption,
 } from "../../web/components/autocomplete-field";
+import { matchesAutocomplete } from "../../web/lib/autocomplete-match";
 import { useFocusScopeRegister, useShouldFocus } from "./dialog";
 
 export type {
@@ -68,13 +69,7 @@ export function AutocompleteField({
     if (!search) {
       return options;
     }
-    const lower = search.toLowerCase();
-    return options.filter(
-      (opt) =>
-        opt.label.toLowerCase().includes(lower) ||
-        opt.value.toLowerCase().includes(lower) ||
-        (opt.description && opt.description.toLowerCase().includes(lower)),
-    );
+    return options.filter((option) => matchesAutocomplete(option, search));
   }, [options, search]);
 
   useInput(

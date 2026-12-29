@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       action: "Začať nastavenie",
     },
     actions: {
+      newExpense: "Zapísať výdavok",
       newEntry: "Nový zápis",
       createPeriod: "Vytvoriť obdobie",
     },

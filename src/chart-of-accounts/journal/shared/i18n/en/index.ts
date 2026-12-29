@@ -1,7 +1,7 @@
 export const translations = {
   vatToReclaim: "VAT you can reclaim",
-  leftSide: "Left side",
-  rightSide: "Right side",
+  leftSide: "Goes to",
+  rightSide: "Comes from",
   customerInvoice: "Invoice",
   customerInvoiceCancelled: "Invoice cancelled",
   customerPayment: "Customer payment",

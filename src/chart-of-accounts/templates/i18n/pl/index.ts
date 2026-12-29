@@ -145,6 +145,12 @@ export const translations: typeof enTranslations = {
     a710: "Rachunek zysków i strat",
   },
   /** Labels of the standard template accounts, keyed the same way. */
+  /** Accounts that modules add later on. */
+  added: {
+    offsetClearing: "Kompensata między klientami i dostawcami",
+    processorClearing: "Płatności kartą w drodze",
+    prepaidCredits: "Środki sprzedane z góry",
+  },
   standard: {
     a1000: "Aktywa",
     a1100: "Aktywa obrotowe",

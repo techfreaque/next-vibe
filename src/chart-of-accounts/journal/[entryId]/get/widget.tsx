@@ -5,6 +5,7 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -15,11 +16,14 @@ import {
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -33,7 +37,10 @@ import {
   journalAmountUnits,
   journalLineType,
 } from "../../../shared/journal-validation";
+import { scopedTranslation as correctionText } from "../../correction/i18n";
+import { useCorrectEntry } from "../../correction/use-correct-entry";
 import { scopedTranslation as journalText } from "../../shared/i18n";
+import postDefinition from "../post/definition";
 import type definition from "./definition";
 import type { CoaJournalEntryGetResponseOutput } from "./definition";
 import { supplierJournalCopy } from "./i18n/supplier-journal";
@@ -149,6 +156,7 @@ export function CoaJournalEntryGetWidget({
   const locale = useWidgetLocale();
   const { t: supplierT } = supplierJournalCopy.scopedT(locale);
   const { t: journalT } = journalText.scopedT(locale);
+  const { t: correctionT } = correctionText.scopedT(locale);
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
 
@@ -182,23 +190,13 @@ export function CoaJournalEntryGetWidget({
     })();
   };
 
-  const handlePost = (): void => {
-    if (!entry?.id) {
-      return;
-    }
-    void (async (): Promise<void> => {
-      const def = await import("../post/definition");
-      const details = await import("./definition");
-      const entryId = entry.id;
-      navigation.push(def.default.POST, {
-        urlPathParams: { entryId },
-        replaceOnSuccess: {
-          endpoint: details.default.GET,
-          getUrlPathParams: () => ({ entryId }),
-        },
-      });
-    })();
-  };
+  const posting = useApiMutation(
+    postDefinition.POST,
+    useWidgetLogger(),
+    useWidgetUser(),
+    postDefinition.POST.options?.mutationOptions,
+  );
+  const correct = useCorrectEntry();
 
   const handleReverse = (): void => {
     if (!entry?.id) {
@@ -343,11 +341,12 @@ export function CoaJournalEntryGetWidget({
         </Div>
 
         {entry.linkedEntries?.map((link) => {
-          const relationship = t(
-            link.relation === "original"
-              ? "journalEntryGet.widget.originalEntry"
-              : "journalEntryGet.widget.reversingEntry",
-          );
+          const relationship = {
+            original: t("journalEntryGet.widget.originalEntry"),
+            reversal: t("journalEntryGet.widget.reversingEntry"),
+            corrected: correctionT("corrects"),
+            correction: correctionT("correctedBy"),
+          }[link.relation];
           return (
             <Div
               key={link.id}
@@ -476,12 +475,27 @@ export function CoaJournalEntryGetWidget({
         </Div>
       )}
 
+      {posting.error && (
+        <ResultBanner variant="danger" title={posting.error.message} />
+      )}
       {isInteractive && !responseOnly && (
         <Div className="flex gap-2 flex-wrap">
           {(entry.status === JournalEntryStatus.DRAFT ||
             entry.status === "DRAFT") && (
-            <Button variant="default" size="sm" onClick={handlePost}>
-              {t("journalEntryGet.widget.postButton")}
+            <Button
+              variant="default"
+              size="sm"
+              disabled={posting.isPending}
+              onClick={() =>
+                posting.mutate({ urlPathParams: { entryId: entry.id } })
+              }
+            >
+              {t("journalCreate.widget.postNowButton")}
+            </Button>
+          )}
+          {entry.correctable && (
+            <Button variant="default" size="sm" onClick={() => correct(entry)}>
+              {correctionT("action")}
             </Button>
           )}
           {(entry.status === JournalEntryStatus.POSTED ||
@@ -489,11 +503,13 @@ export function CoaJournalEntryGetWidget({
             (entry.sourceType === JournalSourceType.MANUAL ||
               entry.sourceType === "MANUAL") && (
               <Button variant="outline" size="sm" onClick={handleReverse}>
-                {t(
-                  entry.reversalOfId
-                    ? "journalEntryGet.widget.reverseReversal"
-                    : "journalEntryGet.widget.reverseButton",
-                )}
+                {entry.correctable
+                  ? correctionT("reverseOnly")
+                  : t(
+                      entry.reversalOfId
+                        ? "journalEntryGet.widget.reverseReversal"
+                        : "journalEntryGet.widget.reverseButton",
+                    )}
               </Button>
             )}
         </Div>

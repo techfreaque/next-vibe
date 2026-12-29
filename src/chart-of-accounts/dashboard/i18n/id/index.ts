@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       action: "Mulai penyiapan",
     },
     actions: {
+      newExpense: "Catat pengeluaran",
       newEntry: "Buat jurnal",
       createPeriod: "Buat periode",
     },

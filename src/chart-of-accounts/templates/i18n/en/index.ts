@@ -143,6 +143,12 @@ export const translations = {
     a710: "Profit and loss account",
   },
   /** Labels of the standard template accounts, keyed the same way. */
+  /** Accounts that modules add later on. */
+  added: {
+    offsetClearing: "Offset between customers and suppliers",
+    processorClearing: "Card payments on their way",
+    prepaidCredits: "Credits sold in advance",
+  },
   standard: {
     a1000: "Assets",
     a1100: "Current Assets",

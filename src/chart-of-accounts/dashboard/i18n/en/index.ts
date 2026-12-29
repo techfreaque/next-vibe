@@ -27,6 +27,7 @@ export const translations = {
       action: "Start setup",
     },
     actions: {
+      newExpense: "Enter an expense",
       newEntry: "New entry",
       createPeriod: "Create Period",
     },
