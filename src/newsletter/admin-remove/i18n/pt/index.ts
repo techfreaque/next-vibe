@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Cancelar inscrição na newsletter",
+  title: "Cancelar a inscrição de um assinante",
   description:
     "Digite um e-mail para localizar a inscrição. O cancelamento não envia nenhuma notificação.",
   failed: "Não foi possível cancelar a inscrição.",

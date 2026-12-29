@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Odhlásiť odber noviniek",
+  title: "Zrušiť odberateľovi odber noviniek",
   description:
     "Zadajte e-mailovú adresu a vyhľadajte odber. Pri odhlásení sa upozornenie neodošle.",
   failed: "Odber sa nepodarilo zrušiť.",

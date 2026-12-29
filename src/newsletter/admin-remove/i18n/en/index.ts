@@ -1,5 +1,5 @@
 export const translations = {
-  title: "Unsubscribe from newsletter",
+  title: "Unsubscribe a subscriber",
   description:
     "Enter an email address to find the subscription. Unsubscribing sends no notification.",
   failed: "The subscription could not be removed.",

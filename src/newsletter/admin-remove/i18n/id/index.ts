@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Hentikan langganan buletin",
+  title: "Hentikan langganan buletin seseorang",
   description:
     "Masukkan alamat email untuk mencari langganan. Penghentian langganan tidak mengirim pemberitahuan.",
   failed: "Langganan tidak dapat dihentikan.",

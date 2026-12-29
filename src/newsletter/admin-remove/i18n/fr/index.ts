@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Désabonner de la newsletter",
+  title: "Désabonner une personne de la newsletter",
   description:
     "Saisissez une adresse e-mail pour retrouver l’abonnement. Le désabonnement n’envoie aucune notification.",
   failed: "Impossible de résilier cet abonnement.",

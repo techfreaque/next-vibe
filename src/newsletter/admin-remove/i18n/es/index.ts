@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Dar de baja del boletín",
+  title: "Dar de baja a un suscriptor",
   description:
     "Introduce un correo electrónico para buscar la suscripción. La baja no envía ningún aviso.",
   failed: "No se pudo dar de baja la suscripción.",

@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Wypisz z newslettera",
+  title: "Wypisz subskrybenta z newslettera",
   description:
     "Wpisz adres e-mail, aby znaleźć subskrypcję. Wypisanie nie wysyła powiadomienia.",
   failed: "Nie udało się wypisać adresu z newslettera.",

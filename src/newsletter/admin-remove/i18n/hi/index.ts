@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "न्यूज़लेटर की सदस्यता रद्द करें",
+  title: "किसी सदस्य की न्यूज़लेटर सदस्यता रद्द करें",
   description:
     "सदस्यता खोजने के लिए ईमेल पता डालें। सदस्यता रद्द करने पर कोई सूचना नहीं भेजी जाएगी।",
   failed: "सदस्यता हटाई नहीं जा सकी।",

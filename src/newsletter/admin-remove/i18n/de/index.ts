@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Vom Newsletter abmelden",
+  title: "Newsletter-Abonnenten abmelden",
   description:
     "Suchen Sie das Abo über die E-Mail-Adresse. Bei der Abmeldung wird keine Nachricht verschickt.",
   failed: "Das Abo konnte nicht abgemeldet werden.",
