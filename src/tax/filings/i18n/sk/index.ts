@@ -7,13 +7,14 @@ export const translations: typeof enTranslations = {
     description:
       "Prezerajte podania a originály potvrdení podľa firmy a obdobia.",
     empty: "Pre tento výber nie sú evidované žiadne podania.",
-    chooseCompany: "Vyberte firmu, ktorej podania chcete zobraziť.",
-    loading: "Načítava sa história podaní…",
     clearPeriod: "Všetky obdobia",
-    previous: "Predchádzajúca",
-    page: "Strana {{page}}",
-    next: "Nasledujúca",
     total: "Podania",
+  },
+  record: {
+    title: "Podanie",
+    description: "Čo ste podali, za aké obdobie a či úrad potvrdil prijatie.",
+    file: "Súbor",
+    history: "Priebeh",
   },
   draft: {
     title: "Nový návrh podania",
@@ -21,9 +22,6 @@ export const translations: typeof enTranslations = {
       "Vyberte druh podania, obdobie a spôsob spracovania. Register uloží presnú kópiu súboru.",
     save: "Uložiť návrh",
     saved: "Návrh zaevidovaný",
-    statementDates: "Oba dátumy zadajte vo formáte RRRR-MM-DD.",
-    vatPeriod:
-      "Použite RRRR-MM, RRRR-Q1 až RRRR-Q4 alebo pri ročnom podaní RRRR.",
     controlHelp:
       "Ak chcete z výkazu pripraviť riadny KVDPH, súbor neprikladajte. Pri oprave alebo náhrade potvrdeného podania priložte oficiálne XML.",
     attachmentHelp:
@@ -46,7 +44,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Oprávnená osoba zaevidovala kladné potvrdenie od uvedeného úradu.",
     receiptHelp:
-      "Zadajte dátumy vo formáte RRRR-MM-DD a priložte originál kladného potvrdenia vo formáte PDF alebo XML. Najviac 2 MiB.",
+      "Priložte originál kladného potvrdenia vo formáte PDF alebo XML. Najviac 2 MiB.",
     attest:
       "Overil som, že kladné potvrdenie úradu patrí tejto firme, tomuto obdobiu a presne tomuto súboru.",
     saveOriginal: "Uložiť originál súboru",
@@ -87,7 +85,7 @@ export const translations: typeof enTranslations = {
     platform: "Prístupový kanál",
     downloaded: "Súbor sprístupnený",
     resolved: "Výsledok zaevidovaný",
-    successor: "ID nasledujúceho podania",
+    successor: "Nasledujúce podanie",
     simulation: "Číslo simulácie",
     reference: "Evidenčné číslo potvrdenia",
     issuer: "Vydávajúci úrad",
@@ -103,13 +101,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Ručné podanie",
-    sandbox: "Lokálne skúšobné prostredie",
+    sandbox: "Skúška",
   },
   statuses: {
     draft: "Návrh",
     downloaded: "Stiahnuté",
-    simulated: "Simulované",
-    confirmed: "Potvrdené obsluhou",
+    simulated: "Skúška hotová",
+    confirmed: "Prijatie potvrdené",
   },
   relations: {
     correction: "Oprava podania",

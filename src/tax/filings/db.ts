@@ -182,3 +182,5 @@ export const filingHistoryColumns = {
   receiptName: statutoryFilings.receiptName,
   receiptSha256: statutoryFilings.receiptSha256,
 };
+
+export type StatutoryFiling = typeof statutoryFilings.$inferSelect;

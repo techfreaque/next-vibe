@@ -15,6 +15,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
+import { canWriteJournal } from "@/chart-of-accounts/journal/templates/access";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -37,6 +38,7 @@ import type {
   FilingsReadInput,
   FilingsReadOutput,
 } from "./definition";
+import { filingEntry } from "./entry";
 import {
   FilingAction,
   FilingKind,
@@ -50,7 +52,6 @@ import {
   readFilingXmlRoot,
 } from "./files";
 import { type FilingT, scopedTranslation } from "./i18n";
-import { FILING_PAGE_SIZE } from "./limits";
 import type {
   FilingOriginalInput,
   FilingOriginalOutput,
@@ -105,6 +106,8 @@ export class FilingsRepository {
               ),
             )
           : undefined,
+        data.kind ? eq(statutoryFilings.kind, data.kind) : undefined,
+        data.status ? eq(statutoryFilings.status, data.status) : undefined,
       );
       const [[company], [total], rows] = await Promise.all([
         db
@@ -118,8 +121,8 @@ export class FilingsRepository {
           .from(statutoryFilings)
           .where(scope)
           .orderBy(desc(statutoryFilings.createdAt), desc(statutoryFilings.id))
-          .limit(FILING_PAGE_SIZE)
-          .offset((data.page - 1) * FILING_PAGE_SIZE),
+          .limit(data.pageSize)
+          .offset((data.page - 1) * data.pageSize),
       ]);
       if (!company) {
         return this.missing(t);
@@ -150,20 +153,13 @@ export class FilingsRepository {
         selectedPeriod: data.period ?? null,
         supportsControl:
           getCountryProfile(company.country).vatFilingXmlVersions.length > 0,
-        canOperate:
-          auth.data.role === CompanyMemberRole.OWNER ||
-          auth.data.role === CompanyMemberRole.ADMIN ||
-          auth.data.role === CompanyMemberRole.ACCOUNTANT,
+        canOperate: canWriteJournal(auth.data.role),
         pageApplied: data.page,
-        pageSize: FILING_PAGE_SIZE,
+        pageSizeApplied: data.pageSize,
         total: total?.value ?? 0,
-        filings: rows.map((row) => ({
-          ...row,
-          createdAt: row.createdAt.toISOString(),
-          downloadedAt: row.downloadedAt?.toISOString() ?? null,
-          resolvedAt: row.resolvedAt?.toISOString() ?? null,
-          successorId: successorById.get(row.id) ?? null,
-        })),
+        filings: rows.map((row) =>
+          filingEntry(row, successorById.get(row.id) ?? null, locale),
+        ),
       });
     } catch (error) {
       return this.failed(logger, t, error);

@@ -7,13 +7,15 @@ export const translations: typeof enTranslations = {
     description:
       "Lihat pelaporan wajib dan tanda terima asli berdasarkan perusahaan dan periode.",
     empty: "Belum ada pelaporan untuk pilihan ini.",
-    chooseCompany: "Pilih perusahaan untuk melihat riwayat pelaporannya.",
-    loading: "Memuat riwayat pelaporan…",
     clearPeriod: "Semua periode",
-    previous: "Sebelumnya",
-    page: "Halaman {{page}}",
-    next: "Berikutnya",
     total: "Pelaporan",
+  },
+  record: {
+    title: "Pelaporan",
+    description:
+      "Apa yang dilaporkan, untuk periode mana, dan apakah kantor pajak sudah mengonfirmasi.",
+    file: "Berkas",
+    history: "Riwayat",
   },
   draft: {
     title: "Draf pelaporan baru",
@@ -21,9 +23,6 @@ export const translations: typeof enTranslations = {
       "Pilih jenis laporan, periode, dan cara pengajuan. Register menyimpan salinan tetap berkasnya.",
     save: "Simpan draf",
     saved: "Draf tercatat",
-    statementDates: "Masukkan kedua tanggal dengan format YYYY-MM-DD.",
-    vatPeriod:
-      "Gunakan YYYY-MM, YYYY-Q1 hingga YYYY-Q4, atau YYYY untuk pelaporan tahunan.",
     controlHelp:
       "Kosongkan kolom berkas untuk membuat KVDPH biasa dari laporan. Lampirkan XML resmi untuk membetulkan atau mengganti pengajuan yang sudah dikonfirmasi.",
     attachmentHelp:
@@ -47,7 +46,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Petugas mencatat tanda terima dari instansi yang disebutkan.",
     receiptHelp:
-      "Masukkan tanggal dengan format YYYY-MM-DD dan lampirkan tanda terima asli dalam PDF atau XML, maksimum 2 MiB.",
+      "Lampirkan tanda terima asli dalam PDF atau XML, maksimum 2 MiB.",
     attest:
       "Saya telah mencocokkan tanda terima resmi dengan perusahaan, periode, dan berkas yang diajukan ini.",
     saveOriginal: "Simpan berkas asli",
@@ -88,7 +87,7 @@ export const translations: typeof enTranslations = {
     platform: "Saluran akses",
     downloaded: "Unduhan disediakan pada",
     resolved: "Hasil dicatat pada",
-    successor: "ID pengajuan berikutnya",
+    successor: "Pelaporan berikutnya",
     simulation: "Rujukan simulasi",
     reference: "Nomor tanda terima",
     issuer: "Instansi penerbit",
@@ -104,13 +103,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Pengajuan manual",
-    sandbox: "Lingkungan uji lokal",
+    sandbox: "Latihan",
   },
   statuses: {
     draft: "Draf",
     downloaded: "Diunduh",
-    simulated: "Disimulasikan",
-    confirmed: "Dikonfirmasi petugas",
+    simulated: "Latihan selesai",
+    confirmed: "Penerimaan dikonfirmasi",
   },
   relations: {
     correction: "Pembetulan atas",

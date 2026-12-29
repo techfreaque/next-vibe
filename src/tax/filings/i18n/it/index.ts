@@ -7,13 +7,15 @@ export const translations: typeof enTranslations = {
     description:
       "Consulta gli adempimenti e le ricevute originali per azienda e periodo.",
     empty: "Nessun invio per la selezione corrente.",
-    chooseCompany: "Scegli un’azienda per consultarne gli invii.",
-    loading: "Caricamento dello storico degli invii…",
     clearPeriod: "Tutti i periodi",
-    previous: "Precedente",
-    page: "Pagina {{page}}",
-    next: "Successiva",
     total: "Invii",
+  },
+  record: {
+    title: "Invio",
+    description:
+      "Che cosa è stato inviato, per quale periodo e se l’ufficio ha confermato la ricezione.",
+    file: "Il file",
+    history: "Cronologia",
   },
   draft: {
     title: "Nuova bozza di invio",
@@ -21,9 +23,6 @@ export const translations: typeof enTranslations = {
       "Scegli il tipo di adempimento, il periodo e la modalità. Il registro conserva una copia immutabile del file.",
     save: "Salva bozza",
     saved: "Bozza registrata",
-    statementDates: "Inserisci entrambe le date nel formato AAAA-MM-GG.",
-    vatPeriod:
-      "Usa AAAA-MM, da AAAA-Q1 ad AAAA-Q4 oppure AAAA per un invio annuale.",
     controlHelp:
       "Lascia vuoto il campo del file per produrre un KVDPH ordinario dal report. Allega l’XML ufficiale per rettificare o sostituire un invio confermato.",
     attachmentHelp:
@@ -47,7 +46,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Un operatore ha registrato una ricevuta positiva dell’ente indicato.",
     receiptHelp:
-      "Inserisci le date nel formato AAAA-MM-GG e allega la ricevuta positiva originale in PDF o XML, fino a 2 MiB.",
+      "Allega la ricevuta positiva originale in PDF o XML, fino a 2 MiB.",
     attest:
       "Ho verificato che la ricevuta positiva corrisponde a questa azienda, a questo periodo e al file esatto inviato.",
     saveOriginal: "Salva il file originale",
@@ -88,7 +87,7 @@ export const translations: typeof enTranslations = {
     platform: "Canale di accesso",
     downloaded: "Download reso disponibile il",
     resolved: "Esito registrato il",
-    successor: "ID invio successivo",
+    successor: "Invio successivo",
     simulation: "Riferimento simulazione",
     reference: "Riferimento ricevuta",
     issuer: "Ente emittente",
@@ -104,13 +103,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Invio manuale",
-    sandbox: "Ambiente di prova locale",
+    sandbox: "Prova",
   },
   statuses: {
     draft: "Bozza",
     downloaded: "Scaricato",
-    simulated: "Simulato",
-    confirmed: "Confermato dall’operatore",
+    simulated: "Prova completata",
+    confirmed: "Ricezione confermata",
   },
   relations: {
     correction: "Rettifica di",

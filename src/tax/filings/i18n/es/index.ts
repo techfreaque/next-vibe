@@ -7,13 +7,15 @@ export const translations: typeof enTranslations = {
     description:
       "Consulta por empresa y período los documentos presentados y sus justificantes originales.",
     empty: "No hay presentaciones para esta selección.",
-    chooseCompany: "Elige una empresa para consultar sus presentaciones.",
-    loading: "Cargando historial de presentaciones…",
     clearPeriod: "Todos los períodos",
-    previous: "Anterior",
-    page: "Página {{page}}",
-    next: "Siguiente",
     total: "Presentaciones",
+  },
+  record: {
+    title: "Presentación",
+    description:
+      "Qué se presentó, de qué período y si la administración confirmó la recepción.",
+    file: "El archivo",
+    history: "Historial",
   },
   draft: {
     title: "Nuevo borrador",
@@ -21,9 +23,6 @@ export const translations: typeof enTranslations = {
       "Elige el tipo de presentación, el período y el modo de trabajo. El registro conserva una copia fija del archivo.",
     save: "Guardar borrador",
     saved: "Borrador registrado",
-    statementDates: "Introduce ambas fechas en formato AAAA-MM-DD.",
-    vatPeriod:
-      "Usa AAAA-MM, de AAAA-Q1 a AAAA-Q4 o AAAA para una presentación anual.",
     controlHelp:
       "Deja el archivo vacío para preparar un KVDPH ordinario a partir del informe. Adjunta el XML oficial para rectificar o sustituir una presentación confirmada.",
     attachmentHelp:
@@ -47,7 +46,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Una persona autorizada registró un justificante positivo de la administración indicada.",
     receiptHelp:
-      "Introduce las fechas en formato AAAA-MM-DD y adjunta el justificante positivo original en PDF o XML, hasta 2 MiB.",
+      "Adjunta el justificante positivo original en PDF o XML, hasta 2 MiB.",
     attest:
       "He comprobado que el justificante positivo corresponde a esta empresa, este período y este archivo exacto.",
     saveOriginal: "Guardar archivo original",
@@ -88,7 +87,7 @@ export const translations: typeof enTranslations = {
     platform: "Canal de acceso",
     downloaded: "Descarga habilitada",
     resolved: "Resultado registrado",
-    successor: "ID de presentación posterior",
+    successor: "Presentación siguiente",
     simulation: "Referencia de simulación",
     reference: "Referencia del justificante",
     issuer: "Administración emisora",
@@ -104,13 +103,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Presentación manual",
-    sandbox: "Entorno de pruebas local",
+    sandbox: "Ensayo",
   },
   statuses: {
     draft: "Borrador",
     downloaded: "Descargado",
-    simulated: "Simulado",
-    confirmed: "Confirmado por el operador",
+    simulated: "Ensayo terminado",
+    confirmed: "Recepción confirmada",
   },
   relations: {
     correction: "Rectificación de",

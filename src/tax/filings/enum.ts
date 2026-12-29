@@ -21,12 +21,13 @@ export const { enum: FilingMode, options: FilingModeOptions } =
   });
 export const FilingModeDB = [FilingMode.MANUAL, FilingMode.SANDBOX] as const;
 
-export const { enum: FilingStatus } = createEnumOptions(scopedTranslation, {
-  DRAFT: "statuses.draft",
-  DOWNLOADED: "statuses.downloaded",
-  SIMULATED: "statuses.simulated",
-  CONFIRMED: "statuses.confirmed",
-});
+export const { enum: FilingStatus, options: FilingStatusOptions } =
+  createEnumOptions(scopedTranslation, {
+    DRAFT: "statuses.draft",
+    DOWNLOADED: "statuses.downloaded",
+    SIMULATED: "statuses.simulated",
+    CONFIRMED: "statuses.confirmed",
+  });
 export const FilingStatusDB = [
   FilingStatus.DRAFT,
   FilingStatus.DOWNLOADED,

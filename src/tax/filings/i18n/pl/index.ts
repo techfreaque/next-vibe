@@ -7,13 +7,14 @@ export const translations: typeof enTranslations = {
     description:
       "Sprawdzaj zgłoszenia i oryginały potwierdzeń według firmy i okresu.",
     empty: "Brak zgłoszeń dla wybranego zakresu.",
-    chooseCompany: "Wybierz firmę, aby sprawdzić jej zgłoszenia.",
-    loading: "Wczytywanie historii zgłoszeń…",
     clearPeriod: "Wszystkie okresy",
-    previous: "Poprzednia",
-    page: "Strona {{page}}",
-    next: "Następna",
     total: "Zgłoszenia",
+  },
+  record: {
+    title: "Zgłoszenie",
+    description: "Co zgłoszono, za jaki okres i czy urząd potwierdził odbiór.",
+    file: "Plik",
+    history: "Historia",
   },
   draft: {
     title: "Nowy projekt zgłoszenia",
@@ -21,9 +22,6 @@ export const translations: typeof enTranslations = {
       "Wybierz rodzaj zgłoszenia, okres i tryb. Rejestr zachowa kopię wybranego pliku.",
     save: "Zapisz projekt",
     saved: "Projekt zapisany",
-    statementDates: "Wpisz obie daty w formacie RRRR-MM-DD.",
-    vatPeriod:
-      "Wpisz RRRR-MM, od RRRR-Q1 do RRRR-Q4 albo RRRR dla zgłoszenia rocznego.",
     controlHelp:
       "Zostaw pole pliku puste, aby utworzyć zwykły KVDPH z raportu. Przy korekcie lub zastąpieniu potwierdzonego zgłoszenia dołącz urzędowy plik XML.",
     attachmentHelp:
@@ -46,7 +44,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Osoba obsługująca zgłoszenie zapisała pozytywne potwierdzenie wskazanego urzędu.",
     receiptHelp:
-      "Wpisz daty w formacie RRRR-MM-DD i dołącz oryginał pozytywnego potwierdzenia w PDF lub XML (do 2 MiB).",
+      "Dołącz oryginał pozytywnego potwierdzenia w PDF lub XML (do 2 MiB).",
     attest:
       "Sprawdziłem, że pozytywne potwierdzenie urzędu dotyczy tej firmy, tego okresu i dokładnie tego pliku.",
     saveOriginal: "Zapisz oryginał pliku",
@@ -86,7 +84,7 @@ export const translations: typeof enTranslations = {
     platform: "Kanał dostępu",
     downloaded: "Udostępniono plik",
     resolved: "Zapisano wynik",
-    successor: "ID kolejnego zgłoszenia",
+    successor: "Następne zgłoszenie",
     simulation: "Numer symulacji",
     reference: "Numer potwierdzenia urzędu",
     issuer: "Urząd wystawiający",
@@ -102,13 +100,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Złożenie ręczne",
-    sandbox: "Lokalne środowisko testowe",
+    sandbox: "Próba",
   },
   statuses: {
     draft: "Projekt",
     downloaded: "Pobrane",
-    simulated: "Symulowane",
-    confirmed: "Potwierdzone przez operatora",
+    simulated: "Próba zakończona",
+    confirmed: "Odbiór potwierdzony",
   },
   relations: {
     correction: "Korekta zgłoszenia",

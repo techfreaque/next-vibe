@@ -7,14 +7,15 @@ export const translations: typeof enTranslations = {
     description:
       "Steuermeldungen, Abschlüsse und Originalbestätigungen nach Unternehmen und Zeitraum einsehen.",
     empty: "Für diese Auswahl gibt es keine Meldungen.",
-    chooseCompany:
-      "Wählen Sie das Unternehmen aus, dessen Meldungen Sie einsehen möchten.",
-    loading: "Meldehistorie wird geladen …",
     clearPeriod: "Alle Zeiträume",
-    previous: "Zurück",
-    page: "Seite {{page}}",
-    next: "Weiter",
     total: "Meldungen",
+  },
+  record: {
+    title: "Meldung",
+    description:
+      "Was gemeldet wurde, für welchen Zeitraum, und ob das Amt den Eingang bestätigt hat.",
+    file: "Die Datei",
+    history: "Verlauf",
   },
   draft: {
     title: "Meldungsentwurf anlegen",
@@ -22,9 +23,6 @@ export const translations: typeof enTranslations = {
       "Wählen Sie Meldeart, Zeitraum und Verfahren aus. Die Datei wird fest im Register hinterlegt.",
     save: "Entwurf speichern",
     saved: "Entwurf erfasst",
-    statementDates: "Geben Sie beide Daten im Format JJJJ-MM-TT ein.",
-    vatPeriod:
-      "Verwenden Sie JJJJ-MM, JJJJ-Q1 bis JJJJ-Q4 oder JJJJ für Jahresmeldungen.",
     controlHelp:
       "Für einen regulären KVDPH erzeugt der Bericht die Datei. Hängen Sie bei einer Berichtigung oder Ersetzung einer bestätigten Meldung die amtliche XML-Datei an.",
     attachmentHelp:
@@ -48,7 +46,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Eine berechtigte Person hat eine positive Eingangsbestätigung der genannten Behörde erfasst.",
     receiptHelp:
-      "Geben Sie die Daten im Format JJJJ-MM-TT ein und hängen Sie die positive Originalbestätigung als PDF oder XML an. Höchstens 2 MiB.",
+      "Hängen Sie die positive Originalbestätigung als PDF oder XML an. Höchstens 2 MiB.",
     attest:
       "Ich habe die positive Eingangsbestätigung mit dem Unternehmen, dem Zeitraum und der konkreten Meldedatei abgeglichen.",
     saveOriginal: "Originaldatei speichern",
@@ -89,7 +87,7 @@ export const translations: typeof enTranslations = {
     platform: "Zugriffskanal",
     downloaded: "Download bereitgestellt",
     resolved: "Ergebnis erfasst",
-    successor: "ID der Folgemeldung",
+    successor: "Folgemeldung",
     simulation: "Testreferenz",
     reference: "Referenz der Eingangsbestätigung",
     issuer: "Ausstellende Behörde",
@@ -105,13 +103,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Manuelle Einreichung",
-    sandbox: "Lokale Testumgebung",
+    sandbox: "Probelauf",
   },
   statuses: {
     draft: "Entwurf",
     downloaded: "Heruntergeladen",
-    simulated: "Simuliert",
-    confirmed: "Manuell bestätigt",
+    simulated: "Probelauf fertig",
+    confirmed: "Eingang bestätigt",
   },
   relations: {
     correction: "Berichtigung zu",

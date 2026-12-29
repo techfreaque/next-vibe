@@ -10,42 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
-import { formatDocMonth } from "next-vibe/unified-ui/_shared/format-money";
 import { type JSX, useId, useState } from "react";
 
+import { recentTaxPeriods, taxPeriodName } from "./period-name";
+
 const NONE = "none";
-
-/** "2026-11" as "November 2026", "2026-Q4" as "Q4 2026", a year as it is. */
-export function taxPeriodName(period: string, locale: CountryLanguage): string {
-  const quarter = /^(\d{4})-(Q[1-4])$/u.exec(period);
-  return quarter
-    ? `${quarter[2]} ${quarter[1]}`
-    : formatDocMonth(period, locale);
-}
-
-/** The last 18 months, 6 quarters and 3 years, newest first. */
-export function recentTaxPeriods(today: Date): string[] {
-  const year = today.getUTCFullYear();
-  const month = today.getUTCMonth();
-  const periods: string[] = [];
-  for (let back = 0; back < 18; back += 1) {
-    periods.push(
-      new Date(Date.UTC(year, month - back, 1)).toISOString().slice(0, 7),
-    );
-  }
-  for (let back = 0; back < 6; back += 1) {
-    const start = new Date(
-      Date.UTC(year, (Math.floor(month / 3) - back) * 3, 1),
-    );
-    periods.push(
-      `${start.getUTCFullYear()}-Q${Math.floor(start.getUTCMonth() / 3) + 1}`,
-    );
-  }
-  for (let back = 0; back < 3; back += 1) {
-    periods.push(String(year - back));
-  }
-  return periods;
-}
 
 /** Month, quarter or year by name; the value stays "2026-11" or "2026-Q4". */
 export function TaxPeriodSelect({
@@ -54,15 +23,24 @@ export function TaxPeriodSelect({
   label,
   emptyLabel,
   locale,
+  only,
 }: {
   value: string | null | undefined;
   onChange: (period: string | undefined) => void;
   label: string;
   emptyLabel: string;
   locale: CountryLanguage;
+  /** For returns that exist only per month or only per quarter. */
+  only?: "month" | "quarter";
 }): JSX.Element {
   const id = useId();
-  const [recent] = useState(() => recentTaxPeriods(new Date()));
+  const [all] = useState(() => recentTaxPeriods(new Date()));
+  const recent = only
+    ? all.filter(
+        (period) =>
+          period.includes("Q") === (only === "quarter") && period.length > 4,
+      )
+    : all;
   const periods =
     value && !recent.includes(value) ? [value, ...recent] : recent;
   return (
@@ -98,7 +76,9 @@ export function TextChoice({
 }): JSX.Element {
   return (
     <Div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="flex min-h-6 items-center">
+        {label}
+      </Label>
       <Select
         value={value ?? NONE}
         onValueChange={(next) => onChange(next === NONE ? undefined : next)}

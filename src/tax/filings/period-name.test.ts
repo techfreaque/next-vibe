@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { recentTaxPeriods, taxPeriodName } from "./period-select";
+import { recentTaxPeriods, taxPeriodName } from "./period-name";
 
 describe("tax periods to choose from", () => {
   test("months, quarters and years go back over the turn of the year", () => {

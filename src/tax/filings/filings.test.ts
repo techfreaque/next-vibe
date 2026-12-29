@@ -16,6 +16,7 @@ import { z } from "zod";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { buildKvDphXml } from "../vat-return/sk-kvdph";
+import recordDefinition from "./[filingId]/definition";
 import definition from "./definition";
 import {
   FilingAction,
@@ -41,6 +42,7 @@ mock.module("next-vibe/identity/auth/repository", () => ({
 }));
 let route: typeof import("./route");
 let receiptRoute: typeof import("./original/route");
+let recordRoute: typeof import("./[filingId]/route");
 const base = `https://example.test/api/${defaultLocale}/tax/filings`;
 const params = { params: Promise.resolve({ locale: defaultLocale }) };
 const headers = {
@@ -58,9 +60,10 @@ const evidence = Buffer.from(
 beforeAll(async () => {
   route = await import("./route");
   receiptRoute = await import("./original/route");
+  recordRoute = await import("./[filingId]/route");
   await pg.exec(`
     ${looseTable(installationModuleSettings)}
-    CREATE TABLE users (id uuid PRIMARY KEY);
+    CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
     CREATE TABLE companies (id uuid PRIMARY KEY, owner_user_id uuid NOT NULL, country text, vat_number text, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL REFERENCES companies(id),
@@ -97,7 +100,7 @@ async function company(
     leadId: crypto.randomUUID(),
     roles: [UserRole.CUSTOMER],
   };
-  await pg.query("INSERT INTO users VALUES ($1)", [user.id]);
+  await pg.query("INSERT INTO users VALUES ($1, 'Alex Example')", [user.id]);
   await pg.query(
     "INSERT INTO companies (id, owner_user_id, country, vat_number) VALUES ($1, $2, $3, $4)",
     [id, user.id, country, vatId],
@@ -134,11 +137,16 @@ function act(
     params,
   );
 }
-function browse(companyId: string): Promise<Response> {
+function browse(companyId: string, filter = ""): Promise<Response> {
   return route.GET(
-    new NextRequest(`${base}?companyId=${companyId}`, { headers }),
+    new NextRequest(`${base}?companyId=${companyId}${filter}`, { headers }),
     params,
   );
+}
+function open(filingId: string): Promise<Response> {
+  return recordRoute.GET(new NextRequest(`${base}/${filingId}`, { headers }), {
+    params: Promise.resolve({ locale: defaultLocale, filingId }),
+  });
 }
 function original(companyId: string, filingId: string): Promise<Response> {
   return receiptRoute.GET(
@@ -441,4 +449,35 @@ test("the official KVDPH form is scoped by profile, version, VAT ID and period",
   expect(staged?.formValidFrom).toBe("2025-01-01");
   const foreign = await company("DE");
   expect((await stage({ ...request, companyId: foreign.id })).status).toBe(400);
+});
+
+test("the list filters by kind and state, and one filing opens for members only", async () => {
+  const { id: companyId } = await company("PL", CompanyMemberRole.ACCOUNTANT);
+  const { filingId } = await read(
+    await stage(draft(companyId)),
+    definition.POST.responseSchema,
+  );
+  const ids = async (filter: string): Promise<string[]> =>
+    (
+      await read(
+        await browse(companyId, filter),
+        definition.GET.responseSchema,
+      )
+    ).filings.map((filing) => filing.id);
+  expect(await ids(`&kind=${FilingKind.VAT}`)).toEqual([filingId]);
+  expect(await ids(`&kind=${FilingKind.STATEMENTS}`)).toEqual([]);
+  expect(await ids(`&status=${FilingStatus.DRAFT}`)).toEqual([filingId]);
+  expect(await ids(`&status=${FilingStatus.CONFIRMED}`)).toEqual([]);
+
+  const filing = await read(
+    await open(filingId),
+    recordDefinition.GET.responseSchema,
+  );
+  expect(filing.name).toContain("March 2025");
+  expect(filing.createdByName).toBe("Alex Example");
+  expect(filing.canOperate).toBe(true);
+
+  // From here on the caller belongs to another company.
+  await company("PL");
+  expect((await open(filingId)).status).toBe(404);
 });

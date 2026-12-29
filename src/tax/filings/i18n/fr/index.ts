@@ -7,13 +7,15 @@ export const translations: typeof enTranslations = {
     description:
       "Consultez les dépôts réglementaires et leurs accusés originaux par entreprise et par période.",
     empty: "Aucun dépôt pour cette sélection.",
-    chooseCompany: "Choisissez une entreprise pour consulter ses dépôts.",
-    loading: "Chargement de l’historique des dépôts…",
     clearPeriod: "Toutes les périodes",
-    previous: "Précédente",
-    page: "Page {{page}}",
-    next: "Suivante",
     total: "Dépôts",
+  },
+  record: {
+    title: "Dépôt",
+    description:
+      "Ce qui a été déposé, pour quelle période, et si l’administration a confirmé la réception.",
+    file: "Le fichier",
+    history: "Historique",
   },
   draft: {
     title: "Nouveau brouillon",
@@ -21,9 +23,6 @@ export const translations: typeof enTranslations = {
       "Choisissez le type de dépôt, la période et le mode de traitement. Le registre conserve une copie figée du fichier.",
     save: "Enregistrer le brouillon",
     saved: "Brouillon enregistré",
-    statementDates: "Saisissez les deux dates au format AAAA-MM-JJ.",
-    vatPeriod:
-      "Indiquez AAAA-MM, AAAA-Q1 à AAAA-Q4 ou AAAA pour un dépôt annuel.",
     controlHelp:
       "Laissez le fichier vide pour produire un KVDPH ordinaire à partir du rapport. Joignez le XML officiel pour rectifier ou remplacer un dépôt confirmé.",
     attachmentHelp:
@@ -47,7 +46,7 @@ export const translations: typeof enTranslations = {
     confirmedHelp:
       "Une personne habilitée a consigné un accusé positif de l’administration indiquée.",
     receiptHelp:
-      "Saisissez les dates au format AAAA-MM-JJ et joignez l’accusé positif original en PDF ou XML, dans la limite de 2 Mio.",
+      "Joignez l’accusé positif original en PDF ou XML, dans la limite de 2 Mio.",
     attest:
       "J’ai vérifié que l’accusé positif correspond à cette entreprise, à cette période et à ce fichier précis.",
     saveOriginal: "Enregistrer le fichier original",
@@ -88,7 +87,7 @@ export const translations: typeof enTranslations = {
     platform: "Canal d’accès",
     downloaded: "Téléchargement mis à disposition le",
     resolved: "Résultat consigné le",
-    successor: "Identifiant du dépôt suivant",
+    successor: "Dépôt suivant",
     simulation: "Référence de simulation",
     reference: "Référence de l’accusé de réception",
     issuer: "Administration émettrice",
@@ -104,13 +103,13 @@ export const translations: typeof enTranslations = {
   },
   modes: {
     manual: "Dépôt manuel",
-    sandbox: "Environnement de test local",
+    sandbox: "Essai",
   },
   statuses: {
     draft: "Brouillon",
     downloaded: "Téléchargé",
-    simulated: "Simulé",
-    confirmed: "Confirmé par l’opérateur",
+    simulated: "Essai terminé",
+    confirmed: "Réception confirmée",
   },
   relations: {
     correction: "Rectification de",
