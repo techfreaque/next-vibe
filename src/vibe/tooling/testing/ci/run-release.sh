@@ -51,10 +51,13 @@ clean=(
 )
 
 # Seconds instead of minutes: an import the image build cannot resolve ends the run here.
-bundle_test=./src/vibe/core/route/next-server-bundle.test.ts
-if ! "${clean[@]}" bun test --isolate "$bundle_test" > "$logs/bundle.log" 2>&1; then
+bundle_tests=(
+  ./src/vibe/core/route/next-server-bundle.test.ts
+  ./src/vibe/tooling/builder/repository/package-bundles.test.ts
+)
+if ! "${clean[@]}" bun test --isolate "${bundle_tests[@]}" > "$logs/bundle.log" 2>&1; then
   tail -n 40 "$logs/bundle.log"
-  echo "FAILED bundle: $bundle_test"
+  echo "FAILED bundle: ${bundle_tests[*]}"
   exit 1
 fi
 echo "PASSED bundle"

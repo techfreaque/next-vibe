@@ -47,6 +47,8 @@ const DEFAULT_EXTERNALS = [
   "rollup",
   "esbuild",
   "lightningcss",
+  // Formatter with optional plugins, installed by the project that uses it
+  "oxfmt",
   // Browser automation (native binary, dynamic import only)
   "playwright",
   "playwright-core",

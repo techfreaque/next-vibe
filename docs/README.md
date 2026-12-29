@@ -148,7 +148,7 @@ See [Task Patterns](patterns/tasks.md).
 Embed any endpoint as an isolated iframe on any website:
 
 ```html
-<script src="https://your-domain.com/vibe-frame.js"></script>
+<script src="https://your-domain.com/vibe-frame/vibe-frame.js"></script>
 <script>
   VibeFrame.mount({
     serverUrl: "https://your-domain.com",

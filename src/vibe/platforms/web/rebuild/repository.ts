@@ -118,12 +118,15 @@ export class RebuildRepository {
         }
       });
       if (!codegenOk) {
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       // Step 2: Vibe check (code quality gate)
@@ -135,26 +138,29 @@ export class RebuildRepository {
           user,
           signal,
         );
-        if (checkResult.success) {
-          const { totalIssues, totalErrors } = checkResult.data;
-          const errCount = totalErrors ?? totalIssues;
-          const warnCount = totalIssues - errCount;
-          if (errCount > 0) {
-            return t("post.steps.vibeCheckFailed", {
+        if (!checkResult.success) {
+          return checkResult.message;
+        }
+        const { totalIssues, totalErrors } = checkResult.data;
+        const errCount = totalErrors ?? totalIssues;
+        const warnCount = totalIssues - errCount;
+        return errCount > 0
+          ? t("post.steps.vibeCheckFailed", {
               errors: String(errCount),
               warnings: String(warnCount),
-            });
-          }
-        }
-        return null;
+            })
+          : null;
       });
       if (!vibeOk) {
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       // Step 3: Next.js build to staging dir, then atomic swap
@@ -277,12 +283,15 @@ export class RebuildRepository {
         }
       });
       if (!seedOk) {
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       // Step 6: Signal vibe start to restart Next.js
@@ -297,12 +306,15 @@ export class RebuildRepository {
         errors.push(
           t("post.steps.restartFailed", { error: restartResult.message }),
         );
-        return success({
-          success: t("post.errors.server.title"),
-          duration: Date.now() - totalStart,
-          steps,
-          errors,
-        });
+        return success(
+          {
+            success: t("post.errors.server.title"),
+            duration: Date.now() - totalStart,
+            steps,
+            errors,
+          },
+          { isErrorResponse: true },
+        );
       }
 
       return success({

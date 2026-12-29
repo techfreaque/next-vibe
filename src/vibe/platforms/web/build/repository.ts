@@ -21,8 +21,8 @@ import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database
 import { VibeMode } from "../../../env/env-util";
 import type { EndpointLogger } from "../../../logger/types";
 import { scopedTranslation as builderScopedTranslation } from "../../../tooling/builder/i18n";
-import { withRuntimeEnvPlaceholders } from "../../cli/runtime/runtime-env-placeholders";
 import { NEXT_PROD_DIST_DIR } from "../../../working-paths";
+import { withRuntimeEnvPlaceholders } from "../../cli/runtime/runtime-env-placeholders";
 import { ServerFramework } from "../enum";
 import { resolveBuildNodeOptions } from "../node-options";
 import { readPidFilePort, VIBE_START_PID_FILE } from "../pid";
@@ -41,11 +41,23 @@ export class BuildRepository {
     logger: EndpointLogger,
     t: ServerBuildT,
   ): Promise<ResponseType<BuildResponseOutput>> {
-    type BuildResponseType = BuildResponseOutput;
     const startTime = Date.now();
     const output: string[] = [];
     const errors: string[] = [];
     const steps: Array<{ label: string; ok: boolean; skipped: boolean }> = [];
+    // A step that failed fails the command, also after --force: a Docker build
+    // goes on with whatever a command left behind when it reports success.
+    const report = (): ResponseType<BuildResponseOutput> =>
+      success(
+        {
+          success: errors.length === 0,
+          output: output.join("\n"),
+          duration: Date.now() - startTime,
+          errors: errors.length > 0 ? errors : undefined,
+          steps,
+        },
+        errors.length > 0 ? { isErrorResponse: true } : undefined,
+      );
 
     // If a vibe start server is running on a non-standard port (due to collision),
     // patch NEXT_PUBLIC_APP_URL to match so the build bakes in the correct port.
@@ -68,7 +80,9 @@ export class BuildRepository {
       } else {
         output.push(t("post.repository.messages.generatingEndpoints"));
         try {
-          const generateResult = await GeneratorRunner.runGenerators({ logger });
+          const generateResult = await GeneratorRunner.runGenerators({
+            logger,
+          });
 
           if (generateResult.failed.length === 0) {
             output.push(t("post.repository.messages.generationSuccess"));
@@ -83,14 +97,7 @@ export class BuildRepository {
               }),
             );
             if (!data.force) {
-              const response: BuildResponseType = {
-                success: false,
-                output: output.join("\n"),
-                duration: Date.now() - startTime,
-                errors,
-                steps,
-              };
-              return success(response);
+              return report();
             }
           }
         } catch (generatorError) {
@@ -103,14 +110,7 @@ export class BuildRepository {
           steps.push({ label: "Generate", ok: false, skipped: false });
           errors.push(errorMsg);
           if (!data.force) {
-            const response: BuildResponseType = {
-              success: false,
-              output: output.join("\n"),
-              duration: Date.now() - startTime,
-              errors,
-              steps,
-            };
-            return success(response);
+            return report();
           }
         }
       }
@@ -124,8 +124,7 @@ export class BuildRepository {
 
         // Run Next.js build command (works in both dev and Docker)
         const { spawnSync } = await import("node:child_process");
-        const buildArgs =
-          data.webpack === true ? ["build", "--webpack"] : ["build"];
+        const buildArgs = data.webpack ? ["build", "--webpack"] : ["build"];
         const runner = buildPackageRunnerCommand(
           coreEnv.PACKAGE_MANAGER,
           "next",
@@ -209,14 +208,7 @@ export class BuildRepository {
               }),
             );
             if (!data.force) {
-              const response: BuildResponseType = {
-                success: false,
-                output: output.join("\n"),
-                duration: Date.now() - startTime,
-                errors,
-                steps,
-              };
-              return success(response);
+              return report();
             }
           }
         } catch (buildError) {
@@ -406,25 +398,15 @@ export class BuildRepository {
         }
       } else {
         output.push(t("post.repository.messages.skipProdDb"));
-        if (data.migrate === false) {
+        if (!data.migrate) {
           steps.push({ label: "Migrate", ok: true, skipped: true });
         }
-        if (data.seed === false) {
+        if (!data.seed) {
           steps.push({ label: "Seed", ok: true, skipped: true });
         }
       }
 
-      const duration = Date.now() - startTime;
-
-      const response: BuildResponseType = {
-        success: errors.length === 0,
-        output: output.join("\n"),
-        duration,
-        errors: errors.length > 0 ? errors : undefined,
-        steps,
-      };
-
-      return success(response);
+      return report();
     } catch (error) {
       const parsedError = parseError(error);
       const failure = t("post.repository.messages.buildFailed", {

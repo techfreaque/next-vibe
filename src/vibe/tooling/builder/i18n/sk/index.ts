@@ -66,7 +66,6 @@ export const translations: typeof enTranslations = {
   },
   warnings: {
     outputIsDirectory: "Výstupná cesta musí odkazovať na súbor: {{path}}",
-    sourceNotFound: "Zdrojový súbor sa nenašiel: {{path}}",
   },
   suggestions: {
     checkFilePaths: "Skontrolujte cesty a overte, či súbory existujú",

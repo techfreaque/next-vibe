@@ -81,9 +81,9 @@ class ConfigValidator implements IConfigValidator {
       for (const copyConfig of config.filesOrFoldersToCopy) {
         const srcPath = resolve(ROOT_DIR, copyConfig.input);
         if (!existsSync(srcPath)) {
-          warnings.push(
-            t("warnings.sourceNotFound", {
-              path: copyConfig.input,
+          errors.push(
+            t("errors.inputFileNotFound", {
+              filePath: copyConfig.input,
             }),
           );
         }
