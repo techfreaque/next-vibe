@@ -161,15 +161,30 @@ it.each([
   },
 );
 
+/** The pool of every seed in one statement: "<seed> <member>". */
+function poolsOf(seedNumbers: number[], pool: (seed: SQL) => SQL): SQL {
+  return sql`
+    SELECT seed.id || ' ' || member.lead_id AS lead_id
+    FROM (VALUES ${sql.join(
+      seedNumbers.map((seed) => sql`(${id(seed)}::uuid)`),
+      sql`, `,
+    )}) AS seed(id)
+    CROSS JOIN LATERAL (${pool(sql`seed.id`)}) AS member(lead_id)
+  `;
+}
+
 async function expectEquivalent(
   seedNumbers: number[],
   peerNumbers: number[],
 ): Promise<void> {
-  for (const seed of seedNumbers) {
-    expect(await members(guestPoolLeadIdsSql(id(seed)))).toEqual(
-      await members(guestPoolWalkLeadIdsSql(id(seed))),
-    );
-  }
+  const pools = await members(poolsOf(seedNumbers, guestPoolLeadIdsSql));
+  // Every seed belongs to its own pool, so none is missing from the answer.
+  expect(new Set(pools.map((row) => row.split(" ")[0])).size).toBe(
+    seedNumbers.length,
+  );
+  expect(pools).toEqual(
+    await members(poolsOf(seedNumbers, guestPoolWalkLeadIdsSql)),
+  );
   const peerSeeds = sql`VALUES ${sql.join(
     peerNumbers.map((seed) => sql`(${id(seed)}::uuid)`),
     sql`, `,
