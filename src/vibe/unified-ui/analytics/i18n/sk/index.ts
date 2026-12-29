@@ -39,6 +39,10 @@ export const translations: typeof enTranslations = {
       label: "Do",
       description: "Posledný deň vlastného obdobia vrátane tohto dňa",
     },
+    source: {
+      figures: "Len tieto čísla",
+      compare: "Porovnať s predchádzajúcim obdobím",
+    },
     granularity: {
       label: "Zoskupiť podľa",
       description: "Časový interval jedného bodu v grafe",

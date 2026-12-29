@@ -6,26 +6,25 @@ import type {
   SenseUnit,
 } from "../views/contracts/schema";
 
-type Scalar = Extract<SenseResult, { kind: "scalar" }>;
-type Extras = Pick<Scalar, "link" | "better" | "note"> & {
+export type Scalar = Extract<SenseResult, { kind: "scalar" }>;
+export type Extras = Pick<Scalar, "link" | "better" | "note" | "trend"> & {
   range?: { from: Date; to: Date };
 };
 
-function context({
+/** The days a figure covers, as a result carries them. */
+export function coveredDays({ from, to }: { from: Date; to: Date }): {
+  from: string;
+  to: string;
+} {
+  return { from: from.toISOString(), to: to.toISOString() };
+}
+
+/** The parts every result shares. */
+export function context<TExtras extends Pick<Extras, "range">>({
   range,
   ...extras
-}: Extras): Pick<Scalar, "link" | "better" | "note" | "range"> {
-  return {
-    ...extras,
-    ...(range
-      ? {
-          range: {
-            from: range.from.toISOString(),
-            to: range.to.toISOString(),
-          },
-        }
-      : {}),
-  };
+}: TExtras): Omit<TExtras, "range"> & Pick<Scalar, "range"> {
+  return { ...extras, ...(range ? { range: coveredDays(range) } : {}) };
 }
 
 export function countFigure(value: number, extras: Extras = {}): Scalar {
@@ -85,6 +84,15 @@ export function wantsFigure(
 
 export function textColumn(id: string, label: string): SenseColumn {
   return { id, type: "text", nullable: true, label };
+}
+
+/** A count unless the unit says otherwise. */
+export function numberColumn(
+  id: string,
+  label: string,
+  unit: SenseUnit = { kind: "count" },
+): SenseColumn {
+  return { id, type: "number", nullable: true, label, unit };
 }
 
 export function dateColumn(id: string, label: string): SenseColumn {

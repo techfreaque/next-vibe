@@ -50,8 +50,7 @@ export function formatAnalyticsValue(
     case "percent":
       return new Intl.NumberFormat(loc, {
         style: "percent",
-        maximumFractionDigits: Math.abs(value) < 0.1 ? 1 : 0,
-        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
       }).format(value);
     case "currency":
       return formatMoney(value, currency, loc);
@@ -309,7 +308,7 @@ export function formatPointsDelta(
 ): string {
   return new Intl.NumberFormat(intlLocale(locale), {
     signDisplay: "exceptZero",
-    maximumFractionDigits: Math.abs(ratioDiff) < 0.1 ? 1 : 0,
+    maximumFractionDigits: 1,
   }).format(ratioDiff * 100);
 }
 

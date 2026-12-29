@@ -92,7 +92,7 @@ describe("helpers", () => {
   it("formats values and ticks", () => {
     expect(
       formatAnalyticsValue(0.256, { format: "percent", locale: "en-US" }),
-    ).toBe("26%");
+    ).toBe("25.6%");
     expect(
       formatAnalyticsValue(1234.5, {
         format: "currency",

@@ -39,6 +39,10 @@ export const translations: typeof enTranslations = {
       label: "Até",
       description: "Data final, incluída no período personalizado",
     },
+    source: {
+      figures: "Só estes números",
+      compare: "Comparar com o período anterior",
+    },
     granularity: {
       label: "Agrupar por",
       description: "Intervalo de agrupamento dos dados nos gráficos",

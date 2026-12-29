@@ -26,12 +26,14 @@ export interface DisplayProps<TKind extends SenseResult["kind"]> {
 export function Section({
   heading,
   count,
+  note,
   link,
   onOpen,
   children,
 }: {
   heading: string;
   count?: string;
+  note?: string;
   link?: SenseLink;
   onOpen?: (link: SenseLink) => void;
   children: ReactNode;
@@ -39,7 +41,7 @@ export function Section({
   return (
     <SectionGroup
       title={heading}
-      subtitle={count}
+      subtitle={[count, note].filter(Boolean).join(" · ") || undefined}
       className="h-full min-w-0 overflow-hidden"
     >
       {children}

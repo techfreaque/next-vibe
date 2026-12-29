@@ -167,6 +167,8 @@ const resultContext = {
   link: senseLinkSchema.optional(),
   /** Set only when the figure depends on the chosen period. */
   range: senseIntervalSchema.optional(),
+  /** What else belongs to the figure, such as how many documents. */
+  note: z.string().max(400).optional(),
 };
 
 /** One entry per result shape a source can return. */
@@ -179,8 +181,8 @@ export const senseResultSchemas = {
     baseline: measurementSchema.nullable(),
     /** The same figure in further currencies: never added up. */
     more: z.array(amountSchema).max(20).optional(),
-    /** What else belongs to the number, such as how many documents. */
-    note: z.string().max(200).optional(),
+    /** How the number developed inside its period, oldest first. */
+    trend: z.array(z.number()).max(1500).optional(),
     /** Which direction needs a person: colours the change. */
     better: z.enum(["higher", "lower"]).optional(),
     ...resultContext,
@@ -190,6 +192,10 @@ export const senseResultSchemas = {
     kind: z.literal("series"),
     granularity: senseGranularitySchema,
     truncated: z.boolean().optional(),
+    /** The link for one point in time: two of its fields take the days. */
+    pointLink: senseLinkSchema
+      .extend({ from: z.string().min(1), to: z.string().min(1) })
+      .optional(),
     lines: z
       .array(
         z.object({

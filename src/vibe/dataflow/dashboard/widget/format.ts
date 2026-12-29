@@ -1,12 +1,18 @@
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { formatDocDate } from "../../../unified-ui/_shared/format-money";
 import type { AnalyticsValueFormat } from "../../../unified-ui/analytics/format";
-import { formatAnalyticsValue } from "../../../unified-ui/analytics/format";
+import {
+  formatAnalyticsValue,
+  formatBucketLabel,
+} from "../../../unified-ui/analytics/format";
 import type {
   SenseColumn,
   SenseResult,
   SenseUnit,
 } from "../../views/contracts/schema";
+import { scopedTranslation } from "../i18n";
+import { type SensePeriod, sensePeriodRange } from "../schema";
 
 type Row = Extract<SenseResult, { kind: "records" }>["rows"][number];
 
@@ -53,6 +59,38 @@ export function formatUnit(
     ...unitFormat(unit),
     locale,
   });
+}
+
+/**
+ * The days a figure covers: by name when they are the chosen period, else as
+ * dates, because a source or a filter can cover other days.
+ */
+export function formatCovered(
+  { from, to }: NonNullable<SenseResult["range"]>,
+  period: SensePeriod,
+  locale: CountryLanguage,
+  now = new Date(),
+): string {
+  const [start, end] = [new Date(from), new Date(to)];
+  const named = sensePeriodRange(period, now);
+  if (
+    named.from.getTime() === start.getTime() &&
+    named.to.getTime() === end.getTime()
+  ) {
+    return scopedTranslation.scopedT(locale).t(`view.periods.${period}`);
+  }
+  const firstDay = start.toISOString().slice(0, 10);
+  const nextMonth = Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1);
+  if (firstDay.endsWith("-01") && end.getTime() === nextMonth) {
+    return formatBucketLabel(firstDay, "month", locale, "long");
+  }
+  // A heading has little room: a year both days share is written once.
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatRange(start, new Date(end.getTime() - 1));
 }
 
 /** Unit of one cell: a row can carry its own currency. */

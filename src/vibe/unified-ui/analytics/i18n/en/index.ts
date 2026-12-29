@@ -37,6 +37,10 @@ export const translations = {
       label: "To",
       description: "End date (custom period, inclusive)",
     },
+    source: {
+      figures: "Only these figures",
+      compare: "Compare with the period before",
+    },
     granularity: {
       label: "Group by",
       description: "Bucket size for charts",

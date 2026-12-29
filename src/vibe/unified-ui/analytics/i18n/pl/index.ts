@@ -32,6 +32,10 @@ export const translations: typeof enTranslations = {
       label: "Do",
       description: "Data końcowa (własny okres, włącznie)",
     },
+    source: {
+      figures: "Tylko te liczby",
+      compare: "Porównaj z poprzednim okresem",
+    },
     granularity: {
       label: "Grupuj według",
       description: "Interwał wykresów",

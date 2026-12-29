@@ -173,7 +173,13 @@ export function Rows({
     result.filteredTotal > result.rows.length || display === "list"
       ? formatUnit(result.filteredTotal, undefined, locale)
       : undefined;
-  const frame = { heading, count, link: result.link, onOpen };
+  const frame = {
+    heading,
+    count,
+    note: result.note,
+    link: result.link,
+    onOpen,
+  };
   if (result.rows.length === 0 || !name) {
     return (
       <Section {...frame}>

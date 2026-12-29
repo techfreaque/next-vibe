@@ -22,11 +22,17 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { AnalyticsTone } from "../../../unified-ui/analytics/chart";
 import type { AnalyticsBucket } from "../../../unified-ui/analytics/enum";
 import { formatBucketLabel } from "../../../unified-ui/analytics/format";
-import { bucketKey, listBuckets } from "../../../unified-ui/analytics/window";
+import {
+  bucketKey,
+  listBuckets,
+  nextBucket,
+  toDayKey,
+} from "../../../unified-ui/analytics/window";
 import type { SenseLink, SenseUnit } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import type { SenseDisplay, SensePeriod, ShownBlock } from "../schema";
 import {
+  formatCovered,
   formatUnit,
   hasMixedCurrencies,
   unitFormat,
@@ -57,10 +63,9 @@ export function BlockResult({
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const { result, display } = block;
-  const covered = t(`view.periods.${period ?? block.period ?? "this-month"}`);
   const heading =
     result?.range && !block.title
-      ? `${block.heading} · ${covered}`
+      ? `${block.heading} · ${formatCovered(result.range, period ?? block.period ?? "this-month", locale)}`
       : block.heading;
   if (!result) {
     return (
@@ -136,6 +141,8 @@ function ScalarTile({
       deltaTone={result.better ? "auto" : "neutral"}
       tone={alert ? "warning" : "default"}
       hint={further || undefined}
+      sparkline={result.trend}
+      drillHint={result.link?.tool}
       onClick={opener(result.link, onOpen)}
     />
   );
@@ -200,7 +207,12 @@ function Goal({
     );
   }
   return (
-    <Section heading={heading} link={result.link} onOpen={onOpen}>
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
       <Div className="p-4">
         <ProgressBlock
           value={result.current}
@@ -236,6 +248,7 @@ function SeriesChart({
   display,
   heading,
   locale,
+  onOpen,
 }: DisplayProps<"series"> & { display: SenseDisplay }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const bucket = bucketOf(result);
@@ -256,6 +269,7 @@ function SeriesChart({
     : Math.max(...times) + 1;
   const buckets =
     times.length > 0 ? listBuckets(new Date(from), new Date(to), bucket) : [];
+  const { link, pointLink } = result;
   const chart = (unit: string | undefined): JSX.Element => {
     const shown = lines.filter((line) => unitKey(line.unit) === unit);
     return (
@@ -263,6 +277,34 @@ function SeriesChart({
         key={unit ?? "empty"}
         className="h-full"
         title={units.length > 1 && unit ? `${heading} · ${unit}` : heading}
+        subtitle={result.note}
+        actions={
+          link?.label && onOpen ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onOpen(link)}
+            >
+              {link.label}
+            </Button>
+          ) : undefined
+        }
+        onBucketClick={
+          pointLink && onOpen
+            ? (key): void => {
+                const next = nextBucket(new Date(key), bucket);
+                onOpen({
+                  tool: pointLink.tool,
+                  data: {
+                    ...pointLink.data,
+                    [pointLink.from]: key,
+                    [pointLink.to]: toDayKey(new Date(next.getTime() - 1)),
+                  },
+                });
+              }
+            : undefined
+        }
         buckets={buckets}
         bucket={bucket}
         variant={
@@ -324,7 +366,12 @@ function SeriesTable({
     }),
   }));
   return (
-    <Section heading={heading} link={result.link} onOpen={onOpen}>
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
       {rows.length === 0 ? (
         <Note>{t("view.empty")}</Note>
       ) : (
@@ -384,6 +431,7 @@ function Funnel({
       <FunnelChart
         className="h-full"
         title={heading}
+        subtitle={result.note}
         locale={locale}
         steps={result.steps.map(({ link, ...step }) => ({
           ...step,
@@ -393,7 +441,12 @@ function Funnel({
     );
   }
   return (
-    <Section heading={heading} link={result.link} onOpen={onOpen}>
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
       <Div className="divide-y">
         {result.steps.map((step) => (
           <ListItem
@@ -447,7 +500,12 @@ function Cohort({
     );
   };
   return (
-    <Section heading={heading} link={result.link} onOpen={onOpen}>
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
       {result.rows.length === 0 ? (
         <Note>{t("view.empty")}</Note>
       ) : (
@@ -503,7 +561,12 @@ function StatusList({
     return null;
   }
   return (
-    <Section heading={heading} link={result.link} onOpen={onOpen}>
+    <Section
+      heading={heading}
+      note={result.note}
+      link={result.link}
+      onOpen={onOpen}
+    >
       {items.length === 0 ? (
         <Note>{t("view.empty")}</Note>
       ) : (

@@ -39,6 +39,10 @@ export const translations: typeof enTranslations = {
       label: "Hingga",
       description: "Tanggal akhir, termasuk hari yang dipilih (periode khusus)",
     },
+    source: {
+      figures: "Hanya angka ini",
+      compare: "Bandingkan dengan periode sebelumnya",
+    },
     granularity: {
       label: "Kelompokkan menurut",
       description: "Ukuran interval pada grafik",
