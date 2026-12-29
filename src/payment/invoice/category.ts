@@ -161,22 +161,18 @@ export const category: CategoryDefinition = {
         "id-ID": "Jadwal penerbitan faktur bulanan, triwulanan, dan tahunan.",
       },
       "company-payment-settings": {
-        "en-US": "IBAN, QR transfer details, Stripe links and auto-issuance.",
-        "en-GLOBAL":
-          "IBAN, QR transfer details, Stripe links and auto-issuance.",
-        "de-DE": "IBAN, QR-Überweisung, Stripe-Links und Auto-Ausstellung.",
-        "pl-PL": "IBAN, kod QR, linki Stripe i automatyczne wystawianie.",
-        "fr-FR": "IBAN, QR de virement, liens Stripe et émission automatique.",
-        "it-IT": "IBAN, QR bonifico, link Stripe ed emissione automatica.",
-        "es-ES":
-          "IBAN, QR de transferencia, enlaces Stripe y emisión automática.",
-        "sk-SK":
-          "IBAN, platobný QR kód, Stripe odkazy a automatické vystavovanie.",
-        "hi-IN": "IBAN, QR ट्रांसफ़र विवरण, Stripe लिंक और ऑटो-इशू।",
-        "pt-BR":
-          "IBAN, dados de transferência por QR, links do Stripe e emissão automática de faturas.",
-        "id-ID":
-          "IBAN, detail transfer via QR, tautan Stripe, dan penerbitan faktur otomatis.",
+        "en-US": "Your bank account and what customers see when they pay.",
+        "en-GLOBAL": "Your bank account and what customers see when they pay.",
+        "de-DE": "Ihr Bankkonto und was Kunden beim Bezahlen sehen.",
+        "pl-PL": "Twoje konto bankowe i to, co klient widzi przy płatności.",
+        "fr-FR":
+          "Votre compte bancaire et ce que vos clients voient au paiement.",
+        "it-IT": "Il tuo conto e ciò che i clienti vedono quando pagano.",
+        "es-ES": "Tu cuenta bancaria y lo que ven tus clientes al pagar.",
+        "sk-SK": "Váš bankový účet a čo zákazníci vidia pri platbe.",
+        "hi-IN": "आपका बैंक खाता और भुगतान करते समय ग्राहक क्या देखते हैं।",
+        "pt-BR": "Sua conta bancária e o que os clientes veem ao pagar.",
+        "id-ID": "Rekening bank Anda dan yang dilihat pelanggan saat membayar.",
       },
     },
   },

@@ -520,9 +520,11 @@ export function DefinitionWorkspace({
       if (typeof item === "number") {
         return number.format(item);
       }
-      // An id filter (warehouseId) shows the name the loaded rows give it.
+      // An id filter (warehouseId) shows the name the loaded rows give it. An
+      // empty list knows no name: a raw id would tell the reader nothing.
       return typeof item === "string"
-        ? (resourceIdLabel(key, item, records) ?? item)
+        ? (resourceIdLabel(key, item, records) ??
+            (z.uuid().safeParse(item).success ? "" : item))
         : "";
     };
     const list = new Intl.ListFormat(toIntlLocale(locale), {
@@ -622,7 +624,9 @@ export function DefinitionWorkspace({
         {
           id: `filter:${key}`,
           kind: "filter",
-          label: `${fieldTitle(key)}: ${summarize(key, value)}`,
+          label: [fieldTitle(key), summarize(key, value)]
+            .filter(Boolean)
+            .join(": "),
           onRemove: () => apply({ [key]: undefined }),
         },
       ];
