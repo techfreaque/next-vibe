@@ -89,6 +89,9 @@ export function BudgetsManageControls({
         if (!row) {
           return undefined;
         }
+        if (column === "fiscalYear") {
+          return String(row.fiscalYear);
+        }
         if (column === "status") {
           return budgetBadge(row.status);
         }

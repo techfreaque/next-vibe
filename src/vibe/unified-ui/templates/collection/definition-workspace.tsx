@@ -1842,14 +1842,13 @@ export function DefinitionWorkspace({
       columnBody={columnBody}
       onMove={onMove}
       header={
-        tabs && slots.header ? (
-          <>
+        // One distance to the rows for every list, whatever stands above them.
+        tabs || slots.header ? (
+          <Div className="mb-3 empty:hidden">
             {tabs}
             {slots.header}
-          </>
-        ) : (
-          (tabs ?? slots.header)
-        )
+          </Div>
+        ) : undefined
       }
       totals={totalsNode}
       footer={

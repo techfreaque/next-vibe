@@ -85,9 +85,7 @@ export function DimensionsManageControls({
       ]}
       header={header}
       groupLabel={(value) =>
-        value === "rule"
-          ? t("widget.rulesSection")
-          : t("widget.dimensionsSection")
+        value === "rule" ? t("widget.rulesSection") : t("fields.dimensionId")
       }
       renderCell={(column, value, row) => {
         if (column === "isActive") {

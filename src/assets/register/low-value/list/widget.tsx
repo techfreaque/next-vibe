@@ -32,7 +32,7 @@ function LowValueLimit(): JSX.Element | null {
     return null;
   }
   return (
-    <Div className="flex flex-col gap-2 pb-3">
+    <Div className="flex flex-col gap-2">
       {data.threshold && data.thresholdCurrency ? (
         <P className="text-sm text-muted-foreground">
           {[

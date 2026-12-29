@@ -84,7 +84,7 @@ function EligibleBusinesses(): JSX.Element | null {
   }
   return (
     <SectionGroup
-      className="my-3"
+      className="mt-3"
       title={t("list.widget.eligibleHeading")}
       subtitle={t("list.widget.eligibleSubtitle")}
     >

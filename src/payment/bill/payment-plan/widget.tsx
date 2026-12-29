@@ -74,7 +74,7 @@ function PlanTotals(): JSX.Element | null {
     return null;
   }
   return (
-    <Div className="my-3 flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
+    <Div className="mt-3 flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
       {data.totals.map((total) => (
         <DetailGrid key={total.currency} columns={3}>
           <DetailField

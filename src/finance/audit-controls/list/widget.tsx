@@ -59,7 +59,7 @@ function AuditState(): JSX.Element | null {
   }
   const { openHigh, openMedium, openLow, openTotal } = data.summary;
   return (
-    <Div className="my-3 flex flex-col gap-2">
+    <Div className="mt-3 flex flex-col gap-2">
       {data.profileConfigured ? (
         <ResultBanner
           variant="warning"

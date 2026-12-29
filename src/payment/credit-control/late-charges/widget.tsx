@@ -142,7 +142,7 @@ export function LateChargeControls({
         title={t("lateCharges.disclaimerTitle")}
         message={matchedData.disclaimer}
       />
-      <MetricGrid columns={4} className="mb-3 grid-cols-2">
+      <MetricGrid columns={4} className="grid-cols-2">
         <MetricCard
           label={t("lateCharges.summaryDrafts")}
           value={matchedData.summary.draftCount}

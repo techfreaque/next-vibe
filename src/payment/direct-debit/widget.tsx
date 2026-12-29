@@ -108,7 +108,7 @@ function DirectDebitState(): JSX.Element | null {
   if (!data.profile.available) {
     return (
       <ResultBanner
-        className="my-3"
+        className="mt-3"
         variant="warning"
         title={t("overview.notAvailableTitle")}
         message={notAvailableReason(data.profile, locale)}
@@ -120,7 +120,7 @@ function DirectDebitState(): JSX.Element | null {
     ready.reduce((sum, row) => sum + Math.round(Number(row.amount) * 100), 0) /
     100;
   return (
-    <Div className="my-3 flex flex-col gap-3">
+    <Div className="mt-3 flex flex-col gap-3">
       {data.creditorId && data.creditorIban ? null : (
         <ResultBanner
           variant="warning"

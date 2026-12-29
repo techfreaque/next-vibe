@@ -138,7 +138,7 @@ const fields = customWidgetObject({
             text: "widget.colEntry",
             schema: z.enum(["dimension", "rule"]),
             options: [
-              { value: "dimension", label: "fields.dimensions" },
+              { value: "dimension", label: "fields.dimensionId" },
               { value: "rule", label: "fields.ruleId" },
             ],
           }),

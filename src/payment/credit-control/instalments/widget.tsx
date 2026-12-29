@@ -122,7 +122,7 @@ export function InstalmentControls({
   };
 
   const header = matchedData && (
-    <MetricGrid columns={4} className="mb-3 grid-cols-2">
+    <MetricGrid columns={4} className="grid-cols-2">
       <MetricCard
         label={t("instalments.summaryActive")}
         value={matchedData.summary.activeCount}

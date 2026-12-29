@@ -66,7 +66,6 @@ export function LandedCostsControls({
             title={t("list.eligibleLots")}
             collapsible
             defaultOpen={false}
-            className="mb-3"
           >
             <Div className="grid gap-2 @2xl:grid-cols-2">
               {data.lots.map((lot) => (

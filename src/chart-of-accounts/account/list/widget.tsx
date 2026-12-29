@@ -35,7 +35,7 @@ type Account = CoaAccountListResponseOutput["accounts"][number];
 function AccountFlags({ account }: { account: Account }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   return (
-    <Span className="flex flex-wrap gap-1">
+    <Span className="flex flex-wrap gap-1 @max-2xl/rw:justify-end">
       {!account.isActive && (
         <StatusPill
           status="inactive"
@@ -74,7 +74,10 @@ function AccountClassification({
   );
   return (
     <Span className="flex min-w-0 flex-col gap-1">
-      <Span>{subtype ? t(subtype.label) : account.subtype}</Span>
+      <Span className="flex flex-wrap items-center gap-x-2 gap-y-1 @max-2xl/rw:justify-end">
+        <Span>{subtype ? t(subtype.label) : account.subtype}</Span>
+        <AccountFlags account={account} />
+      </Span>
       {account.officialName && (
         <Span className="text-xs text-muted-foreground">
           {account.officialName}
@@ -83,7 +86,6 @@ function AccountClassification({
       {parent && (
         <Span className="text-xs text-muted-foreground">{parent.name}</Span>
       )}
-      <AccountFlags account={account} />
     </Span>
   );
 }

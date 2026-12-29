@@ -48,7 +48,7 @@ export function FilingsControls({
           }),
       }}
       header={
-        <Div className="my-3 max-w-64">
+        <Div className="mt-3 max-w-64">
           <TaxPeriodSelect
             label={t("fields.period")}
             emptyLabel={t("list.clearPeriod")}

@@ -33,7 +33,7 @@ function WithholdingTotals(): JSX.Element | null {
     return null;
   }
   return (
-    <Div className="my-3 flex min-w-0 flex-wrap gap-x-8 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm">
+    <Div className="mt-3 flex min-w-0 flex-wrap gap-x-8 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm">
       {totals.map(({ label, sums }) => (
         <Div key={label} className="flex min-w-0 flex-col">
           <Span className="text-muted-foreground">{label}</Span>
