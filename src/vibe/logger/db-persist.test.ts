@@ -183,6 +183,84 @@ function occurrencesFor(message: string): number {
 }
 
 describe("persistErrorLog", () => {
+  it("groups a replay gap by channel class and retains the latest occurrence", async () => {
+    const message = "[client] [WS Client] Replay gap has no recovery handler";
+    const first = {
+      channel: "user/11111111-1111-4111-8111-111111111111/incognito-page/22222222-2222-4222-8222-222222222222",
+      route: "/en-US/chat/incognito",
+      since: 20,
+      cursor: 48,
+    };
+    const latest = {
+      channel: "user/33333333-3333-4333-8333-333333333333/incognito-page/44444444-4444-4444-8444-444444444444",
+      route: "/de-DE/chat/incognito",
+      since: 85,
+      cursor: 95,
+    };
+    for (const sample of [first, latest]) {
+      persistErrorLog("error", message, undefined, [sample], "en-US", {
+        fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
+      });
+      await waitForOccurrences(1);
+    }
+
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(upserts.findLast((row) => row.message === message)?.metadata).toContainEqual(
+      latest,
+    );
+    expect(occurrencesFor(message)).toBe(2);
+  });
+
+  it("keeps distinct replay channel kinds, endpoint families and failure causes", () => {
+    const gap = "[client] [WS Client] Replay gap has no recovery handler";
+    const readFailure = "[WS] Replay read failed - client will refetch";
+    const owner = "11111111-1111-4111-8111-111111111111";
+    const thread = "22222222-2222-4222-8222-222222222222";
+    const endpoint = 'ws-chat-threads-[threadId]-GET-{"threadId":"first"}';
+    const channelClasses = [
+      `user/${owner}/incognito-page/${thread}`,
+      `user/${owner}/chat-compaction/${thread}`,
+      `user/${owner}/${endpoint}`,
+      endpoint,
+      'ws-chat-folders-[folderId]-GET-{"folderId":"first"}',
+    ];
+    const groups = channelClasses.map((channel) =>
+      fingerprintFromEvidence("error", null, gap, [{ channel }]),
+    );
+    expect(groups).not.toContain(undefined);
+    expect(new Set(groups).size).toBe(channelClasses.length);
+    expect(
+      fingerprintFromEvidence("error", null, gap, [
+        { channel: endpoint.replace("first", "second") },
+      ]),
+    ).toBe(groups[3]);
+    const failures = ["Replay storage unavailable", "Replay data malformed"].map(
+      (error) =>
+        fingerprintFromEvidence("warn", null, readFailure, [
+          { channel: endpoint, error },
+        ]),
+    );
+    expect(failures).not.toContain(undefined);
+    expect(new Set(failures).size).toBe(2);
+  });
+
+  it.each([
+    ["error", "[client] [WS Client] Resync handler threw", { reason: "resume-reconcile" }],
+    ["error", "[client] [WS Client] Event handler threw", { event: "message" }],
+    ["warn", "[WS] Replay read failed - client will refetch", { error: "Replay storage unavailable" }],
+    ["warn", "[WS] Upgrade channel denied", { denialReason: "identity-mismatch" }],
+  ] as const)("groups %s channel occurrences for %s", (level, message, cause) => {
+    const key = fingerprintFromEvidence(level, null, message, [
+      { ...cause, channel: "user/first/ws-chat-GET-key-a", route: "/first", since: 20 },
+    ]);
+    expect(key).toBeDefined();
+    expect(
+      fingerprintFromEvidence(level, null, message, [
+        { ...cause, channel: "user/second/ws-chat-GET-key-b", route: "/second", since: 80 },
+      ]),
+    ).toBe(key);
+  });
+
   it("routes an existing merged fingerprint and its daily count to the canonical row", async () => {
     const message = "historical merged error";
     persistErrorLog("warn", message, undefined, [], "en-US");

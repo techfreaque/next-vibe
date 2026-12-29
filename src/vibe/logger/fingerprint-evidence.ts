@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { isCompactionNoticeChannel } from "../agent/ai-stream/compaction-notice";
+import { isIncognitoPageContactChannel } from "../agent/ai-stream/incognito-page-contact";
 import {
   explicitUpstreamHttpStatus,
   isProviderTermsRefusalText,
@@ -20,6 +22,7 @@ import {
   RUN_CODE_KEBAB_ALIAS,
 } from "../agent/tools/run-code/constants";
 import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
+import { endpointWsChannelTemplate } from "../realtime/core/channel";
 import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
 import {
   BRAVE_IOS_READER_INJECTOR,
@@ -231,6 +234,13 @@ const REDIS_WARMUP = "[Proxy] Redis warm-up step held the event loop";
 const VIDEO_TERMINAL_FAILURE = "[OpenRouter Video] Job terminal failure";
 const WS_SUBSCRIBE_DENIED =
   "[WS] Subscribe denied - socket identity may not join channel";
+const WS_CHANNEL_FAILURES = new Set([
+  "[client] [WS Client] Replay gap has no recovery handler",
+  "[client] [WS Client] Resync handler threw",
+  "[client] [WS Client] Event handler threw",
+  "[WS] Replay read failed - client will refetch",
+  "[WS] Upgrade channel denied",
+]);
 const IMAGE_NOT_FOUND = "[ViewImage] Image not found or fetch failed";
 const STREAM_NETWORK_FAILURE = "[client] Stream request network error";
 const STREAM_REQUEST_FAILURES = new Set([
@@ -1118,6 +1128,30 @@ function getEvidence(
           field("identityMismatch"),
           field("socketAuthSource"),
           field("isPublic"),
+        ]
+      : undefined;
+  }
+
+  if (WS_CHANNEL_FAILURES.has(message)) {
+    const channel = field("channel");
+    if (typeof channel !== "string") {
+      return undefined;
+    }
+    const channelClass = isIncognitoPageContactChannel(channel)
+      ? "user/*/incognito-page"
+      : isCompactionNoticeChannel(channel)
+        ? "user/*/chat-compaction"
+        : endpointWsChannelTemplate(channel);
+    // The sample keeps the exact channel, route and replay positions.
+    return channelClass
+      ? [
+          channelClass,
+          field("reason"),
+          field("event"),
+          field("error") ?? field("detail"),
+          field("denialReason"),
+          field("identityMismatch"),
+          field("socketAuthSource"),
         ]
       : undefined;
   }
@@ -2300,6 +2334,7 @@ export function fingerprintFromEvidence(
     message !== EDGE_READINESS_HOST_CPU_STEAL &&
     !message.startsWith(RESOURCE_LOAD_PREFIX) &&
     !WS_DROPS.has(message) &&
+    !WS_CHANNEL_FAILURES.has(message) &&
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
     !isHostCpuStealVendorWarning(message) &&

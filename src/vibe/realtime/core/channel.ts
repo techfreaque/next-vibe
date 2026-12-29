@@ -67,3 +67,11 @@ export function buildUserWsChannel<TEndpoint extends CreateApiEndpointAny>(
 function userChannelPrefix(userId: string): string {
   return `user/${userId}/`;
 }
+
+/** Strip the owner and instance keys while retaining the endpoint and scope. */
+export function endpointWsChannelTemplate(channel: string): string | undefined {
+  const generic = channel.replace(/^(batch:)?user\/[^/]+\//, "$1user/*/");
+  return /^(?:(?:batch:)?user\/\*\/)?ws-[a-zA-Z0-9_[\]-]+?-(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)(?=$|[-/])/.exec(
+    generic,
+  )?.[0];
+}

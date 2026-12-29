@@ -11,6 +11,8 @@
 
 import "server-only";
 
+import { endpointWsChannelTemplate } from "../core/channel";
+
 const recentNativeUpgrades: { startedAt: number; endedAt: number }[] = [];
 const MAX_RECORDED_UPGRADES = 32;
 
@@ -106,16 +108,8 @@ function kb(bytes: number): string {
   return `${String(Math.round(bytes / 1024))}KB`;
 }
 
-/**
- * The method ends the static endpoint key. The user prefix and the rest of
- * the channel carry identities, path parameters or request data.
- */
 function shortChannel(channel: string): string {
-  const generic = channel.replace(/^(batch:)?user\/[^/]+\//, "$1user/*/");
-  const endpoint =
-    /^(?:(?:batch:)?user\/\*\/)?ws-[a-zA-Z0-9_[\]-]+?-(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)(?=$|[-/])/.exec(
-      generic,
-    )?.[0] ?? "unclassified channel";
+  const endpoint = endpointWsChannelTemplate(channel) ?? "unclassified channel";
   return endpoint.length > 80 ? `${endpoint.slice(0, 77)}...` : endpoint;
 }
 
