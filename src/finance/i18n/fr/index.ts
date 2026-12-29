@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
       unsettled: "Justificatifs du fournisseur absents du registre",
       unexplained: "Débits inexpliqués du portefeuille",
     },
+    host: "Hébergeur",
+    listedCost: "Coût au prix catalogue",
+    billedCost: "Coût facturé",
+    listPriceSubject:
+      "Hébergeurs qui facturent plus que notre prix catalogue : {{count}}",
     marginSubject:
       "{{count}} éléments sous l’objectif de marge nette de {{target}}",
     window: "Période (UTC)",
@@ -542,7 +547,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Fin de période (UTC)",
       providersChecked: "Fournisseurs contrôlés",
       modelsChecked: "Modèles contrôlés",
-      belowTarget: "Sous 30 % net",
+      belowTarget: "Sous 30 % net ou au-dessus du prix catalogue",
       reconcile: "Rapprochement du portefeuille et coûts à notre charge",
       alertsSent: "Alertes envoyées",
     },

@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
       unsettled: "Addebiti del fornitore assenti dal registro",
       unexplained: "Addebiti del portafoglio senza riscontro",
     },
+    host: "Host",
+    listedCost: "Costo a listino",
+    billedCost: "Costo addebitato",
+    listPriceSubject:
+      "Host che addebitano più del nostro prezzo di listino: {{count}}",
     marginSubject:
       "{{count}} voci sotto il margine netto obiettivo del {{target}}",
     window: "Periodo (UTC)",
@@ -549,7 +554,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Fine periodo (UTC)",
       providersChecked: "Fornitori verificati",
       modelsChecked: "Modelli verificati",
-      belowTarget: "Sotto il 30% netto",
+      belowTarget: "Sotto il 30% netto o sopra il prezzo di listino",
       reconcile: "Quadratura del wallet e costi a nostro carico",
       alertsSent: "Avvisi inviati",
     },

@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
       unsettled: "Cargos del proveedor sin asiento contable",
       unexplained: "Cargos de la cartera sin explicación",
     },
+    host: "Host",
+    listedCost: "Coste según la tarifa",
+    billedCost: "Coste facturado",
+    listPriceSubject:
+      "Hosts que facturan más que nuestro precio de lista: {{count}}",
     marginSubject:
       "{{count}} registros por debajo del margen neto objetivo del {{target}}",
     window: "Periodo (UTC)",
@@ -546,7 +551,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Fin del periodo (UTC)",
       providersChecked: "Proveedores revisados",
       modelsChecked: "Modelos revisados",
-      belowTarget: "Por debajo del 30 % neto",
+      belowTarget: "Por debajo del 30 % neto o por encima del precio de lista",
       reconcile: "Cuadre del monedero y coste asumido",
       alertsSent: "Avisos enviados",
     },

@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
       unsettled: "Brak rozliczeń dostawcy w rejestrze",
       unexplained: "Niewyjaśnione obciążenia portfela",
     },
+    host: "Host",
+    listedCost: "Koszt według cennika",
+    billedCost: "Naliczony koszt",
+    listPriceSubject:
+      "Hosty naliczające więcej niż nasza cena katalogowa: {{count}}",
     marginSubject:
       "Liczba pozycji poniżej docelowej marży netto {{target}}: {{count}}",
     window: "Okres (UTC)",
@@ -533,7 +538,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Koniec okresu (UTC)",
       providersChecked: "Sprawdzeni dostawcy",
       modelsChecked: "Sprawdzone modele",
-      belowTarget: "Poniżej 30% netto",
+      belowTarget: "Poniżej 30% netto lub powyżej ceny katalogowej",
       reconcile: "Uzgodnienie portfela i koszty pokryte przez nas",
       alertsSent: "Wysłane alerty",
     },

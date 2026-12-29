@@ -466,6 +466,53 @@ describe("margin guard repository", () => {
     }
   });
 
+  it("names model, host, both prices and our share when a host bills above the list price", async () => {
+    await pgliteReady;
+    const walletId = crypto.randomUUID();
+    const row = (
+      upstreamProvider: string,
+      upstreamCostUsd: number,
+      shownPriceCarriedUsd: number | undefined,
+    ): typeof creditTransactions.$inferInsert => ({
+      walletId,
+      type: CreditTransactionType.USAGE,
+      amount: -1,
+      balanceAfter: 0,
+      modelId: ChatModelId.KIMI_K3,
+      createdAt: new Date("2031-08-04T10:00:00Z"),
+      metadata: {
+        cost: 1,
+        apiProvider: ApiProvider.OPENROUTER,
+        upstreamCostUsd,
+        fallbackCostUsd: 0,
+        upstreamProvider,
+        billingBasis: "upstream_cost",
+        shownPriceCarriedUsd,
+      },
+    });
+    try {
+      await db.insert(creditWallets).values({ id: walletId });
+      await db.insert(creditTransactions).values([
+        row("Particle AI", 0.045, 0.037),
+        row("Particle AI", 0.031, 0.017),
+        row("Wafer", 0.01, undefined),
+        row("Fireworks", 0.004, 0.001),
+      ]);
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-08-05T00:00:00Z"),
+      );
+      expect(result.success ? result.data.belowTarget : result.message).toBe(
+        "Above list price kimi-k3 (openrouter, host Particle AI): billed $0.0760 vs listed $0.0220, carried $0.0540 across 2 answers",
+      );
+    } finally {
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+    }
+  });
+
   it("uses the last closed UTC day as its window", () => {
     expect(
       FinanceMarginGuardRepository.window(

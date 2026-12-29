@@ -13,6 +13,8 @@
  *    to no user) against the credits charged that day. Media models are
  *    always checked; any other model once it has absorbed attempts.
  *  - paid model usage: matched cost and paid debit for each model and route.
+ *  - list price: what a host billed above the price shown for the model. The
+ *    person pays the shown price, so a stale list price is our loss.
  * Rows charged at provider cost on purpose (provider-billed media refusals,
  * Max 2026-12-13: "charge the user at cost") carry no markup by design. Both
  * checks leave them out of cost and credits and list them on their own line,
@@ -34,6 +36,8 @@ import { reconcileSpend, type SpendEvidence } from "../spend-evidence";
 /** Minimum window volume for an operating margin check. */
 export const MARGIN_GUARD_MIN_PROVIDER_COST_USD = 2;
 export const MARGIN_GUARD_MIN_MODEL_CREDITS = 100;
+/** Below a cent a day the difference is rounding, not a wrong list price. */
+export const LIST_PRICE_GAP_MIN_USD = 0.01;
 /** Wallet hours with spend evidence required out of the 24 in the window. */
 export const MARGIN_GUARD_MIN_WALLET_HOURS = 20;
 
@@ -297,6 +301,30 @@ export function formatAtCost(model: ModelWindowTotals): string | null {
   }
   const credits = model.atCostCredits ?? 0;
   return `At cost by design (provider-billed refusals, Max 2026-12-13) ${model.modelId} (${model.apiProvider}): cash $${(usd * model.costCashFactor).toFixed(2)} vs net revenue $${(credits * PAID_NET_CASH_PER_CREDIT_USD).toFixed(2)}, ${model.atCostJobs ?? 0} jobs`;
+}
+
+/** Answers one host billed above the price shown for the model. */
+export interface ListPriceGap {
+  modelId: string;
+  apiProvider: string;
+  /** Host behind the provider, null when the provider names none. */
+  host: string | null;
+  answers: number;
+  /** Provider USD billed for these answers. */
+  billedUsd: number;
+  /** Part of billedUsd above the shown price, paid by us. */
+  carriedUsd: number;
+}
+
+/** Provider USD the same answers cost at the shown price. */
+export function listedUsd(gap: ListPriceGap): number {
+  return gap.billedUsd - gap.carriedUsd;
+}
+
+/** One line per model and host whose bill was above the shown price. */
+export function formatListPriceGap(gap: ListPriceGap): string {
+  const host = gap.host ? `, host ${gap.host}` : "";
+  return `Above list price ${gap.modelId} (${gap.apiProvider}${host}): billed $${gap.billedUsd.toFixed(4)} vs listed $${listedUsd(gap).toFixed(4)}, carried $${gap.carriedUsd.toFixed(4)} across ${gap.answers} answers`;
 }
 
 export interface CutOffCarriedTotals {

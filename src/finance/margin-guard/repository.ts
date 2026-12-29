@@ -2,7 +2,8 @@
  * Provider margin guard repository: reads the wallet hours of the last closed
  * UTC day, the ledger rows and the absorbed generation attempts of the same
  * day, evaluates them (logic.ts) and mails hi@ with thea@ in copy when a
- * provider or model is below 30% net. Every provider gets a reconcile line
+ * provider or model is below 30% net or a host billed more than the listed
+ * price. Every provider gets a reconcile line
  * over the actual wallet intervals with spend evidence. The model check
  * keeps its UTC-day window. Read-only on finance, ledger and attempt data.
  */
@@ -81,7 +82,10 @@ import {
   formatAtCost,
   formatCutOffCarried,
   formatFinding,
+  formatListPriceGap,
   formatReconcile,
+  LIST_PRICE_GAP_MIN_USD,
+  type ListPriceGap,
   type ModelWindowTotals,
   type ProviderWindowTotals,
   reconcileProvider,
@@ -306,6 +310,50 @@ export class FinanceMarginGuardRepository {
       carriedUsd: Number(row.carriedUsd),
       receiptAnswers: Number(row.receiptAnswers),
       receiptCarriedUsd: Number(row.receiptCarriedUsd),
+    }));
+  }
+
+  /** Models a host billed above the shown price, free and paid use alike. */
+  private static async listPriceGaps(
+    from: Date,
+    to: Date,
+  ): Promise<ListPriceGap[]> {
+    const metadata = creditTransactions.metadata;
+    const apiProvider = sql<string>`coalesce(${metadata}->>'apiProvider', 'unknown')`;
+    const host = sql<string | null>`${metadata}->>'upstreamProvider'`;
+    const modelId = sql<string>`coalesce(${creditTransactions.modelId}, 'unknown')`;
+    const carried = sql`(${metadata}->>'shownPriceCarriedUsd')::numeric`;
+    const billed = sql`coalesce((${metadata}->>'upstreamCostUsd')::numeric, 0) + coalesce((${metadata}->>'fallbackCostUsd')::numeric, 0)`;
+    const jobKey = sql`coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text)`;
+    const rows = await db
+      .select({
+        modelId,
+        apiProvider,
+        host,
+        answers: sql<string>`count(distinct ${jobKey})`,
+        billedUsd: sql<string>`sum(${billed})`,
+        carriedUsd: sql<string>`sum(${carried})`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          sql`${creditTransactions.type} = ${CreditTransactionType.USAGE}`,
+          gte(creditTransactions.createdAt, from),
+          lt(creditTransactions.createdAt, to),
+          notSignupCarryover,
+          sql`${carried} > 0`,
+        ),
+      )
+      .groupBy(modelId, apiProvider, host)
+      .having(sql`sum(${carried}) >= ${LIST_PRICE_GAP_MIN_USD}::numeric`)
+      .orderBy(sql`sum(${carried}) desc`);
+    return rows.map((row) => ({
+      modelId: row.modelId,
+      apiProvider: row.apiProvider,
+      host: row.host,
+      answers: Number(row.answers),
+      billedUsd: Number(row.billedUsd),
+      carriedUsd: Number(row.carriedUsd),
     }));
   }
 
@@ -648,14 +696,21 @@ export class FinanceMarginGuardRepository {
         // capture that observes the batch can run after midnight.
         periods: adapter.dailyWalletDebits ? [{ from, to }] : wallet.periods,
       }));
-      const [ledger, absorbed, walletLedger, attemptCosts, cutOffCarried] =
-        await Promise.all([
-          this.ledgerGroups(from, to),
-          this.absorbedGroups(from, to),
-          this.ledgerGroups(from, to, coverage),
-          this.walletCosts(coverage),
-          this.cutOffCarried(from, to),
-        ]);
+      const [
+        ledger,
+        absorbed,
+        walletLedger,
+        attemptCosts,
+        cutOffCarried,
+        listPriceGaps,
+      ] = await Promise.all([
+        this.ledgerGroups(from, to),
+        this.absorbedGroups(from, to),
+        this.ledgerGroups(from, to, coverage),
+        this.walletCosts(coverage),
+        this.cutOffCarried(from, to),
+        this.listPriceGaps(from, to),
+      ]);
       const cutOffLines = cutOffCarried.map(formatCutOffCarried);
 
       const providers: ProviderWindowTotals[] = [];
@@ -692,7 +747,10 @@ export class FinanceMarginGuardRepository {
       const models = this.modelTotals(ledger, absorbed);
 
       const { checked, below } = evaluateMargins({ providers, models });
-      const lines = below.map(formatFinding);
+      const lines = [
+        ...below.map(formatFinding),
+        ...listPriceGaps.map(formatListPriceGap),
+      ];
       const reconcile = providers
         .filter(
           (provider) => provider.walletUsd > 0 || provider.absorbedCostUsd > 0,
@@ -717,7 +775,15 @@ export class FinanceMarginGuardRepository {
             to: PLATFORM_SENDER,
             ccEmail: OPS_CC,
             ...buildMarginGuardMail(
-              { from, to, below, providers, models, cutOffCarried },
+              {
+                from,
+                to,
+                below,
+                providers,
+                models,
+                cutOffCarried,
+                listPriceGaps,
+              },
               locale,
               coreEnv.NEXT_PUBLIC_APP_URL,
             ),
@@ -728,6 +794,7 @@ export class FinanceMarginGuardRepository {
         if (!sent.ok) {
           logger.error("Margin guard alert mail failed", {
             below: below.length,
+            aboveListPrice: listPriceGaps.length,
           });
           return fail({
             message: t("errors.server.title"),
@@ -736,8 +803,10 @@ export class FinanceMarginGuardRepository {
         }
         alertsSent = 1;
       }
-      if (below.length > 0) {
-        logger.info("Margin guard: below 30% net", { findings: lines });
+      if (lines.length > 0) {
+        logger.info("Margin guard: below 30% net or above list price", {
+          findings: lines,
+        });
       }
       return success({
         windowFrom: from.toISOString(),

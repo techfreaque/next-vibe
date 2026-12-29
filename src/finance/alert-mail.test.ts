@@ -168,9 +168,34 @@ it("identifies which costs pushed the provider over the margin floor in the mail
     providers,
     models: [],
     cutOffCarried: [],
+    listPriceGaps: [],
   }, "en-US", "https://example.test");
   expect(mail.text).toContain("Unexplained wallet debits");
   expect(mail.text).toContain("$1.95");
   expect(mail.text).toContain("Of which owner usage: $0.65");
   expect(await render(mail.jsx)).toContain("Unexplained wallet debits");
+});
+
+it("names model, host and both costs when only the list price is wrong", () => {
+  const mail = buildMarginGuardMail({
+    from: new Date("2026-12-27T00:00:00Z"),
+    to: new Date("2026-12-28T00:00:00Z"),
+    below: [],
+    providers: [],
+    models: [],
+    cutOffCarried: [],
+    listPriceGaps: [{
+      modelId: "kimi-k3",
+      apiProvider: "openrouter",
+      host: "Particle AI",
+      answers: 4,
+      billedUsd: 0.17,
+      carriedUsd: 0.1,
+    }],
+  }, "en-US", "https://example.test");
+  expect(mail.subject).toBe("[unbottled] Hosts billing above our list price: 1");
+  for (const part of ["Kimi K3", "Particle AI", "$0.07", "$0.17", "$0.10"]) {
+    expect(mail.text).toContain(part);
+  }
+  expect(mail.text).not.toContain("What pushed margin below target");
 });

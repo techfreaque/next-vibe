@@ -13,6 +13,8 @@ import { scopedTranslation } from "../i18n";
 import { spendEvidenceCopy } from "../spend-evidence";
 import {
   type CutOffCarriedTotals,
+  listedUsd,
+  type ListPriceGap,
   marginBreachCause,
   type MarginFinding,
   type ModelWindowTotals,
@@ -48,6 +50,7 @@ export function buildMarginGuardMail(
     providers,
     models,
     cutOffCarried,
+    listPriceGaps,
   }: {
     from: Date;
     to: Date;
@@ -55,6 +58,7 @@ export function buildMarginGuardMail(
     providers: readonly ProviderWindowTotals[];
     models: readonly ModelWindowTotals[];
     cutOffCarried: readonly CutOffCarriedTotals[];
+    listPriceGaps: readonly ListPriceGap[];
   },
   locale: CountryLanguage,
   appUrl: string,
@@ -76,10 +80,15 @@ export function buildMarginGuardMail(
     timeStyle: "short",
     timeZone: "UTC",
   });
-  const subject = mailT("alertMail.marginSubject", {
-    count: number.format(below.length),
-    target: percent.format(TARGET_NET_MARGIN),
-  });
+  const subject =
+    below.length > 0
+      ? mailT("alertMail.marginSubject", {
+          count: number.format(below.length),
+          target: percent.format(TARGET_NET_MARGIN),
+        })
+      : mailT("alertMail.listPriceSubject", {
+          count: number.format(listPriceGaps.length),
+        });
   const target = percent.format(TARGET_NET_MARGIN);
   const modelNames = new Map(
     models.map((model) => [
@@ -99,40 +108,67 @@ export function buildMarginGuardMail(
         },
       ],
       tables: [
-        {
-          title: mailT("alertMail.margin"),
-          columns: [
-            "",
-            mailT("alertMail.margin"),
-            mailT("alertMail.cost"),
-            mailT("alertMail.charged"),
-            mailT("alertMail.absorbed"),
-            mailT("alertMail.attempts"),
-            mailT("alertMail.marginCause"),
-          ],
-          rows: below
-            .toSorted((left, right) => targetGap(right) - targetGap(left))
-            .map((finding) => {
-              const cause = marginBreachCause(finding);
-              const causeLabel = mailT(`alertMail.marginCauses.${cause}`);
-              const carried = finding.shownPriceCarriedCashUsd ?? 0;
-              const shownPrice =
-                carried > 0
-                  ? `${mailT("alertMail.marginCauses.shownPrice")} ${usd.format(carried)}`
-                  : "";
-              return [
-                `${mailT(finding.scope === "provider" ? "alertMail.provider" : "alertMail.model")} ${modelNames.get(finding.key) ?? finding.key}`,
-                `${percent.format(finding.netMargin)} / ${target}${finding.paidUsage ? ` · ${mailT("status.widget.margin.paidPct")}` : ""}`,
-                usd.format(finding.cashUsd),
-                usd.format(finding.revenueUsd),
-                usd.format(finding.absorbedCashUsd),
-                finding.jobs === null ? "" : number.format(finding.jobs),
-                cause === "shownPrice"
-                  ? shownPrice
-                  : [causeLabel, shownPrice].filter(Boolean).join(" · "),
-              ];
-            }),
-        },
+        ...(below.length > 0
+          ? [
+              {
+                title: mailT("alertMail.margin"),
+                columns: [
+                  "",
+                  mailT("alertMail.margin"),
+                  mailT("alertMail.cost"),
+                  mailT("alertMail.charged"),
+                  mailT("alertMail.absorbed"),
+                  mailT("alertMail.attempts"),
+                  mailT("alertMail.marginCause"),
+                ],
+                rows: below
+                  .toSorted((left, right) => targetGap(right) - targetGap(left))
+                  .map((finding) => {
+                    const cause = marginBreachCause(finding);
+                    const causeLabel = mailT(`alertMail.marginCauses.${cause}`);
+                    const carried = finding.shownPriceCarriedCashUsd ?? 0;
+                    const shownPrice =
+                      carried > 0
+                        ? `${mailT("alertMail.marginCauses.shownPrice")} ${usd.format(carried)}`
+                        : "";
+                    return [
+                      `${mailT(finding.scope === "provider" ? "alertMail.provider" : "alertMail.model")} ${modelNames.get(finding.key) ?? finding.key}`,
+                      `${percent.format(finding.netMargin)} / ${target}${finding.paidUsage ? ` · ${mailT("status.widget.margin.paidPct")}` : ""}`,
+                      usd.format(finding.cashUsd),
+                      usd.format(finding.revenueUsd),
+                      usd.format(finding.absorbedCashUsd),
+                      finding.jobs === null ? "" : number.format(finding.jobs),
+                      cause === "shownPrice"
+                        ? shownPrice
+                        : [causeLabel, shownPrice].filter(Boolean).join(" · "),
+                    ];
+                  }),
+              },
+            ]
+          : []),
+        ...(listPriceGaps.length > 0
+          ? [
+              {
+                title: mailT("alertMail.marginCauses.shownPrice"),
+                columns: [
+                  mailT("alertMail.model"),
+                  mailT("alertMail.host"),
+                  mailT("alertMail.listedCost"),
+                  mailT("alertMail.billedCost"),
+                  mailT("alertMail.absorbed"),
+                  mailT("alertMail.attempts"),
+                ],
+                rows: listPriceGaps.map((gap) => [
+                  formatMarginModel(gap),
+                  gap.host ?? gap.apiProvider,
+                  usd.format(listedUsd(gap)),
+                  usd.format(gap.billedUsd),
+                  usd.format(gap.carriedUsd),
+                  number.format(gap.answers),
+                ]),
+              },
+            ]
+          : []),
       ],
       action: { title: "", text: mailT("alertMail.verify") },
       buttons: [

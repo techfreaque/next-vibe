@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
       unsettled: "Comprovativos do fornecedor em falta no registo",
       unexplained: "Débitos da carteira sem explicação",
     },
+    host: "Host",
+    listedCost: "Custo pelo preço de tabela",
+    billedCost: "Custo cobrado",
+    listPriceSubject:
+      "Hosts que cobram acima do nosso preço de tabela: {{count}}",
     marginSubject:
       "{{count}} registros abaixo da meta de margem líquida de {{target}}",
     window: "Período (UTC)",
@@ -543,7 +548,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Fim do período (UTC)",
       providersChecked: "Fornecedores verificados",
       modelsChecked: "Modelos verificados",
-      belowTarget: "Abaixo de 30% líquido",
+      belowTarget: "Abaixo de 30% líquido ou acima do preço de tabela",
       reconcile: "Conciliação da carteira e custo assumido",
       alertsSent: "Alertas enviados",
     },

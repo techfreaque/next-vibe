@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
       unsettled: "Doklady od poskytovateľa chýbajú v evidencii",
       unexplained: "Nevysvetlené zrážky zo zostatku",
     },
+    host: "Hostiteľ",
+    listedCost: "Náklady podľa cenníka",
+    billedCost: "Účtované náklady",
+    listPriceSubject:
+      "Hostitelia, ktorí účtujú viac než naša cenníková cena: {{count}}",
     marginSubject:
       "Počet položiek pod cieľovou čistou maržou {{target}}: {{count}}",
     window: "Obdobie (UTC)",
@@ -545,7 +550,7 @@ export const translations: typeof enTranslations = {
       windowTo: "Koniec obdobia (UTC)",
       providersChecked: "Skontrolovaní poskytovatelia",
       modelsChecked: "Skontrolované modely",
-      belowTarget: "Pod 30 % netto",
+      belowTarget: "Pod 30 % čistého alebo nad cenníkovou cenou",
       reconcile: "Zosúladenie peňaženky a náklady, ktoré nesieme sami",
       alertsSent: "Odoslané upozornenia",
     },
