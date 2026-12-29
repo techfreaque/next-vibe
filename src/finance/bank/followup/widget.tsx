@@ -18,7 +18,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -153,16 +152,10 @@ export function BankFollowupWidget({
               />
             </>
           )}
-          <BooleanFieldWidget
-            fieldName="confirm"
-            field={field.children.confirm}
-          />
           <FormAlertWidget field={{}} />
           <Button
             type="button"
-            disabled={
-              submitting || !review || !action || !form.watch("confirm")
-            }
+            disabled={submitting || !review || !action}
             onClick={() => {
               if (!review) {
                 return;
@@ -180,6 +173,7 @@ export function BankFollowupWidget({
                   review.matchedAt ?? undefined,
                 );
               }
+              form.setValue("confirm", true);
               onSubmit?.();
             }}
           >

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Aceitar",
     acceptMany: "Aceitar {{count}} sugestões",
     confirmSummary:
-      "Os pagamentos marcados são lançados como mostrado. Desmarque o que estiver errado. Logo depois você pode desfazer.",
+      "Cada transação marcada é vinculada ao lançamento mostrado. O que já está lançado não é lançado de novo. Desmarque o que estiver errado. Logo depois você pode desfazer.",
     partial:
       "{{count}} aceitas. {{remaining}} mudaram e ainda precisam de revisão.",
     target: {
@@ -424,6 +424,17 @@ export const translations: typeof enTranslations = {
     others: "Mostrar outros documentos em aberto ({{count}})",
     progress: "{{done}} de {{total}} conciliadas",
     list: "Todas as movimentações",
+    linkedEntry: "Lançamento vinculado",
+    linked: "Conciliado: {{line}} com {{target}}",
+    booked: "Lançado: {{line}} em {{target}}",
+    show: "Ver",
+    open: "Abrir",
+    openEntry: "Abrir lançamento",
+    linkedTo: "Vinculado a {{entry}}",
+    undoHint:
+      "{{line}} volta a ficar pendente. O que foi lançado na conciliação é estornado com a data de hoje.",
+    undoReason: "Conciliado por engano",
+    undoOtherDate: "Desfazer com outra data",
     nextLine: "Próxima movimentação",
     allDone: "Todas as movimentações desta conta estão conciliadas.",
     suggested: "Melhor correspondência primeiro",

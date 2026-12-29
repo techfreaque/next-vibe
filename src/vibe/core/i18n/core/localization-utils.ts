@@ -62,7 +62,7 @@ const dateLocales = {
   sk,
 };
 
-function getDateFnsLocale(countryLanguage: CountryLanguage): Locale {
+export function getDateFnsLocale(countryLanguage: CountryLanguage): Locale {
   return countryLanguage === "pt-PT"
     ? pt
     : dateLocales[getLanguageFromLocale(countryLanguage)];

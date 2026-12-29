@@ -6,6 +6,8 @@ import { ChevronRightIcon } from "next-vibe/ui/components/icons/ChevronRightIcon
 import type { ComponentProps, JSX, ReactNode } from "react";
 import { DayPicker, type DayPickerProps } from "react-day-picker";
 
+import { useTranslation } from "../../../core/i18n/core/client";
+import { getDateFnsLocale } from "../../../core/i18n/core/localization-utils";
 import { cn } from "../../../unified-ui/_shared/cn";
 import type { StyleType } from "../utils/style-type";
 import { buttonVariants } from "./button";
@@ -134,8 +136,10 @@ function Calendar(props: CalendarProps): JSX.Element {
     components,
     monthOptions,
   } = props;
+  const { locale } = useTranslation();
 
   const sharedProps = {
+    locale: getDateFnsLocale(locale),
     ...monthOptions,
     disabled,
     showOutsideDays,

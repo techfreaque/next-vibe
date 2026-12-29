@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Übernehmen",
     acceptMany: "{{count}} Vorschläge übernehmen",
     confirmSummary:
-      "Markierte Zahlungen werden wie gezeigt gebucht. Entferne den Haken bei Zahlungen, die so nicht stimmen. Du kannst die Buchung direkt danach rückgängig machen.",
+      "Jeder markierte Umsatz wird mit dem gezeigten Eintrag verknüpft. Was schon gebucht ist, wird nicht noch einmal gebucht. Entferne den Haken, wo es nicht passt. Du kannst es direkt danach rückgängig machen.",
     partial:
       "{{count}} übernommen. {{remaining}} haben sich geändert und müssen geprüft werden.",
     target: {
@@ -418,6 +418,17 @@ export const translations: typeof enTranslations = {
     others: "Andere offene Belege zeigen ({{count}})",
     progress: "{{done}} von {{total}} zugeordnet",
     list: "Alle Umsätze",
+    linkedEntry: "Verknüpfte Buchung",
+    linked: "Zugeordnet: {{line}} zu {{target}}",
+    booked: "Gebucht: {{line}} auf {{target}}",
+    show: "Ansehen",
+    open: "Öffnen",
+    openEntry: "Buchung öffnen",
+    linkedTo: "Verknüpft mit {{entry}}",
+    undoHint:
+      "{{line}} ist danach wieder offen. Was beim Zuordnen gebucht wurde, wird mit dem heutigen Datum storniert.",
+    undoReason: "Falsch zugeordnet",
+    undoOtherDate: "Mit anderem Datum aufheben",
     nextLine: "Nächster Umsatz",
     allDone: "Alle Umsätze dieses Kontos sind zugeordnet.",
     suggested: "Bester Treffer zuerst",

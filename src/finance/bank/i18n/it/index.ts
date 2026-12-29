@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Accetta",
     acceptMany: "Accetta {{count}} proposte",
     confirmSummary:
-      "I pagamenti selezionati verranno registrati come vedi qui. Togli la spunta a quelli che non vanno bene. Puoi annullare l'operazione subito dopo.",
+      "Ogni movimento selezionato viene collegato alla registrazione che vedi. Quello che è già registrato non viene registrato di nuovo. Togli la spunta a ciò che non va bene. Puoi annullare subito dopo.",
     partial:
       "Proposte accettate: {{count}}. Da ricontrollare dopo la modifica: {{remaining}}.",
     target: {
@@ -420,6 +420,17 @@ export const translations: typeof enTranslations = {
     others: "Mostra altri documenti da saldare ({{count}})",
     progress: "{{done}} di {{total}} abbinati",
     list: "Tutti i movimenti",
+    linkedEntry: "Registrazione collegata",
+    linked: "Abbinato: {{line}} a {{target}}",
+    booked: "Registrato: {{line}} su {{target}}",
+    show: "Vedi",
+    open: "Apri",
+    openEntry: "Apri registrazione",
+    linkedTo: "Collegato a {{entry}}",
+    undoHint:
+      "{{line}} torna da abbinare. Ciò che è stato registrato con l’abbinamento viene stornato con la data di oggi.",
+    undoReason: "Abbinato per errore",
+    undoOtherDate: "Annulla con un’altra data",
     nextLine: "Movimento successivo",
     allDone: "Tutti i movimenti di questo conto sono abbinati.",
     suggested: "Prima l'abbinamento migliore",

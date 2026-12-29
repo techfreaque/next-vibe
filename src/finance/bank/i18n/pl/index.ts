@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Zaakceptuj",
     acceptMany: "Zaakceptuj sugestie ({{count}})",
     confirmSummary:
-      "Zaznaczone płatności zostaną zaksięgowane tak, jak widać. Odznacz to, co się nie zgadza. Zaraz potem możesz to cofnąć.",
+      "Każda zaznaczona transakcja zostanie powiązana z pokazanym zapisem. To, co już zaksięgowano, nie zostanie zaksięgowane drugi raz. Odznacz to, co się nie zgadza. Zaraz potem możesz to cofnąć.",
     partial:
       "Zaakceptowano: {{count}}. Do ponownego sprawdzenia po zmianach: {{remaining}}.",
     target: {
@@ -413,6 +413,17 @@ export const translations: typeof enTranslations = {
     others: "Pokaż inne otwarte dokumenty ({{count}})",
     progress: "Dopasowano {{done}} z {{total}}",
     list: "Wszystkie transakcje",
+    linkedEntry: "Powiązany zapis",
+    linked: "Dopasowano: {{line}} do {{target}}",
+    booked: "Zaksięgowano: {{line}} na {{target}}",
+    show: "Zobacz",
+    open: "Otwórz",
+    openEntry: "Otwórz zapis",
+    linkedTo: "Powiązano z {{entry}}",
+    undoHint:
+      "{{line}} znów będzie do dopasowania. To, co zaksięgowano przy dopasowaniu, zostanie wycofane z dzisiejszą datą.",
+    undoReason: "Dopasowane przez pomyłkę",
+    undoOtherDate: "Cofnij z inną datą",
     nextLine: "Następna transakcja",
     allDone: "Wszystkie transakcje na tym koncie są dopasowane.",
     suggested: "Najlepsze dopasowanie na górze",

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Terima",
     acceptMany: "Terima {{count}} usulan",
     confirmSummary:
-      "Pembayaran yang dicentang dibukukan seperti tertera. Hapus centang yang salah. Setelah itu Anda bisa langsung mengurungkannya.",
+      "Setiap transaksi yang dicentang dihubungkan dengan jurnal yang tertera. Yang sudah dibukukan tidak dibukukan lagi. Hapus centang yang salah. Setelah itu Anda bisa langsung mengurungkannya.",
     partial:
       "{{count}} diterima. {{remaining}} berubah dan masih perlu ditinjau.",
     target: {
@@ -425,6 +425,17 @@ export const translations: typeof enTranslations = {
     others: "Tampilkan dokumen terbuka lain ({{count}})",
     progress: "{{done}} dari {{total}} cocok",
     list: "Semua transaksi",
+    linkedEntry: "Jurnal terkait",
+    linked: "Dicocokkan: {{line}} dengan {{target}}",
+    booked: "Dibukukan: {{line}} ke {{target}}",
+    show: "Lihat",
+    open: "Buka",
+    openEntry: "Buka jurnal",
+    linkedTo: "Terhubung dengan {{entry}}",
+    undoHint:
+      "Setelah ini {{line}} kembali terbuka. Yang dibukukan saat pencocokan dibalik dengan tanggal hari ini.",
+    undoReason: "Salah dicocokkan",
+    undoOtherDate: "Batalkan dengan tanggal lain",
     nextLine: "Transaksi berikutnya",
     allDone: "Semua transaksi di akun ini sudah cocok.",
     suggested: "Kecocokan terbaik di atas",

@@ -27,6 +27,7 @@ import {
 import candidates from "../candidates/definition";
 import { BANK_STATEMENT_HEADER } from "../statement/csv";
 import { bankStatementLines } from "../db";
+import followup from "../followup/definition";
 import { scopedTranslation } from "../i18n";
 import match from "../match/definition";
 
@@ -216,6 +217,55 @@ describe("Bank CSV reconciliation", () => {
           .from(journalEntries)
           .where(eq(journalEntries.companyId, companyId)),
       ).toHaveLength(1);
+
+      // The matched line names its entry, and one confirmation undoes it.
+      await fixtures.open(candidates.GET, {
+        query: parameters,
+        ready: async () => {
+          await fixtures.page.locator("[data-hydrated]").first().waitFor();
+        },
+      });
+      await fixtures.page
+        .getByRole("button", { name: t("reconcile.openEntry"), exact: true })
+        .waitFor();
+      const undo = t("adjustment.release");
+      await fixtures.page
+        .getByRole("button", { name: undo, exact: true })
+        .click();
+      const undone = await fixtures.capture(followup.POST, () =>
+        fixtures.page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: undo, exact: true })
+          .click(),
+      );
+      expect(undone.response).toMatchObject({
+        success: true,
+        data: { released: true },
+      });
+
+      // Booked straight to one account: matched, not divided.
+      const booked = await postAtlas(fixtures, "finance/bank/split", {
+        ...parameters,
+        confirm: true,
+        allocations: [
+          { targetType: "account", targetId: revenueId, amount: line.amount },
+        ],
+      });
+      expect(booked.ok).toBe(true);
+      const listed = await getAtlasFixture(
+        `${fixtures.baseUrl}/api/${E2E_LOCALE}/finance/bank/list`,
+        { companyId, accountId, status: "matched" },
+        headers,
+      );
+      expect(await listed.json()).toMatchObject({
+        success: true,
+        data: { lines: [{ id: line.id, isMatched: true, splitCount: 1 }] },
+      });
+      const detail = await getAtlasFixture(url, parameters, headers);
+      expect(await detail.json()).toMatchObject({
+        success: true,
+        data: { splits: [{ accountName: "Service revenue" }] },
+      });
     },
   );
 });

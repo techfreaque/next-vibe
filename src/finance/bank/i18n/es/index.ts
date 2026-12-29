@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Aceptar",
     acceptMany: "Aceptar {{count}} propuestas",
     confirmSummary:
-      "Los pagos marcados se contabilizan tal como aparecen. Desmarca los que no estén correctos. Puedes deshacer la operación justo después.",
+      "Cada movimiento marcado se vincula con el asiento que ves. Lo que ya está contabilizado no se contabiliza otra vez. Desmarca lo que no encaje. Puedes deshacerlo justo después.",
     partial:
       "Se aceptaron {{count}}. Hay {{remaining}} que han cambiado y siguen pendientes de revisión.",
     target: {
@@ -423,6 +423,17 @@ export const translations: typeof enTranslations = {
     others: "Ver otros documentos pendientes ({{count}})",
     progress: "{{done}} de {{total}} conciliados",
     list: "Todos los movimientos",
+    linkedEntry: "Asiento vinculado",
+    linked: "Conciliado: {{line}} con {{target}}",
+    booked: "Contabilizado: {{line}} en {{target}}",
+    show: "Ver",
+    open: "Abrir",
+    openEntry: "Abrir asiento",
+    linkedTo: "Vinculado a {{entry}}",
+    undoHint:
+      "{{line}} vuelve a quedar pendiente. Lo que se contabilizó al conciliar se anula con la fecha de hoy.",
+    undoReason: "Conciliado por error",
+    undoOtherDate: "Anular con otra fecha",
     nextLine: "Siguiente movimiento",
     allDone: "Todos los movimientos de esta cuenta están conciliados.",
     suggested: "La mejor coincidencia primero",

@@ -5,6 +5,7 @@ import {
   asc,
   count,
   eq,
+  getTableColumns,
   gt,
   gte,
   ilike,
@@ -1131,6 +1132,7 @@ export class BankReconciliationRepository {
         counterparty: bankStatementLines.counterparty,
         description: bankStatementLines.description,
         matchKind: bankStatementLines.matchKind,
+        splitCount: sql<number>`(select count(*)::int from ${bankStatementLineSplits} where ${bankStatementLineSplits.bankStatementLineId} = ${bankStatementLines.id})`,
         matchedAt: bankStatementLines.matchedAt,
         isMatched: sql<boolean>`(${bankStatementLines.matchedJournalLineId} is not null or ${bankStatementLines.matchedAt} is not null)`,
       })
@@ -1306,8 +1308,15 @@ export class BankReconciliationRepository {
       const matches = matched.filter((row) => row !== null);
 
       const splitsRows = await db
-        .select()
+        .select({
+          ...getTableColumns(bankStatementLineSplits),
+          accountName: accountNodes.name,
+        })
         .from(bankStatementLineSplits)
+        .leftJoin(
+          accountNodes,
+          eq(accountNodes.id, bankStatementLineSplits.accountId),
+        )
         .where(eq(bankStatementLineSplits.bankStatementLineId, line.id))
         .orderBy(asc(bankStatementLineSplits.createdAt));
       const splits = splitsRows.map((row) => ({
@@ -1321,8 +1330,26 @@ export class BankReconciliationRepository {
           row.id,
         amount: row.amount,
         description: row.description,
+        accountName: row.accountName,
         createdJournalEntryId: row.createdJournalEntryId,
       }));
+      const [linkedEntry] = line.matchedJournalLineId
+        ? await db
+            .select({
+              id: journalEntries.id,
+              entryNumber: journalEntries.entryNumber,
+              description: sql<
+                string | null
+              >`coalesce(${journalEntryLines.description}, ${journalEntries.description})`,
+              journalDate: journalEntries.date,
+            })
+            .from(journalEntryLines)
+            .innerJoin(
+              journalEntries,
+              eq(journalEntries.id, journalEntryLines.journalEntryId),
+            )
+            .where(eq(journalEntryLines.id, line.matchedJournalLineId))
+        : [];
 
       const documentCandidates: Array<{
         id: string;
@@ -1518,6 +1545,7 @@ export class BankReconciliationRepository {
         documentCandidates,
         accounts,
         splits,
+        linkedEntry: linkedEntry ?? null,
         selectedCompanyId: line.companyId,
         matchedJournalLineId: line.matchedJournalLineId,
         matchedAt: line.matchedAt?.toISOString() ?? null,

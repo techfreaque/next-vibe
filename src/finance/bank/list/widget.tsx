@@ -278,7 +278,7 @@ export function BankListWidget(): JSX.Element {
     line.isMatched ?? Boolean(line.matchedAt || line.matchKind);
   const statusLabel = (line: (typeof lines)[number]): string =>
     isMatchedLine(line)
-      ? t(line.matchKind === "split" ? "ui.splitMatched" : "ui.matched")
+      ? t((line.splitCount ?? 0) > 1 ? "ui.splitMatched" : "ui.matched")
       : t("ui.unmatched");
   const exportPage = (): void => {
     const dateColumn = t("fields.bookedDate");
@@ -475,30 +475,42 @@ export function BankListWidget(): JSX.Element {
     ) : (
       <Span className="text-muted-foreground">{t("workList.none")}</Span>
     );
-    const action =
-      !open || isMatched ? undefined : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={(event) => {
-            event.stopPropagation();
-            if (suggestion?.canAccept) {
-              beginAccept([suggestion]);
-            } else {
-              open();
-            }
-          }}
-        >
-          {t(
-            suggestion?.canAccept
-              ? "workList.accept"
-              : suggestion
-                ? "workList.check"
-                : "ui.matchRow",
-          )}
-        </Button>
-      );
+    const action = !open ? undefined : isMatched ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        aria-label={`${t("reconcile.open")}: ${lineLabel(line)}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          open();
+        }}
+      >
+        {t("reconcile.open")}
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={(event) => {
+          event.stopPropagation();
+          if (suggestion?.canAccept) {
+            beginAccept([suggestion]);
+          } else {
+            open();
+          }
+        }}
+      >
+        {t(
+          suggestion?.canAccept
+            ? "workList.accept"
+            : suggestion
+              ? "workList.check"
+              : "ui.matchRow",
+        )}
+      </Button>
+    );
     const day = <Span className="whitespace-nowrap">{date}</Span>;
     const step = action && <Div className="flex justify-end">{action}</Div>;
     return {

@@ -9,7 +9,7 @@ export const translations = {
     accept: "Accept",
     acceptMany: "Accept {{count}} suggestions",
     confirmSummary:
-      "Ticked payments are booked as shown. Untick what is wrong. You can undo this right afterwards.",
+      "Each ticked transaction is linked to the entry shown. What is already booked is not booked again. Untick what is wrong. You can undo this right afterwards.",
     partial: "{{count}} accepted. {{remaining}} changed and still need review.",
     target: {
       journal_line: "Already in the books: {{target}}",
@@ -415,6 +415,17 @@ export const translations = {
     others: "Show other open documents ({{count}})",
     progress: "{{done}} of {{total}} matched",
     list: "All transactions",
+    linkedEntry: "Linked entry",
+    linked: "Matched: {{line}} to {{target}}",
+    booked: "Booked: {{line}} to {{target}}",
+    show: "View",
+    open: "Open",
+    openEntry: "Open entry",
+    linkedTo: "Linked to {{entry}}",
+    undoHint:
+      "{{line}} is open again afterwards. Anything the match booked is reversed with today's date.",
+    undoReason: "Matched by mistake",
+    undoOtherDate: "Undo with another date",
     nextLine: "Next transaction",
     allDone: "Every transaction on this account is matched.",
     suggested: "Best match first",

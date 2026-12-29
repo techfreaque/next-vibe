@@ -57,6 +57,8 @@ export const bankLineSchema = z.object({
   supplierBillId: z.uuid().nullable().optional(),
   adjustmentJournalEntryId: z.uuid().nullable().optional(),
   matchKind: z.enum(["exact", "fee", "fx", "split"]).nullable().optional(),
+  /** How many bookings a split line was divided into. */
+  splitCount: z.number().int().optional(),
   matchedAt: z.string().nullable().optional(),
 });
 
@@ -92,7 +94,17 @@ export const bankSplitRecordSchema = z.object({
   targetId: z.uuid(),
   amount: z.string(),
   description: z.string().nullable().optional(),
+  /** Name of the ledger account a direct booking went to. */
+  accountName: z.string().nullable().optional(),
   createdJournalEntryId: z.uuid().nullable().optional(),
+});
+
+/** The ledger entry a matched line is linked to. */
+export const bankLinkedEntrySchema = z.object({
+  id: z.uuid(),
+  entryNumber: z.string(),
+  description: z.string().nullable(),
+  journalDate: dateSchema,
 });
 
 export const bankAccountStatusSchema = z.object({

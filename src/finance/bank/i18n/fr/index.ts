@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Accepter",
     acceptMany: "Accepter {{count}} propositions",
     confirmSummary:
-      "Les paiements cochés sont comptabilisés comme indiqué. Décochez ce qui est faux. Vous pourrez annuler juste après.",
+      "Chaque opération cochée est liée à l’écriture affichée. Ce qui est déjà comptabilisé ne l’est pas une deuxième fois. Décochez ce qui est faux. Vous pourrez annuler juste après.",
     partial:
       "{{count}} acceptées. {{remaining}} ont changé et restent à vérifier.",
     target: {
@@ -421,6 +421,17 @@ export const translations: typeof enTranslations = {
     others: "Voir les autres documents ouverts ({{count}})",
     progress: "{{done}} sur {{total}} rapprochées",
     list: "Toutes les opérations",
+    linkedEntry: "Écriture liée",
+    linked: "Rapproché : {{line}} avec {{target}}",
+    booked: "Comptabilisé : {{line}} sur {{target}}",
+    show: "Voir",
+    open: "Ouvrir",
+    openEntry: "Ouvrir l’écriture",
+    linkedTo: "Lié à {{entry}}",
+    undoHint:
+      "{{line}} sera de nouveau en attente. Ce que le rapprochement a comptabilisé est annulé à la date du jour.",
+    undoReason: "Rapproché par erreur",
+    undoOtherDate: "Annuler à une autre date",
     nextLine: "Opération suivante",
     allDone: "Toutes les opérations de ce compte sont rapprochées.",
     suggested: "Meilleure correspondance en premier",

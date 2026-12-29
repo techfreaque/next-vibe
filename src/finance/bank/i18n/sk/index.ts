@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Prijať",
     acceptMany: "Prijať návrhy ({{count}})",
     confirmSummary:
-      "Označené platby sa zaúčtujú tak, ako vidíte. Zrušte označenie pri tom, čo nesedí. Hneď potom to môžete vrátiť späť.",
+      "Každý označený pohyb sa prepojí so zobrazeným zápisom. Čo je už zaúčtované, sa nezaúčtuje znova. Zrušte označenie pri tom, čo nesedí. Hneď potom to môžete vrátiť späť.",
     partial:
       "Prijaté: {{count}}. Po zmene ešte treba skontrolovať: {{remaining}}.",
     target: {
@@ -419,6 +419,17 @@ export const translations: typeof enTranslations = {
     others: "Zobraziť ďalšie otvorené doklady ({{count}})",
     progress: "Priradené {{done}} z {{total}}",
     list: "Všetky pohyby",
+    linkedEntry: "Prepojený zápis",
+    linked: "Spárované: {{line}} s {{target}}",
+    booked: "Zaúčtované: {{line}} na {{target}}",
+    show: "Zobraziť",
+    open: "Otvoriť",
+    openEntry: "Otvoriť zápis",
+    linkedTo: "Prepojené s {{entry}}",
+    undoHint:
+      "{{line}} bude potom znova nespárovaný pohyb. Čo sa pri párovaní zaúčtovalo, sa stornuje s dnešným dátumom.",
+    undoReason: "Spárované omylom",
+    undoOtherDate: "Zrušiť s iným dátumom",
     nextLine: "Ďalší pohyb",
     allDone: "Všetky pohyby na tomto účte sú priradené.",
     suggested: "Najlepšia zhoda navrchu",

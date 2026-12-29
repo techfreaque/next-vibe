@@ -1,5 +1,14 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -35,6 +44,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { scopedTranslation as frameworkCopy } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -45,7 +55,9 @@ import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { pickOwnerDrawingAccount } from "@/chart-of-accounts/shared/owner-equity";
 import { refreshBankLines } from "@/finance/document-cache";
+import { billDateToday } from "@/payment/bill/create/dates";
 
+import followupDefinition from "../followup/definition";
 import listDefinition from "../list/definition";
 import matchDefinition from "../match/definition";
 import { BankPageHeader } from "../shared/page-header";
@@ -144,6 +156,7 @@ function ReconcileLine({
   const { push } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
+  const { t: frameworkT } = frameworkCopy.scopedT(locale);
   const { statementLine } = data;
   const companyId = data.selectedCompanyId;
   const accountId = statementLine.accountId;
@@ -151,12 +164,20 @@ function ReconcileLine({
   const canAct = interactive && data.canMatch && !matched;
   const matchMutation = useApiMutation(matchDefinition.POST, logger, user);
   const splitMutation = useApiMutation(splitDefinition.POST, logger, user);
-  const busy = matchMutation.isPending || splitMutation.isPending;
+  const releaseMutation = useApiMutation(followupDefinition.POST, logger, user);
+  const busy =
+    matchMutation.isPending ||
+    splitMutation.isPending ||
+    releaseMutation.isPending;
+  const [releasing, setReleasing] = useState(false);
+  // What was settled last, shown above the next line.
+  const [settled, setSettled] = useState<{ id: string; text: string }>();
   const [error, setError] = useState<string>();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [picked, setPicked] = useState<{ line: string; key: string }>();
   const [othersFor, setOthersFor] = useState<string>();
-  const [bookTo, setBookTo] = useState<string>();
+  const [account, setAccount] = useState<{ line: string; id: string }>();
+  const bookTo = account?.line === statementLine.id ? account.id : undefined;
   const queueOptions = useMemo(
     () => ({
       read: {
@@ -189,14 +210,22 @@ function ReconcileLine({
     logger,
     user,
   ).read;
-  const bookable = (ledger?.data?.accounts ?? []).filter(
-    (row) =>
-      row.companyId === companyId &&
-      row.isActive &&
-      row.isPostable &&
-      row.id !== accountId &&
-      row.subtype !== AccountSubtype.BANK,
-  );
+  const outgoing = Number(statementLine.amount) < 0;
+  const usualType = outgoing ? AccountType.EXPENSE : AccountType.REVENUE;
+  const bookable = (ledger?.data?.accounts ?? [])
+    .filter(
+      (row) =>
+        row.companyId === companyId &&
+        row.isActive &&
+        row.isPostable &&
+        row.id !== accountId &&
+        row.subtype !== AccountSubtype.BANK,
+    )
+    // Money out is mostly a cost, money in mostly income: those come first.
+    .toSorted(
+      (left, right) =>
+        Number(right.type === usualType) - Number(left.type === usualType),
+    );
   const drawing = pickOwnerDrawingAccount(bookable);
   const statementCounts = queue?.data?.statementCounts;
   const accountStatus = queue?.data?.reconciliationStatus;
@@ -210,7 +239,7 @@ function ReconcileLine({
     statementLine.currency,
     locale,
   );
-  const outgoing = Number(statementLine.amount) < 0;
+  const lineName = `${statementLine.counterparty || statementLine.description || t("fields.line")}, ${amount}`;
   const allSuggestions: Suggestion[] = [
     ...data.matches.map((row): Suggestion => ({
       key: `journal-${row.id}`,
@@ -279,11 +308,13 @@ function ReconcileLine({
   };
   const settle = async (
     result: { success: true } | { success: false; message: string },
+    text: string,
   ): Promise<void> => {
     if (!result.success) {
       setError(result.message);
       return;
     }
+    setSettled({ id: statementLine.id, text });
     await queue?.refetch();
     void refreshBankLines(logger);
     if (next) {
@@ -321,6 +352,7 @@ function ReconcileLine({
               ],
             },
           }),
+      t("reconcile.linked", { line: lineName, target: selected.title }),
     );
   };
   const book = async (
@@ -348,6 +380,10 @@ function ReconcileLine({
           ],
         },
       }),
+      t("reconcile.booked", {
+        line: lineName,
+        target: bookable.find(({ id }) => id === targetId)?.name ?? "",
+      }),
     );
   };
   const openSplit = (): void => {
@@ -368,6 +404,35 @@ function ReconcileLine({
           action: "draft",
         },
       }),
+    );
+  };
+  const undo = async (): Promise<void> => {
+    const result = await releaseMutation.mutateAsync({
+      requestData: {
+        companyId,
+        lineId: statementLine.id,
+        action: "release",
+        expectedJournalLineId: data.matchedJournalLineId ?? undefined,
+        expectedMatchedAt: data.matchedAt ?? undefined,
+        reverseDate: billDateToday().toISOString().slice(0, 10),
+        reason: t("reconcile.undoReason"),
+        confirm: true,
+      },
+    });
+    setReleasing(false);
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+    setError(undefined);
+    setSettled(undefined);
+    await queue?.refetch();
+    void refreshBankLines(logger);
+    onSubmit?.();
+  };
+  const openEntry = (entryId: string): void => {
+    void import("@/chart-of-accounts/journal/[entryId]/get/definition").then(
+      ({ default: entry }) => push(entry.GET, { urlPathParams: { entryId } }),
     );
   };
   const release = (): void => {
@@ -469,6 +534,36 @@ function ReconcileLine({
           />
         </Div>
       )}
+      {settled && settled.id !== statementLine.id && (
+        <ResultBanner variant="success" title={settled.text}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => goTo(settled.id)}
+          >
+            {t("reconcile.show")}
+          </Button>
+        </ResultBanner>
+      )}
+      <AlertDialog open={releasing} onOpenChange={setReleasing}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("adjustment.release")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("reconcile.undoHint", { line: lineName })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>
+              {frameworkT("widgets.endpointRenderer.cancel")}
+            </AlertDialogCancel>
+            <Button type="button" disabled={busy} onClick={() => void undo()}>
+              {t("adjustment.release")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Div
         ref={card}
         tabIndex={canAct ? 0 : undefined}
@@ -534,6 +629,41 @@ function ReconcileLine({
         {matched ? (
           <Div className="flex flex-col gap-3">
             <ResultBanner variant="success" title={t("ui.alreadyMatched")} />
+            {data.linkedEntry && (
+              <Div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <Span className="min-w-0 [overflow-wrap:anywhere]">
+                  {t("reconcile.linkedTo", {
+                    entry: [
+                      data.linkedEntry.entryNumber,
+                      data.linkedEntry.description,
+                      formatDocDate(data.linkedEntry.journalDate, locale),
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                  })}
+                </Span>
+                {interactive && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto px-0"
+                    onClick={() =>
+                      data.linkedEntry && openEntry(data.linkedEntry.id)
+                    }
+                  >
+                    {t("reconcile.openEntry")}
+                  </Button>
+                )}
+              </Div>
+            )}
+            {error && (
+              <Div className="flex flex-col items-start gap-2">
+                <P className="text-sm text-destructive">{error}</P>
+                <Button type="button" variant="outline" onClick={release}>
+                  {t("reconcile.undoOtherDate")}
+                </Button>
+              </Div>
+            )}
             {data.splits && data.splits.length > 0 && (
               <Div className="flex flex-col gap-1">
                 {data.splits.map((split) => (
@@ -542,7 +672,7 @@ function ReconcileLine({
                     className="flex justify-between gap-3 text-sm"
                   >
                     <Span className="min-w-0 truncate">
-                      {`${t(`split.types.${split.targetType}`)} · ${split.description ?? ""}`}
+                      {`${t(`split.types.${split.targetType}`)} · ${split.accountName ?? split.description ?? ""}`}
                     </Span>
                     <Span className="tabular-nums">
                       {formatStatementMoney(
@@ -570,7 +700,12 @@ function ReconcileLine({
                   )
                 )}
                 {data.canMatch && (
-                  <Button type="button" variant="outline" onClick={release}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setReleasing(true)}
+                  >
                     {t("adjustment.release")}
                   </Button>
                 )}
@@ -689,7 +824,12 @@ function ReconcileLine({
                       : t("reconcile.noSuggestionHint")}
                   </P>
                   <Div className="flex flex-wrap items-center gap-2">
-                    <Select value={bookTo ?? ""} onValueChange={setBookTo}>
+                    <Select
+                      value={bookTo ?? ""}
+                      onValueChange={(id) =>
+                        setAccount({ line: statementLine.id, id })
+                      }
+                    >
                       <SelectTrigger
                         aria-label={t("reconcile.bookTo")}
                         className="min-h-11 w-full @md:w-72"

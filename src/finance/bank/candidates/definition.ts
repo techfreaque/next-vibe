@@ -19,6 +19,7 @@ import {
   bankCandidateSchema,
   bankDocumentCandidateSchema,
   bankLineSchema,
+  bankLinkedEntrySchema,
   bankSplitRecordSchema,
 } from "../shared/schemas";
 
@@ -95,6 +96,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "split.allocations",
         schema: z.array(bankSplitRecordSchema).optional(),
+      }),
+      linkedEntry: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "reconcile.linkedEntry",
+        schema: bankLinkedEntrySchema.nullable().optional(),
       }),
       selectedCompanyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
