@@ -63,6 +63,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Asiento contable",
       paidAt: "Fecha de pago",
       amountPaid: "Importe pagado",
+      amountCredited: "Crédito aplicado",
+      costSummary: "Coste tras el abono",
+      creditNotes: "Abonos del proveedor",
       openAmount: "Pendiente",
       createdAt: "Creado",
       updatedAt: "Actualizado",
@@ -94,6 +97,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary:
+      "Pagado {{paid}} · Recuperado {{refunded}} · Coste real {{cost}}",
+    creditedAmount: "{{amount}} aplicados a esta factura",
+    refundedAmount: "{{amount}} reembolsados",
     supplierOpen: "Pendiente con este proveedor",
     supplierStillOwed:
       "Aún debes {{amount}} a este proveedor por otras facturas.",

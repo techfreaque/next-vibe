@@ -340,7 +340,9 @@ export function BillGetWidget({
         date: formatDocDate(data.dueDate, locale),
       })
     : t("widget.stillOpen", { amount: money(open) });
-  const settled = data.amountPaid > 0 || data.amountCredited > 0;
+  const costSummary = data.costSummary;
+  const paid = costSummary?.paid ?? data.amountPaid;
+  const settled = paid > 0 || data.amountCredited > 0;
   const sums = [
     ...(data.subtotal !== null
       ? [
@@ -370,12 +372,12 @@ export function BillGetWidget({
       value: money(data.total),
       strong: true,
     },
-    ...(data.amountPaid > 0
+    ...(paid > 0
       ? [
           {
             key: "paid",
             label: t("get.response.amountPaid"),
-            value: money(-data.amountPaid),
+            value: money(-paid),
           },
         ]
       : []),
@@ -400,9 +402,20 @@ export function BillGetWidget({
       : []),
   ];
   const canManage = isInteractive && data.canManage;
+  const canShowSupplierOpen =
+    isInteractive && data.status === BillStatus.PAID && supplierOpen > 0;
   const underReview =
     data.status === BillStatus.DRAFT || data.status === BillStatus.RECEIVED;
   const moreActions: AdminRecordAction[] = [
+    ...(costSummary && canShowSupplierOpen
+      ? [
+          {
+            key: "supplier-open",
+            label: t("widget.showSupplierOpen"),
+            onClick: handleShowSupplierOpen,
+          },
+        ]
+      : []),
     ...(canManage && data.status === BillStatus.APPROVED
       ? [
           {
@@ -495,9 +508,7 @@ export function BillGetWidget({
                   ),
                   onClick: handleApproveBill,
                 }
-              : isInteractive &&
-                  data.status === BillStatus.PAID &&
-                  supplierOpen > 0
+              : !costSummary && canShowSupplierOpen
                 ? {
                     key: "supplier-open",
                     label: t("widget.showSupplierOpen"),
@@ -555,6 +566,17 @@ export function BillGetWidget({
             value: statusPill,
           },
         ]}
+        overview={
+          costSummary && (
+            <P className="text-sm font-medium tabular-nums">
+              {t("widget.costSummary", {
+                paid: money(costSummary.paid),
+                refunded: money(costSummary.refunded),
+                cost: money(costSummary.realCost),
+              })}
+            </P>
+          )
+        }
         moreActions={moreActions}
         secondaryActions={
           canAdvance && data.canEditLines
@@ -740,6 +762,53 @@ export function BillGetWidget({
           </Div>
         )}
 
+        {data.creditNotes.length > 0 && (
+          <SectionGroup title={creditT("bill.creditNotes")}>
+            {data.creditNotes.map((note) => (
+              <Div
+                key={note.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+              >
+                {isInteractive ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0 tabular-nums"
+                    onClick={() => handleOpenCreditNote(note.id)}
+                  >
+                    {note.creditNoteNumber}
+                  </Button>
+                ) : (
+                  <Span className="tabular-nums">{note.creditNoteNumber}</Span>
+                )}
+                <Span className="text-muted-foreground">
+                  {creditStatusLabel(note.status)}
+                </Span>
+                <Span className="tabular-nums">
+                  {formatMoney(
+                    note.total,
+                    note.currency ?? data.currency,
+                    locale,
+                  )}
+                </Span>
+                {note.allocated > 0 && (
+                  <Span className="w-full text-xs text-muted-foreground">
+                    {t("widget.creditedAmount", {
+                      amount: money(note.allocated),
+                    })}
+                  </Span>
+                )}
+                {(note.refunded ?? 0) > 0 && (
+                  <Span className="w-full text-xs text-muted-foreground">
+                    {t("widget.refundedAmount", {
+                      amount: money(note.refunded ?? 0),
+                    })}
+                  </Span>
+                )}
+              </Div>
+            ))}
+          </SectionGroup>
+        )}
         {/* Line items */}
         {data.lines.length > 0 && (
           <DocumentLineItems
@@ -856,35 +925,6 @@ export function BillGetWidget({
                 </Div>
               ))}
             </Div>
-          </SectionGroup>
-        )}
-        {data.creditNotes.length > 0 && (
-          <SectionGroup title={creditT("bill.creditNotes")}>
-            {data.creditNotes.map((note) => (
-              <Div
-                key={note.id}
-                className="flex flex-wrap items-center justify-between gap-2 text-sm"
-              >
-                {isInteractive ? (
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto p-0 tabular-nums"
-                    onClick={() => handleOpenCreditNote(note.id)}
-                  >
-                    {note.creditNoteNumber}
-                  </Button>
-                ) : (
-                  <Span className="tabular-nums">{note.creditNoteNumber}</Span>
-                )}
-                <Span className="text-muted-foreground">
-                  {creditStatusLabel(note.status)}
-                </Span>
-                <Span className="tabular-nums">
-                  {money(note.allocated)} / {money(note.total)}
-                </Span>
-              </Div>
-            ))}
           </SectionGroup>
         )}
         {(data.approvalJournal || data.settlementJournal) && (

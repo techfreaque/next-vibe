@@ -66,6 +66,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Jurnal",
       paidAt: "Waktu pembayaran",
       amountPaid: "Sudah dibayar",
+      amountCredited: "Kredit yang dipakai",
+      costSummary: "Biaya setelah kredit",
+      creditNotes: "Nota kredit pemasok",
       openAmount: "Masih terbuka",
       createdAt: "Dibuat",
       updatedAt: "Diperbarui",
@@ -97,6 +100,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary:
+      "Dibayar {{paid}} · Diterima kembali {{refunded}} · Biaya sebenarnya {{cost}}",
+    creditedAmount: "{{amount}} dipakai untuk tagihan ini",
+    refundedAmount: "{{amount}} dikembalikan",
     supplierOpen: "Total utang ke pemasok ini",
     supplierStillOwed:
       "Anda masih berutang {{amount}} ke pemasok ini dari tagihan lain.",

@@ -75,6 +75,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Zapis księgowy",
       paidAt: "Opłacono",
       amountPaid: "Zapłacono dotąd",
+      amountCredited: "Wykorzystany rabat",
+      costSummary: "Koszt po korekcie",
+      creditNotes: "Korekty od dostawcy",
       openAmount: "Pozostało",
       createdAt: "Utworzono",
       updatedAt: "Zaktualizowano",
@@ -91,6 +94,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary:
+      "Zapłacono {{paid}} · Zwrócono {{refunded}} · Rzeczywisty koszt {{cost}}",
+    creditedAmount: "{{amount}} odliczono od tej faktury",
+    refundedAmount: "Zwrócono {{amount}}",
     supplierOpen: "Do zapłaty temu dostawcy łącznie",
     supplierStillOwed:
       "Masz jeszcze {{amount}} do zapłaty temu dostawcy z innych faktur.",

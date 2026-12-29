@@ -70,6 +70,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Registrazione contabile",
       paidAt: "Data del pagamento",
       amountPaid: "Importo pagato",
+      amountCredited: "Credito utilizzato",
+      costSummary: "Costo dopo l’accredito",
+      creditNotes: "Note di credito del fornitore",
       openAmount: "Da pagare",
       createdAt: "Creato",
       updatedAt: "Aggiornato",
@@ -101,6 +104,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary:
+      "Pagato {{paid}} · Ricevuto indietro {{refunded}} · Costo effettivo {{cost}}",
+    creditedAmount: "{{amount}} scalati da questa fattura",
+    refundedAmount: "{{amount}} rimborsati",
     supplierOpen: "Da pagare a questo fornitore",
     supplierStillOwed:
       "Devi ancora {{amount}} a questo fornitore per altre fatture.",

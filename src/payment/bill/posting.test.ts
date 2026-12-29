@@ -23,6 +23,10 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 import { BillStatus } from "../enum";
+import {
+  VendorCreditAllocationKind,
+  VendorCreditStatus,
+} from "../vendor-credit/enum";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 
@@ -509,6 +513,75 @@ it("restricts duplicate evidence and posting to active company accountants", asy
   expect(
     await BillApproveRepository.approveBill(inactiveId, { billId }, logger),
   ).toMatchObject(forbidden);
+});
+
+it("shows the paid amount, refunds and corrected cost without counting a credit twice", async () => {
+  const { BillGetRepository } = await import("./[billId]/get/repository");
+  const billId = await insertReceivedBill();
+  const otherBillId = await insertReceivedBill();
+  await pg.query(
+    "UPDATE payment_bills SET status = $1, subtotal = 130, tax_amount = 24.7, total = 154.7 WHERE id = $2",
+    [BillStatus.PAID, billId],
+  );
+  const paymentId = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO journal_entries (id, company_id, source_id, source_type, status) VALUES ($1, $2, $3, $4, $5)",
+    [paymentId, companyId, billId, JournalSourceType.AP_PAYMENT, JournalEntryStatus.POSTED],
+  );
+  await pg.query(
+    "INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency) VALUES ($1, $2, $3, 154.7, 'EUR'), ($1, $4, $5, 154.7, 'EUR')",
+    [paymentId, payableId, LineType.DEBIT, bankId, LineType.CREDIT],
+  );
+  const read = () => BillGetRepository.getBill(userId, { billId }, logger);
+  expect(await read()).toMatchObject({
+    success: true,
+    data: { costSummary: undefined, amountPaid: 154.7 },
+  });
+
+  const noteId = crypto.randomUUID();
+  const unrelatedNote = crypto.randomUUID();
+  const draftNote = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO vendor_credit_notes
+        (id, company_id, original_bill_id, credit_note_number, status, total)
+      VALUES ($1, $2, $3, 'C-101', $4, 11.90),
+             ($5, $2, $6, 'C-102', $4, 25.30),
+             ($7, $2, $3, 'C-103', $8, 8.00)`,
+    [noteId, companyId, billId, VendorCreditStatus.POSTED, unrelatedNote, otherBillId, draftNote, VendorCreditStatus.DRAFT],
+  );
+  expect(await read()).toMatchObject({
+    success: true,
+    data: { costSummary: { paid: 154.7, refunded: 0, realCost: 142.8 } },
+  });
+
+  await pg.query(
+    `INSERT INTO vendor_credit_allocations
+        (company_id, credit_note_id, kind, bill_id, amount, reversed_at)
+      VALUES ($1, $2, $3, NULL, 11.90, NULL),
+             ($1, $2, $3, NULL, 11.90, now()),
+             ($1, $4, $3, NULL, 10.00, NULL),
+             ($1, $4, $5, $6, 15.30, now())`,
+    [companyId, noteId, VendorCreditAllocationKind.REFUND, unrelatedNote, VendorCreditAllocationKind.BILL, billId],
+  );
+  expect(await read()).toMatchObject({
+    success: true,
+    data: {
+      amountCredited: 0,
+      costSummary: { paid: 154.7, refunded: 11.9, realCost: 142.8 },
+      creditNotes: expect.arrayContaining([
+        expect.objectContaining({ id: noteId, refunded: 11.9 }),
+        expect.objectContaining({ id: unrelatedNote, refunded: 0 }),
+      ]),
+    },
+  });
+  await pg.query(
+    "UPDATE vendor_credit_allocations SET reversed_at = now() WHERE credit_note_id = $1",
+    [noteId],
+  );
+  expect(await read()).toMatchObject({
+    success: true,
+    data: { costSummary: { paid: 154.7, refunded: 0, realCost: 142.8 } },
+  });
 });
 
 it("approves a draft in one step only when asked to", async () => {

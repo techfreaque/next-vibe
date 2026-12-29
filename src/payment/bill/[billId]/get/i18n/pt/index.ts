@@ -63,6 +63,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Lançamento contábil",
       paidAt: "Data do pagamento",
       amountPaid: "Pago até agora",
+      amountCredited: "Crédito utilizado",
+      costSummary: "Custo após o crédito",
+      creditNotes: "Notas de crédito do fornecedor",
       openAmount: "Em aberto",
       createdAt: "Criação",
       updatedAt: "Atualização",
@@ -94,6 +97,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary:
+      "Pago {{paid}} · Recebido de volta {{refunded}} · Custo real {{cost}}",
+    creditedAmount: "{{amount}} usados nesta fatura",
+    refundedAmount: "{{amount}} reembolsados",
     supplierOpen: "Em aberto com este fornecedor",
     supplierStillOwed:
       "Você ainda deve {{amount}} a este fornecedor de outras contas.",

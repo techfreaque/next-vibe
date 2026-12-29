@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -19,10 +19,11 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { journalEntries } from "@/chart-of-accounts/db";
+import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import {
   JournalEntryStatus,
   JournalSourceType,
+  LineType,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -39,6 +40,7 @@ import {
 } from "@/finance/document-company-scope";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { BillStatus } from "@/payment/enum";
+import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
 import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
 import { reviewVendorTierPrices } from "@/purchasing/vendor-price/shared";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -336,7 +338,7 @@ export class BillGetRepository {
             .from(billPayments)
             .where(sql`${billPayments.billId} = ${bill.id}`)
         : [];
-      const paidUnits = Math.round(Number(paidRow?.paid ?? 0) * 10_000);
+      const paidUnits = decimalToUnits(paidRow?.paid ?? null);
       // Supplier credit notes for this bill: the note it corrects and every
       // note with credit set against it (live allocations count as settled).
       const creditRows = await db
@@ -345,6 +347,8 @@ export class BillGetRepository {
           creditNoteNumber: vendorCreditNotes.creditNoteNumber,
           status: vendorCreditNotes.status,
           total: vendorCreditNotes.total,
+          currency: vendorCreditNotes.currency,
+          originalBillId: vendorCreditNotes.originalBillId,
           allocated:
             sql<number>`coalesce(sum(${vendorCreditAllocations.amount}) filter (
             where ${vendorCreditAllocations.billId} = ${bill.id}
@@ -352,11 +356,21 @@ export class BillGetRepository {
               and ${vendorCreditAllocations.reversedAt} is null
               and ${vendorCreditNotes.status} = ${VendorCreditStatus.POSTED}
           ), 0)`.mapWith(Number),
+          refunded:
+            sql<number>`coalesce(sum(${vendorCreditAllocations.amount}) filter (
+              where ${vendorCreditNotes.originalBillId} = ${bill.id}
+                and ${vendorCreditAllocations.kind} = ${VendorCreditAllocationKind.REFUND}
+                and ${vendorCreditAllocations.reversedAt} is null
+                and ${vendorCreditNotes.status} = ${VendorCreditStatus.POSTED}
+            ), 0)`.mapWith(Number),
         })
         .from(vendorCreditNotes)
         .leftJoin(
           vendorCreditAllocations,
-          eq(vendorCreditAllocations.creditNoteId, vendorCreditNotes.id),
+          and(
+            eq(vendorCreditAllocations.creditNoteId, vendorCreditNotes.id),
+            eq(vendorCreditAllocations.companyId, bill.companyId),
+          ),
         )
         .where(
           and(
@@ -372,15 +386,73 @@ export class BillGetRepository {
           vendorCreditNotes.creditNoteNumber,
           vendorCreditNotes.status,
           vendorCreditNotes.total,
+          vendorCreditNotes.currency,
+          vendorCreditNotes.originalBillId,
         )
         .orderBy(vendorCreditNotes.issueDate);
       const creditedUnits = settles
         ? creditRows.reduce(
-            (sum, row) => sum + Math.round(row.allocated * 10_000),
+            (sum, row) => sum + decimalToUnits(row.allocated),
             0,
           )
         : 0;
-      const totalUnits = Math.round(bill.total * 10_000);
+      const totalUnits = decimalToUnits(bill.total);
+      const costCredits = creditRows.filter(
+        (note) =>
+          note.status === VendorCreditStatus.POSTED &&
+          note.currency === bill.currency,
+      );
+      // The note changes the cost once. A later refund only changes how the
+      // supplier returned the value of that same credit.
+      const costCreditUnits = costCredits.reduce(
+        (sum, note) =>
+          sum +
+          decimalToUnits(
+            note.originalBillId === bill.id
+              ? note.total
+              : note.originalBillId === null
+                ? note.allocated
+                : 0,
+          ),
+        0,
+      );
+      const refundedUnits = costCredits.reduce(
+        (sum, note) => sum + decimalToUnits(note.refunded),
+        0,
+      );
+      const showCostSummary =
+        settles && (costCreditUnits > 0 || creditedUnits > 0);
+      const [writeOff] = showCostSummary
+        ? await db
+            .select({
+              amount: sql<string>`sum(${journalEntryLines.amount})`,
+            })
+            .from(journalEntries)
+            .innerJoin(
+              journalEntryLines,
+              eq(journalEntryLines.journalEntryId, journalEntries.id),
+            )
+            .where(
+              and(
+                eq(journalEntries.companyId, bill.companyId),
+                eq(journalEntries.sourceId, bill.id),
+                eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
+                eq(journalEntries.status, JournalEntryStatus.POSTED),
+                isNull(journalEntries.reversalOfId),
+                isNull(journalEntries.reversedById),
+                eq(journalEntryLines.currency, bill.currency),
+                eq(journalEntryLines.type, LineType.CREDIT),
+                or(
+                  like(journalEntryLines.description, "Write-off: %"),
+                  like(
+                    journalEntryLines.description,
+                    "VAT correction: Write-off: %",
+                  ),
+                ),
+              ),
+            )
+        : [];
+      const writtenOffUnits = decimalToUnits(writeOff?.amount ?? null);
 
       const taxSnapshot = z
         .object({
@@ -563,12 +635,25 @@ export class BillGetRepository {
           reversed: entry.reversedById !== null,
         })),
         paidAt: bill.paidAt,
-        amountPaid: (paidUnits - creditedUnits) / 10_000,
+        amountPaid: unitsToAmount(paidUnits - creditedUnits),
         openAmount: settles
-          ? Math.max(0, totalUnits - paidUnits) / 10_000
+          ? unitsToAmount(Math.max(0, totalUnits - paidUnits))
           : null,
         supplierOpen: supplierBalance && Number(supplierBalance.open),
-        amountCredited: creditedUnits / 10_000,
+        amountCredited: unitsToAmount(creditedUnits),
+        costSummary: showCostSummary
+          ? {
+              paid: unitsToAmount(
+                existingBooking?.state === ExistingBookingState.LINKED
+                  ? totalUnits
+                  : Math.max(0, paidUnits - creditedUnits - writtenOffUnits),
+              ),
+              refunded: unitsToAmount(refundedUnits),
+              realCost: unitsToAmount(
+                totalUnits - costCreditUnits - writtenOffUnits,
+              ),
+            }
+          : undefined,
         creditNotes: creditRows,
         createdAt: bill.createdAt,
         updatedAt: bill.updatedAt,

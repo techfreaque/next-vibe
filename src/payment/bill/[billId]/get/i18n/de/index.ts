@@ -75,6 +75,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Buchungssatz",
       paidAt: "Bezahlt am",
       amountPaid: "Bisher bezahlt",
+      amountCredited: "Gutschrift angerechnet",
+      costSummary: "Kosten nach Gutschrift",
+      creditNotes: "Gutschriften",
       openAmount: "Noch offen",
       createdAt: "Erstellt",
       updatedAt: "Aktualisiert",
@@ -91,6 +94,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary:
+      "Bezahlt {{paid}} · Zurückbekommen {{refunded}} · Tatsächliche Kosten {{cost}}",
+    creditedAmount: "{{amount}} auf diese Rechnung angerechnet",
+    refundedAmount: "{{amount}} erstattet",
     supplierOpen: "Offen bei diesem Lieferanten",
     supplierStillOwed:
       "Du schuldest diesem Lieferanten noch {{amount}} aus anderen Rechnungen.",

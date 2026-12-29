@@ -70,6 +70,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Écriture comptable",
       paidAt: "Payée le",
       amountPaid: "Déjà payé",
+      amountCredited: "Avoir utilisé",
+      costSummary: "Coût après avoir",
+      creditNotes: "Avoirs du fournisseur",
       openAmount: "Reste dû",
       createdAt: "Créée le",
       updatedAt: "Modifiée le",
@@ -101,6 +104,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary: "Payé {{paid}} · Récupéré {{refunded}} · Coût réel {{cost}}",
+    creditedAmount: "{{amount}} déduits de cette facture",
+    refundedAmount: "{{amount}} remboursés",
     supplierOpen: "Total dû à ce fournisseur",
     supplierStillOwed:
       "Vous devez encore {{amount}} à ce fournisseur sur d’autres factures.",

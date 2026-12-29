@@ -66,6 +66,9 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Účtovný zápis",
       paidAt: "Dátum úhrady",
       amountPaid: "Doteraz uhradené",
+      amountCredited: "Použitý dobropis",
+      costSummary: "Náklady po dobropise",
+      creditNotes: "Dobropisy od dodávateľa",
       openAmount: "Zostáva uhradiť",
       createdAt: "Vytvorené",
       updatedAt: "Aktualizované",
@@ -97,6 +100,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costSummary:
+      "Zaplatené {{paid}} · Vrátené {{refunded}} · Skutočné náklady {{cost}}",
+    creditedAmount: "{{amount}} započítaných na túto faktúru",
+    refundedAmount: "Vrátených {{amount}}",
     supplierOpen: "Spolu dlžíte tomuto dodávateľovi",
     supplierStillOwed:
       "Tomuto dodávateľovi ešte dlžíte {{amount}} z iných faktúr.",

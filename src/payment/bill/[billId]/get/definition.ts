@@ -342,13 +342,25 @@ const { GET } = createEndpoint({
       /** Supplier credit set against this bill (live allocations). */
       amountCredited: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.response.amountPaid" as const,
+        label: "get.response.amountCredited",
         hidden: true,
         schema: z.number(),
       }),
+      costSummary: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.costSummary",
+        hidden: true,
+        schema: z
+          .object({
+            paid: z.number(),
+            refunded: z.number(),
+            realCost: z.number(),
+          })
+          .optional(),
+      }),
       creditNotes: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.response.amountPaid" as const,
+        label: "get.response.creditNotes",
         hidden: true,
         schema: z.array(
           z.object({
@@ -357,6 +369,8 @@ const { GET } = createEndpoint({
             status: z.string(),
             total: z.number(),
             allocated: z.number(),
+            refunded: z.number().optional(),
+            currency: z.string().optional(),
           }),
         ),
       }),
