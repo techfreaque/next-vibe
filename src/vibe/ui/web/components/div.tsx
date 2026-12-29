@@ -153,6 +153,8 @@ export type DivProps = {
   "aria-multiselectable"?: boolean;
   "aria-rowcount"?: number;
   "aria-rowindex"?: number;
+  "aria-live"?: React.AriaAttributes["aria-live"];
+  "aria-busy"?: React.AriaAttributes["aria-busy"];
   onKeyDown?: (e: DivKeyboardEvent) => void;
   onFocusLeave?: () => void;
   "data-tour"?: string;

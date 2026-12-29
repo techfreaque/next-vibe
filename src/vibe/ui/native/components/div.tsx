@@ -150,6 +150,8 @@ export const Div = React.forwardRef<DivRefObject, Omit<DivProps, "ref">>(
       id,
       role,
       ariaLabel,
+      "aria-live": ariaLive,
+      "aria-busy": ariaBusy,
       title,
       onClick,
       onMouseEnter,
@@ -250,6 +252,10 @@ export const Div = React.forwardRef<DivRefObject, Omit<DivProps, "ref">>(
           nativeID={id}
           accessibilityLabel={ariaLabel || title}
           accessibilityRole={accessibilityRole}
+          accessibilityLiveRegion={ariaLive === "off" ? "none" : ariaLive}
+          aria-busy={
+            ariaBusy === "true" || ariaBusy === true ? true : undefined
+          }
           onPress={handlePress}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
@@ -271,6 +277,8 @@ export const Div = React.forwardRef<DivRefObject, Omit<DivProps, "ref">>(
         nativeID={id}
         accessibilityLabel={ariaLabel || title}
         accessibilityRole={accessibilityRole}
+        accessibilityLiveRegion={ariaLive === "off" ? "none" : ariaLive}
+        aria-busy={ariaBusy === "true" || ariaBusy === true ? true : undefined}
       >
         {wrappedChildren}
       </StyledView>
