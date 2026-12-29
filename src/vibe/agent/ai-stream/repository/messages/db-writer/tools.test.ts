@@ -41,9 +41,9 @@ const logger: EndpointLogger = {
 
 beforeAll(async () => {
   const originalDatabase = { ...(await import("next-vibe/database")) };
-  mock.module("next-vibe/database", () => ({ ...originalDatabase, db }));
+  await mock.module("next-vibe/database", () => ({ ...originalDatabase, db }));
   await pg.exec(`
-    CREATE TABLE chat_threads (id uuid PRIMARY KEY);
+    CREATE TABLE chat_threads (id uuid PRIMARY KEY, streaming_run_id text);
     CREATE TABLE cron_tasks (
       id text PRIMARY KEY, task_input jsonb NOT NULL, enabled boolean NOT NULL
     );
@@ -348,26 +348,35 @@ it.each([
 });
 
 it("createErrorMessage resolves missing parents and skips deleted threads without FK errors", async () => {
-  const { MessagesRepository } = await import(
-    "../../../../chat/threads/[threadId]/messages/repository"
-  );
+  const { MessagesRepository } =
+    await import("../../../../chat/threads/[threadId]/messages/repository");
   const errMsgId = crypto.randomUUID();
   const deletedThreadErrId = crypto.randomUUID();
+  const errorThreadId = crypto.randomUUID();
+  const fallbackParentId = crypto.randomUUID();
   const publicUser = {
     isPublic: true as const,
     leadId: crypto.randomUUID(),
     roles: [UserPermissionRole.PUBLIC],
   };
 
-  await MessagesRepository.createErrorMessage({
+  await pg.query("INSERT INTO chat_threads (id) VALUES ($1)", [errorThreadId]);
+  await db.insert(chatMessages).values({
+    id: fallbackParentId,
+    threadId: errorThreadId,
+    role: ChatMessageRole.USER,
+  });
+
+  const created = await MessagesRepository.createErrorMessage({
     messageId: errMsgId,
-    threadId,
+    threadId: errorThreadId,
     content: "Stream interrupted \ud83d",
     parentId: crypto.randomUUID(),
     user: publicUser,
     errorType: "STREAM_INTERRUPTED",
     logger,
   });
+  expect(created).toBe(true);
 
   const [inserted] = await db
     .select({
@@ -376,18 +385,20 @@ it("createErrorMessage resolves missing parents and skips deleted threads withou
     })
     .from(chatMessages)
     .where(eq(chatMessages.id, errMsgId));
-  expect(inserted?.parentId).not.toBeNull();
+  expect(inserted?.parentId).toBe(fallbackParentId);
   expect(inserted?.content?.isWellFormed()).toBe(true);
 
-  await MessagesRepository.createErrorMessage({
+  await db.delete(chatThreads).where(eq(chatThreads.id, errorThreadId));
+  const createdAfterDeletion = await MessagesRepository.createErrorMessage({
     messageId: deletedThreadErrId,
-    threadId: crypto.randomUUID(),
+    threadId: errorThreadId,
     content: "Should be dropped",
     parentId: null,
     user: publicUser,
     errorType: "STREAM_INTERRUPTED",
     logger,
   });
+  expect(createdAfterDeletion).toBe(false);
   expect(
     await db
       .select({ id: chatMessages.id })
