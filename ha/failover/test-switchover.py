@@ -288,6 +288,54 @@ fence_self && fence_proof
                 self.assertEqual(result.stdout.strip() == b"s1-fenced 123 4 F/124", ok)
 
 
+class WireGuardReceiptTests(unittest.TestCase):
+    def test_switch_and_recovery_report_the_measured_values(self):
+        script = (BASE / "ha-failover.sh").read_text().split('case "${1:-status}" in')[0]
+        script = script.replace('CONF=/etc/ha-failover/ha.env', 'CONF=/dev/null')
+        script += r'''
+set -e
+HA_WG_ENDPOINTS='192.0.2.1:51820 [2001:db8::1]:51820'
+HA_WG_FLIP_EVERY=30
+current='192.0.2.1:51820'
+test_now=1000
+handshake=856
+reachable=0
+date() { echo "$test_now"; }
+wg() {
+  case "$1:$3" in
+    show:peers) echo peer ;;
+    show:latest-handshakes) echo "peer $handshake" ;;
+    show:endpoints) echo "peer $current" ;;
+    set:peer) current="$6" ;;
+    *) return 90 ;;
+  esac
+}
+ping() { [[ "$reachable" == 1 ]]; }
+alert() { printf '%s\n%s\n' "$1" "$2"; }
+echo 980 > "$STATE_DIR/wg-down-since"
+wg_path_check
+test_now=1044
+handshake=1035
+reachable=1
+wg_path_check
+wg_path_check
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "HA_NODE": "s2", "HA_PEER_WG": "192.0.2.5",
+                   "HA_PEER_PUBLIC": "192.0.2.1", "HA_SELF_PUBLIC": "192.0.2.2",
+                   "HA_STATE_DIR": tmp}
+            result = subprocess.run(
+                ["bash", "-c", script], capture_output=True, text=True, env=env, timeout=5
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("wg-switch\n192.0.2.1:51820 → [2001:db8::1]:51820", result.stdout)
+        self.assertIn("data plane down 20s", result.stdout)
+        self.assertIn("handshakeAgeSeconds=144 endpointSwitchIntervalSeconds=30", result.stdout)
+        self.assertIn("WG path recovered via [2001:db8::1]:51820", result.stdout)
+        self.assertIn("wg-ok\npeerEndpoint=[2001:db8::1]:51820 handshakeAgeSeconds=9 fullMtuProbe=passed", result.stdout)
+        self.assertEqual(result.stdout.count("wg-ok\n"), 1)
+
+
 class CutTests(unittest.TestCase):
     def setUp(self):
         env = dict(line.split("=", 1) for line in

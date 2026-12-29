@@ -636,7 +636,10 @@ wg_path_check() {
     reason="data plane down ${down_s}s (100% ping loss to $PEER_WG, handshake ${age}s old)"
   else
     if [ "$ping_ok" = 1 ]; then
-      was_alerted wg-stale && alert wg-ok "${age} s · $cur"
+      if was_alerted wg-stale; then
+        log "WG path recovered via $cur: full-MTU probe passed, handshake ${age}s old"
+        alert wg-ok "peerEndpoint=$cur handshakeAgeSeconds=$age fullMtuProbe=passed"
+      fi
       clear_once wg-stale
     fi
     return 0
@@ -656,9 +659,9 @@ wg_path_check() {
   # endpoint immediately instead of waiting up to 25 s for PersistentKeepalive.
   [ -n "${PEER_WG:-}" ] && ping -q -n -c 1 -W 1 "$PEER_WG" >/dev/null 2>&1 || true
   log "WG path failed ($reason) via $cur: switched peer endpoint to $next"
-  alert_once wg-stale wg-switch "$cur → $next · ${flip_every} s
-wg: handshake=${age}s · ping=$ping_ok · endpoint=$PEER_WG
-ha/README.md"
+  alert_once wg-stale wg-switch "$cur → $next
+$reason
+handshakeAgeSeconds=$age endpointSwitchIntervalSeconds=$flip_every"
 }
 
 # ---------------------------------------------------------------------------
