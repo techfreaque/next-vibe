@@ -813,9 +813,13 @@ export function DefinitionWorkspace({
       labelled:
         // Money speaks for itself, hours and pieces do not.
         (numeric && !sum?.currency && !money) ||
-        records.some(
-          ({ row }) => typeof readResourceField(row, key) === "boolean",
-        ),
+        // "Yes" needs its label, a word the list draws itself does not.
+        records.some(({ row }) => {
+          const value = readResourceField(row, key);
+          return (
+            typeof value === "boolean" && !slots.renderCell?.(key, value, row)
+          );
+        }),
       tag: field.type === WidgetType.BADGE,
       total: sum ? { server } : undefined,
     };
@@ -992,6 +996,9 @@ export function DefinitionWorkspace({
     visibleField(rowFields?.get(presentation.reference))
       ? presentation.reference
       : undefined;
+  const referenceOptions = referenceField
+    ? readOptions(rowFields?.get(referenceField))
+    : [];
   const titleField = visibleField(rowFields?.get(headingField))
     ? headingField
     : columns[0]?.id;
@@ -1059,8 +1066,13 @@ export function DefinitionWorkspace({
       ? scalarCell(readResourceField(row, referenceField))
       : undefined;
     const detail = slots.rowDetail?.(row);
-    const referenceLabel =
-      reference === null || reference === undefined
+    // An enum value is a translation key: the reader sees its option.
+    const referenceOption = referenceOptions.find(
+      ({ value }) => value === reference,
+    );
+    const referenceLabel = referenceOption
+      ? ownerT(referenceOption.label)
+      : reference === null || reference === undefined
         ? detail
         : String(reference);
     return {

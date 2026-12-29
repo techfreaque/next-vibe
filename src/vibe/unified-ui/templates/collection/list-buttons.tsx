@@ -30,26 +30,29 @@ export function CollectionButtons({
       {main.label}
     </Button>
   ) : null;
+  const others = more.filter(({ everybody }) => allowed || everybody);
   const buttons = (
     <>
       {mainButton}
-      {more
-        .filter(({ everybody }) => allowed || everybody)
-        .map(({ label, onClick }) => (
-          <Button
-            key={label}
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={onClick}
-          >
-            {label}
-          </Button>
-        ))}
+      {others.map(({ label, onClick }) => (
+        <Button
+          key={label}
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={onClick}
+        >
+          {label}
+        </Button>
+      ))}
     </>
   );
   return (
-    <CollectionSlots {...slots} buttons={buttons} emptyAction={mainButton}>
+    <CollectionSlots
+      {...slots}
+      buttons={buttons}
+      emptyAction={mainButton || others.length > 0 ? buttons : null}
+    >
       {children}
     </CollectionSlots>
   );

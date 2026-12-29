@@ -192,20 +192,6 @@ function DirectDebitState(): JSX.Element | null {
             months: data.profile.mandateExpiryMonths,
           })}
         </Span>
-        {/* An empty list shows only its main button, so the way to the mandates is here. */}
-        {interactive &&
-        data.collections.length === 0 &&
-        data.activeMandates > 0 ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="self-start"
-            onClick={steps.openMandates}
-          >
-            {t("mandates.title")}
-          </Button>
-        ) : null}
       </Div>
     </Div>
   );
