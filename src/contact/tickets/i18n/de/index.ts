@@ -414,7 +414,7 @@ export const translations: typeof enTranslations = {
         noAddress:
           "Antwort in {{ticketRef}} gespeichert. Der Kunde hat keine E-Mail-Adresse hinterlassen und sieht sie nur im Ticket.",
         mailFailed:
-          "Antwort in {{ticketRef}} gespeichert, aber die Mail an den Kunden ist fehlgeschlagen. Prüfen Sie das Fehlerprotokoll und senden Sie erneut.",
+          "Deine Antwort steht in {{ticketRef}}, aber die E-Mail an den Kunden konnte nicht gesendet werden. Prüfe das Fehlerprotokoll und sende die Antwort erneut.",
         note: "Interne Notiz in {{ticketRef}} gespeichert.",
         userEmail: "Mail des Kunden in {{ticketRef}} abgelegt.",
       },
@@ -551,9 +551,9 @@ export const translations: typeof enTranslations = {
     database:
       "Das Ticket konnte nicht gelesen oder gespeichert werden: {{error}}",
     messageNotSaved:
-      "Die Nachricht wurde nicht gespeichert. Bitte versuchen Sie es erneut.",
+      "Die Nachricht wurde nicht gespeichert. Versuch es noch einmal.",
     nothingToUpdate:
-      "Geben Sie einen Status, eine Priorität oder eine Kategorie zum Ändern an.",
+      "Gib an, welchen Status, welche Priorität oder welche Kategorie du ändern möchtest.",
     validation: {
       title: "Eingaben prüfen",
       description: "Einige Felder fehlen oder sind ungültig.",
@@ -561,15 +561,15 @@ export const translations: typeof enTranslations = {
     network: {
       title: "Verbindungsproblem",
       description:
-        "Die Anfrage hat den Server nicht erreicht. Bitte versuchen Sie es erneut.",
+        "Die Anfrage hat den Server nicht erreicht. Versuch es noch einmal.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Ihre Support-Tickets zu sehen.",
+      description: "Melde dich an, um deine Support-Tickets zu sehen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihr Konto darf das nicht öffnen.",
+      description: "Mit deinem Konto kannst du diese Seite nicht öffnen.",
     },
     notFound: {
       title: "Ticket nicht gefunden",
@@ -579,20 +579,20 @@ export const translations: typeof enTranslations = {
     serverError: {
       title: "Serverfehler",
       description:
-        "Bei uns ist etwas schiefgelaufen. Versuchen Sie es in einer Minute erneut.",
+        "Bei uns ist etwas schiefgelaufen. Versuch es in einer Minute noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      description: "Etwas ist schiefgelaufen. Versuch es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Senden oder verwerfen Sie zuerst Ihre Nachricht.",
+      description: "Sende oder verwirf zuerst deine Nachricht.",
     },
     conflict: {
       title: "Ticket wurde geändert",
       description:
-        "Jemand hat dieses Ticket gerade aktualisiert. Laden Sie neu und versuchen Sie es erneut.",
+        "Jemand hat das Ticket gerade aktualisiert. Lade die Seite neu und versuch es noch einmal.",
     },
   },
 };
