@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Falha ao copiar. Tente novamente.",
     disclaimerTitle: "Minuta de notas — sujeita a revisão e aprovação",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "As notas às demonstrações financeiras e a proposta de destinação do resultado são minutas sujeitas à revisão do contador e à aprovação do órgão competente. Não constituem uma entrega oficial certificada.",
     sectionEntity: "1. Identificação da entidade e estrutura contábil",
     sectionPolicies: "2. Políticas contábeis significativas e continuidade",
     sectionBalances: "3. Principais saldos patrimoniais e de resultado",

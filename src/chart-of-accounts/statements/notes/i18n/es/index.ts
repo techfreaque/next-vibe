@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "No se pudo copiar. Inténtalo de nuevo.",
     disclaimerTitle: "Borrador de notas: pendiente de revisión y aprobación",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "La memoria y la propuesta de aplicación del resultado son borradores. Requieren la revisión del asesor contable y la aprobación del órgano competente antes de su presentación oficial.",
     sectionEntity: "1. Identificación de la entidad y marco normativo",
     sectionPolicies:
       "2. Políticas contables significativas y empresa en marcha",

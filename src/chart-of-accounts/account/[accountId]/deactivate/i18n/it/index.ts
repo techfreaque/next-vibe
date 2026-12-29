@@ -2,13 +2,13 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Disattivare Account",
+    title: "Disattiva conto",
     titleShort: "Disattivare",
     description:
       "Disattiva un conto. I conti di sistema e quelli con movimenti nel libro giornale non si possono disattivare.",
     accountId: {
       label: "Conto",
-      description: "L'account per disattivare",
+      description: "Conto che vuoi disattivare",
       placeholder: "Scegli un conto",
     },
     errors: {
@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "account non valido ID",
+        description: "ID del conto non valido",
       },
       forbidden: {
         title: "Accesso negato",
@@ -26,14 +26,14 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non poteva disattivare l'account",
+        description: "Impossibile disattivare il conto",
       },
       unknown: {
         title: "Errore sconosciuto",
         description: "Si è verificato un errore imprevisto",
       },
       conflict: {
-        title: "Ha Transazioni",
+        title: "Il conto ha dei movimenti",
         description:
           "Non puoi disattivare un conto con movimenti nel libro giornale",
       },
@@ -41,15 +41,15 @@ export const translations: typeof enTranslations = {
         title: "Errore di rete",
         description: "Non è possibile raggiungere il server",
       },
-      notFound: { title: "Non trovato", description: "Account non trovato" },
+      notFound: { title: "Non trovato", description: "Conto non trovato" },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
       },
     },
     success: {
-      title: "Riattivato conto",
-      description: "L'account è ora inattivo",
+      title: "Conto disattivato",
+      description: "Il conto è ora inattivo",
     },
     widget: {
       confirmWarning:
@@ -62,8 +62,8 @@ export const translations: typeof enTranslations = {
       cancelButton: "Annulla",
     },
   },
-  title: "Disattivare Account",
-  description: "Disattivare un account",
-  category: "Grafico dei conti",
-  tag: "Account",
+  title: "Disattiva conto",
+  description: "Disattiva un conto mantenendolo nel piano dei conti.",
+  category: "Piano dei conti",
+  tag: "Conto",
 };

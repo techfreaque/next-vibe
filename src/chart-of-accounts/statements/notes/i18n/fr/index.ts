@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Échec de la copie. Réessayez.",
     disclaimerTitle: "Projet d'annexe — en attente de revue et d'approbation",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "Le projet d’annexe aux comptes et la proposition d’affectation du résultat sont soumis à la revue du comptable et à l’approbation de l’organe compétent. Ils ne constituent pas un dépôt certifié.",
     sectionEntity: "1. Identification de l'entité et référentiel",
     sectionPolicies: "2. Méthodes comptables et continuité d'exploitation",
     sectionBalances: "3. Soldes clés du bilan et du compte de résultat",

@@ -26,8 +26,8 @@ export const translations: typeof enTranslations = {
       INVENTORY: "इन्वेंटरी",
       PREPAID: "प्रीपेड ख़र्च",
       ACCOUNTS_PAYABLE: "अकाउंट्स पेएबल",
-      VAT_PAYABLE: "VAT पेएबल",
-      VAT_RECEIVABLE: "VAT रिसीवेबल",
+      VAT_PAYABLE: "देय VAT",
+      VAT_RECEIVABLE: "वसूली योग्य VAT",
       ACCRUED_LIABILITY: "एक्रुड लायबिलिटी",
       SHORT_TERM_DEBT: "शॉर्ट-टर्म डेट",
       LONG_TERM_DEBT: "लॉन्ग-टर्म डेट",
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
   accountGet: {
     title: "अकाउंट पाएँ",
     titleShort: "अकाउंट",
-    description: "किसी एक अकाउंट नोड का पूरा ब्योरा पाएँ।",
+    description: "किसी खाते का पूरा ब्योरा देखें।",
     accountId: {
       label: "अकाउंट ID",
       description: "जिस अकाउंट का ब्योरा चाहिए उसकी ID",
@@ -905,7 +905,7 @@ export const translations: typeof enTranslations = {
       to: "तक",
       vatCollected: "बुक किया आउटपुट VAT",
       vatReclaimable: "बुक किया इनपुट VAT",
-      netVatPayable: "नेट VAT पेएबल",
+      netVatPayable: "देय शुद्ध VAT",
       lines: "टैक्स लाइनें",
       taxRateCode: "अकाउंट कोड",
       taxRateName: "अकाउंट का नाम",

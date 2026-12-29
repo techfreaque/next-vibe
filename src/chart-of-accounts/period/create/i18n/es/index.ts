@@ -2,17 +2,17 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Período de cuenta abierto",
+    title: "Abrir periodo contable",
     titleShort: "Nuevo período",
-    description: "Crear un nuevo período de contabilidad para una empresa",
+    description: "Abre un periodo para empezar a contabilizar en esas fechas.",
     companyId: {
       label: "Empresa",
-      description: "Empresa para abrir el período",
+      description: "Empresa en la que quieres abrir el periodo",
       placeholder: "Selecciona una empresa",
     },
     name: {
       label: "Nombre del período",
-      description: "Por ejemplo. 2026 de enero",
+      description: "Por ejemplo, enero de 2026",
       placeholder: "2026 de enero",
     },
     startDate: {
@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Fechas de inicio/fino",
+        description: "Revisa las fechas de inicio y fin",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -48,16 +48,16 @@ export const translations: typeof enTranslations = {
         description: "Ocurrió un error inesperado",
       },
       conflict: {
-        title: "Superposición",
-        description: "El rango de fechas se superpone con el período existente",
+        title: "Las fechas coinciden con otro periodo",
+        description: "Elige fechas que no coincidan con un periodo existente.",
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: {
         title: "No encontrado",
-        description: "Compañía no encontrada",
+        description: "Empresa no encontrada",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Período Creado",
-      description: "Período de cuenta abierto",
+      title: "Periodo abierto",
+      description: "El periodo contable ya está abierto.",
     },
     widget: {
       viewButton: "Período de vista",
@@ -75,6 +75,6 @@ export const translations: typeof enTranslations = {
   },
   title: "Crear período",
   description: "Abrir un nuevo período de contabilidad",
-  category: "Gráfico de Cuentas",
+  category: "Plan contable",
   tag: "Período",
 };

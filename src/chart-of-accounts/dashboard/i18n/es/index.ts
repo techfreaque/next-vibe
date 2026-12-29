@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
       "Consulta los saldos pendientes, la tesorería, el resultado y el período contable actual.",
     companyId: {
       label: "Empresa",
-      description: "Empresa de la que cargar el panel contable",
+      description: "Empresa cuya contabilidad quieres consultar",
     },
     period: "Periodo",
     selectCompany: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Comprueba tus entradas",
+        description: "Revisa los datos introducidos",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "No se puede cargar el panel de mando",
+        description: "No se pudo cargar el panel de contabilidad",
       },
       unknown: {
         title: "Error desconocido",
@@ -86,11 +86,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: {
         title: "No encontrado",
-        description: "Compañía no encontrada",
+        description: "Empresa no encontrada",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",

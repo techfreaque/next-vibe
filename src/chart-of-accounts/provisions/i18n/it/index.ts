@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Suggerisci dalle fatture non pagate",
     description:
       "Quanto accantonare se i clienti non pagano. Più vecchia è la fattura, più si accantona.",
-    empty: "Nessuna fattura scaduta da molto",
+    empty: "Nessuna fattura scaduta da più di 90 giorni",
     emptyHint:
       "Nessuna fattura è scaduta da più di 90 giorni. Non serve accantonare nulla.",
     otherCurrencies: "Fatture in altre valute",
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     counterAccountHint:
       "Dove va l'importo. Obbligatorio quando usi l'accantonamento. Se lo sciogli, vuoto significa il conto di costo originale.",
     viewProvisions: "Tutti gli accantonamenti",
-    openJournal: "Apri registrazione",
+    openJournal: "Apri registrazione contabile",
     readOnlyNotice:
       "Hai accesso in sola lettura alla contabilità di questa azienda.",
     back: "Indietro",
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     provisions: "Accantonamenti",
     reconciliationByCurrency: "Riconciliazione per valuta",
     agingTier: "Scaduta da",
-    daysOverdue: "Giorni scaduti",
+    daysOverdue: "Giorni di ritardo",
     ratePercent: "Quota",
     overdueAmount: "Importo scaduto",
     suggestedAllowance: "Da accantonare",

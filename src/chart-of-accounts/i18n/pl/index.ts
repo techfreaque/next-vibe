@@ -532,8 +532,8 @@ export const translations: typeof enTranslations = {
       total: "Razem",
       selectCompany: "Wybierz firmę, aby wyświetlić raport.",
     },
-    title: "Bilans próbny",
-    titleShort: "Bilans próbny",
+    title: "Zestawienie obrotów i sald",
+    titleShort: "Zestawienie obrotów i sald",
     description:
       "Suma zaksięgowanych debetów i kredytów na każdym koncie. Potwierdza, że księgi się bilansują.",
     companyId: {
@@ -894,7 +894,7 @@ export const translations: typeof enTranslations = {
       periods: "Okresy",
       balanceSheet: "Bilans",
       profitLoss: "Wynik finansowy",
-      trialBalance: "Bilans próbny",
+      trialBalance: "Zestawienie obrotów i sald",
       taxReport: "Raport podatkowy",
     },
   },
@@ -933,7 +933,7 @@ export const translations: typeof enTranslations = {
       to: "Do",
       vatCollected: "Zaksięgowany VAT należny",
       vatReclaimable: "Zaksięgowany VAT naliczony",
-      netVatPayable: "Netto VAT do zapłaty",
+      netVatPayable: "VAT netto do zapłaty",
       lines: "Pozycje podatkowe",
       taxRateCode: "Kod konta",
       taxRateName: "Nazwa konta",

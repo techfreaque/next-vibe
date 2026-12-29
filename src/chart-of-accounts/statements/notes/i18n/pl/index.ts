@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Nie udało się skopiować. Spróbuj ponownie.",
     disclaimerTitle: "Projekt not — wymaga przeglądu i zatwierdzenia",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "Projekt informacji dodatkowej i propozycja podziału zysku lub pokrycia straty wymagają sprawdzenia przez księgowego i zatwierdzenia przez właściwy organ. Dokumenty te nie stanowią poświadczonego zgłoszenia.",
     sectionEntity: "1. Identyfikacja jednostki i ramy sprawozdawcze",
     sectionPolicies: "2. Zasady rachunkowości i kontynuacja działalności",
     sectionBalances: "3. Kluczowe salda bilansu i rachunku wyników",

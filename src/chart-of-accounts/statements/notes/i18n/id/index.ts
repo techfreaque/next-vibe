@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Gagal menyalin. Coba lagi.",
     disclaimerTitle: "Draf catatan — menunggu tinjauan & persetujuan",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "Draf catatan atas laporan keuangan dan usulan penggunaan laba atau penanganan rugi perlu ditinjau akuntan dan disetujui pihak yang berwenang. Dokumen ini bukan pengajuan resmi yang telah disahkan.",
     sectionEntity: "1. Identitas entitas & kerangka pelaporan",
     sectionPolicies: "2. Kebijakan akuntansi signifikan & kelangsungan usaha",
     sectionBalances: "3. Saldo utama posisi keuangan & laba rugi",

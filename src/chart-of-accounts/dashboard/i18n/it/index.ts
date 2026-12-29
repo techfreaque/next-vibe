@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
       "Consulta crediti, debiti, liquidità, utile e periodo contabile in corso.",
     companyId: {
       label: "Azienda",
-      description: "Azienda di cui caricare la panoramica contabile",
+      description: "Azienda di cui vuoi consultare la contabilità",
     },
     period: "Periodo",
     selectCompany: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "Controlla i tuoi input",
+        description: "Controlla i dati inseriti",
       },
       forbidden: {
         title: "Accesso negato",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non poteva caricare la dashboard",
+        description: "Impossibile caricare la panoramica contabile",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflitto",
-        description: "Conflittuale dei dati",
+        description: "Conflitto tra i dati",
       },
       network: {
         title: "Errore di rete",

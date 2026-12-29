@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     disclaimerTitle:
       "Bozza nota integrativa: in attesa di revisione e approvazione",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "La nota integrativa e la proposta di destinazione del risultato sono bozze da sottoporre al commercialista e all’approvazione dell’organo competente. Non costituiscono un deposito certificato.",
     sectionEntity: "1. Identificazione entità e quadro normativo",
     sectionPolicies: "2. Principi contabili e continuità aziendale",
     sectionBalances: "3. Principali saldi patrimoniali ed economici",

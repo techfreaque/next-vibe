@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "कॉपी विफल। पुनः प्रयास करें।",
     disclaimerTitle: "मसौदा विवरण नोट्स — समीक्षा व अनुमोदन लंबित",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "वित्तीय विवरणों की टिप्पणियाँ और लाभ के विनियोग या हानि के निपटान का प्रस्ताव मसौदे हैं। इनकी समीक्षा लेखाकार करेगा और इन्हें सक्षम निकाय से मंज़ूरी चाहिए। ये प्रमाणित वैधानिक दाखिले के लिए तैयार दस्तावेज़ नहीं हैं।",
     sectionEntity: "1. संस्था पहचान एवं रिपोर्टिंग ढांचा",
     sectionPolicies: "2. प्रमुख लेखांकन नीतियां एवं निरंतर व्यवसाय",
     sectionBalances: "3. वित्तीय स्थिति के प्रमुख शेष",

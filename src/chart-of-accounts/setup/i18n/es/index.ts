@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: {
         title: "Plantilla no encontrada",
@@ -89,8 +89,8 @@ export const translations: typeof enTranslations = {
       viewPeriods: "Ver periodos contables",
     },
   },
-  title: "Cargo de configuración de cuentas",
-  description: "Iniciar las cuentas de la empresa desde la plantilla",
-  category: "Gráfico de Cuentas",
+  title: "Configurar plan contable",
+  description: "Añade cuentas a tu empresa a partir de una plantilla.",
+  category: "Plan contable",
   tag: "Configuración inicial",
 };

@@ -1,9 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Cuentas por pagar a proveedores",
+  title: "Facturas de proveedores pendientes de pago",
   titleShort: "Pagos a proveedores",
-  description: "Deudas con proveedores por días de retraso.",
+  description:
+    "Consulta las facturas de proveedor pendientes y cuánto llevan vencidas.",
   tag: "Pagos a proveedores",
   company: {
     label: "Empresa",
@@ -26,9 +27,9 @@ export const translations: typeof enTranslations = {
     },
   },
   asOf: {
-    label: "Saldos a fecha",
+    label: "Saldos a fecha de",
     description:
-      "Déjalo vacío para lo que debes hoy. Con una fecha ves lo que se debía al cierre de ese día, con la antigüedad desde ese día.",
+      "Deja el campo vacío para ver lo que debes hoy. Si eliges una fecha, verás cuánto quedaba por pagar al cierre de ese día y con cuánto retraso.",
   },
   agingDate: {
     label: "Fecha de cálculo",

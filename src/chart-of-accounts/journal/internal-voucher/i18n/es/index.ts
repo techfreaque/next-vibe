@@ -6,34 +6,34 @@ export const translations: typeof enTranslations = {
     voucher: "comprobante-interno",
   },
   list: {
-    title: "Comprobantes internos",
-    titleShort: "Comprobantes internos",
+    title: "Justificantes internos",
+    titleShort: "Justificantes internos",
     description:
-      "Consulta los comprobantes contables internos numerados y los asientos contabilizados asociados.",
-    success: "Comprobantes internos cargados",
+      "Consulta los justificantes contables internos numerados y los asientos contabilizados asociados.",
+    success: "Justificantes internos cargados",
     empty:
-      "Todavía no se han contabilizado comprobantes internos para esta empresa.",
-    createAction: "Nuevo comprobante interno",
+      "Todavía no se han contabilizado justificantes internos para esta empresa.",
+    createAction: "Nuevo justificante interno",
     openJournal: "Abrir asiento de diario",
     back: "Atrás",
-    postedLabel: "Comprobantes contabilizados",
+    postedLabel: "Justificantes contabilizados",
   },
   create: {
-    title: "Contabilizar comprobante interno",
-    titleShort: "Nuevo comprobante",
+    title: "Contabilizar justificante interno",
+    titleShort: "Nuevo justificante",
     description:
-      "Crea y contabiliza en el acto un comprobante interno numerado y cuadrado, a mano o desde una plantilla.",
-    success: "Comprobante interno contabilizado",
+      "Crea y contabiliza en el acto un justificante interno numerado y cuadrado, a mano o desde una plantilla.",
+    success: "Justificante interno contabilizado",
     replayNotice:
-      "Repetición idempotente: se devolvió el comprobante existente {{voucherNumber}}.",
+      "Repetición idempotente: se devolvió el justificante existente {{voucherNumber}}.",
     postedNotice:
-      "Comprobante {{voucherNumber}} contabilizado y vinculado al asiento {{entryNumber}}.",
-    submitAction: "Contabilizar comprobante interno",
+      "Justificante {{voucherNumber}} contabilizado y vinculado al asiento {{entryNumber}}.",
+    submitAction: "Contabilizar justificante interno",
     templateSection: "Plantilla opcional",
     selectTemplate: "Seleccionar plantilla contable",
     noTemplate: "Entrada manual (sin plantilla)",
     loadTemplate: "Cargar líneas de la plantilla",
-    voucherSection: "Datos del comprobante",
+    voucherSection: "Datos del justificante",
     linesSection: "Líneas contables cuadradas",
     previewSection: "Vista previa de cuadre",
     addLine: "Añadir línea",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     balanced: "Cuadrado",
     unbalanced: "Descuadrado ({{diff}})",
     openJournal: "Ver asiento de diario",
-    backToList: "Todos los comprobantes internos",
+    backToList: "Todos los justificantes internos",
     readOnlyNotice:
       "Solo tiene acceso de lectura a la contabilidad de esta empresa.",
     debitSide: "Debe",
@@ -64,9 +64,9 @@ export const translations: typeof enTranslations = {
   },
   fields: {
     companyId: "Empresa",
-    voucherId: "ID del comprobante",
+    voucherId: "ID del justificante",
     templateId: "Plantilla contable",
-    voucherType: "Tipo de comprobante",
+    voucherType: "Tipo de justificante",
     accountingDate: "Fecha contable",
     currency: "Moneda",
     description: "Descripción",
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     side: "Lado",
     amount: "Importe",
     lineDescription: "Descripción de línea",
-    voucherNumber: "Número de comprobante",
+    voucherNumber: "Número de justificante",
     journalEntryId: "ID de asiento",
     journalEntryNumber: "Asiento de diario",
     periodId: "Periodo contable",
@@ -92,11 +92,11 @@ export const translations: typeof enTranslations = {
     totalCredit: "Total haber",
     createdAt: "Creado el",
     idempotentReplay: "Repetición idempotente",
-    vouchers: "Comprobantes internos",
+    vouchers: "Justificantes internos",
   },
   placeholders: {
     evidenceReference: "p. ej. DOC-2026-014 / Nota n.º 12",
-    description: "Describa el ajuste contable o el comprobante interno",
+    description: "Describe el ajuste contable o el justificante interno",
     memo: "Nota interna de auditoría opcional",
     idempotencyKey: "Clave única opcional para evitar duplicados",
     lineDescription: "Concepto de línea",
@@ -104,10 +104,10 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicia sesión para acceder a los comprobantes internos.",
+      description: "Inicia sesión para acceder a los justificantes internos.",
     },
     validation: {
-      title: "Datos de comprobante no válidos",
+      title: "Datos de justificante no válidos",
       description:
         "Revisa los campos y las cuentas. Comprueba que los importes cuadren.",
     },
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "No encontrado",
       description:
-        "No se encontró el comprobante o la plantilla solicitada para esta empresa.",
+        "No se encontró el justificante o la plantilla solicitada para esta empresa.",
     },
     conflict: {
       title: "Conflicto de contabilización",
@@ -129,11 +129,12 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Error del servidor",
       description:
-        "No se pudo procesar el comprobante interno en este momento.",
+        "No se pudo procesar el justificante interno en este momento.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Se produjo un error inesperado al procesar el comprobante.",
+      description:
+        "Se produjo un error inesperado al procesar el justificante.",
     },
     network: {
       title: "Error de red",

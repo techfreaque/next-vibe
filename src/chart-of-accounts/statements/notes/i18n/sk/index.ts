@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     copyFailed: "Kopírovanie zlyhalo. Skúste znova.",
     disclaimerTitle: "Návrh poznámok — na kontrolu a schválenie",
     disclaimerBody:
-      "Draft financial statement notes and profit-disposition schedule generated for accountant review and competent-body approval. Not a certified statutory filing.",
+      "Návrh poznámok k účtovnej závierke a návrh na rozdelenie zisku alebo úhradu straty musí skontrolovať účtovník a schváliť príslušný orgán. Nejde o overené úradné podanie.",
     sectionEntity: "1. Identifikácia účtovnej jednotky a rámec výkazníctva",
     sectionPolicies: "2. Významné účtovné zásady a pokračovanie v činnosti",
     sectionBalances: "3. Kľúčové zostatky súvahy a výkazu ziskov a strát",

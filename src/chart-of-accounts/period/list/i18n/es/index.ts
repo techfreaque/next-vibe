@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Inválido ID",
+        description: "El identificador no es válido",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -44,11 +44,11 @@ export const translations: typeof enTranslations = {
       conflict: { title: "Conflicto", description: "Conflicto de datos" },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: {
         title: "No encontrado",
-        description: "No hay períodos encontrados",
+        description: "No se encontraron periodos contables",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Períodos cargados",
-      description: "Períodos de contabilidad recuperados",
+      description: "Periodos contables disponibles",
     },
     widget: {
       empty: "Todavía no hay períodos contables",

@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Errore di convalida",
-        description: "Società non valida ID",
+        description: "ID dell’azienda non valido",
       },
       forbidden: {
         title: "Accesso negato",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
         title: "Errore sconosciuto",
         description: "Si è verificato un errore imprevisto",
       },
-      conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+      conflict: { title: "Conflitto", description: "Conflitto tra i dati" },
       network: {
         title: "Errore di rete",
         description: "Non è possibile raggiungere il server",

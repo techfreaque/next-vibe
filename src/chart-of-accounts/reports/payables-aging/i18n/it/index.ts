@@ -3,12 +3,13 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Debiti verso fornitori",
   titleShort: "Scadenzario fornitori",
-  description: "Debiti verso fornitori per giorni di ritardo.",
+  description:
+    "Controlla le fatture fornitori ancora da pagare e i giorni di ritardo.",
   tag: "Scadenzario fornitori",
   company: {
     label: "Azienda",
     description:
-      "Scegli l’azienda di cui vuoi esaminare le fatture di acquisto.",
+      "Scegli l’azienda di cui vuoi consultare le fatture fornitori.",
     choose: "Scegli un’azienda",
     empty: "Seleziona un’azienda per vedere i debiti verso i suoi fornitori.",
   },
@@ -27,7 +28,7 @@ export const translations: typeof enTranslations = {
   asOf: {
     label: "Saldi al",
     description:
-      "Lascia vuoto per i debiti di oggi. Con una data vedi cosa era dovuto a fine giornata, con lo scadenziario calcolato da quel giorno.",
+      "Lascia vuoto per vedere quanto devi oggi. Se scegli una data, vedrai quanto restava da pagare a fine giornata e con quanti giorni di ritardo.",
   },
   agingDate: {
     label: "Data di calcolo",
@@ -64,7 +65,7 @@ export const translations: typeof enTranslations = {
     title: "Contestazioni",
     empty: "Nessuna fattura contestata",
     emptyDescription:
-      "Le fatture contestate sono escluse dai totali delle fatture approvate e in attesa.",
+      "I totali delle fatture approvate e di quelle da approvare escludono le fatture contestate.",
   },
   widget: {
     showBills: "Vedi fatture",
@@ -79,7 +80,7 @@ export const translations: typeof enTranslations = {
   success: {
     title: "Debiti verso fornitori caricati",
     description:
-      "Puoi esaminare le fatture di acquisto dell’azienda selezionata.",
+      "Puoi consultare le fatture fornitori dell’azienda selezionata.",
   },
   errors: {
     validation: {

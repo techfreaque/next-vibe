@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "Desactiva una cuenta. Las cuentas del sistema y las que tienen apuntes en el diario no se pueden desactivar.",
     accountId: {
       label: "Cuenta",
-      description: "La cuenta para desactivar",
+      description: "Cuenta que quieres desactivar",
       placeholder: "Selecciona una cuenta",
     },
     errors: {
@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Cuenta inválida ID",
+        description: "ID de cuenta no válido",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -33,12 +33,12 @@ export const translations: typeof enTranslations = {
         description: "Ocurrió un error inesperado",
       },
       conflict: {
-        title: "Ha habido transacciones",
+        title: "La cuenta tiene movimientos",
         description: "No puedes desactivar una cuenta con apuntes en el diario",
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: { title: "No encontrado", description: "Cuenta no encontrada" },
       unsavedChanges: {
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Cuenta desactivada",
-      description: "La cuenta ahora es inactiva",
+      description: "La cuenta ya está inactiva",
     },
     widget: {
       confirmWarning:
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "Cuenta desactivada",
-  description: "Suave desactivar una cuenta",
-  category: "Gráfico de Cuentas",
+  description: "Desactiva una cuenta sin eliminarla.",
+  category: "Plan contable",
   tag: "Cuenta",
 };

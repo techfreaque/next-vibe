@@ -39,9 +39,9 @@ export const translations: typeof enTranslations = {
     titleShort: "Sugerir según facturas impagadas",
     description:
       "Cuánto reservar por si los clientes no pagan. Cuanto más antigua es la factura, más.",
-    empty: "No hay facturas muy vencidas",
+    empty: "No hay facturas vencidas hace más de 90 días",
     emptyHint:
-      "Ninguna factura lleva más de 90 días vencida. No hace falta reservar nada.",
+      "No se propone ningún deterioro por antigüedad. Ninguna factura lleva más de 90 días vencida.",
     otherCurrencies: "Facturas en otras monedas",
     tier: "{{rate}} % de {{overdue}} son {{amount}}",
   },
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     provisions: "Provisiones",
     reconciliationByCurrency: "Conciliación por moneda",
     agingTier: "Vencida desde hace",
-    daysOverdue: "Días vencidos",
+    daysOverdue: "Días de retraso",
     ratePercent: "Porcentaje",
     overdueAmount: "Importe vencido",
     suggestedAllowance: "A reservar",
@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
     remainingAmount: "Aún reservado",
     dayRange: "de {{from}} a {{to}} días",
     daysOver: "más de {{days}} días",
-    agingBasis: "Facturas vencidas el {{date}}: {{count}}",
+    agingBasis: "Facturas pendientes ya vencidas a {{date}}: {{count}}",
   },
   placeholders: {
     title: "p. ej. Facturas impagadas 2026",

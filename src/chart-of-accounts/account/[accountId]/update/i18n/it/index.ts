@@ -7,13 +7,13 @@ export const translations: typeof enTranslations = {
     description:
       "Aggiorna il nome dell'account, la descrizione o l'ordine ordinario. Il tipo e il sottotipo non possono essere modificati sui conti di sistema.",
     accountId: {
-      label: "Account",
-      description: "L'account per modificare",
-      placeholder: "Account UUID",
+      label: "Conto",
+      description: "Conto che vuoi modificare",
+      placeholder: "UUID del conto",
     },
     code: {
       label: "Codice",
-      description: "Codice dell'account",
+      description: "Codice del conto",
     },
     type: {
       label: "Tipologia",
@@ -24,21 +24,21 @@ export const translations: typeof enTranslations = {
       description: "Sottotipo di conto",
     },
     isSystem: {
-      label: "Account di sistema",
-      description: "Che si tratti di un account di sistema",
+      label: "Conto di sistema",
+      description: "Indica se è un conto di sistema",
     },
     isActive: {
       label: "Attivo",
-      description: "Se questo account è attivo",
+      description: "Indica se il conto è attivo",
     },
     name: {
       label: "Nome del conto",
-      description: "Visualizza nome per questo account",
+      description: "Nome con cui vedrai il conto nei report",
       placeholder: "ad es. Conti crediti",
     },
     accountDescription: {
-      label: "Designazione",
-      description: "Note opzionali sullo scopo di questo account",
+      label: "Descrizione",
+      description: "Note facoltative sull’uso del conto",
       placeholder: "ad es. Tracce importi dovuti da parte dei clienti",
     },
     sortOrder: {
@@ -63,25 +63,25 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non è possibile aggiornare l'account",
+        description: "Impossibile aggiornare il conto",
       },
       unknown: {
         title: "Errore sconosciuto",
         description: "Si è verificato un errore imprevisto",
       },
-      conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+      conflict: { title: "Conflitto", description: "Conflitto tra i dati" },
       network: {
         title: "Errore di rete",
         description: "Non è possibile raggiungere il server",
       },
-      notFound: { title: "Non trovato", description: "Account non trovato" },
+      notFound: { title: "Non trovato", description: "Conto non trovato" },
       unsavedChanges: {
         title: "Modifiche non salvate",
         description: "Hai modifiche non salvate",
       },
     },
     success: {
-      title: "Aggiornamento del conto",
+      title: "Conto aggiornato",
       description: "Modifiche salvate",
     },
     widget: {
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     },
   },
   title: "Modifica conto",
-  description: "Modifica dei dettagli dell'account",
-  category: "Grafico dei conti",
-  tag: "Account",
+  description: "Modifica i dati di un conto.",
+  category: "Piano dei conti",
+  tag: "Conto",
 };
