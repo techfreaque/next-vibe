@@ -11,21 +11,21 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { ChatModelId } from "../ai-stream/models";
-import { chatMessages, chatThreads } from "../chat/db";
-import { ChatMessageRole } from "../chat/enum";
-import { chatSettings } from "../chat/settings/db";
+import { ChatModelId } from "../../ai-stream/models";
+import { chatMessages, chatThreads } from "../../chat/db";
+import { ChatMessageRole } from "../../chat/enum";
+import { chatSettings } from "../../chat/settings/db";
 import {
   createE2EUser,
   deleteE2EUser,
   type E2EAccount,
   seedThread,
-} from "../chat/testing/e2e-seed";
-import { ThreadByIdRepository } from "../chat/threads/[threadId]/repository";
-import { Platform } from "../../platforms/platforms";
-import { ModelSelectionType } from "./enum";
-import { chatFavorites } from "./favorites/db";
-import { buildFavoriteConfig } from "./favorites/repository";
+} from "../../chat/testing/e2e-seed";
+import { ThreadByIdRepository } from "../../chat/threads/[threadId]/repository";
+import { Platform } from "../../../platforms/platforms";
+import { ModelSelectionType } from "../enum";
+import { chatFavorites } from "../favorites/db";
+import { buildFavoriteConfig } from "../favorites/repository";
 import { resolveAgentContext } from "./resolve-context";
 import {
   rememberThreadSlot,

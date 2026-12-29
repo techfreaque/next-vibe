@@ -3,8 +3,8 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
-import type { ToolConfigItem } from "../chat/settings/definition";
-import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
+import type { ToolConfigItem } from "../../chat/settings/definition";
+import { THREAD_RENAME_ALIAS } from "../../chat/threads/rename/constants";
 import {
   CORTEX_CHANGES_ALIAS,
   CORTEX_DELETE_ALIAS,
@@ -15,13 +15,13 @@ import {
   CORTEX_TRASH_ALIAS,
   CORTEX_UNDO_ALIAS,
   CORTEX_WRITE_ALIAS,
-} from "../cortex/constants";
-import { IMAGE_GEN_ALIAS } from "../media/image-generation/constants";
-import { MUSIC_GEN_ALIAS } from "../media/music-generation/constants";
-import { TRANSCRIBE_AUDIO_ALIAS } from "../media/speech-to-text/constants";
-import { TEXT_TO_SPEECH_ALIAS } from "../media/text-to-speech/constants";
-import { VIDEO_GEN_ALIAS } from "../media/video-generation/constants";
-import { MODEL_LIST_ALIAS } from "../models/list/constants";
+} from "../../cortex/constants";
+import { IMAGE_GEN_ALIAS } from "../../media/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../../media/music-generation/constants";
+import { TRANSCRIBE_AUDIO_ALIAS } from "../../media/speech-to-text/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../media/text-to-speech/constants";
+import { VIDEO_GEN_ALIAS } from "../../media/video-generation/constants";
+import { MODEL_LIST_ALIAS } from "../../models/list/constants";
 
 /**
  * Tools the platform's own system prompt and runtime tell the model to call

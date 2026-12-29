@@ -43,9 +43,9 @@ import type { VoiceModelSelection } from "../../media/text-to-speech/models";
 import { DEFAULT_SKILLS } from "../config";
 import { NO_SKILL_ID } from "../constants";
 import { scopedTranslation as charactersScopedTranslation } from "../i18n";
-import { pickSkillVariant } from "../pick-variant";
 import { SkillsRepository } from "../repository";
-import { getSkillVariantLabel } from "../variant-label";
+import { pickSkillVariant } from "../variants/pick-variant";
+import { getSkillVariantLabel } from "../variants/variant-label";
 import {
   chatFavorites,
   FAVORITE_CONFIG_COLUMNS,

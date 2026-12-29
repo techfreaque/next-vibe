@@ -29,7 +29,7 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { DREAM_DEFAULT_PROMPT } from "../../chat/settings/pulse/constants";
 import { stripThinkTags } from "../../media/text-to-speech/content-processing";
-import { skillNeedsNewInput } from "../../skills/resolver";
+import { skillNeedsNewInput } from "../../skills/resolve/resolver";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexRevisionSource } from "../revisions/enum";
 import { cortexDreamPieces } from "./db";

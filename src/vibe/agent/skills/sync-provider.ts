@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 
 import { VideoGenModelId } from "../media/video-generation/models";
+import { hasGuardrails } from "./[id]/guardrail-changes";
 import {
   customSkills,
   isTestSkill,
@@ -24,9 +25,8 @@ import {
   nonTestSkillCondition,
 } from "./db";
 import { SkillOwnershipType, SkillStatus } from "./enum";
-import { type SyncedSkill, syncedSkillSchema } from "./full-event.schema";
-import { hasGuardrails } from "./guardrail-changes";
-import { publishSkillListChange } from "./list-invalidation";
+import { publishSkillListChange } from "./list/list-invalidation";
+import { type SyncedSkill, syncedSkillSchema } from "./sync/full-event.schema";
 
 export type { SyncedSkill };
 

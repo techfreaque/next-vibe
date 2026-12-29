@@ -9,7 +9,7 @@
  */
 
 import { parseSkillId } from "../../chat/slugify";
-import { pickSkillVariant } from "../pick-variant";
+import { pickSkillVariant } from "../variants/pick-variant";
 import type { FavoriteCard } from "./definition";
 import { distinctFavorites } from "./identical";
 

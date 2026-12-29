@@ -9,7 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import { SkillOwnershipType } from "./enum";
+import { SkillOwnershipType } from "../enum";
 
 interface LookupRow {
   ownershipType?: string;
@@ -135,7 +135,7 @@ it.each([
     referer,
     refererPage,
   }) => {
-    const { SkillsRepository } = await import("./repository");
+    const { SkillsRepository } = await import("../repository");
     limit.mockResolvedValueOnce([]);
     if (hidden === "lookup-failed") {
       limit.mockRejectedValueOnce(new Error("Diagnostic query failed"));
@@ -284,7 +284,7 @@ it.each([
   hidden,
   counted,
 }) => {
-  const { SkillsRepository } = await import("./repository");
+  const { SkillsRepository } = await import("../repository");
   limit.mockResolvedValueOnce([]);
   limit.mockResolvedValueOnce(hidden ? [{ ownershipType: hidden }] : []);
   const persisted = mock();
@@ -323,7 +323,7 @@ it.each([
 });
 
 it("resolves a legacy cortex file name <slug>-<variant> to the merged skill id", async () => {
-  const { SkillsRepository } = await import("./repository");
+  const { SkillsRepository } = await import("../repository");
   limit.mockReset();
   limit.mockResolvedValue([]);
   // Legacy lookup: the visible skill "sample" owns variant "uncensored-cheap".
@@ -382,7 +382,7 @@ const landingCallers: {
 ];
 
 it.each(landingCallers)("counts a missing landing id only from $label", async ({ headers, counted }) => {
-  const { SkillsRepository } = await import("./repository");
+  const { SkillsRepository } = await import("../repository");
   limit.mockResolvedValueOnce([]);
   limit.mockResolvedValueOnce([]);
   const persisted = mock();

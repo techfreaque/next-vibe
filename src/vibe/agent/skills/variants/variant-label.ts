@@ -1,8 +1,8 @@
-import { chatModelOptionsIndex } from "../ai-stream/models";
-import { getModelPrice, getModelPriceLevel } from "../models/models";
-import type { SkillVariant } from "./config";
-import { ModelSelectionType, PriceLevel } from "./enum";
-import type { SkillsT, SkillsTranslationKey } from "./i18n";
+import { chatModelOptionsIndex } from "../../ai-stream/models";
+import { getModelPrice, getModelPriceLevel } from "../../models/models";
+import type { SkillVariant } from "../config";
+import { ModelSelectionType, PriceLevel } from "../enum";
+import type { SkillsT, SkillsTranslationKey } from "../i18n";
 
 // These names explicitly evoke a low price. When the catalogue no longer
 // places the variant's model in the lowest tier, show the model name.

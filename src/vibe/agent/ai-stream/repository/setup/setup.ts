@@ -51,9 +51,9 @@ import {
   NO_SKILL_ID,
   normalizeSelectedSkill,
 } from "../../../skills/constants";
-import { resolveAgentContext } from "../../../skills/resolve-context";
-import { resolveSkillFavoriteContext } from "../../../skills/resolver";
-import { resolveTurnSlot } from "../../../skills/turn-slot";
+import { resolveAgentContext } from "../../../skills/resolve/resolve-context";
+import { resolveSkillFavoriteContext } from "../../../skills/resolve/resolver";
+import { resolveTurnSlot } from "../../../skills/resolve/turn-slot";
 import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
 import { type ChatModelOption } from "../../models";
 import {

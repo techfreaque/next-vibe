@@ -1946,7 +1946,7 @@ export class VideoGenerationRepository {
       ctx.toolExecutionContext.resolvedMediaSelections?.videoGenModelSelection;
     if (!sel && userId) {
       const { resolveSkillFavoriteContext } =
-        await import("../../skills/resolver");
+        await import("../../skills/resolve/resolver");
       const { ModalityResolver } =
         await import("../../ai-stream/repository/model-choice/modality-resolver");
       const { favorite, skill } = await resolveSkillFavoriteContext({

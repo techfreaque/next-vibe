@@ -89,6 +89,10 @@ import type {
   SkillUpdateResponseOutput,
 } from "./[id]/definition";
 import skillIdDefinitions from "./[id]/definition";
+import {
+  hasGuardrails,
+  refuseLoosenedGuardrails,
+} from "./[id]/guardrail-changes";
 import { scopedTranslation as skillDetailTranslation } from "./[id]/i18n";
 import { DEFAULT_SKILLS, type Skill, type SkillVariant } from "./config";
 import {
@@ -110,7 +114,7 @@ import {
   skillVariantResponseSchema,
   skillVotes,
 } from "./db";
-import { buildDefaultSkillFacts } from "./default-skill-response";
+import { buildDefaultSkillFacts } from "./default-skills/_shared/default-skill-response";
 import type {
   SkillListItem,
   SkillListRequestOutput,
@@ -129,17 +133,16 @@ import {
 } from "./enum";
 import { chatFavorites } from "./favorites/db";
 import { publishFavoritesListChange } from "./favorites/list-invalidation";
-import { hasGuardrails, refuseLoosenedGuardrails } from "./guardrail-changes";
 import type { SkillsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
-import { publishSkillListChange } from "./list-invalidation";
-import { skillsListForPageBuild } from "./list-response-compat";
-import { getStoredSkillMediaDefaults } from "./media-defaults";
-import { pickSkillVariant } from "./pick-variant";
+import { publishSkillListChange } from "./list/list-invalidation";
+import { skillsListForPageBuild } from "./list/list-response-compat";
 import { getBuiltInSkillPrompts } from "./prompts";
 import { SkillsRepositoryClient } from "./repository-client";
-import { storedTools } from "./stored-tools";
-import { getSkillVariantLabel } from "./variant-label";
+import { getStoredSkillMediaDefaults } from "./resolve/media-defaults";
+import { storedTools } from "./resolve/stored-tools";
+import { pickSkillVariant } from "./variants/pick-variant";
+import { getSkillVariantLabel } from "./variants/variant-label";
 
 function hasDuplicateSkillVariantIds(
   variants: readonly SkillVariantData[] | undefined,

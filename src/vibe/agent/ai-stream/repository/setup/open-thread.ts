@@ -15,7 +15,7 @@ import { ThreadsRepository } from "../../../chat/threads/repository";
 import {
   rememberThreadSlot,
   type resolveTurnSlot,
-} from "../../../skills/turn-slot";
+} from "../../../skills/resolve/turn-slot";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import {
   createUserMessageWithAttachments,

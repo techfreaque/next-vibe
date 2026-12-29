@@ -52,8 +52,11 @@ import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { ApiProvider } from "../../../models/models";
-import { resolveAgentContext } from "../../../skills/resolve-context";
-import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
+import { resolveAgentContext } from "../../../skills/resolve/resolve-context";
+import {
+  rememberThreadSlot,
+  resolveTurnSlot,
+} from "../../../skills/resolve/turn-slot";
 import { isOwnerMetered } from "../../../usage-meter/policy";
 import { recordOwnerRemoteUsage } from "../../../usage-meter/remote";
 import { getChatModelForUser } from "../../models";

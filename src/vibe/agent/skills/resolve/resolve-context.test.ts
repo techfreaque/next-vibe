@@ -13,10 +13,10 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
-import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
-import { MODEL_LIST_ALIAS } from "../models/list/constants";
-import { workspaceTools } from "./default-skills/_shared/workspace-tools";
-import { buildFavoriteConfig } from "./favorites/repository";
+import { THREAD_RENAME_ALIAS } from "../../chat/threads/rename/constants";
+import { MODEL_LIST_ALIAS } from "../../models/list/constants";
+import { workspaceTools } from "../default-skills/_shared/workspace-tools";
+import { buildFavoriteConfig } from "../favorites/repository";
 import { resolveAgentContext } from "./resolve-context";
 
 const publicUser = {

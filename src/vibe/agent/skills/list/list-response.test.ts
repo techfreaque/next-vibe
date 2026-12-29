@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import definition from "./definition";
+import definition from "../definition";
 import { skillsListForPageBuild } from "./list-response-compat";
 
 it("keeps open tabs on earlier builds compatible with their strict enum", () => {

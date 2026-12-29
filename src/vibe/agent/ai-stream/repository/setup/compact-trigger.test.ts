@@ -13,7 +13,7 @@ import { describe, expect, it } from "bun:test";
 
 import { DEFAULT_SKILLS } from "../../../skills/config";
 import { SkillCategory } from "../../../skills/enum";
-import { buildDefaultSkillFacts } from "../../../skills/default-skill-response";
+import { buildDefaultSkillFacts } from "../../../skills/default-skills/_shared/default-skill-response";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import {

@@ -7,28 +7,28 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
-import { DEFAULT_CHAT_MODEL_SELECTION } from "../ai-stream/constants";
-import { ModalityResolver } from "../ai-stream/repository/model-choice/modality-resolver";
-import { formatSkillId } from "../chat/slugify";
-import { ImageGenModelId } from "../media/image-generation/models";
-import { MusicGenModelId } from "../media/music-generation/models";
-import { SttModelId } from "../media/speech-to-text/models";
-import { TtsModelId } from "../media/text-to-speech/models";
-import { VideoGenModelId } from "../media/video-generation/models";
-import skillEndpoint from "./[id]/definition";
-import createSkill from "./create/definition";
-import { customSkills, type SkillVariantData } from "./db";
+import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
+import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
+import { formatSkillId } from "../../chat/slugify";
+import { ImageGenModelId } from "../../media/image-generation/models";
+import { MusicGenModelId } from "../../media/music-generation/models";
+import { SttModelId } from "../../media/speech-to-text/models";
+import { TtsModelId } from "../../media/text-to-speech/models";
+import { VideoGenModelId } from "../../media/video-generation/models";
+import skillEndpoint from "../[id]/definition";
+import createSkill from "../create/definition";
+import { customSkills, type SkillVariantData } from "../db";
 import {
   ModelSelectionType,
   ModelSortDirection,
   ModelSortField,
   SkillCategory,
   SkillOwnershipType,
-} from "./enum";
-import createFavorite from "./favorites/create/definition";
+} from "../enum";
+import createFavorite from "../favorites/create/definition";
 import { resolveSkillFavoriteContext } from "./resolver";
 
-void mock.module("../cortex/embeddings/sync-virtual", () => ({
+void mock.module("../../cortex/embeddings/sync-virtual", () => ({
   syncVirtualNodeToEmbedding: async (): Promise<void> => undefined,
 }));
 

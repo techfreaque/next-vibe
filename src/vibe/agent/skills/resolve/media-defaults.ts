@@ -1,5 +1,5 @@
-import type { CustomSkill, SkillVariantData } from "./db";
-import { ModelSelectionType } from "./enum";
+import type { CustomSkill, SkillVariantData } from "../db";
+import { ModelSelectionType } from "../enum";
 
 type StoredMediaDefaults = Pick<
   CustomSkill,

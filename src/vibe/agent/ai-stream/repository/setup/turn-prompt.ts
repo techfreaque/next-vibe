@@ -6,7 +6,7 @@ import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { success } from "next-vibe/core/route/response.schema";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import type { resolveAgentContext } from "../../../skills/resolve-context";
+import type { resolveAgentContext } from "../../../skills/resolve/resolve-context";
 import type { ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import {

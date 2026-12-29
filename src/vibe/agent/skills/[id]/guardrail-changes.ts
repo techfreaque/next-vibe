@@ -17,12 +17,12 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 
-import { scopedTranslation as cortexTranslation } from "../cortex/i18n";
+import { scopedTranslation as cortexTranslation } from "../../cortex/i18n";
 import {
   CortexRevisionSource,
   type CortexRevisionSourceValue,
-} from "../cortex/revisions/enum";
-import type { SkillToolGuardrails } from "./db";
+} from "../../cortex/revisions/enum";
+import type { SkillToolGuardrails } from "../db";
 
 type Guardrails = SkillToolGuardrails | null | undefined;
 

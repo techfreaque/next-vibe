@@ -23,7 +23,7 @@ import {
 } from "../../media/shared/speech-language";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { normalizeSelectedSkill } from "../../skills/constants";
-import { pickSkillVariant } from "../../skills/pick-variant";
+import { pickSkillVariant } from "../../skills/variants/pick-variant";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
 import {

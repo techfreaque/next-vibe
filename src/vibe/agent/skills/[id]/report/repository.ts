@@ -25,7 +25,7 @@ import {
   skillReports,
 } from "../../db";
 import { SkillStatus } from "../../enum";
-import { publishSkillListChange } from "../../list-invalidation";
+import { publishSkillListChange } from "../../list/list-invalidation";
 import { SkillsRepository } from "../../repository";
 import type { SkillReportPostResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";

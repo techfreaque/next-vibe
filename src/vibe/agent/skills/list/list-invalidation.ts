@@ -7,11 +7,11 @@ import {
   publishSharedCollectionChange,
 } from "next-vibe/realtime/core/account-collection-publisher";
 
-import { publishAccountToolsChange } from "../../help-tool/list-invalidation";
-import { publishCortexListChange } from "../cortex/list-invalidation";
-import { SKILLS_COLLECTION } from "./constants";
-import type { customSkills } from "./db";
-import { SkillOwnershipType, SkillStatus } from "./enum";
+import { publishAccountToolsChange } from "../../../help-tool/list-invalidation";
+import { publishCortexListChange } from "../../cortex/list-invalidation";
+import { SKILLS_COLLECTION } from "../constants";
+import type { customSkills } from "../db";
+import { SkillOwnershipType, SkillStatus } from "../enum";
 
 type SkillVisibility = Pick<
   typeof customSkills.$inferSelect,

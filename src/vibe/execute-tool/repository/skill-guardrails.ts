@@ -29,16 +29,16 @@ import {
   CORTEX_MOVE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
+import { combineGuardrails } from "../../agent/skills/[id]/guardrail-changes";
 import type {
   SkillForbiddenArgPatternRule,
   SkillToolGuardrails,
 } from "../../agent/skills/db";
 import { resolveFavoriteConfig } from "../../agent/skills/favorites/repository";
-import { combineGuardrails } from "../../agent/skills/guardrail-changes";
 import {
   resolveSkillGuardrails,
   skillChangesFilesUnasked,
-} from "../../agent/skills/resolver";
+} from "../../agent/skills/resolve/resolver";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ErrorResponseType } from "../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";

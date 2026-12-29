@@ -6,7 +6,7 @@
  */
 
 import type { EnabledTool } from "../../../chat/hooks/store";
-import { platformTools } from "../../../skills/platform-tools";
+import { platformTools } from "../../../skills/resolve/platform-tools";
 
 export interface ToolEntry {
   toolId: string;

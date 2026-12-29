@@ -56,7 +56,7 @@ import {
   type VideoGenModelSelection,
   videoGenModelSelectionSchema,
 } from "../../media/video-generation/models";
-import { isSkillVisibleToUser } from "../resolver";
+import { isSkillVisibleToUser } from "../resolve/resolver";
 import { chatFavorites } from "./db";
 import type { VariantsModeValue } from "./enum";
 import { VariantsModeDB } from "./enum";

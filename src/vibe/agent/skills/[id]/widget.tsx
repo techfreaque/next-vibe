@@ -171,8 +171,8 @@ import {
 import type { FavoriteCard } from "../favorites/definition";
 import { useChatFavorites } from "../favorites/hooks/hooks";
 import { scopedTranslation as skillImportTranslation } from "../import/i18n";
-import { pickSkillVariant } from "../pick-variant";
-import { skillListAllowsTool } from "../tool-access";
+import { skillListAllowsTool } from "../resolve/tool-access";
+import { pickSkillVariant } from "../variants/pick-variant";
 import type {
   default as definitionGet,
   default as definitionPatch,

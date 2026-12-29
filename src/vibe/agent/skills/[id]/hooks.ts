@@ -15,7 +15,7 @@ import { isValidSkillLookupId } from "../../chat/slugify";
 import {
   buildDefaultSkillFacts,
   type SkillFacts,
-} from "../default-skill-response";
+} from "../default-skills/_shared/default-skill-response";
 import type { SkillGetResponseOutput } from "./definition";
 import definitions from "./definition";
 

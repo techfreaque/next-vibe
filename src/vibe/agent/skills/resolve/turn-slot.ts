@@ -12,22 +12,22 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ChatModelId } from "../ai-stream/models";
-import { chatMessages, chatThreads } from "../chat/db";
-import { ChatMessageRole } from "../chat/enum";
-import { chatSettings } from "../chat/settings/db";
-import { formatSkillId, isUuid, parseSkillId } from "../chat/slugify";
+import type { ChatModelId } from "../../ai-stream/models";
+import { chatMessages, chatThreads } from "../../chat/db";
+import { ChatMessageRole } from "../../chat/enum";
+import { chatSettings } from "../../chat/settings/db";
+import { formatSkillId, isUuid, parseSkillId } from "../../chat/slugify";
 import {
   chatFavorites,
   FAVORITE_CONFIG_COLUMNS,
   type FavoriteConfig,
-} from "./favorites/db";
+} from "../favorites/db";
 import {
   buildFavoriteConfig,
   resolveFavoriteConfig,
-} from "./favorites/repository";
-import { pickSlot } from "./favorites/slot-rule";
-import { SkillsRepository } from "./repository";
+} from "../favorites/repository";
+import { pickSlot } from "../favorites/slot-rule";
+import { SkillsRepository } from "../repository";
 import { resolveSlotModel } from "./resolver";
 
 export interface TurnSlotParams {

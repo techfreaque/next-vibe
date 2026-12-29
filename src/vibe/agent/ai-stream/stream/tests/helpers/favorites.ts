@@ -23,7 +23,7 @@ import { getBestMusicGenModel } from "../../../../media/music-generation/models"
 import {
   resolveFavorite,
   resolveSkillFavoriteContext,
-} from "../../../../skills/resolver";
+} from "../../../../skills/resolve/resolver";
 import type { ChatModelId } from "../../../models";
 import {
   type BridgeContext,

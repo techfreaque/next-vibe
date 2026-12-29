@@ -34,21 +34,21 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
-import { seedCaseThread } from "../ai-stream/testing/fixture-seed";
-import { fixtures } from "../ai-stream/testing/fixtures.db";
+import { seedCaseThread } from "../../ai-stream/testing/fixture-seed";
+import { fixtures } from "../../ai-stream/testing/fixtures.db";
 import {
   fetchThreadMessages,
   getOrCreateFolder,
   runTestStream,
   toolResultRecord,
-} from "../ai-stream/testing/headless-test-runner";
-import { customSkills } from "./db";
-import { ContentLevel, IntelligenceLevel, SkillCategory } from "./enum";
-import { chatFavorites } from "./favorites/db";
-import { scopedTranslation as favoritesScopedTranslation } from "./favorites/i18n";
-import { ChatFavoritesRepository } from "./favorites/repository";
-import { SkillsRepository } from "./repository";
-import { resolveFavorite } from "./resolver";
+} from "../../ai-stream/testing/headless-test-runner";
+import { customSkills } from "../db";
+import { ContentLevel, IntelligenceLevel, SkillCategory } from "../enum";
+import { chatFavorites } from "../favorites/db";
+import { scopedTranslation as favoritesScopedTranslation } from "../favorites/i18n";
+import { ChatFavoritesRepository } from "../favorites/repository";
+import { SkillsRepository } from "../repository";
+import { resolveFavorite } from "../resolve/resolver";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 

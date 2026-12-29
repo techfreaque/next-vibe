@@ -50,7 +50,7 @@ import type {
   ManualModelSelection,
 } from "../../create/definition";
 import { IntelligenceLevel, ModelSelectionType } from "../../enum";
-import { pickSkillVariant } from "../../pick-variant";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import { FAVORITE_CREATE_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 

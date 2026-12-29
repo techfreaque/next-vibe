@@ -45,7 +45,7 @@ import { NO_SKILL_ID } from "../constants";
 import type { SkillVariantData } from "../db";
 import { ModelSelectionType } from "../enum";
 import { scopedTranslation as charactersScopedTranslation } from "../i18n";
-import { pickSkillVariant } from "../pick-variant";
+import { pickSkillVariant } from "../variants/pick-variant";
 import type {
   FavoriteGetResponseOutput,
   FavoriteUpdateRequestOutput,

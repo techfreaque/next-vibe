@@ -1,4 +1,4 @@
-import type { SkillListResponseOutput } from "./definition";
+import type { SkillListResponseOutput } from "../definition";
 
 export function skillsListForPageBuild(
   skills: SkillListResponseOutput,

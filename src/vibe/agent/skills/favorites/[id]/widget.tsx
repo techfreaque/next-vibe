@@ -136,10 +136,10 @@ import { useSkill } from "../../[id]/hooks";
 import { scopedTranslation as skillIdTranslation } from "../../[id]/i18n";
 import { SkillVoteButtons } from "../../[id]/vote/vote-buttons";
 import { ModelGroup } from "../../[id]/widget";
-import { getBuiltInCompactTrigger } from "../../compact-trigger";
 import { NO_SKILL_ID } from "../../constants";
 import { ModelSelectionType, SkillOwnershipType } from "../../enum";
-import { pickSkillVariant } from "../../pick-variant";
+import { getBuiltInCompactTrigger } from "../../resolve/compact-trigger";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import definitionPatch, { getBestChatModelForFavorite } from "./definition";
 
 /**

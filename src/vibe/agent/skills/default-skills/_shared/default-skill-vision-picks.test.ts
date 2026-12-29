@@ -14,13 +14,13 @@ import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-} from "../ai-stream/constants";
-import { ModalityResolver } from "../ai-stream/repository/model-choice/modality-resolver";
+} from "../../../ai-stream/constants";
+import { ModalityResolver } from "../../../ai-stream/repository/model-choice/modality-resolver";
 import {
   type AgentEnvAvailability,
   getEnvAvailability,
-} from "../availability/env-availability";
-import { COMPANION_SKILLS, DEFAULT_SKILLS } from "./config";
+} from "../../../availability/env-availability";
+import { COMPANION_SKILLS, DEFAULT_SKILLS } from "../../config";
 
 const user: JwtPayloadType = {
   isPublic: false,

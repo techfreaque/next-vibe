@@ -21,7 +21,7 @@ import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 
 import { customSkills } from "../db";
 import { SkillStatus } from "../enum";
-import { publishSkillListChange } from "../list-invalidation";
+import { publishSkillListChange } from "../list/list-invalidation";
 import type {
   SkillModerationGetResponseOutput,
   SkillModerationPatchResponseOutput,

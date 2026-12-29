@@ -1,7 +1,7 @@
 "use client";
 
-import { SkillCreateActionProvider } from "next-vibe/agent/skills/create-action-context";
 import type { SkillListResponseOutput } from "next-vibe/agent/skills/definition";
+import { SkillCreateActionProvider } from "next-vibe/agent/skills/list/create-action-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -29,7 +29,9 @@ import { scopedTranslation } from "./i18n";
 // Lazy-load the skills content to avoid circular dependency TDZ in SSR.
 // skills/definition.ts has a heavy import tree that creates cycles when
 // imported at module top-level from a page component.
-const SkillsContent = lazy(() => import("next-vibe/agent/skills/directory"));
+const SkillsContent = lazy(
+  () => import("next-vibe/agent/skills/list/directory"),
+);
 
 interface SkillsPageClientProps {
   locale: CountryLanguage;

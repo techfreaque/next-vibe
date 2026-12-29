@@ -2310,7 +2310,7 @@ export class ImageGenerationRepository {
       ctx.toolExecutionContext.resolvedMediaSelections?.imageGenModelSelection;
     if (!sel && userId) {
       const { resolveSkillFavoriteContext } =
-        await import("../../skills/resolver");
+        await import("../../skills/resolve/resolver");
       const { ModalityResolver } =
         await import("../../ai-stream/repository/model-choice/modality-resolver");
       const { favorite, skill } = await resolveSkillFavoriteContext({

@@ -46,7 +46,7 @@ void mock.module("next-vibe/database", () => ({
 void mock.module("../../skills/favorites/list-invalidation", () => ({
   publishFavoritesListChange,
 }));
-void mock.module("../../skills/list-invalidation", () => ({
+void mock.module("../../skills/list/list-invalidation", () => ({
   publishSkillListChange,
 }));
 

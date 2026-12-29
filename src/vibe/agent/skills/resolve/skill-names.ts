@@ -6,9 +6,9 @@ import { closestNames } from "next-vibe/execute-tool/repository/closest-names";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { generateSlug } from "../chat/slugify";
-import { DEFAULT_SKILLS } from "./config";
-import { customSkills } from "./db";
+import { generateSlug } from "../../chat/slugify";
+import { DEFAULT_SKILLS } from "../config";
+import { customSkills } from "../db";
 
 /** Skills one refusal names. */
 const NAMED_SKILLS_LIMIT = 8;

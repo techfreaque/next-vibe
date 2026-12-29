@@ -9,7 +9,7 @@ import {
 } from "../../../ai-stream/models";
 import { getEnvAvailability } from "../../../availability/env-availability";
 import { calculateCreditCost } from "../../../models/models";
-import { pickSkillVariant } from "../../pick-variant";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import { THEA_VARIANTS } from "../_shared/companion-selections";
 import { theaDreamerSkill } from "./skill";
 

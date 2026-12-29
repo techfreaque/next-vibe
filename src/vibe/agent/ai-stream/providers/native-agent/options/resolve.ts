@@ -18,7 +18,7 @@ import { chatFavorites } from "../../../../skills/favorites/db";
 import {
   resolveTurnSlot,
   type TurnSlotParams,
-} from "../../../../skills/turn-slot";
+} from "../../../../skills/resolve/turn-slot";
 import {
   type ChatModelId,
   type ChatModelOption,

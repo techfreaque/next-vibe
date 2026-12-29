@@ -10,7 +10,7 @@ import { HelpRepository } from "../../../help-tool/repository";
 import { createEndpointLogger } from "../../../logger/server";
 import { Platform } from "../../../platforms/platforms";
 import { createE2ECreditUser } from "../../ai-stream/testing/e2e-credit-user";
-import { resolveAgentContext } from "../../skills/resolve-context";
+import { resolveAgentContext } from "../../skills/resolve/resolve-context";
 import { WEB_SEARCH_ALIAS } from "../../tools/web-search/constants";
 import { scopedTranslation } from "./i18n";
 import { ChatSettingsRepository } from "./repository";

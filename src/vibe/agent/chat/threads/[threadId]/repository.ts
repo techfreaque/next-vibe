@@ -31,7 +31,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
-import { shownSlotId, storableSlotId } from "../../../skills/turn-slot";
+import { shownSlotId, storableSlotId } from "../../../skills/resolve/turn-slot";
 import { chatFolders, chatThreads } from "../../db";
 import { ThreadStatus, ThreadStreamingState } from "../../enum";
 import { createFolderContentsEmitter } from "../../folder-contents/[rootFolderId]/emitter";

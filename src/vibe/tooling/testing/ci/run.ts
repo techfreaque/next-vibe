@@ -23,7 +23,7 @@ import { EXCLUDED_NAMES, EXCLUDED_TESTS } from "./excluded-tests";
 
 // These suites modify service-wide state, so normal per-account isolation
 // cannot prevent them from interfering with other test files.
-const SKILL_CREATOR_REPLAY = "src/vibe/agent/skills/skill.test.ts";
+const SKILL_CREATOR_REPLAY = "src/vibe/agent/skills/create/skill.test.ts";
 const DRAIN_HANDOFF_REPLAY =
   "src/vibe/agent/ai-stream/stream/tests/route.drain-handoff.test.ts";
 const ISOLATED_DATABASE_TESTS = new Set([

@@ -11,7 +11,7 @@ import {
 } from "../../../../core/execution-context";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { startChatMediaNames } from "../../../chat/storage/chat-media-names";
-import type { resolveAgentContext } from "../../../skills/resolve-context";
+import type { resolveAgentContext } from "../../../skills/resolve/resolve-context";
 import type { ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { mediaModelsNote } from "../context/media-models-note";

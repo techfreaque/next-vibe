@@ -1200,7 +1200,7 @@ export class TaskCompletion {
   ): Promise<ChatModelId | null> {
     const userId = !user.isPublic ? user.id : undefined;
     const { resolveSkillFavoriteContext } =
-      await import("../../agent/skills/resolver");
+      await import("../../agent/skills/resolve/resolver");
     const { resolveChatModelId } =
       await import("../../agent/ai-stream/repository/model-choice/modality-resolver");
 

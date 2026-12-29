@@ -627,7 +627,7 @@ export async function tanstackLoader({
   // Selector button structure - otherwise React hydration fails and causes a blank flash.
   if (initialSkillData === null && !initialSettingsData?.selectedSkill) {
     const { buildDefaultSkillFacts } =
-      await import("next-vibe/agent/skills/default-skill-response");
+      await import("next-vibe/agent/skills/default-skills/_shared/default-skill-response");
     const thea = buildDefaultSkillFacts("thea", locale);
     initialSkillData = thea && { ...thea, systemPrompt: null };
   }

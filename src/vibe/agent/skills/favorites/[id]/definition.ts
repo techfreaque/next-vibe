@@ -67,7 +67,7 @@ import {
   ModelSelectionType,
   PriceLevel,
 } from "../../enum";
-import { pickSkillVariant } from "../../pick-variant";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import {
   FAVORITE_DELETE_ALIAS,
   FAVORITE_GET_ALIAS,

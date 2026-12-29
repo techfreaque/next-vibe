@@ -74,7 +74,6 @@ import { parseSkillId } from "../chat/slugify";
 import { getAvailableChatModelCount } from "../models/all-models";
 import { ViewerModelCreditDisplay } from "../models/widget/model-credit-display";
 import skillDetailDefinitions from "./[id]/definition";
-import { useSkillCreateActionRef } from "./create-action-context";
 import type definition from "./definition";
 import type { SkillListItem } from "./definition";
 import { SkillOwnershipType, SkillSourceFilter, SkillTrustLevel } from "./enum";
@@ -82,7 +81,8 @@ import { getBestChatModelForFavorite } from "./favorites/[id]/definition";
 import { useAddToFavorites, useFavoriteCreate } from "./favorites/create/hooks";
 import { useChatFavorites } from "./favorites/hooks/hooks";
 import type { SkillsT } from "./i18n";
-import { pickSkillVariant } from "./pick-variant";
+import { useSkillCreateActionRef } from "./list/create-action-context";
+import { pickSkillVariant } from "./variants/pick-variant";
 
 /**
  * Props for custom widget

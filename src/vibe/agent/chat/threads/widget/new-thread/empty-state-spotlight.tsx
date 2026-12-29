@@ -75,7 +75,7 @@ import {
   scopedTranslation as skillsScopedTranslation,
   type SkillsT,
 } from "../../../../skills/i18n";
-import { getSkillVariantLabel } from "../../../../skills/variant-label";
+import { getSkillVariantLabel } from "../../../../skills/variants/variant-label";
 import { getDefaultFolderConfig } from "../../../config";
 import { useModelSelectorState } from "../../../model-selector-state";
 import { useChatSettings } from "../../../settings/hooks";

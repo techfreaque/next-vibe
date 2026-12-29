@@ -1,6 +1,6 @@
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 
-import type { SkillToolConfigItem } from "./constants";
+import type { SkillToolConfigItem } from "../constants";
 
 /**
  * Whether a skill's own tool list lets the model call `toolId`. No list means

@@ -109,7 +109,7 @@ async function pickedModel(
   }
   const [{ resolveSkillFavoriteContext }, { ModalityResolver }, studio] =
     await Promise.all([
-      import("../../agent/skills/resolver"),
+      import("../../agent/skills/resolve/resolver"),
       import("../../agent/ai-stream/repository/model-choice/modality-resolver"),
       import("../../agent/media/media-studio/defaults/repository").then(
         ({ StudioDefaultsRepository }) =>

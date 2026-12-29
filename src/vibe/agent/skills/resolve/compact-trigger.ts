@@ -8,8 +8,8 @@
  * and route cap are applied by resolveEffectiveCompactTrigger.
  */
 
-import { parseSkillId } from "../chat/slugify";
-import { DEFAULT_SKILLS } from "./config";
+import { parseSkillId } from "../../chat/slugify";
+import { DEFAULT_SKILLS } from "../config";
 
 export function getBuiltInCompactTrigger(
   rawSkillId: string | null | undefined,

@@ -6,7 +6,7 @@ import type { UseEndpointOptions } from "next-vibe/unified-ui/hooks/endpoint-typ
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { isValidSkillLookupId, parseSkillId } from "../../chat/slugify";
-import type { SkillFacts } from "../default-skill-response";
+import type { SkillFacts } from "../default-skills/_shared/default-skill-response";
 import type definitions from "./definition";
 
 type SkillEndpoint = typeof definitions;

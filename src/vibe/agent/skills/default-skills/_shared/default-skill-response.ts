@@ -10,15 +10,15 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import { parseSkillId } from "../chat/slugify";
-import type { SkillGetResponseOutput } from "./[id]/definition";
-import { getBuiltInCompactTrigger } from "./compact-trigger";
-import { DEFAULT_SKILLS, NO_SKILL, type SkillVariant } from "./config";
-import { NO_SKILL_ID } from "./constants";
-import { SkillOwnershipType } from "./enum";
-import { scopedTranslation } from "./i18n";
-import { storedTools } from "./stored-tools";
-import { getSkillVariantLabel } from "./variant-label";
+import { parseSkillId } from "../../../chat/slugify";
+import type { SkillGetResponseOutput } from "../../[id]/definition";
+import { DEFAULT_SKILLS, NO_SKILL, type SkillVariant } from "../../config";
+import { NO_SKILL_ID } from "../../constants";
+import { SkillOwnershipType } from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import { getBuiltInCompactTrigger } from "../../resolve/compact-trigger";
+import { storedTools } from "../../resolve/stored-tools";
+import { getSkillVariantLabel } from "../../variants/variant-label";
 
 /** A skill as the chat shows it: everything but its prompt. */
 export type SkillFacts = Omit<SkillGetResponseOutput, "systemPrompt">;

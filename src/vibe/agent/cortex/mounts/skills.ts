@@ -19,9 +19,9 @@ import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { db, trackPendingDbWork } from "next-vibe/database";
 
 import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
+import { refuseLoosenedGuardrails } from "../../skills/[id]/guardrail-changes";
 import { publishFavoritesListChange } from "../../skills/favorites/list-invalidation";
-import { refuseLoosenedGuardrails } from "../../skills/guardrail-changes";
-import { publishSkillListChange } from "../../skills/list-invalidation";
+import { publishSkillListChange } from "../../skills/list/list-invalidation";
 import type {
   LiveMountIndex,
   MountWriteContext,

@@ -1,6 +1,6 @@
 import { getStoredToolName } from "next-vibe/core/core-utils/path";
 
-import type { ToolConfigItem } from "../chat/settings/definition";
+import type { ToolConfigItem } from "../../chat/settings/definition";
 
 /**
  * A stored tool list as it counts today: a renamed tool under its present

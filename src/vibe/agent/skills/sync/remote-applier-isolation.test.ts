@@ -39,15 +39,15 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { cortexNodes } from "../cortex/db";
-import * as cortexEmbeddings from "../cortex/embeddings/auto-embed";
-import { CortexNodeType } from "../cortex/enum";
-import type { SkillCreateRequestOutput } from "./create/definition";
-import { SkillPublishRepository } from "./[id]/publish/repository";
-import publishDefinitions from "./[id]/publish/definition";
-import { SkillVoteRepository } from "./[id]/vote/repository";
-import { TEST_SKILL_NAME_PREFIX } from "./constants";
-import { customSkills } from "./db";
+import { cortexNodes } from "../../cortex/db";
+import * as cortexEmbeddings from "../../cortex/embeddings/auto-embed";
+import { CortexNodeType } from "../../cortex/enum";
+import type { SkillCreateRequestOutput } from "../create/definition";
+import { SkillPublishRepository } from "../[id]/publish/repository";
+import publishDefinitions from "../[id]/publish/definition";
+import { SkillVoteRepository } from "../[id]/vote/repository";
+import { TEST_SKILL_NAME_PREFIX } from "../constants";
+import { customSkills } from "../db";
 import {
   SkillCategory,
   SkillOwnershipType,
@@ -55,14 +55,14 @@ import {
   SkillSourceFilter,
   SkillTrustLevel,
   SkillVoteDirection,
-} from "./enum";
-import { chatFavorites } from "./favorites/db";
-import { VariantsMode } from "./favorites/enum";
-import { type SyncedFavorite } from "./favorites/sync-provider";
-import { SkillsRepository } from "./repository";
-import { isSkillVisibleToUser } from "./resolver";
-import { dev as seedDevSkills } from "./seeds";
-import { skillsSyncProvider } from "./sync-provider";
+} from "../enum";
+import { chatFavorites } from "../favorites/db";
+import { VariantsMode } from "../favorites/enum";
+import { type SyncedFavorite } from "../favorites/sync-provider";
+import { SkillsRepository } from "../repository";
+import { isSkillVisibleToUser } from "../resolve/resolver";
+import { dev as seedDevSkills } from "../seeds";
+import { skillsSyncProvider } from "../sync-provider";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const stamp = Date.now();

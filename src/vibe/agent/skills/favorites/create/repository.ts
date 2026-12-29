@@ -33,8 +33,8 @@ import {
   parseSkillId,
 } from "../../../chat/slugify";
 import { DEFAULT_SKILLS } from "../../config";
-import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
+import { pickSkillVariant } from "../../variants/pick-variant";
 import { chatFavorites } from "../db";
 import { isCompanionSkillId } from "../default-companion";
 import { favoriteSettingsKey } from "../identical";

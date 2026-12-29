@@ -154,7 +154,8 @@ export async function handleIncomingToolRequest(
   );
   // Dynamic: the skills resolver pulls the model catalog; keep it off this
   // module's static graph (same reason as the i18n import below).
-  const { isSkillVisibleToUser } = await import("../../agent/skills/resolver");
+  const { isSkillVisibleToUser } =
+    await import("../../agent/skills/resolve/resolver");
   const claimedSkillId = roundtrip.callerSkillId;
   const callerSkillId =
     claimedSkillId &&

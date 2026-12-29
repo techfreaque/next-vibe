@@ -23,7 +23,7 @@ import * as inferenceState from "next-vibe/remote-connection/inference-state";
 import { ChatMessageRole } from "../../chat/enum";
 import { THREAD_RENAME_ALIAS } from "../../chat/threads/rename/constants";
 import { NO_SKILL_ID } from "../../skills/constants";
-import { resolveAgentContext } from "../../skills/resolve-context";
+import { resolveAgentContext } from "../../skills/resolve/resolve-context";
 import { ChatModelId, getChatModelById } from "../models";
 import { AiStreamRepository } from "../repository";
 import { HeadlessRun } from "./headless-run";

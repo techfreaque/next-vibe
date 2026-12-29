@@ -610,7 +610,7 @@ export class HelpRepository {
         }
       }
       const { resolveAgentContext } =
-        await import("../agent/skills/resolve-context");
+        await import("../agent/skills/resolve/resolve-context");
       const context = await resolveAgentContext({
         favoriteId: toolExecutionContext.favoriteId,
         skillId: toolExecutionContext.skillId,

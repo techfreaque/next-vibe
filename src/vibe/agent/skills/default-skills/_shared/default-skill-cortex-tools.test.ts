@@ -7,7 +7,7 @@ import {
   AGENT_SAY_ALIAS,
   AGENT_STOP_ALIAS,
   AI_RUN_ALIAS,
-} from "../ai-stream/run/constants";
+} from "../../../ai-stream/run/constants";
 import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_DELETE_ALIAS,
@@ -21,16 +21,16 @@ import {
   CORTEX_SEARCH_ALIAS,
   CORTEX_TREE_ALIAS,
   CORTEX_WRITE_ALIAS,
-} from "../cortex/constants";
-import { IMAGE_GEN_ALIAS } from "../media/image-generation/constants";
-import { MUSIC_GEN_ALIAS } from "../media/music-generation/constants";
-import { VIDEO_GEN_ALIAS } from "../media/video-generation/constants";
-import { COMPANION_SKILLS, DEFAULT_SKILLS } from "./config";
-import { type SkillToolConfigItem, SKILLS_LIST_ALIAS, tool } from "./constants";
-import { delegationTools, workspaceTools } from "./default-skills/_shared/workspace-tools";
-import { SkillCategory } from "./enum";
-import { FAVORITES_LIST_ALIAS } from "./favorites/constants";
-import { skillListAllowsTool } from "./tool-access";
+} from "../../../cortex/constants";
+import { IMAGE_GEN_ALIAS } from "../../../media/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "../../../media/music-generation/constants";
+import { VIDEO_GEN_ALIAS } from "../../../media/video-generation/constants";
+import { COMPANION_SKILLS, DEFAULT_SKILLS } from "../../config";
+import { type SkillToolConfigItem, SKILLS_LIST_ALIAS, tool } from "../../constants";
+import { delegationTools, workspaceTools } from "./workspace-tools";
+import { SkillCategory } from "../../enum";
+import { FAVORITES_LIST_ALIAS } from "../../favorites/constants";
+import { skillListAllowsTool } from "../../resolve/tool-access";
 
 const workspaceWhitelists: Partial<Record<string, SkillToolConfigItem[]>> = {
   "deployment-agent": workspaceTools("publish"),

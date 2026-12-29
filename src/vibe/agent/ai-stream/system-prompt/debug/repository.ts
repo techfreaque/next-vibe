@@ -47,8 +47,8 @@ import {
 import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
 import { mediaRefusalQuote } from "../../../models/media-refusal";
 import { getModelPrice } from "../../../models/models";
-import { resolveSkillFavoriteContext } from "../../../skills/resolver";
-import { resolveTurnSlot } from "../../../skills/turn-slot";
+import { resolveSkillFavoriteContext } from "../../../skills/resolve/resolver";
+import { resolveTurnSlot } from "../../../skills/resolve/turn-slot";
 import type { ChatModelId } from "../../models";
 import {
   type BridgeContext,

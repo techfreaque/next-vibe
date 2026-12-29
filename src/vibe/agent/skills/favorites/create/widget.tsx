@@ -112,8 +112,8 @@ import { DEFAULT_SKILLS } from "../../config";
 import { NO_SKILL_ID } from "../../constants";
 import { ModelSelectionType, SkillOwnershipType } from "../../enum";
 import { scopedTranslation as skillsScopedTranslation } from "../../i18n";
-import { pickSkillVariant } from "../../pick-variant";
-import { getSkillVariantLabel } from "../../variant-label";
+import { pickSkillVariant } from "../../variants/pick-variant";
+import { getSkillVariantLabel } from "../../variants/variant-label";
 import { useIsAddMode } from "./add-mode-context";
 import type definition from "./definition";
 

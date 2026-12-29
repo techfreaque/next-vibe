@@ -68,8 +68,14 @@ import {
   buildFavoriteConfig,
   resolveFavoriteConfig,
 } from "../../../skills/favorites/repository";
-import { resolveFavorite, resolveSkillVariant } from "../../../skills/resolver";
-import { skillIdForName, skillNamesFor } from "../../../skills/skill-names";
+import {
+  resolveFavorite,
+  resolveSkillVariant,
+} from "../../../skills/resolve/resolver";
+import {
+  skillIdForName,
+  skillNamesFor,
+} from "../../../skills/resolve/skill-names";
 import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,

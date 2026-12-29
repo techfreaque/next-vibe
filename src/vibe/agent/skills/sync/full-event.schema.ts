@@ -3,18 +3,18 @@
 import { iconSchema } from "next-vibe/core/definition/common.schema";
 import { z } from "zod";
 
-import { chatModelSelectionSchema } from "../ai-stream/models";
+import { chatModelSelectionSchema } from "../../ai-stream/models";
 import {
   audioVisionModelSelectionSchema,
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
-} from "../ai-stream/vision-models";
-import { imageGenModelSelectionSchema } from "../media/image-generation/models";
-import { musicGenModelSelectionSchema } from "../media/music-generation/models";
-import { sttModelSelectionSchema } from "../media/speech-to-text/models";
-import { voiceModelSelectionSchema } from "../media/text-to-speech/models";
-import { videoGenModelSelectionSchema } from "../media/video-generation/models";
-import { SkillCategory, SkillOwnershipType, SkillType } from "./enum";
+} from "../../ai-stream/vision-models";
+import { imageGenModelSelectionSchema } from "../../media/image-generation/models";
+import { musicGenModelSelectionSchema } from "../../media/music-generation/models";
+import { sttModelSelectionSchema } from "../../media/speech-to-text/models";
+import { voiceModelSelectionSchema } from "../../media/text-to-speech/models";
+import { videoGenModelSelectionSchema } from "../../media/video-generation/models";
+import { SkillCategory, SkillOwnershipType, SkillType } from "../enum";
 
 const toolRefSchema = z.object({
   toolId: z.string(),

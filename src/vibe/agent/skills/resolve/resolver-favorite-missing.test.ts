@@ -5,7 +5,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import * as favorites from "./favorites/repository";
+import * as favorites from "../favorites/repository";
 import { resolveFavorite } from "./resolver";
 
 it("identifies which owner-scoped favorite lookup missed", async () => {

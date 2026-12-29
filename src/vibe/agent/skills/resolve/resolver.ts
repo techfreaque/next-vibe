@@ -14,21 +14,21 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ChatModelId } from "../ai-stream/models";
-import { getBestChatModel, pickedChatModelId } from "../ai-stream/models";
-import type { BridgeSkill } from "../ai-stream/repository/model-choice/modality-resolver";
-import { getEnvAvailability } from "../availability/env-availability";
-import { isSkillVariantId, isUuid, parseSkillId } from "../chat/slugify";
-import type { Skill } from "./config";
-import { DEFAULT_SKILLS } from "./config";
-import { NO_SKILL_ID } from "./constants";
-import { isFiltersSelection, isManualSelection } from "./create/definition";
-import type { CustomSkill, SkillToolGuardrails } from "./db";
-import { customSkills, publicCustomSkillCondition } from "./db";
-import type { FavoriteConfig } from "./favorites/db";
-import { resolveFavoriteConfig } from "./favorites/repository";
+import type { ChatModelId } from "../../ai-stream/models";
+import { getBestChatModel, pickedChatModelId } from "../../ai-stream/models";
+import type { BridgeSkill } from "../../ai-stream/repository/model-choice/modality-resolver";
+import { getEnvAvailability } from "../../availability/env-availability";
+import { isSkillVariantId, isUuid, parseSkillId } from "../../chat/slugify";
+import type { Skill } from "../config";
+import { DEFAULT_SKILLS } from "../config";
+import { NO_SKILL_ID } from "../constants";
+import { isFiltersSelection, isManualSelection } from "../create/definition";
+import type { CustomSkill, SkillToolGuardrails } from "../db";
+import { customSkills, publicCustomSkillCondition } from "../db";
+import type { FavoriteConfig } from "../favorites/db";
+import { resolveFavoriteConfig } from "../favorites/repository";
+import { pickSkillVariant } from "../variants/pick-variant";
 import { getStoredSkillMediaDefaults } from "./media-defaults";
-import { pickSkillVariant } from "./pick-variant";
 
 /**
  * Raw custom-skill config columns used by the ai-stream setup cascades

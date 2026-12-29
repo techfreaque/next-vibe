@@ -8,8 +8,8 @@ import {
 } from "../../../../core/execution-context";
 import { approvedMediaModels } from "../../../../execute-tool/repository/picked-media-model";
 import { aimlapiSafetyIdentifier } from "../../../media/shared/aimlapi-safety-identifier";
-import type { resolveAgentContext } from "../../../skills/resolve-context";
-import type { resolveTurnSlot } from "../../../skills/turn-slot";
+import type { resolveAgentContext } from "../../../skills/resolve/resolve-context";
+import type { resolveTurnSlot } from "../../../skills/resolve/turn-slot";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamSetupParams } from "./setup";
 

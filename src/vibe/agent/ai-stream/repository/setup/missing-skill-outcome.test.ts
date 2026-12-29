@@ -8,7 +8,7 @@ import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import * as favoritesRepo from "../../../skills/favorites/repository";
-import * as skillResolver from "../../../skills/resolver";
+import * as skillResolver from "../../../skills/resolve/resolver";
 import { scopedTranslation } from "../../stream/i18n";
 import { resolveModelSkill } from "../model-choice/modality-resolver";
 

@@ -29,7 +29,7 @@ import {
 } from "../../db";
 import type { SkillVoteDirectionValue } from "../../enum";
 import { SkillTrustLevel, SkillVoteDirection } from "../../enum";
-import { publishSkillListChange } from "../../list-invalidation";
+import { publishSkillListChange } from "../../list/list-invalidation";
 import { SkillsRepository } from "../../repository";
 import voteDefinitions, {
   type SkillVotePostRequestOutput,
