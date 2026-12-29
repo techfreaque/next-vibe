@@ -123,6 +123,20 @@ Task History (`cron-history`) marks every run S2 took over. Its data field
 runner. The five-minute silence alert ignores runs S2 took over, so it still
 reports a stopped S1.
 
+A task that was idle when S1 stopped runs on S2 after its overdue time. A task
+S1 was working on is released first: the watchdog ends a run without progress
+after 15 minutes, or two minutes after the task's own time limit if that is
+later. S2 then runs it again. What was done stays done:
+
+- **Refunds and credits** are asked for or booked under a fixed key, so each
+  arrives once.
+- **Mails** are recorded before they leave. Nobody gets one twice. The one
+  person whose mail was leaving at that moment may get none. Everyone after
+  that person gets theirs from S2.
+- **Recurring invoices** are written once. The mail with the invoice that was
+  leaving at that moment may be missing: send it again from the invoice.
+- **Provider lookups** such as the model catalog scan start over.
+
 ## Failover and rejoin
 
 Use `ha-failover status` for role, replication and peer reachability.
