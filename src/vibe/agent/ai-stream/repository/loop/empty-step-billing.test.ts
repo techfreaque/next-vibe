@@ -1473,6 +1473,36 @@ async function abortWith(
   return harness;
 }
 
+it.each([
+  { agent: "still at work", ended: false },
+  { agent: "that reported its end", ended: true },
+])(
+  "bills a failed turn without waiting for a native agent $agent",
+  async ({ ended }) => {
+    const model = ChatModelId.NATIVE_CLAUDE_HAIKU;
+    const { loop } = setup(model, "");
+    const meter = new NativeRunMeter(getChatModelById(model));
+    loop.p.nativeMeter = meter;
+    meter.liveTurnStarted();
+    // An agent at work ends only when it is told to.
+    meter.signal.addEventListener("abort", () => meter.liveTurnSettled());
+    if (ended) {
+      meter.observe({
+        type: "turn-end",
+        status: "completed",
+        finalText: "",
+      });
+      setTimeout(() => meter.liveTurnSettled(), 0);
+    }
+    const { wasHandled } = await runAbortHandler(
+      loop,
+      new Error("fixture: the answer could not be saved"),
+    );
+    expect(wasHandled).toBe(false);
+    expect(meter.signal.aborted).toBe(!ended);
+  },
+);
+
 describe("cut-off step on abort", () => {
   it.each([
     { settlement: "list-price debit", waiveDebit: false, activePartial: true },
@@ -1512,10 +1542,10 @@ describe("cut-off step on abort", () => {
       const metadata = spyOn(ctx.dbWriter, "writeTokenMetadataOnly");
       const tokens = spyOn(ctx.dbWriter, "emitTokensUpdated");
       const waiting = Promise.withResolvers<void>();
-      const waitForLiveTurn = meter.waitForLiveTurn.bind(meter);
-      spyOn(meter, "waitForLiveTurn").mockImplementation(() => {
+      const endLiveTurn = meter.endLiveTurn.bind(meter);
+      spyOn(meter, "endLiveTurn").mockImplementation(() => {
         waiting.resolve();
-        return waitForLiveTurn();
+        return endLiveTurn();
       });
       meter.liveTurnStarted();
       meter.observe({ type: "text-delta", blockId: "answer", text: content });

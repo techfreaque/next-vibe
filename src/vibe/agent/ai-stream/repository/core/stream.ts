@@ -10,6 +10,7 @@ import type { FinishReason } from "ai";
 import { and, eq, isNull, like, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
@@ -717,7 +718,7 @@ export interface ClearStreamingResult {
   superseded?: boolean;
 }
 
-export async function clearStreamingState(
+export function clearStreamingState(
   threadId: string,
   logger: EndpointLogger,
   user: JwtPayloadType,
@@ -728,6 +729,20 @@ export async function clearStreamingState(
    * stream (queued turn, revival) becomes a no-op instead of clobbering it.
    * undefined = unowned clear (external reconcilers, user cancel).
    */
+  ownerRunId: string | undefined,
+): Promise<ClearStreamingResult> {
+  const settle = (): Promise<ClearStreamingResult> =>
+    settleStreamingState(threadId, logger, user, ownerRunId);
+  // Bound to its run it can be repeated. Unowned, it could end a newer run.
+  return ownerRunId === undefined
+    ? settle()
+    : repeatAfterConnectionLoss("end of run", settle, logger, { threadId });
+}
+
+async function settleStreamingState(
+  threadId: string,
+  logger: EndpointLogger,
+  user: JwtPayloadType,
   ownerRunId: string | undefined,
 ): Promise<ClearStreamingResult> {
   const now = new Date();

@@ -213,7 +213,15 @@ export class NativeRunMeter implements NativeRunMeterPort {
     this.liveTurn?.resolve();
   }
 
-  async waitForLiveTurn(): Promise<void> {
+  /**
+   * Resolves when the agent has ended. The charge asks for this once nobody
+   * reads the run any more: an agent still at work is stopped, because its
+   * next tool call would wait for an answer that never comes.
+   */
+  async endLiveTurn(): Promise<void> {
+    if (this.liveTurn && !this.finished) {
+      this.stop();
+    }
     await this.liveTurn?.promise;
   }
 
@@ -328,7 +336,7 @@ export class NativeRunMeter implements NativeRunMeterPort {
     });
   }
 
-  /** Ask the provider to end the run (credits cannot pay another request). */
+  /** Ask the provider to end the run: its budget is spent or nobody reads it any more. */
   stop(): void {
     if (!this.controller.signal.aborted) {
       this.controller.abort();

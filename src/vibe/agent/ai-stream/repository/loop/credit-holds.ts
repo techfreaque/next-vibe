@@ -842,7 +842,7 @@ export class TurnCreditHolds {
     if (!nativeMeter || !nativePacingReservation) {
       return;
     }
-    await nativeMeter.waitForLiveTurn();
+    await nativeMeter.endLiveTurn();
     const reading = nativeMeter.reading();
     const persisted = await finishNativePacingReservation(
       nativePacingReservation,

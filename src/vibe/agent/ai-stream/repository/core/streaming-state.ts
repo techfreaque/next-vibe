@@ -26,6 +26,7 @@ import "server-only";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { repeatAfterConnectionLoss } from "next-vibe/database/connection-loss";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
@@ -233,25 +234,31 @@ export async function releaseThreadRun(
   logger: EndpointLogger,
 ): Promise<ThreadStreamingState | null> {
   releaseOwnedRun(claim.runId);
-  const [released] = await db
-    .update(chatThreads)
-    .set({
-      streamingState: sql`CASE
+  const [released] = await repeatAfterConnectionLoss(
+    "release of an early claim",
+    () =>
+      db
+        .update(chatThreads)
+        .set({
+          streamingState: sql`CASE
       WHEN ${chatThreads.streamingState} = ${ThreadStreamingState.WAITING}
       THEN ${ThreadStreamingState.WAITING}
       ELSE ${claim.restoreState}
     END`,
-      streamingRunId: null,
-      streamingHeartbeatAt: null,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(chatThreads.id, claim.threadId),
-        eq(chatThreads.streamingRunId, claim.runId),
-      ),
-    )
-    .returning({ state: chatThreads.streamingState });
+          streamingRunId: null,
+          streamingHeartbeatAt: null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(chatThreads.id, claim.threadId),
+            eq(chatThreads.streamingRunId, claim.runId),
+          ),
+        )
+        .returning({ state: chatThreads.streamingState }),
+    logger,
+    { threadId: claim.threadId },
+  );
   if (released) {
     await emitStreamingState({
       threadId: claim.threadId,

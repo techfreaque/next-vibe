@@ -3604,6 +3604,7 @@ export class AiStreamRepository {
           controller: streamAbortController,
         });
 
+      let threadReleased = false;
       const finalizeStream = async (
         setPhase: (phase: ActiveRunPhase) => void,
       ): Promise<void> => {
@@ -3730,6 +3731,7 @@ export class AiStreamRepository {
         if (lease.claim && !clearResult.superseded) {
           await clearSettledBackgroundHeartbeat(threadResultThreadId);
         }
+        threadReleased = true;
         if (incognitoDelivery && !clearResult.superseded) {
           await incognitoDelivery.finish(clearResult.state);
         }
@@ -3979,30 +3981,41 @@ export class AiStreamRepository {
                 }
               } finally {
                 try {
-                  if (kind === "interactive") {
-                    await finalizeStream(setPhase).catch(
-                      async (error: Error) => {
-                        logger.error("[AI Stream] Stream finalization failed", {
-                          error:
-                            error instanceof Error
-                              ? error.message
-                              : String(error),
-                          threadId: threadResultThreadId,
-                        });
-                        // Keep clients from staying in streaming/aborting if DB cleanup failed.
-                        await emitStreamFinished({
-                          threadId: threadResultThreadId,
-                          state: ThreadStreamingState.IDLE,
-                          updatedAt: new Date(),
-                          rootFolderId: data.rootFolderId,
+                  await finalizeStream(setPhase).catch(async (error: Error) => {
+                    logger.error("[AI Stream] Stream finalization failed", {
+                      error: parseError(error).message,
+                      threadId: threadResultThreadId,
+                    });
+                    // The thread must not stay marked as running.
+                    const released = threadReleased
+                      ? null
+                      : await clearStreamingState(
+                          threadResultThreadId,
                           logger,
                           user,
+                          toolExecutionContext.streamRunId,
+                        ).catch((releaseError: Error) => {
+                          logger.error(
+                            "[AI Stream] Thread release failed",
+                            parseError(releaseError),
+                            { threadId: threadResultThreadId },
+                          );
+                          return null;
                         });
-                      },
-                    );
-                  } else {
-                    await finalizeStream(setPhase);
-                  }
+                    if (!released?.superseded) {
+                      await emitStreamFinished({
+                        threadId: threadResultThreadId,
+                        state: released?.state ?? ThreadStreamingState.IDLE,
+                        updatedAt: released?.updatedAt ?? new Date(),
+                        rootFolderId: data.rootFolderId,
+                        logger,
+                        user,
+                      });
+                    }
+                    if (kind === "headless") {
+                      await Promise.reject(error);
+                    }
+                  });
                 } finally {
                   deregisterLocalRun();
                   if (!isIncognito && !user.isPublic) {

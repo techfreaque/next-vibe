@@ -631,7 +631,7 @@ export class StreamLoop implements StreamLoopState {
     const requestType = this.turnRequestType();
     if (nativeMeter) {
       // A native turn bills what its CLI measured, finished or not.
-      this.wireCharge ??= nativeMeter.waitForLiveTurn().then(async () => {
+      this.wireCharge ??= nativeMeter.endLiveTurn().then(async () => {
         const reserved = await this.creditHolds.settleNativeRun();
         return takeNativeWireCharge(nativeMeter, requestType, reserved);
       });
