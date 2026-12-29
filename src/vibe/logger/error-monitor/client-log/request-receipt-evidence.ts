@@ -145,6 +145,9 @@ async function httpAttemptReceipt(
       handlerReceiptStatus: handler.responseStatus ?? null,
       handlerReceiptClientDisconnected:
         handler.handlerClientDisconnected ?? null,
+      ...(handler.handlerCancelled !== undefined && {
+        handlerReceiptCancelled: handler.handlerCancelled,
+      }),
     }),
     ...(upload["serverReceipt"] === "found" && { edgeUploadReceipt: upload }),
     ...(ingressIdMismatch && { responseIngressIdMismatch: true }),

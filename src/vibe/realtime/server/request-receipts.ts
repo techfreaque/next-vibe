@@ -82,6 +82,7 @@ export interface RequestReceipt {
   attachmentLookupDenial?: string;
   handlerStage?: "csrf" | "body-limit" | "request-body" | "endpoint";
   handlerClientDisconnected?: boolean;
+  handlerCancelled?: boolean;
   redirectTarget?:
     | "missing"
     | "invalid"
@@ -155,6 +156,7 @@ const receiptSchema = z.object({
     .enum(["csrf", "body-limit", "request-body", "endpoint"])
     .optional(),
   handlerClientDisconnected: z.boolean().optional(),
+  handlerCancelled: z.boolean().optional(),
   redirectTarget: z
     .enum([
       "missing",
@@ -253,6 +255,7 @@ export function tracksBrowserHandlerReceipt(endpoint: string): boolean {
   return (
     endpoint === "analytics/web-vitals" ||
     endpoint === "vibe/agent/ai-stream/stream" ||
+    endpoint === "vibe/agent/ai-stream/cancel" ||
     endpoint === "vibe/agent/ai-stream/resume" ||
     endpoint === "vibe/agent/chat/threads/[threadId]/messages"
   );
@@ -411,6 +414,9 @@ export async function readRequestReceipt(
       ...(parsed.handlerStage && { handlerStage: parsed.handlerStage }),
       ...(parsed.handlerClientDisconnected !== undefined && {
         handlerClientDisconnected: parsed.handlerClientDisconnected,
+      }),
+      ...(parsed.handlerCancelled !== undefined && {
+        handlerCancelled: parsed.handlerCancelled,
       }),
       ...(parsed.redirectTarget && { redirectTarget: parsed.redirectTarget }),
       ...(parsed.upload ? { upload: parsed.upload } : {}),

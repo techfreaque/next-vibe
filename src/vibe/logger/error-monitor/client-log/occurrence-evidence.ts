@@ -31,6 +31,7 @@ const REQUEST_RECEIPT_KEYS = [
   "handlerReceiptStage",
   "handlerReceiptStatus",
   "handlerReceiptClientDisconnected",
+  "handlerReceiptCancelled",
   "pendingHandshakeReceiptOutcome",
   "failedHandshakeReceiptOutcome",
 ] as const;

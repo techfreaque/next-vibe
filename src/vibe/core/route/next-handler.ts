@@ -255,6 +255,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       "csrf";
     let traceAbort: (() => void) | undefined;
     let responseStatus: number | null = null;
+    let handlerCancelled: boolean | undefined;
     let expectedRefusal = false;
     const respondWithError = (
       error: ErrorResponseType,
@@ -862,6 +863,11 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
 
       // Wrap validated success result in NextResponse
       responseStatus = 200;
+      if (endpointPath === "vibe/agent/ai-stream/cancel") {
+        handlerCancelled = z
+          .object({ cancelled: z.boolean() })
+          .safeParse(result.data).data?.cancelled;
+      }
       const serverBuild = await readServerBuildId();
       return wrapSuccessResponse(result.data, 200, {
         ...result.headers,
@@ -934,6 +940,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             outcome: "api-handler-returned",
             handlerStage: traceStage,
             handlerClientDisconnected: request.signal.aborted,
+            ...(responseStatus === 200 &&
+              handlerCancelled !== undefined && { handlerCancelled }),
             responseStatus,
             receivedBytes: null,
             contentLength: null,
