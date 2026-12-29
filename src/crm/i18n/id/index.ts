@@ -598,6 +598,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Metrik alur penjualan",
+    period: "Periode laporan",
+    allSalespeople: "Semua staf penjualan",
     title: "Analisis pipeline",
     titleShort: "Analisis",
     description:

@@ -597,6 +597,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Indicadores do funil de vendas",
+    period: "Período do relatório",
+    allSalespeople: "Toda a equipa comercial",
     title: "Análise do funil",
     titleShort: "Análise",
     description:

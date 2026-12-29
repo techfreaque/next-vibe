@@ -595,6 +595,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Ukazovatele obchodných príležitostí",
+    period: "Obdobie prehľadu",
+    allSalespeople: "Všetci predajcovia",
     title: "Analýza lievika predaja",
     titleShort: "Analýza",
     description:

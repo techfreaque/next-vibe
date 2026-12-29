@@ -609,6 +609,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Indicateurs du suivi commercial",
+    period: "Période du rapport",
+    allSalespeople: "Toute l’équipe commerciale",
     title: "Analyse du pipeline",
     titleShort: "Analyse",
     description:

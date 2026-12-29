@@ -605,6 +605,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Wskaźniki lejka sprzedaży",
+    period: "Okres raportu",
+    allSalespeople: "Wszyscy sprzedawcy",
     title: "Analiza lejka sprzedaży",
     titleShort: "Analiza",
     description:

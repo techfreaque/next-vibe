@@ -104,7 +104,11 @@ function readView(answer: WidgetData | undefined): DashboardView | undefined {
 }
 
 /** The screen of every dashboard endpoint: shows its blocks and changes them. */
-export function SenseDashboardWidget(): JSX.Element {
+export function SenseDashboardWidget({
+  filters,
+}: {
+  filters?: JSX.Element;
+} = {}): JSX.Element {
   const { endpoint, t: translate } = useWidgetContext();
   const view = useWidgetSelector<CreateApiEndpointAny>()(readView);
   const response = useWidgetResponse();
@@ -126,6 +130,7 @@ export function SenseDashboardWidget(): JSX.Element {
           title={translate(endpoint.title)}
           message={response.message}
         />
+        {interactive && !embedded && filters}
       </WidgetShell>
     );
   }
@@ -174,7 +179,9 @@ export function SenseDashboardWidget(): JSX.Element {
         <Notice notice={view.notice} onOpen={canOpen} />
       ) : (
         <>
-          {interactive && !embedded && <PeriodChoice view={view} />}
+          {interactive &&
+            !embedded &&
+            (filters ?? <PeriodChoice view={view} />)}
           {editing ? (
             <EditableBlocks
               view={view}

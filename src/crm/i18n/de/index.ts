@@ -613,6 +613,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Kennzahlen zur Pipeline",
+    period: "Berichtszeitraum",
+    allSalespeople: "Alle Vertriebsmitarbeiter",
     title: "Pipeline-Auswertung",
     titleShort: "Auswertung",
     description:

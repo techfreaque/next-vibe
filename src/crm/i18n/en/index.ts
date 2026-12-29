@@ -591,6 +591,9 @@ export const translations = {
     },
   },
   pipelineReport: {
+    figures: "Pipeline figures",
+    period: "Reporting period",
+    allSalespeople: "All salespeople",
     title: "Pipeline analysis",
     titleShort: "Pipeline report",
     description:

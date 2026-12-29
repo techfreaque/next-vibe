@@ -13,7 +13,8 @@ import {
   type SenseStep,
 } from "../dashboard/schema";
 import { GraphResolution } from "../enum";
-import type { DataPoint } from "../shared/fields";
+import type { GraphNodeConfig } from "../graph/schema";
+import type { DataPoint, TimeRange } from "../shared/fields";
 import type { SenseResult } from "../views/contracts/schema";
 import {
   executeNode,
@@ -32,6 +33,9 @@ interface RunBlocksInput {
   blocks: readonly SenseBlock[];
   /** Selected on the dashboard. Wins over the period of a block. */
   period?: SensePeriod;
+  range?: TimeRange;
+  defaultRange?: TimeRange;
+  sourceParams?: GraphNodeConfig["params"];
   companyId?: string;
   actor: SenseActor;
   logger: EndpointLogger;
@@ -40,7 +44,7 @@ interface RunBlocksInput {
 
 interface SourceNode {
   tool: string;
-  period: SensePeriod;
+  range: TimeRange;
   figures: Set<string>;
 }
 
@@ -54,6 +58,9 @@ const GRANULARITY_RESOLUTION = {
 export async function runBlocks({
   blocks,
   period,
+  range,
+  defaultRange,
+  sourceParams,
   companyId,
   actor,
   logger,
@@ -78,11 +85,20 @@ export async function runBlocks({
 
   const nodes = new Map<string, SourceNode>();
   const placed = blocks.map((block) => {
-    const covered = period ?? block.period ?? "this-month";
-    const nodeId = [block.source.tool, covered].join("|");
+    const preset = period ?? block.period;
+    const covered =
+      range ??
+      (preset
+        ? sensePeriodRange(preset, now)
+        : (defaultRange ?? ctx.requestedRange));
+    const nodeId = [
+      block.source.tool,
+      covered.from.toISOString(),
+      covered.to.toISOString(),
+    ].join("|");
     const node: SourceNode = nodes.get(nodeId) ?? {
       tool: block.source.tool,
-      period: covered,
+      range: covered,
       figures: new Set(),
     };
     node.figures.add(block.source.figure);
@@ -93,11 +109,12 @@ export async function runBlocks({
   const problems = new Map<string, string>();
   await Promise.all(
     [...nodes].map(async ([nodeId, node]) => {
-      ctx.nodeRanges.set(nodeId, sensePeriodRange(node.period, now));
+      ctx.nodeRanges.set(nodeId, node.range);
       const config = {
         endpointPath: node.tool,
         persist: "never" as const,
         params: {
+          ...sourceParams,
           ...(companyId ? { companyId } : {}),
           figures: [...node.figures],
         },

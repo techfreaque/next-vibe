@@ -601,6 +601,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Indicadores del embudo de ventas",
+    period: "Período del informe",
+    allSalespeople: "Todo el equipo comercial",
     title: "Análisis del embudo",
     titleShort: "Análisis",
     description:

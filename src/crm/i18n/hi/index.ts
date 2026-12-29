@@ -583,6 +583,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "बिक्री पाइपलाइन के आँकड़े",
+    period: "रिपोर्ट की अवधि",
+    allSalespeople: "सभी बिक्री प्रतिनिधि",
     title: "पाइपलाइन एनालिसिस",
     titleShort: "एनालिसिस",
     description:

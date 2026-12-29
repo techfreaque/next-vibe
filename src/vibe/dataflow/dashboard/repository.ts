@@ -23,6 +23,8 @@ import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { runBlocks } from "../engine/blocks";
 import type { SenseActor } from "../engine/executor";
+import type { GraphNodeConfig } from "../graph/schema";
+import type { TimeRange } from "../shared/fields";
 import type { SenseLink } from "../views/contracts/schema";
 import { senseDashboards } from "./db";
 import { senseShapeOf } from "./fields";
@@ -56,6 +58,12 @@ export interface OpenDashboardInput {
   companyId: string | null;
   canShare: boolean;
   period?: SensePeriod;
+  /** Explicit dates override shared and per-block presets. */
+  range?: TimeRange;
+  /** Dates to use for blocks without their own preset. */
+  defaultRange?: TimeRange;
+  /** Dashboard filters forwarded to its sources. */
+  sourceParams?: GraphNodeConfig["params"];
   editing?: boolean;
   notice?: DashboardNotice;
   actions?: SenseLink[];
@@ -105,6 +113,9 @@ export class SenseDashboardRepository {
     companyId,
     canShare,
     period,
+    range,
+    defaultRange,
+    sourceParams,
     editing = false,
     notice,
     actions = [],
@@ -132,11 +143,15 @@ export class SenseDashboardRepository {
       : await runBlocks({
           blocks: blocks.map(({ block }) => block),
           period,
+          range,
+          defaultRange,
+          sourceParams,
           companyId: companyId ?? undefined,
           actor,
           logger,
         });
-    const range = period ? sensePeriodRange(period) : null;
+    const shownRange =
+      range ?? (period ? sensePeriodRange(period) : defaultRange);
     return success({
       view: {
         dashboard: shipped.dashboard,
@@ -146,8 +161,11 @@ export class SenseDashboardRepository {
         origin: layout.origin,
         canShare,
         period: period ?? null,
-        range: range
-          ? { from: range.from.toISOString(), to: range.to.toISOString() }
+        range: shownRange
+          ? {
+              from: shownRange.from.toISOString(),
+              to: shownRange.to.toISOString(),
+            }
           : null,
         actions,
         links,

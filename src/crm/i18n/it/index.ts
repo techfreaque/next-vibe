@@ -599,6 +599,9 @@ export const translations: typeof enTranslations = {
     },
   },
   pipelineReport: {
+    figures: "Indicatori della pipeline",
+    period: "Periodo del report",
+    allSalespeople: "Tutti i commerciali",
     title: "Analisi della pipeline",
     titleShort: "Analisi",
     description:
