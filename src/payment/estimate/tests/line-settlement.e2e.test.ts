@@ -217,37 +217,7 @@ describe("Quote line settlement", () => {
           name: `${invoiceCopy.scopedT(locale).t("widget.openSourceQuote")} ${estimate.estimateNumber}`,
           exact: true,
         });
-        const viewInvoice = page.getByRole("dialog").getByRole("button", {
-          name: convertCopy.scopedT(locale).t("widget.viewInvoice"),
-          exact: true,
-        });
-        await saveAdminViewMatrix(
-          page,
-          "businessDocuments",
-          "quote-converted-confirmation" + suffix,
-          async () => {
-            await viewInvoice.waitFor();
-            await page
-              .getByRole("dialog")
-              .getByText(
-                convertCopy.scopedT(locale).t("widget.savedDraftNumber", {
-                  number: invoice.invoiceSequenceNumber ?? 0,
-                }),
-                { exact: true },
-              )
-              .waitFor();
-            await page
-              .getByRole("dialog")
-              .getByText(
-                convertCopy.scopedT(locale).t("widget.convertedNumber", {
-                  number: estimate.estimateNumber,
-                }),
-                { exact: true },
-              )
-              .waitFor();
-          },
-        );
-        await viewInvoice.click();
+        // Converting opens the new draft right away.
         await saveAdminViewMatrix(
           page,
           "businessDocuments",
@@ -256,7 +226,7 @@ describe("Quote line settlement", () => {
             await sourceLink.waitFor();
             await page
               .getByRole("button", {
-                name: invoiceCopy.scopedT(locale).t("widget.addLine"),
+                name: invoiceCopy.scopedT(locale).t("widget.issueInvoice"),
                 exact: true,
               })
               .waitFor();
