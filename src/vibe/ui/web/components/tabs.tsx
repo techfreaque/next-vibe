@@ -34,8 +34,9 @@ export function TabsList({
 }: TabsListProps): React.JSX.Element {
   return (
     <TabsPrimitive.List
+      // More tabs than fit are swiped sideways, starting with the first one.
       className={cn(
-        "inline-flex h-11 items-center justify-center rounded-lg bg-muted/50 p-1 text-muted-foreground border border-border",
+        "inline-flex h-11 max-w-full items-center justify-center-safe overflow-x-auto overflow-y-hidden [scrollbar-width:none] rounded-lg bg-muted/50 p-1 text-muted-foreground border border-border",
         className,
       )}
       {...props}

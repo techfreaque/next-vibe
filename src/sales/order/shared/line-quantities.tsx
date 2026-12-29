@@ -49,9 +49,9 @@ export function OrderLineQuantities({
         return (
           <Div
             key={line.id}
-            className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2"
           >
-            <Div className="flex min-w-0 flex-col">
+            <Div className="flex min-w-0 grow basis-40 flex-col">
               <Label htmlFor={inputId}>{line.description}</Label>
               <Span
                 className={
@@ -66,6 +66,7 @@ export function OrderLineQuantities({
               </Span>
             </Div>
             <NumberInput
+              className="w-40"
               id={inputId}
               min={0}
               max={line.open}

@@ -36,33 +36,34 @@ export function RecordTrail({
   return (
     <Div data-record-trail="" className="flex min-w-0 flex-col gap-2">
       <P className="text-xs font-medium text-muted-foreground">{title}</P>
-      <Div className="flex min-w-0 flex-col gap-2 @lg:flex-row @lg:flex-wrap">
+      <Div className="flex min-w-0 flex-col gap-1 @lg:flex-row @lg:flex-wrap @lg:gap-2">
         {steps.map((step) => {
           const body = (
             <>
-              <Span className="flex w-full min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+              <Span className="shrink-0 text-xs text-muted-foreground @lg:col-start-1 @lg:row-start-1">
                 {step.kind}
-                {step.status && (
+              </Span>
+              <Span className="max-w-full shrink-0 grow font-medium [overflow-wrap:anywhere] @lg:col-start-1 @lg:row-start-2">
+                {step.name}
+              </Span>
+              {step.detail && (
+                <Span className="shrink-0 tabular-nums text-muted-foreground @lg:col-start-2 @lg:row-start-2 @lg:justify-self-end">
+                  {step.detail}
+                </Span>
+              )}
+              {step.status && (
+                <Span className="ml-auto shrink-0 @lg:col-start-2 @lg:row-start-1 @lg:justify-self-end">
                   <StatusPill
                     status={step.status.label}
                     variant={step.status.variant}
                   />
-                )}
-              </Span>
-              <Span className="flex w-full min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                <Span className="font-medium [overflow-wrap:anywhere]">
-                  {step.name}
                 </Span>
-                {step.detail && (
-                  <Span className="tabular-nums text-muted-foreground">
-                    {step.detail}
-                  </Span>
-                )}
-              </Span>
+              )}
             </>
           );
+          // One line per step on a phone, a tile with two lines beside others.
           const className = cn(
-            "flex h-auto min-w-0 flex-col items-start gap-1 rounded-lg border px-3 py-2 text-start font-normal whitespace-normal @lg:min-w-44 @lg:max-w-72",
+            "flex h-auto min-h-9 min-w-0 flex-wrap items-center justify-start gap-x-2 gap-y-1 rounded-lg border px-3 py-1.5 text-start text-sm font-normal whitespace-normal @lg:grid @lg:min-w-44 @lg:max-w-72 @lg:grid-cols-[1fr_auto] @lg:grid-rows-[1.5rem_auto] @lg:gap-x-3 @lg:py-2",
             step.current && "border-primary bg-primary/5",
           );
           return step.onClick && !step.current ? (

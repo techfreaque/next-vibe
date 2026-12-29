@@ -100,7 +100,10 @@ function TrailSteps({
       steps={steps.map((step) => ({
         id: step.id,
         kind: t(step.kind),
-        name: step.name || t("enums.saleStepStatus.draft"),
+        // A draft has no number yet: its date tells it apart.
+        name:
+          step.name ||
+          (step.date ? formatDocDate(step.date, locale) : t(step.kind)),
         detail:
           step.amount !== null && step.currency
             ? formatMoney(step.amount, step.currency, locale)

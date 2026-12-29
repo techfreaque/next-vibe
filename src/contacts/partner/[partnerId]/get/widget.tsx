@@ -814,7 +814,7 @@ export function PartnerGetWidget({
         <Div className="flex flex-col gap-4">
           {workspace && (
             <Tabs defaultValue="overview" className="min-w-0">
-              <TabsList className="max-w-full justify-start overflow-x-auto">
+              <TabsList>
                 <TabsTrigger value="overview">
                   {t("widget.relationship")}
                 </TabsTrigger>

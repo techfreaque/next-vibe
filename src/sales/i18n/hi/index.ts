@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       declined: "अस्वीकृत",
       expired: "समय समाप्त",
       unpaid: "भुगतान बाकी",
-      partlyPaid: "आंशिक भुगतान",
+      partlyPaid: "आंशिक रूप से चुकाया",
       paid: "भुगतान हो गया",
     },
     orderStatus: {
