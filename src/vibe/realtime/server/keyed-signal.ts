@@ -212,10 +212,9 @@ export interface KeyedSignalSubscription<T> {
    */
   lost: Promise<KeyedSignalLoss>;
   /**
-   * Resolves once the subscription can receive: immediately on the in-process
-   * path, on the hub socket's `open` (its subscribe frame is sent right then)
-   * cross-process. Never rejects; stays pending when the hub is unreachable
-   * (race it against `lost`).
+   * Resolves when the in-process adapter is subscribed, or when the
+   * cross-process hub socket opens and sends its subscribe frame. Never
+   * rejects; stays pending when the hub is unreachable (race it against `lost`).
    */
   ready: Promise<void>;
 }
@@ -307,13 +306,13 @@ export const KeyedRemoteSignal = {
 
       // In-process fast path: co-located with the hub → adapter handler, no WS.
       if (getLocalBroadcast()) {
-        getPubSubAdapter().subscribe(channel, (event, data) => {
+        const adapter = getPubSubAdapter();
+        unsubAdapter = adapter.subscribe(channel, (event, data) => {
           if (event === ref.eventName) {
             tryResolve(data);
           }
         });
-        unsubAdapter = (): void => getPubSubAdapter().unsubscribe(channel);
-        markReady();
+        void adapter.whenSubscribed(channel).then(markReady);
         return;
       }
 

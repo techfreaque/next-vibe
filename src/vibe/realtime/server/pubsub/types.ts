@@ -18,6 +18,8 @@ export type PubSubMessageHandler<
     AnyEndpointEventEnvelope,
 > = (event: string, data: TPubSubMessageData, seq: number) => void;
 
+export type PubSubUnsubscribe = (onUnsubscribed?: () => void) => void;
+
 /**
  * Pub/Sub adapter for cross-instance WebSocket event broadcasting.
  */
@@ -42,8 +44,8 @@ export interface PubSubAdapter {
   /** Count hub subscribers on a channel reserved for live clients. */
   countSubscribers?(channel: string): Promise<number>;
 
-  /** Subscribe to a channel. Handler is called for every received message. */
-  subscribe(channel: string, handler: PubSubMessageHandler): void;
+  /** Subscribe to a channel and return the teardown for this listener. */
+  subscribe(channel: string, handler: PubSubMessageHandler): PubSubUnsubscribe;
 
   /**
    * Resolves once a subscribe() is actually active (Redis acked SUBSCRIBE).
@@ -51,9 +53,6 @@ export interface PubSubAdapter {
    * would be in neither the replay nor the live stream.
    */
   whenSubscribed(channel: string): Promise<void>;
-
-  /** Unsubscribe from a channel when there are no more local subscribers. */
-  unsubscribe(channel: string, onUnsubscribed?: () => void): void;
 
   /**
    * A replay-aware client (re)subscribed: create the channel's replay state

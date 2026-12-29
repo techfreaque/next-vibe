@@ -123,7 +123,17 @@ export async function beatOwnedRuns(now: Date = new Date()): Promise<number> {
     for (const [runId, registration] of snapshot) {
       if (!stillOwned.has(runId) && ownedRuns.get(runId) === registration) {
         releaseOwnedRun(runId);
-        registration.controller?.abort(controlAbort("replacement"));
+        const { controller, threadId } = registration;
+        if (controller && !controller.signal.aborted) {
+          heartbeat.logger?.info(
+            "[RunHeartbeat] Stopping work after claim loss",
+            {
+              runId,
+              threadId,
+            },
+          );
+          controller.abort(controlAbort("replacement"));
+        }
       }
     }
     return rows.length;

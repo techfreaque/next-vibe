@@ -373,7 +373,9 @@ export class cancelRepository {
           await stopMessage(user, thread.streamingRunId);
         }
         cancelledAt = Date.now();
-        localCancel = deliverStreamCancel(threadId, user, logger);
+        localCancel = deliverStreamCancel(threadId, user, logger, {
+          runId: thread.streamingRunId ?? undefined,
+        });
       }
 
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)

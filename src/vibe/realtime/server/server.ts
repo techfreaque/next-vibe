@@ -139,6 +139,7 @@ import {
   startSubscribe,
 } from "./pending-subscribes";
 import { getPubSubAdapter } from "./pubsub/index";
+import type { PubSubUnsubscribe } from "./pubsub/types";
 import type { RealtimePeer, WsConnectionDataWithProxy } from "./realtime-peer";
 import {
   answerPageRead,
@@ -196,6 +197,7 @@ import { writeSubscriptionReplay } from "./ws-replay-write";
 
 /** All active /ws connections, keyed by channel → set of sockets */
 const channels = new Map<string, Set<RealtimePeer>>();
+const socketRelays = new Map<string, PubSubUnsubscribe>();
 let chatCompaction: ChatCompaction | undefined;
 
 /**
@@ -746,9 +748,10 @@ function subscribeToChannel(
   // would deliver every published event twice to every socket.
   const adapter = getPubSubAdapter();
   if (isNewChannel && !adapter.deliversToLocalSockets) {
-    adapter.subscribe(channel, (event, data, seq) => {
+    const unsubscribe = adapter.subscribe(channel, (event, data, seq) => {
       broadcastLocalToAll(channel, event, data, seq);
     });
+    socketRelays.set(channel, unsubscribe);
   }
 }
 
@@ -772,17 +775,15 @@ function unsubscribeFromChannel(
       // Keep the replay state alive from the moment the last socket left: a
       // client mid-reconnect resubscribes within the state TTL.
       getPubSubAdapter().touchReplay([channel]);
-      // Symmetric to subscribeToChannel: no relay subscription was registered
-      // for a locally-delivering adapter, so don't tear one down either (it
-      // could remove an unrelated server-side handler on the same channel).
-      const adapter = getPubSubAdapter();
       const onUnsubscribed = isCompactionNoticeChannel(channel)
         ? (): void => chatCompaction?.left(channel)
         : undefined;
-      if (adapter.deliversToLocalSockets) {
-        onUnsubscribed?.();
+      const unsubscribe = socketRelays.get(channel);
+      socketRelays.delete(channel);
+      if (unsubscribe) {
+        unsubscribe(onUnsubscribed);
       } else {
-        adapter.unsubscribe(channel, onUnsubscribed);
+        onUnsubscribed?.();
       }
     }
   }
@@ -1623,8 +1624,9 @@ export function startWebSocketServer(
     logger,
   );
   chatCompaction = compaction;
-  adapter.subscribe(COMPACTION_CONTROL_CHANNEL, (event, data) =>
-    compaction.receive(event, data),
+  const unsubscribeCompaction = adapter.subscribe(
+    COMPACTION_CONTROL_CHANNEL,
+    (event, data) => compaction.receive(event, data),
   );
 
   const server = Bun.serve<WsConnectionDataWithProxy>({
@@ -2719,58 +2721,64 @@ export function startWebSocketServer(
     closeConnectorSocket,
   });
 
-  adapter.subscribe(PUBLIC_BAN_REVOCATION_CHANNEL, (event, data) => {
-    if (event !== PUBLIC_BAN_REVOCATION_EVENT) {
-      return;
-    }
-    const revocation = publicBanRevocationSchema.safeParse(data.payload);
-    if (!revocation.success) {
-      logger.error(
-        "Invalid public-folder revocation event",
-        parseError(revocation.error),
-      );
-      return;
-    }
-    const ids = new Set(revocation.data.accountIds);
-    for (const ws of wsClients) {
-      if (ws.data.user.isPublic || !ids.has(ws.data.user.id)) {
-        continue;
+  const unsubscribePublicBan = adapter.subscribe(
+    PUBLIC_BAN_REVOCATION_CHANNEL,
+    (event, data) => {
+      if (event !== PUBLIC_BAN_REVOCATION_EVENT) {
+        return;
       }
-      publicFolderRevocations.set(
-        ws.data,
-        (publicFolderRevocations.get(ws.data) ?? 0) + 1,
-      );
-      const restricted = publicFolderChannels.get(ws.data);
-      if (restricted?.size) {
-        for (const channel of restricted) {
-          unsubscribeFromChannel(ws, channel, logger);
+      const revocation = publicBanRevocationSchema.safeParse(data.payload);
+      if (!revocation.success) {
+        logger.error(
+          "Invalid public-folder revocation event",
+          parseError(revocation.error),
+        );
+        return;
+      }
+      const ids = new Set(revocation.data.accountIds);
+      for (const ws of wsClients) {
+        if (ws.data.user.isPublic || !ids.has(ws.data.user.id)) {
+          continue;
         }
-        ws.close(1012, "Public-folder access changed");
+        publicFolderRevocations.set(
+          ws.data,
+          (publicFolderRevocations.get(ws.data) ?? 0) + 1,
+        );
+        const restricted = publicFolderChannels.get(ws.data);
+        if (restricted?.size) {
+          for (const channel of restricted) {
+            unsubscribeFromChannel(ws, channel, logger);
+          }
+          ws.close(1012, "Public-folder access changed");
+        }
       }
-    }
-  });
+    },
+  );
 
-  adapter.subscribe(DRAIN_HANDOFF_CHANNEL, (event, data) => {
-    if (event !== DRAIN_HANDOFF_EVENT) {
-      return;
-    }
-    const signal = drainHandoffSignalSchema.safeParse(data.payload);
-    if (!signal.success) {
-      logger.error("Invalid drain handoff event", parseError(signal.error));
-      return;
-    }
-    const { taskId } = signal.data;
-    void import("../../execute-tool/revival/repository")
-      .then(({ RevivalRepository }) =>
-        RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger),
-      )
-      .catch((error: Error) => {
-        logger.error("Announced drain handoff could not be resumed", {
-          taskId,
-          error: parseError(error).message,
+  const unsubscribeDrainHandoff = adapter.subscribe(
+    DRAIN_HANDOFF_CHANNEL,
+    (event, data) => {
+      if (event !== DRAIN_HANDOFF_EVENT) {
+        return;
+      }
+      const signal = drainHandoffSignalSchema.safeParse(data.payload);
+      if (!signal.success) {
+        logger.error("Invalid drain handoff event", parseError(signal.error));
+        return;
+      }
+      const { taskId } = signal.data;
+      void import("../../execute-tool/revival/repository")
+        .then(({ RevivalRepository }) =>
+          RevivalRepository.resumeAnnouncedDrainHandoff(taskId, logger),
+        )
+        .catch((error: Error) => {
+          logger.error("Announced drain handoff could not be resumed", {
+            taskId,
+            error: parseError(error).message,
+          });
         });
-      });
-  });
+    },
+  );
 
   // Replay state of channels that still have subscribers must not expire
   // (Redis TTL / in-memory sweep); the last unsubscribe touches it once more.
@@ -2871,9 +2879,9 @@ export function startWebSocketServer(
       clearInterval(heartbeatTimer);
       compaction.close();
       chatCompaction = undefined;
-      adapter.unsubscribe(COMPACTION_CONTROL_CHANNEL);
-      adapter.unsubscribe(PUBLIC_BAN_REVOCATION_CHANNEL);
-      adapter.unsubscribe(DRAIN_HANDOFF_CHANNEL);
+      unsubscribeCompaction();
+      unsubscribePublicBan();
+      unsubscribeDrainHandoff();
       clearLocalBroadcast();
       adapter.endReplayHistory?.();
       // Close every client socket with 1012 "Service Restart" + a reason

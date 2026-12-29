@@ -11,7 +11,8 @@
  *
  * The primitive spans PROCESSES (proxy ↔ app) and, with a targetInstanceId,
  * INSTANCES — in local mode too, not only redis. Channel + event name are
- * DERIVED from the ai-stream POST definition. NO in-memory map, NO DB.
+ * DERIVED from the ai-stream POST definition. A replacement also aborts the
+ * previous run directly when this process owns its claim.
  */
 
 import "server-only";
@@ -42,7 +43,8 @@ interface StreamControlSignal {
 
 type StreamControlDelivery =
   | { source: "replacement"; replacingRunId: string; replacedRunId?: string }
-  | { source: "watchdog" | "cancel-request" };
+  | { source: "cancel-request"; targetRunId?: string }
+  | { source: "watchdog" };
 
 const STREAM_CONTROL_EVENT = "stream-control" as const;
 
@@ -76,7 +78,10 @@ export function parseStreamControl(
     return { source: "watchdog" };
   }
   if (payload.source === "cancel-request") {
-    return { source: "cancel-request" };
+    return typeof payload.targetRunId === "string" &&
+      payload.targetRunId !== streamRunId
+      ? null
+      : { source: "cancel-request" };
   }
   return { source: "legacy-control" };
 }

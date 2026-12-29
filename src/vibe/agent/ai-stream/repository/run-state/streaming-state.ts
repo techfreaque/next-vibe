@@ -221,9 +221,6 @@ export async function claimBackgroundMainStream(params: {
   if (expected) {
     releaseOwnedRun(expected);
   }
-  if (result.replacedRunId) {
-    releaseOwnedRun(result.replacedRunId);
-  }
   return { status: "claimed", claim: result };
 }
 

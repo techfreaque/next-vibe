@@ -18,8 +18,14 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
 
 import { observeMediaProviderFetch } from "../../providers/wire/stream-transport";
-import { AbortReason, StreamAbortError } from "./constants";
+import { AbortReason, isReplaced, StreamAbortError } from "./constants";
+import {
+  bindOwnedRunController,
+  registerOwnedRun,
+  releaseOwnedRun,
+} from "./run-heartbeat";
 import { AbortControllerSetup } from "./stream";
+import { StreamControl } from "./stream-control";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const user: JwtPayloadType = {
@@ -147,6 +153,47 @@ describe("a Stop reaches", () => {
     turn.abort(userStop());
     expect(await next).not.toBe("completed");
     await until(dropped, "/provider");
+  });
+
+  it("only the replaced provider when a same-thread Retry loses its broadcast", async () => {
+    const threadId = crypto.randomUUID();
+    const oldRunId = crypto.randomUUID();
+    const newRunId = crypto.randomUUID();
+    const oldRun = new AbortController();
+    const newRun = new AbortController();
+    registerOwnedRun(oldRunId, threadId, logger);
+    bindOwnedRunController(oldRunId, oldRun);
+    registerOwnedRun(newRunId, threadId, logger);
+    bindOwnedRunController(newRunId, newRun);
+    const broadcast = spyOn(StreamControl, "deliver").mockImplementation(
+      () => undefined,
+    );
+    try {
+      const response = await observeMediaProviderFetch(
+        fetch,
+        oldRun.signal,
+        "fixture",
+      )(new URL("/replaced-provider", server.url));
+      const reader = response.body?.getReader();
+      expect((await reader?.read())?.done).toBe(false);
+      const next = settle(Promise.resolve(reader?.read()));
+
+      StreamControl.replace(
+        { threadId, runId: newRunId, replacedRunId: oldRunId },
+        user,
+        logger,
+      );
+
+      expect(await next).not.toBe("completed");
+      await until(dropped, "/replaced-provider");
+      expect(isReplaced(oldRun.signal.reason)).toBe(true);
+      expect(newRun.signal.aborted).toBe(false);
+    } finally {
+      broadcast.mockRestore();
+      oldRun.abort();
+      releaseOwnedRun(oldRunId);
+      releaseOwnedRun(newRunId);
+    }
   });
 
   it("a sub-agent started under a tool's signal", async () => {

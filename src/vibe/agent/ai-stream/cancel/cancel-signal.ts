@@ -37,12 +37,23 @@ export function deliverStreamCancel(
   threadId: string,
   user: JwtPayloadType,
   logger: EndpointLogger,
-  deliver: typeof StreamControl.deliver = (...args) =>
-    StreamControl.deliver(...args),
-  ownerKey?: string,
+  options: {
+    deliver?: typeof StreamControl.deliver;
+    ownerKey?: string;
+    runId?: string;
+  } = {},
 ): LocalCancelResult {
-  deliver(threadId, "cancel", user, logger);
-  const local = LocalStreamRuns.cancel(threadId, ownerKey);
+  const { deliver = (...args): void => StreamControl.deliver(...args) } =
+    options;
+  deliver(threadId, "cancel", user, logger, undefined, {
+    source: "cancel-request",
+    targetRunId: options.runId,
+  });
+  const local = LocalStreamRuns.cancel(
+    threadId,
+    options.ownerKey,
+    options.runId,
+  );
   if (local.run) {
     const requesterKey = user.isPublic ? user.leadId : user.id;
     logger.info("[Cancel] Local run aborted directly", {
@@ -134,13 +145,10 @@ export function cancelRowlessStream(params: {
   const reapDelayMs = params.reapDelayMs ?? ORPHAN_REAP_DELAY_MS;
   const cancelledAt = Date.now();
   const ownerKey = user.isPublic ? user.leadId : user.id;
-  const local = deliverStreamCancel(
-    threadId,
-    user,
-    logger,
-    params.deliver,
+  const local = deliverStreamCancel(threadId, user, logger, {
+    deliver: params.deliver,
     ownerKey,
-  );
+  });
   logger.info("[Cancel] Rowless cancel signal delivered", {
     threadId,
     localRun: local.run !== null,

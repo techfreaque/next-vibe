@@ -41,4 +41,17 @@ describe("stream control cancellation", () => {
       parseStreamControl(replacement, "different-thread", "old-run"),
     ).toBeNull();
   });
+
+  it("ignores a stored Stop on runs other than its target", () => {
+    const stop = {
+      threadId,
+      action: "cancel",
+      source: "cancel-request",
+      targetRunId: "old-run",
+    };
+    expect(parseStreamControl(stop, threadId, "old-run")).toEqual({
+      source: "cancel-request",
+    });
+    expect(parseStreamControl(stop, threadId, "new-run")).toBeNull();
+  });
 });
