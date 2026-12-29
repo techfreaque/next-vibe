@@ -24,24 +24,23 @@ export function FileLinks({
   if (links.length === 0 && usedIn.length === 0) {
     return null;
   }
+  /** Its heading, else its name as it reads everywhere else. */
+  const nameOf = ({ title, path }: (typeof links)[number]): string =>
+    path.endsWith(`/${title}`) ? readableFileName(path, locale) : title;
   return (
     <Div className="flex flex-wrap gap-x-12 gap-y-4 border-t pt-4">
       {links.length > 0 ? (
         <Group title={t("get.response.links.content")}>
           {links.map((link) =>
             link.deletedRevisionId ? (
-              <Span
-                key={link.link}
-                title={link.path}
-                className="text-sm text-muted-foreground"
-              >
-                {`${link.title} (${tr(CortexRevisionOperation.DELETE)})`}
+              <Span key={link.link} className="text-sm text-muted-foreground">
+                {`${nameOf(link)} (${tr(CortexRevisionOperation.DELETE)})`}
               </Span>
             ) : (
               <FileButton
                 key={link.link}
                 path={link.path}
-                label={link.title}
+                label={nameOf(link)}
                 onOpen={onOpenFile}
               />
             ),
@@ -93,7 +92,6 @@ function FileButton({
       type="button"
       variant="link"
       size="unset"
-      title={path}
       onClick={() => onOpen(path)}
       className="self-start whitespace-normal text-left font-normal [overflow-wrap:anywhere]"
     >

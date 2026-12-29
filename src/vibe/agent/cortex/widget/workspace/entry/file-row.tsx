@@ -82,7 +82,7 @@ export function FileRow({
         type="button"
         variant="ghost"
         size="unset"
-        title={file.path}
+        title={shown}
         onClick={() => onOpen(file.path)}
         className="-mx-2 min-w-0 flex-col items-stretch gap-0.5 whitespace-normal rounded-md px-2 py-2 text-left font-normal"
       >
@@ -107,7 +107,7 @@ export function FileRow({
             type="button"
             variant="ghost"
             size="unset"
-            title={file.path}
+            title={shown}
             onClick={() => onOpen(file.path)}
             className={cn(
               "min-w-0 whitespace-normal text-left font-normal hover:bg-transparent",

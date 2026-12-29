@@ -106,7 +106,10 @@ describe("E2E: links between Cortex files", () => {
       await gotoReady(`/cortex?path=${encodeURIComponent(PLAN)}`, async () => {
         await page.getByText(t("get.response.links.content")).waitFor();
       });
-      await page.getByTitle("/documents/money/budget.md").first().click();
+      await page
+        .getByRole("button", { name: "Budget", exact: true })
+        .first()
+        .click();
       await page.getByRole("heading", { name: "Budget" }).waitFor();
       await page.getByText("100 euros").first().waitFor();
       // Before it goes, the page says which note still needs it.

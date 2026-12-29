@@ -28,6 +28,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
@@ -44,7 +45,7 @@ import { Origin } from "../entry/entry-origin";
 import { FileRow } from "../entry/file-row";
 import type { Place } from "../workspace-types";
 import { CorrectInPlace, type Correction } from "./correct-in-place";
-import { DREAM, NightBrief, reportOf } from "./night-details";
+import { DREAM, NightBrief, openQuestions, reportOf } from "./night-details";
 
 const SHOWN_CHANGES = 3;
 /** Who may change a file, each with the files it holds for. */
@@ -162,6 +163,10 @@ export function OverviewView({
   const carriedChars = carried.reduce((sum, { chars }) => sum + chars, 0);
   const openFile = (path: string): void => onOpen({ view: "file", path });
   const report = lastRun && reportOf(lastRun.run);
+  const night = report
+    ? readableFileName(report, locale)
+    : dreamT("dream.receipt.lastRun");
+  const questions = lastRun ? openQuestions(lastRun.run) : 0;
   /** Empty sections would hide the one thing to do first. */
   const isNew = known === 0;
 
@@ -198,14 +203,26 @@ export function OverviewView({
           // In one column the way to what stands further down.
           <Div className="-mt-3 flex flex-wrap gap-2 @4xl:hidden">
             {lastRun ? (
-              <Jump
-                section={`${sections}night`}
-                label={
-                  report
-                    ? readableFileName(report, locale)
-                    : dreamT("dream.receipt.lastRun")
-                }
-              />
+              <Button
+                type="button"
+                variant="outline"
+                size="unset"
+                onClick={() => goToSection(`${sections}night`)}
+                className="min-h-11 w-full justify-between gap-3 px-3 py-2 text-left text-sm font-medium"
+              >
+                <Span className="min-w-0">{night}</Span>
+                <Span className="flex shrink-0 items-center gap-1 font-normal text-muted-foreground">
+                  {questions > 0
+                    ? t(
+                        questions === 1 ? "start.question" : "start.questions",
+                        {
+                          count: questions,
+                        },
+                      )
+                    : null}
+                  <ChevronDown className="h-4 w-4" />
+                </Span>
+              </Button>
             ) : null}
             <Jump
               section={`${sections}rules`}
@@ -343,11 +360,7 @@ export function OverviewView({
             {lastRun ? (
               <Section
                 id={`${sections}night`}
-                title={
-                  report
-                    ? readableFileName(report, locale)
-                    : dreamT("dream.receipt.lastRun")
-                }
+                title={night}
                 action={
                   report
                     ? { label: t("start.report"), run: () => openFile(report) }
@@ -494,6 +507,10 @@ export function OverviewView({
   );
 }
 
+function goToSection(id: string): void {
+  getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 /** How much there is further down. A click goes to it. */
 function Jump({
   section,
@@ -509,12 +526,7 @@ function Jump({
       type="button"
       variant="outline"
       size="sm"
-      onClick={() =>
-        getElementById(section)?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        })
-      }
+      onClick={() => goToSection(section)}
       className="h-9 gap-1.5 rounded-full px-3 text-xs font-normal"
     >
       {label}
@@ -609,7 +621,7 @@ function LineButton({
       type="button"
       variant="ghost"
       size="unset"
-      title={path}
+      title={label}
       onClick={onClick}
       className="-mx-2 min-h-9 justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal"
     >

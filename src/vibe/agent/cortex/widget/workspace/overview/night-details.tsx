@@ -29,6 +29,11 @@ export function reportOf(run: LastMemoryRun["run"]): string | undefined {
   return run.changed.find((path) => path.startsWith(`${DREAM_LOG}/`));
 }
 
+/** What the assistant could not decide alone that night. */
+export function openQuestions(run: LastMemoryRun["run"]): number {
+  return run.lines?.filter(({ state }) => state === "open").length ?? 0;
+}
+
 /** The last night in a few lines. Its report has the rest, and the questions. */
 export function NightBrief({
   last: { run, text },
@@ -44,8 +49,7 @@ export function NightBrief({
   const opener = useFileOpener();
   // The report itself has its own link.
   const changed = run.changed.filter((path) => path !== reportOf(run));
-  const questions =
-    run.lines?.filter(({ state }) => state === "open").length ?? 0;
+  const questions = openQuestions(run);
   return (
     <Div className="flex min-w-0 flex-col gap-2">
       {typeof text === "string" && text !== "" ? (

@@ -176,7 +176,6 @@ export function SearchBox({
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- see the list above
               role="option"
               aria-selected={active === index}
-              title={path}
               onClick={() => run(index)}
               className={optionClass(index)}
             >
