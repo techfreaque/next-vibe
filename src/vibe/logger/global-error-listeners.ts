@@ -3982,6 +3982,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     file !== null && file === describeUrl(getCurrentUrl());
   const fromNavigationDocument =
     file !== null && file === navigation.documentNavigationPath;
+  const documentExecutingScript =
+    event.isTrusted && (fromPageDocument || fromNavigationDocument)
+      ? executingScriptEvidence()
+      : null;
   const context = {
     source: "window.onerror",
     file,
@@ -3989,7 +3993,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     column: event.colno,
     pageBuildId: currentBuildId(),
     ...navigation,
-    browserTransportDetail: routeRenderTransportEvidence(Date.now()),
+    browserTransportDetail: {
+      ...routeRenderTransportEvidence(Date.now()),
+      ...(documentExecutingScript && { documentExecutingScript }),
+    },
     // After a client navigation an inline script can still name the initial HTML URL.
     fromPageDocument,
     fromNavigationDocument,
