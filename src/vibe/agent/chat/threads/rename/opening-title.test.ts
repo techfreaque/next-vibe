@@ -60,6 +60,25 @@ describe("openingTitle", () => {
     expect(openingTitle(undefined, "en-US")).toBe("New Chat");
     expect(openingTitle("👍", "en-US")).toBe("New Chat");
   });
+
+  it("formats a title when the browser treats replaceAll strings as regex", () => {
+    const replaceAll = String.prototype.replaceAll;
+    let title: string;
+    Object.defineProperty(String.prototype, "replaceAll", {
+      value(this: string, pattern: string | RegExp, replacement: string): string {
+        return this.replace(
+          typeof pattern === "string" ? new RegExp(pattern, "gm") : pattern,
+          replacement,
+        );
+      },
+    });
+    try {
+      title = openingTitle("## **Plan**  my week", "en-US");
+    } finally {
+      String.prototype.replaceAll = replaceAll;
+    }
+    expect(title).toBe("Plan my week");
+  });
 });
 
 describe("a new thread", () => {

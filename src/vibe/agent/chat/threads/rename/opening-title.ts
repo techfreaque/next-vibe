@@ -27,11 +27,11 @@ export function openingTitle(
     // Only files, a recording without words, or symbols
     return chatScopedTranslation.scopedT(locale).t("common.newChat");
   }
-  // Markdown markers are layout, not words
+  // Use native replacement to avoid browser shims that misread literal Markdown as regex.
   const words = line
-    .replaceAll("**", "")
+    .replace(/\*\*/gu, "")
     .replace(/^(?:[\s#>*`]+|[-+]\s+)+/u, "")
-    .replaceAll(/\s+/gu, " ")
+    .replace(/\s+/gu, " ")
     .trim();
   if (words.length <= OPENING_TITLE_MAX_CHARS) {
     return words;
