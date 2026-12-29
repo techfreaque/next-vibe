@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     correctsHelp: "Błędny zapis. Zostanie wystornowany i zastąpiony tym.",
   },
   account: {
-    fits: "Pasuje do „{{purpose}}”.",
+    fits: "„{{purpose}}” zalicza się do tej grupy wydatków. Możesz ją zmienić.",
     general: "Nie masz pewności? To pasuje do większości drobnych wydatków.",
   },
   paidFrom: {
@@ -50,13 +50,12 @@ export const translations: typeof enTranslations = {
   another: "Dodaj kolejny",
   correct: {
     title: "Popraw wydatek",
-    entryReference: "Zapis {{number}}",
     description:
       "Zmień to, co się nie zgadza, i zapisz. Stary zapis zostanie wystornowany, ale nadal będzie widoczny.",
     submit: "Zapisz poprawkę",
     saved: "Kwota po korekcie: {{amount}}",
     savedMessage:
-      "{{entry}} zastępuje teraz {{corrected}}. Oba zapisy są połączone.",
+      "Stara kwota już się nie liczy. Otwórz wydatek, aby zobaczyć obie kwoty.",
     oldReceipt: "Paragon zostaje przy starym zapisie. Dodaj tu tylko nowy.",
   },
   result: {

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   supplierAdvance: "Zaliczka dla dostawcy",
   supplierAdvanceUsed: "Rozliczona zaliczka dostawcy",
   writeOff: "Odpisane",
-  reversalOf: "Storno do {{number}}",
+  reversalOf: "Cofnięto: {{description}}",
   bankSplit: "Zaksięgowana pozycja bankowa",
   expenseReport: "Rozliczenie wydatków",
   expensePaidBack: "Zwrócone wydatki",

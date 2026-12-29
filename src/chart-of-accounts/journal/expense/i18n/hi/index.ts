@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     correctsHelp: "ग़लत एंट्री। वह रद्द होगी और यह उसकी जगह लेगी।",
   },
   account: {
-    fits: "“{{purpose}}” के लिए सही।",
+    fits: "“{{purpose}}” इस खर्च की श्रेणी में आता है। चाहो तो श्रेणी बदल सकते हो।",
     general: "पक्का नहीं? ज़्यादातर छोटे खर्चों के लिए यही ठीक है।",
   },
   paidFrom: {
@@ -49,11 +49,10 @@ export const translations: typeof enTranslations = {
   another: "एक और लिखें",
   correct: {
     title: "खर्च में सुधार करें",
-    entryReference: "एंट्री {{number}}",
     description: "जो ग़लत है उसे बदलकर सेव करें। पुरानी एंट्री रद्द होगी पर दिखती रहेगी।",
     submit: "सुधार सेव करें",
     saved: "सुधारकर {{amount}} किया",
-    savedMessage: "{{entry}} ने अब {{corrected}} की जगह ले ली है। दोनों जुड़ी रहेंगी।",
+    savedMessage: "पुरानी रकम अब हिसाब में नहीं जुड़ती। दोनों रकम देखने के लिए खर्च खोलो।",
     oldReceipt: "रसीद पुरानी एंट्री के साथ रहेगी। यहाँ सिर्फ़ नई रसीद जोड़ें।",
   },
   result: {

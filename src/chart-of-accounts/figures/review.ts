@@ -10,7 +10,10 @@ import {
 import { db } from "next-vibe/database";
 import { countFigure } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatDocMonth,
+} from "next-vibe/unified-ui/_shared/format-money";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { ExpenseReportScope } from "@/expenses/enum";
@@ -65,7 +68,7 @@ async function readBooks({
     period
       ? {
           key: "period",
-          label: `${t("get.figures.books.currentPeriod")}: ${period.name}`,
+          label: `${t("get.figures.books.currentPeriod")}: ${formatDocMonth(period.name, locale)}`,
           detail: `${formatDocDate(period.startDate, locale)} – ${formatDocDate(period.endDate, locale)}`,
           state: "ok",
           link: { tool: "coa-period-list", data },

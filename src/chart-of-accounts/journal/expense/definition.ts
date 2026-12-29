@@ -94,7 +94,7 @@ const { POST } = createEndpoint({
           .string({ error: "errors.purpose" })
           .trim()
           .min(1, { error: "errors.purpose" })
-          .max(500),
+          .max(500, { error: "errors.purpose" }),
       }),
       accountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -127,7 +127,11 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.NUMBER,
         label: "fields.taxRate",
         description: "fields.taxRateHelp",
-        schema: z.coerce.number<number>().min(0).max(1).optional(),
+        schema: z.coerce
+          .number<number>({ error: "fields.taxRateHelp" })
+          .min(0, { error: "fields.taxRateHelp" })
+          .max(1, { error: "fields.taxRateHelp" })
+          .optional(),
       }),
       receiptBase64: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

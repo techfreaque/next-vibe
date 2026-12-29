@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     correctsHelp: "O lançamento errado. Ele é estornado e este entra no lugar.",
   },
   account: {
-    fits: "Combina com “{{purpose}}”.",
+    fits: "«{{purpose}}» pertence a este grupo de despesas. Podes mudá-lo.",
     general: "Em dúvida? Esta serve para quase toda despesa pequena.",
   },
   paidFrom: {
@@ -50,13 +50,12 @@ export const translations: typeof enTranslations = {
   another: "Anotar outra",
   correct: {
     title: "Corrigir despesa",
-    entryReference: "Lançamento {{number}}",
     description:
       "Mude o que está errado e salve. O lançamento antigo é estornado e continua visível.",
     submit: "Salvar correção",
     saved: "Valor corrigido para {{amount}}",
     savedMessage:
-      "{{entry}} agora substitui {{corrected}}. Os dois continuam ligados.",
+      "O valor anterior já não conta. Abre a despesa para veres os dois valores.",
     oldReceipt: "O recibo fica no lançamento antigo. Adicione aqui só um novo.",
   },
   result: {

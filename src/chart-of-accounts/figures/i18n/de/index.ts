@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
         label: "Stand der Bücher",
         description:
           "Die heute offene Periode und noch nicht gebuchte Entwürfe",
-        currentPeriod: "Aktuelle Periode",
+        currentPeriod: "Zeitraum für deine Buchungen",
         noPeriod: "Keine offene Periode",
         noPeriodHint: "Öffne eine Buchungsperiode, bevor du Buchungen erfasst.",
         reviewPeriods: "Prüfen & abschließen",

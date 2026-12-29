@@ -21,7 +21,10 @@ it("hides record ids, also inside an undone entry", () => {
   );
   expect(
     readableEntryText(`Reversal of JE-2026-0002: AR payment: ${id}`, "de-DE"),
-  ).toBe("Storno zu JE-2026-0002: Kundenzahlung");
+  ).toBe("Rückgängig gemacht: Kundenzahlung");
+  expect(
+    readableEntryText("Storno zu JE-2026-0002: Parken", "de-DE"),
+  ).toBe("Rückgängig gemacht: Parken");
 });
 
 it("hides the key of an imported bank line", () => {

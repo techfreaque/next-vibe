@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     correctsHelp: "Chybný zápis. Stornuje sa a nahradí ho tento.",
   },
   account: {
-    fits: "Hodí sa k „{{purpose}}“.",
+    fits: "„{{purpose}}“ patrí do tejto skupiny výdavkov. Môžeš ju zmeniť.",
     general: "Nie ste si istí? Toto sedí na väčšinu drobných výdavkov.",
   },
   paidFrom: {
@@ -49,13 +49,12 @@ export const translations: typeof enTranslations = {
   another: "Zapísať ďalší",
   correct: {
     title: "Opraviť výdavok",
-    entryReference: "Zápis {{number}}",
     description:
       "Zmeňte, čo je zle, a uložte. Starý zápis sa stornuje a ostane viditeľný.",
     submit: "Uložiť opravu",
     saved: "Opravené na {{amount}}",
     savedMessage:
-      "{{entry}} teraz nahrádza {{corrected}}. Oba zápisy ostávajú prepojené.",
+      "Pôvodná suma sa už nepočíta. Otvor výdavok a uvidíš obe sumy.",
     oldReceipt: "Doklad ostáva pri starom zápise. Sem pridajte len nový.",
   },
   result: {

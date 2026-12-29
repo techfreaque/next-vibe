@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
       "La registrazione sbagliata. Viene stornata e sostituita da questa.",
   },
   account: {
-    fits: "Adatto a «{{purpose}}».",
+    fits: "«{{purpose}}» rientra in questo gruppo di spese. Puoi cambiarlo.",
     general: "Hai dubbi? Questo va bene per quasi tutte le piccole spese.",
   },
   paidFrom: {
@@ -52,12 +52,12 @@ export const translations: typeof enTranslations = {
   another: "Annotane un'altra",
   correct: {
     title: "Correggi una spesa",
-    entryReference: "Registrazione {{number}}",
     description:
       "Cambia ciò che è sbagliato e salva. La vecchia registrazione viene stornata e resta visibile.",
     submit: "Salva la correzione",
     saved: "Importo corretto a {{amount}}",
-    savedMessage: "{{entry}} sostituisce ora {{corrected}}. Restano collegate.",
+    savedMessage:
+      "Il vecchio importo non conta più. Apri la spesa per vedere entrambi gli importi.",
     oldReceipt:
       "La ricevuta resta alla vecchia registrazione. Aggiungine qui solo una nuova.",
   },

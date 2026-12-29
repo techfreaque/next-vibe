@@ -201,9 +201,10 @@ export class CoaJournalEntryGetRepository {
         .select({ country: companies.country, currency: companies.currency })
         .from(companies)
         .where(eq(companies.id, entry.companyId));
-      const lines = await db
+      const entryLines = await db
         .select({
           lineId: journalEntryLines.id,
+          entryId: journalEntryLines.journalEntryId,
           accountId: journalEntryLines.accountId,
           accountCode: accountNodes.code,
           accountName: accountNodes.name,
@@ -222,8 +223,23 @@ export class CoaJournalEntryGetRepository {
             eq(accountNodes.companyId, entry.companyId),
           ),
         )
-        .where(eq(journalEntryLines.journalEntryId, entryId))
+        .where(
+          corrected
+            ? inArray(journalEntryLines.journalEntryId, [entryId, corrected.id])
+            : eq(journalEntryLines.journalEntryId, entryId),
+        )
         .orderBy(journalEntryLines.sortOrder);
+
+      const lines = entryLines.filter((line) => line.entryId === entryId);
+      const currency = (company?.currency ?? "EUR").toUpperCase();
+      const expense = expenseFromLines(lines, currency);
+      const previous =
+        expense && corrected
+          ? expenseFromLines(
+              entryLines.filter((line) => line.entryId === corrected.id),
+              currency,
+            )
+          : undefined;
 
       return success({
         result: {
@@ -256,10 +272,7 @@ export class CoaJournalEntryGetRepository {
             null,
           linkedEntries,
           correctable: correctable && canWriteJournal(authResult.data.role),
-          expense: expenseFromLines(
-            lines,
-            (company?.currency ?? "EUR").toUpperCase(),
-          ),
+          expense: expense && { ...expense, previousAmount: previous?.amount },
           lines: lines.map((line) => ({
             lineId: line.lineId,
             accountId: line.accountId,

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   supplierAdvance: "Uang muka ke pemasok",
   supplierAdvanceUsed: "Uang muka pemasok dipakai",
   writeOff: "Dihapusbukukan",
-  reversalOf: "Membatalkan {{number}}",
+  reversalOf: "Dibatalkan: {{description}}",
   bankSplit: "Baris bank dibukukan",
   expenseReport: "Laporan pengeluaran",
   expensePaidBack: "Pengeluaran diganti",

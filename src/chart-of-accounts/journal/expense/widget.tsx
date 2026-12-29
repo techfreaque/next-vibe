@@ -215,10 +215,12 @@ export function ExpenseRecordWidget({
     <AdminForm
       title={t(correcting ? "correct.title" : "title")}
       overrideTitle={correcting}
-      about={
-        wrong && t("correct.entryReference", { number: wrong.entryNumber })
+      about={!saved && wrong?.expense ? money(wrong.expense.amount) : undefined}
+      description={
+        saved
+          ? undefined
+          : t(correcting ? "correct.description" : "description")
       }
-      description={t(correcting ? "correct.description" : "description")}
       backButton={
         navigation.canGoBack ? (
           <Button
@@ -244,10 +246,7 @@ export function ExpenseRecordWidget({
             }
             message={
               saved.correctedNumber
-                ? t("correct.savedMessage", {
-                    entry: saved.entryNumber,
-                    corrected: saved.correctedNumber,
-                  })
+                ? t("correct.savedMessage")
                 : t("savedMessage", {
                     amount: savedAmount,
                     purpose: words,
@@ -284,6 +283,7 @@ export function ExpenseRecordWidget({
           </ResultBanner>
         ) : undefined
       }
+      stickyPrimaryAction
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: submitText }}
@@ -305,18 +305,41 @@ export function ExpenseRecordWidget({
           />
         </DocumentField>
       )}
-      <Div className="grid min-w-0 gap-4 @lg:grid-cols-[2fr_1fr]">
-        <TextFieldWidget fieldName="purpose" field={children.purpose} />
+      <Div className="grid min-w-0 grid-cols-2 items-start gap-4 @lg:grid-cols-[2fr_1fr_1fr]">
+        <Div className="col-span-2 min-w-0 @lg:col-span-1">
+          <TextFieldWidget fieldName="purpose" field={children.purpose} />
+        </Div>
         <NumberFieldWidget
           presentation="money"
           currency={currency}
           fieldName="amount"
           field={children.amount}
         />
+        <DateFieldWidget
+          utcCalendarDay
+          localizedDate
+          fieldName="date"
+          field={{ ...children.date, description: undefined }}
+        />
       </Div>
+      <DocumentField
+        label={t("fields.taxRate")}
+        error={errors.taxRate && t("fields.taxRateHelp")}
+      >
+        <DocumentVatPicker
+          rates={expenseVatRates}
+          value={taxRate}
+          label={t("fields.taxRate")}
+          invalid={Boolean(errors.taxRate)}
+          manualLabel={t("fields.taxOther")}
+          onChange={(rate) =>
+            form.setValue("taxRate", rate, { shouldDirty: true })
+          }
+        />
+      </DocumentField>
       <Div className="flex min-w-0 flex-col gap-1.5">
         <AccountFieldWidget
-          nameFirst
+          presentation="cost"
           types={["EXPENSE"]}
           companyId={companyId}
           fieldName="accountId"
@@ -387,25 +410,6 @@ export function ExpenseRecordWidget({
           </Button>
         </ResultBanner>
       )}
-      <Div className="grid min-w-0 items-start gap-4 @lg:grid-cols-2">
-        <DateFieldWidget
-          utcCalendarDay
-          localizedDate
-          fieldName="date"
-          field={{ ...children.date, description: undefined }}
-        />
-        <DocumentField label={t("fields.taxRate")}>
-          <DocumentVatPicker
-            rates={expenseVatRates}
-            value={taxRate}
-            label={t("fields.taxRate")}
-            manualLabel={t("fields.taxOther")}
-            onChange={(rate) =>
-              form.setValue("taxRate", rate, { shouldDirty: true })
-            }
-          />
-        </DocumentField>
-      </Div>
       {supportsTextFileDownload && (
         <DocumentField
           label={t("fields.receipt")}

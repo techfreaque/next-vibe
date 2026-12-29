@@ -466,7 +466,7 @@ export const category: CategoryDefinition = {
           alias: "coa-journal-list",
           label: menuLabel({
             en: "Journal entries",
-            de: "Buchungssätze",
+            de: "Buchungen",
             pl: "Zapisy księgowe",
             fr: "Écritures comptables",
             it: "Scritture contabili",
@@ -1030,7 +1030,7 @@ export const category: CategoryDefinition = {
       label: {
         "en-US": "Journal entries",
         "en-GLOBAL": "Journal entries",
-        "de-DE": "Buchungssätze",
+        "de-DE": "Buchungen",
         "pl-PL": "Zapisy księgowe",
         "fr-FR": "Écritures comptables",
         "it-IT": "Scritture contabili",

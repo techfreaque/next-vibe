@@ -182,6 +182,7 @@ const { GET } = createEndpoint({
             schema: z
               .object({
                 amount: z.number(),
+                previousAmount: z.number().optional(),
                 accountId: z.uuid(),
                 paidFromAccountId: z.uuid(),
                 taxRate: z.number(),

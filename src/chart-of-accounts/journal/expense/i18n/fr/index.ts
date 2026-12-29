@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
       "L'écriture erronée. Elle est annulée et remplacée par celle-ci.",
   },
   account: {
-    fits: "Correspond à « {{purpose}} ».",
+    fits: "« {{purpose}} » entre dans cette catégorie de dépenses. Tu peux la modifier.",
     general: "Un doute ? Ce choix convient à la plupart des petites dépenses.",
   },
   paidFrom: {
@@ -53,13 +53,12 @@ export const translations: typeof enTranslations = {
   another: "En noter une autre",
   correct: {
     title: "Corriger une dépense",
-    entryReference: "Écriture {{number}}",
     description:
       "Changez ce qui est faux et enregistrez. L'ancienne écriture est annulée et reste visible.",
     submit: "Enregistrer la correction",
     saved: "Montant corrigé à {{amount}}",
     savedMessage:
-      "{{entry}} remplace désormais {{corrected}}. Les deux restent liées.",
+      "L’ancien montant ne compte plus. Ouvre la dépense pour voir les deux montants.",
     oldReceipt:
       "Le justificatif reste avec l'ancienne écriture. N'ajoutez ici qu'un nouveau.",
   },

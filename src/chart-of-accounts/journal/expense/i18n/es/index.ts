@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     correctsHelp: "El asiento equivocado. Se anula y este lo sustituye.",
   },
   account: {
-    fits: "Encaja con «{{purpose}}».",
+    fits: "«{{purpose}}» se incluye en este grupo de gastos. Puedes cambiarlo.",
     general:
       "¿No lo tienes claro? Este sirve para casi todos los gastos pequeños.",
   },
@@ -51,13 +51,12 @@ export const translations: typeof enTranslations = {
   another: "Anotar otro",
   correct: {
     title: "Corregir un gasto",
-    entryReference: "Asiento {{number}}",
     description:
       "Cambia lo que está mal y guarda. El asiento antiguo se anula y sigue visible.",
     submit: "Guardar corrección",
     saved: "Corregido a {{amount}}",
     savedMessage:
-      "{{entry}} sustituye ahora a {{corrected}}. Los dos quedan enlazados.",
+      "El importe anterior ya no cuenta. Abre el gasto para ver los dos importes.",
     oldReceipt:
       "El recibo se queda en el asiento antiguo. Añade aquí solo uno nuevo.",
   },

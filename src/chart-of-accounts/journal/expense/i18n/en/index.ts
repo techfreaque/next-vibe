@@ -27,7 +27,7 @@ export const translations = {
     correctsHelp: "The wrong entry. It is reversed and replaced by this one.",
   },
   account: {
-    fits: "Fits “{{purpose}}”.",
+    fits: "We included “{{purpose}}” in this cost group. You can choose a different one.",
     general: "Not sure? This one fits most small expenses.",
   },
   paidFrom: {
@@ -49,12 +49,12 @@ export const translations = {
   another: "Record another",
   correct: {
     title: "Correct an expense",
-    entryReference: "Entry {{number}}",
     description:
       "Change what is wrong and save. The old entry is reversed and stays visible.",
     submit: "Save correction",
     saved: "Corrected to {{amount}}",
-    savedMessage: "{{entry}} now replaces {{corrected}}. Both stay linked.",
+    savedMessage:
+      "The old amount no longer counts. Open the expense to see both amounts.",
     oldReceipt:
       "The receipt stays with the old entry. Add it here only if it is a different one.",
   },

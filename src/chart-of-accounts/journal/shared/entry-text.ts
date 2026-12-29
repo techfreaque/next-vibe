@@ -1,5 +1,6 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
+import { readReversedDescription } from "../[entryId]/reverse/i18n/entry-description";
 import { scopedTranslation } from "./i18n";
 
 type EntryTextT = ReturnType<typeof scopedTranslation.scopedT>["t"];
@@ -55,9 +56,11 @@ export function readableEntryText(
   if (text === "VAT receivable") {
     return t("vatToReclaim");
   }
-  const reversal = /^Reversal of (\S+): ([\s\S]+)$/u.exec(text);
-  if (reversal?.[1] && reversal[2]) {
-    return `${t("reversalOf", { number: reversal[1] })}: ${readableEntryText(reversal[2], locale)}`;
+  const reversedDescription = readReversedDescription(text);
+  if (reversedDescription) {
+    return t("reversalOf", {
+      description: readableEntryText(reversedDescription, locale),
+    });
   }
   for (const [code, key] of CODES) {
     const reference = code.exec(text)?.[1];

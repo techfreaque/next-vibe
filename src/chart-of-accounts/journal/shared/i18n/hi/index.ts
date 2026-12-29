@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
   supplierAdvance: "सप्लायर को एडवांस",
   supplierAdvanceUsed: "सप्लायर एडवांस इस्तेमाल हुआ",
   writeOff: "बट्टे खाते में डाला",
-  reversalOf: "{{number}} को रद्द करता है",
+  reversalOf: "रद्द किया गया: {{description}}",
   bankSplit: "बैंक लाइन दर्ज",
   expenseReport: "खर्च रिपोर्ट",
   expensePaidBack: "खर्च लौटाया गया",

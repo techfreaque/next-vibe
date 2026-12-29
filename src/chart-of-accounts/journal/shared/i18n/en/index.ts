@@ -17,7 +17,7 @@ export const translations = {
   supplierAdvance: "Paid to supplier in advance",
   supplierAdvanceUsed: "Supplier advance used",
   writeOff: "Written off",
-  reversalOf: "Undoes {{number}}",
+  reversalOf: "Undid: {{description}}",
   bankSplit: "Bank line booked",
   expenseReport: "Expense report",
   expensePaidBack: "Expenses paid back",

@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
       "Die falsche Buchung. Sie wird storniert und durch diese ersetzt.",
   },
   account: {
-    fits: "Passt zu „{{purpose}}“.",
+    fits: "„{{purpose}}“ zählt zu dieser Kostengruppe. Du kannst sie ändern.",
     general: "Nicht sicher? Das hier passt für die meisten kleinen Ausgaben.",
   },
   paidFrom: {
@@ -52,13 +52,12 @@ export const translations: typeof enTranslations = {
   another: "Noch eine eintragen",
   correct: {
     title: "Ausgabe korrigieren",
-    entryReference: "Buchung {{number}}",
     description:
       "Ändere, was falsch ist, und speichere. Die alte Buchung wird storniert und bleibt sichtbar.",
     submit: "Korrektur speichern",
     saved: "Korrigiert auf {{amount}}",
     savedMessage:
-      "{{entry}} ersetzt jetzt {{corrected}}. Beide bleiben verknüpft.",
+      "Der alte Betrag zählt jetzt nicht mehr. Öffne die Ausgabe, um beide Beträge zu sehen.",
     oldReceipt:
       "Der Beleg bleibt bei der alten Buchung. Füge hier nur einen neuen hinzu.",
   },

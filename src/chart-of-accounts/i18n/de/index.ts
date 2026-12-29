@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       REVERSED: "Storniert",
     },
     journalSourceType: {
-      MANUAL: "Manuell",
+      MANUAL: "Von Hand eingetragen",
       AR_INVOICE: "Ausgangsrechnung",
       AR_PAYMENT: "Zahlungseingang",
       AR_REFUND: "Rückzahlung an Kunden",
@@ -279,8 +279,8 @@ export const translations: typeof enTranslations = {
       previous: "Zurück",
       next: "Weiter",
     },
-    title: "Buchungssätze",
-    titleShort: "Buchungssätze",
+    title: "Buchungen",
+    titleShort: "Buchungen",
     description:
       "Buchungen nach Unternehmen, Periode, Status, Quelle, Suchbegriff und Datum durchsuchen",
     companyId: {

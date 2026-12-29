@@ -297,6 +297,7 @@ export function CoaJournalEntryGetWidget({
   const sourceBadgeClass =
     SOURCE_BADGE_CLASS[source?.split(".").at(-1) ?? ""] ??
     "bg-muted text-muted-foreground";
+  const previousAmount = entry.expense?.previousAmount;
 
   const journalLines = (
     <Div className="rounded-md border overflow-hidden">
@@ -378,7 +379,15 @@ export function CoaJournalEntryGetWidget({
         titleAccessory={
           <Div className="flex flex-wrap items-center gap-2">
             {status && (
-              <InlineBadge label={t(status)} colorClass={statusBadgeClass} />
+              <InlineBadge
+                label={
+                  previousAmount !== undefined &&
+                  status === JournalEntryStatus.POSTED
+                    ? correctionT("corrected")
+                    : t(status)
+                }
+                colorClass={statusBadgeClass}
+              />
             )}
             {entry.reversalOfId && (
               <InlineBadge
@@ -431,27 +440,42 @@ export function CoaJournalEntryGetWidget({
             corrected: correctionT("corrects"),
             correction: correctionT("correctedBy"),
           }[link.relation];
+          const previousExpense =
+            link.relation === "corrected" && previousAmount !== undefined;
+          const linkLabel = previousExpense
+            ? correctionT("previousAmount", {
+                amount: formatMoney(
+                  previousAmount,
+                  entry.lines[0]?.currency,
+                  locale,
+                ),
+              })
+            : link.entryNumber;
           return (
             <Div
               key={link.id}
               className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
             >
-              <Span className="font-medium">{relationship}</Span>
+              {!previousExpense && (
+                <Span className="font-medium">{relationship}</Span>
+              )}
               {isInteractive && !responseOnly ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   className="h-auto min-h-9 max-w-full whitespace-normal px-2 text-start text-foreground [overflow-wrap:anywhere]"
-                  aria-label={`${relationship} ${link.entryNumber}`}
+                  aria-label={
+                    previousExpense
+                      ? linkLabel
+                      : `${relationship} ${link.entryNumber}`
+                  }
                   onClick={() => openJournal(link.id)}
                 >
-                  {link.entryNumber}
+                  {linkLabel}
                 </Button>
               ) : (
-                <Span className="[overflow-wrap:anywhere]">
-                  {link.entryNumber}
-                </Span>
+                <Span className="[overflow-wrap:anywhere]">{linkLabel}</Span>
               )}
             </Div>
           );

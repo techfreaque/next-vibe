@@ -203,6 +203,18 @@ test("a correction reverses the wrong entry and links all three", async () => {
     { account: CASH, type: LineType.DEBIT, amount: 21 },
   ]);
 
+  const { CoaJournalEntryGetRepository } = await import("../[entryId]/get/repository");
+  const detail = await CoaJournalEntryGetRepository.getEntry(
+    right.data.entryId,
+    user.id,
+    logger,
+    "de-DE",
+  );
+  expect(detail.success && detail.data.result.expense).toMatchObject({
+    amount: right.data.bookedAmount,
+    previousAmount: 21,
+  });
+
   const again = await record({ correctsEntryId: wrong.data.entryId });
   expect(again.success).toBe(false);
   expect(again.success ? "" : again.message).toContain(right.data.entryNumber);

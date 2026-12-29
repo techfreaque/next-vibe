@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
       "Entri yang salah. Entri itu dibatalkan dan diganti dengan yang ini.",
   },
   account: {
-    fits: "Cocok untuk “{{purpose}}”.",
+    fits: "“{{purpose}}” masuk ke kelompok biaya ini. Kamu bisa memilih kelompok lain.",
     general: "Ragu? Ini cocok untuk kebanyakan pengeluaran kecil.",
   },
   paidFrom: {
@@ -51,13 +51,12 @@ export const translations: typeof enTranslations = {
   another: "Catat lagi",
   correct: {
     title: "Koreksi pengeluaran",
-    entryReference: "Entri {{number}}",
     description:
       "Ubah yang salah lalu simpan. Entri lama dibatalkan dan tetap terlihat.",
     submit: "Simpan perbaikan",
     saved: "Dikoreksi menjadi {{amount}}",
     savedMessage:
-      "{{entry}} kini menggantikan {{corrected}}. Keduanya tetap terhubung.",
+      "Jumlah lama tidak dihitung lagi. Buka pengeluaran untuk melihat kedua jumlahnya.",
     oldReceipt:
       "Struk tetap di entri lama. Tambahkan di sini hanya jika ada yang baru.",
   },
