@@ -22,7 +22,8 @@ export const { GET, POST, tools } = endpointsHandler({
       ),
   },
   [Methods.GET]: {
-    handler: ({ data, locale, logger }) =>
-      WebVitalsRepository.report(data, locale, logger),
+    dbPool: "long-running",
+    handler: ({ data, user, locale, logger }) =>
+      WebVitalsRepository.openDashboard(data, user, locale, logger),
   },
 });

@@ -14,7 +14,7 @@ import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
 
-import { errorTypes } from "../definition";
+import { errorTypes, webVitalsDeviceField } from "../definition";
 import { scopedTranslation } from "../i18n";
 import { PAGE_SPEED_FIGURES_ALIAS } from "./constants";
 
@@ -39,6 +39,13 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      device: webVitalsDeviceField,
+      measurements: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.total",
+      }),
+      byPageAndMetric: senseFigureField(scopedTranslation, "records", {
+        label: "get.title",
+      }),
       phones: senseFigureField(scopedTranslation, "groups", {
         label: "figures.phones",
       }),

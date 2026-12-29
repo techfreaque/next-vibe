@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -183,6 +184,14 @@ const { POST } = createEndpoint({
   },
 });
 
+export const webVitalsDeviceField = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.SELECT,
+  label: "fields.device" as const,
+  options: WebVitalDeviceOptions,
+  schema: z.enum(WebVitalDeviceDB).default(WebVitalDevice.MOBILE),
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -196,6 +205,7 @@ const { GET } = createEndpoint({
   icon: "activity" as const,
   tags: ["tags.performance" as const, "tags.seo" as const],
   allowedRoles: [UserRole.ADMIN] as const,
+  ui: { kind: "dashboard", scope: "platform" },
   options: { formOptions: { autoSubmit: true, debounceMs: 300 } },
   fields: customWidgetObject({
     render: WebVitalsReportWidget,
@@ -207,13 +217,8 @@ const { GET } = createEndpoint({
         label: "fields.days" as const,
         schema: z.coerce.number().int().min(1).max(90).default(28),
       }),
-      device: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.device" as const,
-        options: WebVitalDeviceOptions,
-        schema: z.enum(WebVitalDeviceDB).default(WebVitalDevice.MOBILE),
-      }),
+      device: webVitalsDeviceField,
+      ...dashboardFields(scopedTranslation, { period: "fields.days" }),
       since: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.since" as const,
@@ -279,7 +284,23 @@ const { GET } = createEndpoint({
   examples: {
     requests: { default: { days: 28, device: WebVitalDevice.MOBILE } },
     responses: {
-      default: { since: "2026-10-30T00:00:00.000Z", total: 0, rows: [] },
+      default: {
+        since: "2026-10-30T00:00:00.000Z",
+        total: 0,
+        rows: [],
+        view: {
+          dashboard: WEB_VITALS_ALIAS,
+          title: "Web Vitals",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
+      },
     },
   },
 });
