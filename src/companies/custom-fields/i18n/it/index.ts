@@ -25,12 +25,13 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Impostazioni del campo",
     companyId: "Azienda",
     entity: "Tipo di scheda",
     entityHint:
       "Dove compare il campo: nei contatti, nei prodotti o nei progetti.",
     status: "Stato",
-    label: "Nome",
+    label: "Nome del campo",
     labelHint:
       "Compare nella scheda e come colonna dell'elenco, esattamente come lo scrivi.",
     labelPlaceholder: "es. Zona, Numero contratto, Tipo di macchina",
@@ -39,7 +40,8 @@ export const translations: typeof enTranslations = {
     optionsHint: "Per un elenco di opzioni, inserisci un'opzione per riga.",
     optionsPlaceholder: "Nord\nSud\nEstero",
     required: "Obbligatorio",
-    requiredHint: "Senza un valore la scheda non si può salvare.",
+    requiredHint:
+      "Inserisci un valore prima di salvare i campi personalizzati.",
     showInList: "Mostra come colonna",
     showInListHint: "Aggiunge una colonna all'elenco e un filtro alla ricerca.",
     position: "Ordine",

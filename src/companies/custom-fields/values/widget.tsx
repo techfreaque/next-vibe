@@ -4,9 +4,9 @@ import type {
   CustomColumnValue,
   CustomColumnValues,
 } from "next-vibe/core/definition/custom-columns";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
-import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
@@ -23,12 +23,12 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import {
-  useWidgetEndpointMutations,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetPlatform,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
@@ -44,58 +44,61 @@ import type { CustomFieldInput } from "../schema";
 import definition from "./definition";
 import saveDefinition from "./save/definition";
 
-/** Radix selects need a non-empty value for "none". */
-const NONE = "__none";
-
 function FieldInput({
   field,
   value,
   disabled,
   onChange,
-  noneLabel,
+  emptyLabel,
 }: {
   field: CustomFieldInput;
   value: CustomColumnValue | undefined;
   disabled: boolean;
   onChange: (value: CustomColumnValue) => void;
-  noneLabel: string;
+  emptyLabel: string;
 }): JSX.Element {
   const id = useId();
-  const label = field.required ? `${field.label} *` : field.label;
-  if (field.kind === "boolean") {
-    return (
-      <Div className="flex min-h-9 flex-row items-center gap-2">
-        <Checkbox
-          id={id}
-          checked={value === true}
-          disabled={disabled}
-          onCheckedChange={(checked) => onChange(checked)}
-        />
-        <Label htmlFor={id}>{label}</Label>
-      </Div>
-    );
-  }
+  const locale = useWidgetLocale();
+  const options =
+    field.kind === "boolean"
+      ? [true, false].map((option) => ({
+          value: String(option),
+          label: formatCustomValue(field, option, locale),
+        }))
+      : field.options.map((option) => ({ value: option, label: option }));
+  const selected = value === undefined || value === null ? "" : String(value);
+
   return (
     <Div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {field.kind === "choice" ? (
+      <Label className="break-words" htmlFor={id}>
+        {field.label}
+        {field.required && " *"}
+      </Label>
+      {field.kind === "choice" || field.kind === "boolean" ? (
         <Select
-          value={typeof value === "string" && value ? value : NONE}
+          value={selected ? `value:${selected}` : "empty"}
           disabled={disabled}
-          onValueChange={(next: string) =>
-            onChange(next === NONE ? null : next)
-          }
+          required={field.required}
+          onValueChange={(next) => {
+            if (next === "empty") {
+              onChange(null);
+              return;
+            }
+            const option = next.slice("value:".length);
+            onChange(field.kind === "boolean" ? option === "true" : option);
+          }}
         >
-          <SelectTrigger id={id}>
+          <SelectTrigger id={id} className="w-full min-w-0 [&>span]:truncate">
             <SelectValue>
-              {typeof value === "string" && value ? value : noneLabel}
+              {options.find((option) => option.value === selected)?.label ??
+                (selected || emptyLabel)}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NONE}>{noneLabel}</SelectItem>
-            {field.options.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
+            <SelectItem value="empty">{emptyLabel}</SelectItem>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={`value:${option.value}`}>
+                {option.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -103,31 +106,13 @@ function FieldInput({
       ) : (
         <Input
           id={id}
-          type={
-            field.kind === "number"
-              ? "number"
-              : field.kind === "date"
-                ? "date"
-                : "text"
-          }
+          type={field.kind === "date" ? "date" : "text"}
+          keyboardType={field.kind === "number" ? "decimal-pad" : undefined}
+          className="min-w-0"
           disabled={disabled}
-          value={
-            typeof value === "number"
-              ? String(value)
-              : typeof value === "string"
-                ? value
-                : ""
-          }
-          onChangeText={(text) => {
-            if (field.kind !== "number") {
-              onChange(text);
-              return;
-            }
-            const number = Number(text);
-            onChange(
-              text.trim() === "" || !Number.isFinite(number) ? null : number,
-            );
-          }}
+          required={field.required}
+          value={selected}
+          onChangeText={onChange}
         />
       )}
     </Div>
@@ -146,7 +131,7 @@ export function CustomFieldValuesWidget(): JSX.Element | null {
   const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
   const navigation = useWidgetNavigation();
-  const read = useWidgetEndpointMutations()?.read;
+  const response = useWidgetResponse();
   const [draft, setDraft] = useState<CustomColumnValues>();
   const save = useEndpoint(
     saveDefinition,
@@ -156,9 +141,10 @@ export function CustomFieldValuesWidget(): JSX.Element | null {
   ).create;
 
   if (!data) {
-    return null;
+    return response?.success === false ? (
+      <ResultBanner variant="danger" title={response.message} />
+    ) : null;
   }
-  const values = draft ?? data.values;
   const editable = interactive && data.canEdit;
   const manage = (): void => {
     void import("../list/definition").then((mod) =>
@@ -213,20 +199,42 @@ export function CustomFieldValuesWidget(): JSX.Element | null {
 
   const submit = async (): Promise<void> => {
     const request = data.record;
-    if (!save) {
+    if (!save || !draft) {
       return;
     }
     save.setValue("companyId", request.companyId);
     save.setValue("entity", request.entity);
     save.setValue("recordId", request.recordId);
-    save.setValue("values", values);
+    const separator =
+      new Intl.NumberFormat(toIntlLocale(locale))
+        .formatToParts(1.1)
+        .find((part) => part.type === "decimal")?.value ?? ".";
+    const submitted = { ...draft };
+    for (const field of data.fields) {
+      const value = draft[field.key];
+      if (field.kind === "number" && typeof value === "string") {
+        const input = value.trim().replace(separator, ".");
+        if (input === "") {
+          submitted[field.key] = null;
+        } else if (
+          /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u.test(input)
+        ) {
+          const number = Number(input);
+          if (Number.isFinite(number)) {
+            submitted[field.key] = number;
+          }
+        }
+      }
+    }
+    save.setValue("values", submitted);
     if (!(await save.submitForm())) {
       return;
     }
     setDraft(undefined);
-    await read?.refetch();
   };
-  const failed = save?.response?.success === false ? save.response : undefined;
+  const result = save?.response;
+  const showSaved = result?.success && !draft;
+  const failed = result?.success === false ? result : undefined;
 
   return (
     <SectionGroup title={t("values.heading")}>
@@ -238,14 +246,29 @@ export function CustomFieldValuesWidget(): JSX.Element | null {
           <FieldInput
             key={field.key}
             field={field}
-            value={values[field.key]}
+            value={
+              draft && Object.hasOwn(draft, field.key)
+                ? draft[field.key]
+                : data.values[field.key]
+            }
             disabled={save?.isSubmitting ?? false}
-            noneLabel={t("values.none")}
-            onChange={(value) => setDraft({ ...values, [field.key]: value })}
+            emptyLabel={t(field.required ? "values.choose" : "values.none")}
+            onChange={(value) =>
+              setDraft((current) => ({ ...current, [field.key]: value }))
+            }
           />
         ))}
       </Div>
-      {failed ? <ResultBanner variant="danger" title={failed.message} /> : null}
+      {failed ? (
+        <Div role="alert">
+          <ResultBanner variant="danger" title={failed.message} />
+        </Div>
+      ) : null}
+      {showSaved ? (
+        <Div aria-live="polite">
+          <ResultBanner variant="success" title={t("save.success")} />
+        </Div>
+      ) : null}
       <Div className="flex flex-row flex-wrap items-center justify-end gap-2">
         {data.canManage ? (
           <Button type="button" variant="ghost" size="sm" onClick={manage}>
@@ -255,11 +278,11 @@ export function CustomFieldValuesWidget(): JSX.Element | null {
         <Button
           type="button"
           size="sm"
-          disabled={draft === undefined || (save?.isSubmitting ?? false)}
+          disabled={!draft || !save || save.isSubmitting}
           onClick={() => void submit()}
           data-custom-fields-save=""
         >
-          {t("save.action")}
+          {t("save.titleShort")}
         </Button>
       </Div>
     </SectionGroup>
@@ -286,6 +309,7 @@ export function RecordCustomFieldsPanel({
   }
   return (
     <EndpointsPage
+      key={`${companyId}:${entity}:${recordId}`}
       endpoint={definition}
       locale={locale}
       user={user}

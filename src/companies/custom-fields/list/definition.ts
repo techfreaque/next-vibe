@@ -86,6 +86,11 @@ const fields = customWidgetObject({
       label: "fields.canManage" as const,
       schema: z.boolean(),
     }),
+    canCreate: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
     total: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "fields.fieldsTotal" as const,
@@ -124,8 +129,19 @@ const fields = customWidgetObject({
           }),
           optionsText: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            hidden: true,
             label: "fields.options" as const,
             schema: z.string(),
+          }),
+          optionsLabel: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.options" as const,
+            schema: z.string(),
+          }),
+          canManage: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean(),
           }),
           required: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -195,11 +211,12 @@ const { GET } = createEndpoint({
       rows: "fields",
       identity: "id",
       title: "label",
+      presentation: { priority: ["entity", "fieldType", "usage"] },
       columns: [
         "label",
         "entity",
         "fieldType",
-        "optionsText",
+        "optionsLabel",
         "required",
         "showInList",
         "usage",
@@ -226,7 +243,7 @@ const { GET } = createEndpoint({
               isActive: "isActive",
             },
           },
-          { placement: "button" },
+          { placement: "button", when: { field: "canManage", in: [true] } },
         ),
       ],
     },
@@ -250,6 +267,7 @@ const { GET } = createEndpoint({
       default: {
         selectedCompanyId: EXAMPLE_COMPANY_ID,
         canManage: true,
+        canCreate: true,
         total: 1,
         fields: [
           {
@@ -258,6 +276,8 @@ const { GET } = createEndpoint({
             entity: CustomFieldEntity.CONTACT_PARTNER,
             fieldType: CustomFieldType.CHOICE,
             optionsText: "North\nSouth",
+            optionsLabel: "North, South",
+            canManage: true,
             required: false,
             showInList: true,
             isActive: true,

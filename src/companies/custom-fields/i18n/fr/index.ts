@@ -25,12 +25,13 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Paramètres du champ",
     companyId: "Entreprise",
     entity: "Type de fiche",
     entityHint:
       "Où le champ apparaît : sur les contacts, les produits ou les projets.",
     status: "Statut",
-    label: "Nom",
+    label: "Nom du champ",
     labelHint:
       "Affiché sur la fiche et en colonne de liste, tel que vous le saisissez.",
     labelPlaceholder: "ex. Secteur, N° de contrat, Type de machine",
@@ -39,7 +40,8 @@ export const translations: typeof enTranslations = {
     optionsHint: "Pour une liste de choix : un choix par ligne.",
     optionsPlaceholder: "Nord\nSud\nExport",
     required: "Obligatoire",
-    requiredHint: "Impossible d'enregistrer la fiche sans valeur.",
+    requiredHint:
+      "Saisissez une valeur avant d’enregistrer les champs personnalisés.",
     showInList: "Afficher en colonne",
     showInListHint:
       "Ajoute une colonne à la liste et un filtre à sa recherche.",

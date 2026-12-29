@@ -25,11 +25,12 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Configurações do campo",
     companyId: "Empresa",
     entity: "Tipo de cadastro",
     entityHint: "Onde o campo aparece: em contatos, produtos ou projetos.",
     status: "Status",
-    label: "Nome",
+    label: "Nome do campo",
     labelHint:
       "Aparece no cadastro e como coluna da lista, do jeito que você digitar.",
     labelPlaceholder: "ex.: Estado, Número do contrato, Tipo de máquina",
@@ -38,7 +39,7 @@ export const translations: typeof enTranslations = {
     optionsHint: "Para uma lista de opções: uma opção por linha.",
     optionsPlaceholder: "Norte\nSul\nExportação",
     required: "Obrigatório",
-    requiredHint: "O cadastro não pode ser salvo sem um valor.",
+    requiredHint: "Preencha um valor antes de salvar os campos personalizados.",
     showInList: "Mostrar como coluna",
     showInListHint: "Adiciona uma coluna à lista e um filtro à busca.",
     position: "Ordem",

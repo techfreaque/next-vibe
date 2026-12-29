@@ -14,6 +14,7 @@ import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
 import { ShoppingBag } from "next-vibe/ui/components/icons/ShoppingBag";
 import { ShoppingCart } from "next-vibe/ui/components/icons/ShoppingCart";
+import { Sliders } from "next-vibe/ui/components/icons/Sliders";
 import { Users } from "next-vibe/ui/components/icons/Users";
 import { Wallet } from "next-vibe/ui/components/icons/Wallet";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -38,6 +39,7 @@ import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 
 import { useCompanyInvoiceAction } from "../../_shared/company-invoice-action";
 import { useWorkspaceCompany } from "../../_shared/workspace-company-context";
+import { scopedTranslation as customFieldsTranslation } from "../../custom-fields/i18n";
 import { scopedTranslation as companiesScopedTranslation } from "../../i18n";
 import { proposeOpeningMonth } from "../onboard/first-period";
 import { getCompanySetupCountry } from "../onboard/setup-country";
@@ -64,6 +66,7 @@ export function CompanyGetWidget(_props: {
   const response = useWidgetResponse();
   const read = useWidgetEndpointMutations()?.read;
   const { t: tCompanies } = companiesScopedTranslation.scopedT(locale);
+  const { t: tCustomFields } = customFieldsTranslation.scopedT(locale);
   const companyId = data?.id;
   const invoice = useCompanyInvoiceAction(companyId);
 
@@ -153,6 +156,12 @@ export function CompanyGetWidget(_props: {
     label: string;
     run: () => void;
   }[] = [
+    {
+      key: "customFields",
+      icon: <Sliders className="size-4" aria-hidden="true" />,
+      label: tCustomFields("list.title"),
+      run: openList(() => import("../../custom-fields/list/definition")),
+    },
     {
       key: "accounting",
       icon: <BookOpen className="size-4" aria-hidden="true" />,

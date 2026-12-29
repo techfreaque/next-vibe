@@ -25,12 +25,13 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Ustawienia pola",
     companyId: "Firma",
     entity: "Rodzaj rekordu",
     entityHint:
       "Gdzie pojawi się pole: w kontaktach, produktach lub projektach.",
     status: "Status",
-    label: "Nazwa",
+    label: "Nazwa pola",
     labelHint:
       "Widać ją w rekordzie i jako kolumnę listy, dokładnie tak, jak ją wpiszesz.",
     labelPlaceholder: "np. Województwo, Numer umowy, Typ maszyny",
@@ -39,7 +40,7 @@ export const translations: typeof enTranslations = {
     optionsHint: "Dla listy wyboru: jedna opcja w każdym wierszu.",
     optionsPlaceholder: "Północ\nPołudnie\nEksport",
     required: "Wymagane",
-    requiredHint: "Bez wartości rekordu nie da się zapisać.",
+    requiredHint: "Wpisz wartość przed zapisaniem pól niestandardowych.",
     showInList: "Pokaż jako kolumnę listy",
     showInListHint: "Dodaje kolumnę do listy i filtr do wyszukiwania.",
     position: "Kolejność",

@@ -25,12 +25,13 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    settings: "Feldeinstellungen",
     companyId: "Unternehmen",
     entity: "Datensatzart",
     entityHint:
       "Wo das Feld erscheint: bei Kontakten, Produkten oder Projekten.",
     status: "Status",
-    label: "Bezeichnung",
+    label: "Feldname",
     labelHint:
       "So, wie du den Namen eingibst, erscheint er im Datensatz und als Spaltenüberschrift.",
     labelPlaceholder: "z. B. Vertriebsgebiet, Vertragsnummer, Maschinentyp",
@@ -39,7 +40,7 @@ export const translations: typeof enTranslations = {
     optionsHint: "Für eine Auswahlliste: ein Wert pro Zeile.",
     optionsPlaceholder: "Nord\nSüd\nExport",
     required: "Pflichtfeld",
-    requiredHint: "Ohne Wert lässt sich der Datensatz nicht speichern.",
+    requiredHint: "Gib einen Wert ein, bevor du die Zusatzfelder speicherst.",
     showInList: "Als Listenspalte zeigen",
     showInListHint:
       "Fügt der Liste eine Spalte und der Suche einen Filter hinzu.",
