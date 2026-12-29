@@ -15,6 +15,7 @@ import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
 
+import { userCohortFilterFields } from "../list/filter-fields";
 import { scopedTranslation } from "../stats/i18n";
 import { USER_FIGURES_ALIAS } from "./constants";
 
@@ -39,6 +40,28 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      ...userCohortFilterFields,
+      signups: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.signups",
+      }),
+      payingUsers: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.payingUsers",
+      }),
+      revenue: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.revenuePeriod",
+      }),
+      revenuePerPayer: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.revenuePerPayer",
+      }),
+      milestones: senseFigureField(scopedTranslation, "funnel", {
+        label: "widget.charts.funnel",
+      }),
+      byChannel: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.charts.byChannel",
+      }),
+      byRefCode: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.charts.byRefCode",
+      }),
       verifiedRate: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.verifiedRate",
       }),

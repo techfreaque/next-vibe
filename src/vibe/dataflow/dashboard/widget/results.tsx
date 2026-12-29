@@ -294,12 +294,19 @@ function SeriesChart({
           pointLink && onOpen
             ? (key): void => {
                 const next = nextBucket(new Date(key), bucket);
+                const start = result.range
+                  ? toDayKey(new Date(result.range.from))
+                  : key;
+                const end = toDayKey(new Date(next.getTime() - 1));
+                const last = result.range
+                  ? toDayKey(new Date(Date.parse(result.range.to) - 1))
+                  : end;
                 onOpen({
                   tool: pointLink.tool,
                   data: {
                     ...pointLink.data,
-                    [pointLink.from]: key,
-                    [pointLink.to]: toDayKey(new Date(next.getTime() - 1)),
+                    [pointLink.from]: key < start ? start : key,
+                    [pointLink.to]: end > last ? last : end,
                   },
                 });
               }
@@ -322,6 +329,10 @@ function SeriesChart({
           return {
             key: line.key,
             label: line.label,
+            total:
+              line.total === undefined
+                ? undefined
+                : unitValue(line.total, line.unit),
             values: buckets.map((key) => values.get(key) ?? 0),
           };
         })}
@@ -426,6 +437,7 @@ function Funnel({
   locale,
   onOpen,
 }: DisplayProps<"funnel"> & { display: SenseDisplay }): JSX.Element {
+  const first = result.steps[0]?.value ?? 0;
   if (display === "funnel") {
     return (
       <FunnelChart
@@ -456,6 +468,8 @@ function Funnel({
             trailing={
               <Span className="text-sm tabular-nums">
                 {formatUnit(step.value, undefined, locale)}
+                {first > 0 &&
+                  ` · ${formatUnit(step.value / first, { kind: "ratio" }, locale)}`}
               </Span>
             }
             onClick={opener(step.link, onOpen)}

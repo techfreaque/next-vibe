@@ -29,11 +29,17 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import { sharedRead } from "next-vibe/dataflow/dashboard/shared-read";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import {
   type AnalyticsWindow,
   fillBuckets,
+  nextBucket,
   resolveAnalyticsWindow,
   serializeWindow,
 } from "next-vibe/unified-ui/analytics/window";
@@ -48,6 +54,7 @@ import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryoverRaw } from "@/credits/usage-filter";
 import { PaymentStatus } from "@/payment/enum";
 
+import { USERS_LIST_ALIAS } from "../list/constants";
 import {
   ACTIVE_SUB_STATUSES,
   buildEnrichedUsers,
@@ -60,6 +67,7 @@ import type {
   UserStatsResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { usersStatsDashboard } from "./layout";
 
 type NumLike = string | number | null;
 
@@ -108,21 +116,145 @@ function cohortQuery(data: UserStatsRequestOutput): SQL {
   return sql`${query}`;
 }
 
+type UsersStatistics = Omit<UserStatsResponseOutput, "view">;
+
 export class UsersStatsRepository {
+  private static readonly read = sharedRead(
+    ({
+      data,
+      win,
+      locale,
+    }: {
+      data: UserStatsRequestOutput;
+      win: AnalyticsWindow;
+      locale: CountryLanguage;
+      logger: EndpointLogger;
+    }) =>
+      JSON.stringify([
+        locale,
+        win.from,
+        win.to,
+        win.bucket,
+        win.previousFrom,
+        win.previousTo,
+        data.audience,
+        data.channel || undefined,
+        data.channelType,
+        data.refCode || undefined,
+        data.payer,
+        data.plan,
+        data.accountState?.length ? data.accountState : undefined,
+      ]),
+    ({ data, win, locale, logger }) =>
+      UsersStatsRepository.load(data, win, logger, locale),
+  );
+
+  private static readFailure(
+    error: Error,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): ResponseType<UsersStatistics> {
+    logger.error("Error building the signups report", error);
+    return fail({
+      message: scopedTranslation.scopedT(locale).t("errors.server.title"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+
   static async getUserStats(
     data: UserStatsRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<ResponseType<UserStatsResponseOutput>> {
+  ): Promise<ResponseType<UsersStatistics>> {
     try {
-      const [floorRow] = await db
-        .select({ first: sql<string | null>`min(${users.createdAt})` })
-        .from(users);
+      const [floorRow] =
+        data.range === AnalyticsRange.ALL_TIME
+          ? await db
+              .select({ first: sql<string | null>`min(${users.createdAt})` })
+              .from(users)
+          : [];
       const win = resolveAnalyticsWindow(
         data,
         new Date(),
         floorRow?.first ? new Date(`${floorRow.first}Z`) : null,
       );
+      return await this.read({ data, win, logger, locale });
+    } catch (error) {
+      return this.readFailure(parseError(error), logger, locale);
+    }
+  }
+
+  static async openDashboard(
+    data: UserStatsRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<UserStatsResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const report = await this.getUserStats(
+      preset
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: preset.from.toISOString().slice(0, 10),
+            to: new Date(preset.to.getTime() - 1).toISOString().slice(0, 10),
+          }
+        : data,
+      logger,
+      locale,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const period = report.data.window;
+    const detail = {
+      audience: data.audience,
+      ...(data.channel ? { channel: data.channel } : {}),
+      ...(data.channelType ? { channelType: data.channelType } : {}),
+      ...(data.refCode ? { refCode: data.refCode } : {}),
+      ...(data.payer ? { payer: data.payer } : {}),
+      ...(data.plan ? { plan: data.plan } : {}),
+      ...(data.accountState?.length ? { accountState: data.accountState } : {}),
+    };
+    const opened = await SenseDashboardRepository.open({
+      shipped: usersStatsDashboard,
+      title: t("title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(period.from),
+        to: nextBucket(new Date(period.to), "day"),
+      },
+      sourceParams: {
+        ...detail,
+        ...(data.granularity ? { granularity: data.granularity } : {}),
+        ...(period.previousFrom ? {} : { compare: false }),
+      },
+      actions: [
+        {
+          tool: USERS_LIST_ALIAS,
+          label: t("widget.openUsers"),
+          data: { ...detail, signupFrom: period.from, signupTo: period.to },
+        },
+      ],
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
+  private static async load(
+    data: UserStatsRequestOutput,
+    win: AnalyticsWindow,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<UsersStatistics>> {
+    try {
       logger.debug("Signups report", {
         window: serializeWindow(win),
         audience: data.audience,
@@ -519,12 +651,7 @@ export class UsersStatsRepository {
         })),
       });
     } catch (error) {
-      logger.error("Error building the signups report", parseError(error));
-      const { t } = scopedTranslation.scopedT(locale);
-      return fail({
-        message: t("errors.server.title"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      return this.readFailure(parseError(error), logger, locale);
     }
   }
 }

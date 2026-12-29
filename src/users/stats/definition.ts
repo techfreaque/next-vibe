@@ -13,6 +13,8 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
+import type { DashboardView } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -60,6 +62,19 @@ const freeBurnerSchema = z.object({
   emailVerified: z.boolean(),
 });
 
+const exampleView: DashboardView = {
+  dashboard: USERS_STATS_ALIAS,
+  title: "Signups",
+  companyId: null,
+  origin: "default",
+  canShare: true,
+  period: null,
+  range: null,
+  actions: [],
+  links: [],
+  blocks: [],
+};
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -73,6 +88,7 @@ const { GET } = createEndpoint({
   subCategory: "userStats",
   tags: ["tag" as const],
   allowedRoles: [UserRole.ADMIN] as const,
+  ui: { kind: "dashboard", scope: "platform" },
   defaultWebPinned: [UserRole.ADMIN] as const,
 
   fields: customWidgetObject({
@@ -110,6 +126,9 @@ const { GET } = createEndpoint({
         usage: { request: "data" },
       }),
 
+      ...dashboardFields(scopedTranslation, {
+        period: "analytics.range.label",
+      }),
       window: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.window" as const,
@@ -248,6 +267,7 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: exampleView,
         window: {
           from: "2026-10-23",
           to: "2026-11-21",
@@ -329,6 +349,7 @@ const { GET } = createEndpoint({
         ],
       },
       youtubeQuarter: {
+        view: exampleView,
         window: {
           from: "2026-08-24",
           to: "2026-11-21",

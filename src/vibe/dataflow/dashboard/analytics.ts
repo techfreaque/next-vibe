@@ -126,6 +126,7 @@ export function linesFigure(
     label: string;
     unit: SenseUnit;
     values: readonly number[];
+    total?: number | null;
   }[],
   extras: Pick<Extras, "link" | "note" | "range"> &
     Pick<Series, "pointLink"> = {},

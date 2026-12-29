@@ -18,7 +18,8 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined, // No emails for GET requests
-    handler: async ({ data, logger, locale }) =>
-      UsersStatsRepository.getUserStats(data, logger, locale),
+    dbPool: "long-running",
+    handler: ({ data, user, logger, locale }) =>
+      UsersStatsRepository.openDashboard(data, user, logger, locale),
   },
 });

@@ -113,10 +113,8 @@ const measurementSchema = z.object({
 });
 
 const linkValueSchema = z.union([z.string(), z.number(), z.boolean()]);
-const linkGroupSchema = z.record(
-  z.string(),
-  z.union([linkValueSchema, z.array(linkValueSchema)]),
-);
+const linkFieldSchema = z.union([linkValueSchema, z.array(linkValueSchema)]);
+const linkGroupSchema = z.record(z.string(), linkFieldSchema);
 
 /** Opens the tool behind a number, through that tool's own permissions. */
 export const senseLinkSchema = z.object({
@@ -126,7 +124,7 @@ export const senseLinkSchema = z.object({
   data: z
     .record(
       z.string(),
-      z.union([linkValueSchema, linkGroupSchema, z.array(linkGroupSchema)]),
+      z.union([linkFieldSchema, linkGroupSchema, z.array(linkGroupSchema)]),
     )
     .optional(),
   urlPathParams: z.record(z.string(), z.string()).optional(),
@@ -202,6 +200,8 @@ export const senseResultSchemas = {
           key: z.string().min(1),
           label: z.string(),
           unit: senseUnitSchema,
+          /** Period total for measures whose buckets cannot be added. */
+          total: z.number().nullable().optional(),
           points: z
             .array(
               z.object({ at: z.iso.datetime(), ...measurementSchema.shape }),

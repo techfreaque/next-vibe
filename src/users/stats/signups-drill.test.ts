@@ -69,6 +69,24 @@ describe("signups report drill-downs", () => {
       signupTo: day(period.to),
     };
 
+    const block = (id: string) => res.data.view.blocks.find((item) => item.id === id)?.result;
+    expect(block("signups")).toMatchObject({
+      kind: "scalar",
+      current: { value: kpis.signups.value },
+      link: {
+        tool: "users-list",
+        data: { audience: UsersAudience.HUMANS, signupFrom: period.from, signupTo: period.to },
+      },
+    });
+    expect(block("milestones")).toMatchObject({
+      kind: "funnel",
+      steps: funnel.map(({ key, value }) => ({ key, value })),
+    });
+    expect(block("byChannel")).toMatchObject({
+      kind: "groups",
+      filteredTotal: res.data.byChannel.length,
+    });
+
     expect(await listTotal(signupWindow)).toBe(kpis.signups.value);
     expect(
       await listTotal({
