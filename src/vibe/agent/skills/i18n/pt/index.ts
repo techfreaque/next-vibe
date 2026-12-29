@@ -3153,7 +3153,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Buscar habilidades...",
-      noResults: "Nenhuma habilidade corresponde à busca.",
+      noResults: "Nenhuma habilidade encontrada.",
       results: "Resultados da busca",
     },
     card: {

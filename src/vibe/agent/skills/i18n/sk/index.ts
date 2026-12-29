@@ -3110,7 +3110,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Vyhľadať zručnosti…",
-      noResults: "Vyhľadávaniu nezodpovedá žiadna zručnosť.",
+      noResults: "Nenašli sa žiadne zručnosti.",
       results: "Výsledky hľadania",
     },
     card: {

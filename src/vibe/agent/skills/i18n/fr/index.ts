@@ -3099,7 +3099,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Rechercher des compétences...",
-      noResults: "Aucune compétence ne correspond à votre recherche",
+      noResults: "Aucune compétence trouvée",
       results: "Résultats de recherche",
     },
     card: {

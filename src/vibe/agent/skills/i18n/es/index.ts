@@ -3113,7 +3113,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Buscar habilidades...",
-      noResults: "Ninguna habilidad coincide con tu búsqueda",
+      noResults: "No se encontraron habilidades",
       results: "Resultados de la búsqueda",
     },
     card: {

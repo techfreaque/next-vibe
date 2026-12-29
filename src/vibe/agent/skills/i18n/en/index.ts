@@ -3029,7 +3029,7 @@ export const translations = {
     },
     search: {
       placeholder: "Search skills...",
-      noResults: "No skills match your search",
+      noResults: "No skills found",
       results: "Search results",
     },
     card: {

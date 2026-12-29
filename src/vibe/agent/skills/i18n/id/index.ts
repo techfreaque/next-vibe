@@ -3158,7 +3158,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Cari skill...",
-      noResults: "Tidak ada skill yang cocok dengan pencarian Anda",
+      noResults: "Tidak ada skill yang ditemukan",
       results: "Hasil pencarian",
     },
     card: {

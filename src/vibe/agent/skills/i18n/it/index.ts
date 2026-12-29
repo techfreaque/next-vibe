@@ -3107,7 +3107,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "Cerca skill...",
-      noResults: "Nessuna skill corrisponde alla ricerca",
+      noResults: "Nessuna skill trovata",
       results: "Risultati della ricerca",
     },
     card: {

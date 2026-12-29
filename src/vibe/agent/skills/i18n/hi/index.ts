@@ -2958,7 +2958,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       placeholder: "स्किल खोजें...",
-      noResults: "आपकी सर्च से कोई स्किल मेल नहीं खाती",
+      noResults: "कोई स्किल नहीं मिली",
       results: "सर्च के नतीजे",
     },
     card: {
