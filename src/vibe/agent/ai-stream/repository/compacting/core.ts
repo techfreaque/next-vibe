@@ -1496,6 +1496,27 @@ async function runSummary(
   // way to tell a user-blocking turn summary from a background one, a slow
   // route from a stall, or whether it ever finished.
   const summaryKind = background ? "background" : stage ? "stage" : "turn";
+  let progressPhase:
+    | "stream"
+    | "read-receipt"
+    | "save-snapshot"
+    | "settle-usage"
+    | "publish-summary"
+    | "close-stream" = "stream";
+  let phaseStartedMs = elapsedMs();
+  const startProgressPhase = (phase: typeof progressPhase): void => {
+    progressPhase = phase;
+    phaseStartedMs = elapsedMs();
+  };
+  const progressEvidence = (): {
+    progressPhase: typeof progressPhase;
+    phaseElapsedMs: number;
+    finishPartMs: number | null;
+  } => ({
+    progressPhase,
+    phaseElapsedMs: elapsedMs() - phaseStartedMs,
+    finishPartMs: providerTiming.finishPartMs ?? null,
+  });
   let progressLogCount = 0;
   const summaryCharsPerSecond = (): number | null => {
     const first = providerTiming.firstSummaryMs;
@@ -1517,6 +1538,7 @@ async function runSummary(
       threadId,
       compactingMessageId,
       elapsedMs: elapsedMs(),
+      ...progressEvidence(),
       estimatedInputTokens,
       sdkRequestCount: providerTiming.sdkRequestCount ?? 0,
       lastSdkRequestStartMs: providerTiming.lastSdkRequestStartMs ?? null,
@@ -1659,6 +1681,7 @@ async function runSummary(
       if (part.type === "finish") {
         providerTiming.finishPartMs = elapsedMs();
         finishHandled = true;
+        startProgressPhase("read-receipt");
         const [usageData, metadata, responseMeta] = await Promise.all([
           streamResult.usage,
           streamResult.providerMetadata,
@@ -1746,20 +1769,23 @@ async function runSummary(
           });
         }
 
-        if (
-          params.saveCompactingState &&
-          !(await params.saveCompactingState(
-            compactingMessageId,
-            completedSummary(),
-          ))
-        ) {
-          return { status: "snapshot-failed" };
+        if (params.saveCompactingState) {
+          startProgressPhase("save-snapshot");
+          if (
+            !(await params.saveCompactingState(
+              compactingMessageId,
+              completedSummary(),
+            ))
+          ) {
+            return { status: "snapshot-failed" };
+          }
         }
 
         // Full input + cached split: passing only the uncached count left
         // every cache-hit token of the compacting call unbilled.
         // Actual-cost models (OpenRouter) bill the call's real upstream cost.
         summaryDelivered = true;
+        startProgressPhase("settle-usage");
         const wireCharge = await settleWireCharge();
         const { credits: creditCost, upstreamCost } =
           wireCharge ??
@@ -1779,6 +1805,7 @@ async function runSummary(
           );
 
         // DB update + TOKENS_UPDATED + CREDITS_DEDUCTED + COMPACTING_DONE
+        startProgressPhase("publish-summary");
         const persistenceStartedAt = performance.now();
         await finishSummary({
           messageId: compactingMessageId,
@@ -1804,6 +1831,7 @@ async function runSummary(
         providerTiming.persistenceMs = Math.round(
           performance.now() - persistenceStartedAt,
         );
+        startProgressPhase("close-stream");
       }
 
       if (part.type === "error") {
@@ -1848,6 +1876,7 @@ async function runSummary(
         threadId,
         compactingMessageId,
         elapsedMs: providerTiming.elapsedMs,
+        ...progressEvidence(),
         progressLogCount,
         finishReason: providerTiming.finishReason ?? null,
         lastPartType,

@@ -856,6 +856,7 @@ it("restarts the summary when the provider wrapper replaces a reset attempt", as
 
 it("keeps and bills a summary that repeats itself as the model wrote it", async () => {
   const { logger, ctx, modelConfig } = budgetTestSetup();
+  const warnSpy = spyOn(logger, "warn");
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
@@ -902,17 +903,37 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
       saveCompactingState: async (_id, content) => {
         expect(queued).not.toHaveBeenCalled();
         expect(content).toBe(summary);
+        const reportedSnapshot = (): boolean =>
+          warnSpy.mock.calls.some(
+            ([message, details]) =>
+              message === "[Compacting] Summarizer still running" &&
+              JSON.stringify(details).includes('"progressPhase":"save-snapshot"'),
+          );
+        for (let i = 0; i < 100 && !reportedSnapshot(); i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
         return true;
       },
       user: budgetRunUser,
       abortSignal: new AbortController().signal,
       ctx,
       logger,
+      progressLogMs: 20,
     });
     expect(result).toEqual({ status: "done", compactedSummary: summary });
     expect(deductSpy).toHaveBeenCalledTimes(1);
     expect(queued).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[Compacting] Summarizer still running",
+      expect.objectContaining({
+        progressPhase: "save-snapshot",
+        phaseElapsedMs: expect.any(Number),
+        finishPartMs: expect.any(Number),
+        lastPartType: "finish",
+      }),
+    );
   } finally {
+    warnSpy.mockRestore();
     deductSpy.mockRestore();
     queued.mockRestore();
   }
@@ -1029,6 +1050,8 @@ it("keeps a slow NanoGPT summary streaming until the caller stops and does not d
         sdkRequestCount: 1,
         summaryChars: chunks.join("").length,
         summaryRetries: 0,
+        progressPhase: "stream",
+        finishPartMs: null,
       }),
     );
     expect(requestAborted).toBe(false);
