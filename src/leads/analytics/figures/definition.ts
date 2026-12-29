@@ -1,6 +1,6 @@
 /**
- * How far new leads get, as funnels. Dashboards pick from these; the funnel
- * report splits them by channel, source or code.
+ * How far leads and signups get, which pages bring buyers and which networks
+ * arrive in bursts. Dashboards pick from these figures.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -15,8 +15,8 @@ import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
 
-import { scopedTranslation } from "../funnel/i18n";
 import { FUNNEL_FIGURES_ALIAS } from "./constants";
+import { scopedTranslation } from "./i18n";
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -26,7 +26,7 @@ const { GET } = createEndpoint({
   title: "get.title",
   titleShort: "get.titleShort",
   description: "get.description",
-  icon: "filter",
+  icon: "users",
   category: "leads",
   subCategory: "Analytics",
   tags: ["tags.leads", "tags.analytics"],
@@ -40,10 +40,25 @@ const { GET } = createEndpoint({
     children: {
       ...analyticsSourceFields,
       leadFunnel: senseFigureField(scopedTranslation, "funnel", {
-        label: "widget.funnelTitle",
+        label: "figures.leadFunnel",
       }),
       signupFunnel: senseFigureField(scopedTranslation, "funnel", {
-        label: "widget.signupTitle",
+        label: "figures.signupFunnel",
+      }),
+      landingPages: senseFigureField(scopedTranslation, "groups", {
+        label: "figures.landingPages",
+      }),
+      burstLeads: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.burstLeads",
+      }),
+      guestCredits: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.guestCredits",
+      }),
+      guestSpenders: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.guestSpenders",
+      }),
+      burstNetworks: senseFigureField(scopedTranslation, "groups", {
+        label: "figures.burstNetworks",
       }),
     },
   }),
@@ -107,8 +122,8 @@ const { GET } = createEndpoint({
   },
 });
 
-export type FunnelFiguresRequestOutput = typeof GET.types.RequestOutput;
-export type FunnelFiguresResponseOutput = typeof GET.types.ResponseOutput;
+export type LeadFiguresRequestOutput = typeof GET.types.RequestOutput;
+export type LeadFiguresResponseOutput = typeof GET.types.ResponseOutput;
 
 const definitions = { GET } as const;
 export default definitions;
