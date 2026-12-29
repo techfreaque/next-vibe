@@ -412,7 +412,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "Venditore ID",
-        companyId: "Società ID",
+        companyId: "ID azienda",
         name: "Nome",
         code: "Codice",
         email: "Email",
@@ -970,7 +970,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "ID ordine di acquisto",
-        companyId: "Società ID",
+        companyId: "ID azienda",
         vendorId: "Venditore ID",
         poNumber: "Numero d'ordine di acquisto",
         status: "Stato",

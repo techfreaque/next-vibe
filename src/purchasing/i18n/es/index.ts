@@ -927,7 +927,7 @@ export const translations: typeof enTranslations = {
         noLines: "No hay líneas.",
         noReceipts: "Aún no se ha registrado ninguna recepción.",
         colDescription: "Descripción",
-        colQtyPrice: "Qty × precio",
+        colQtyPrice: "Cant. × precio",
         colLineTotal: "Total",
         delivery: "Entrega esperada:",
         overdue: "(entrega atrasada)",
