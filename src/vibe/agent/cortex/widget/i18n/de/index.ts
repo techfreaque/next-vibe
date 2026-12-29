@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
     history: "Verlauf",
     changes: "Änderungen",
     trash: "Papierkorb",
+    skip: "Zum Inhalt springen",
     openFiles: "Geöffnete Dateien",
     closeFile: "{{name}} schließen",
   },
@@ -80,6 +81,7 @@ export const translations: typeof enTranslations = {
     emptyOwn: "Schreib eine Notiz oder zieh Dateien hierher.",
     emptyBuilt: "Füllt sich von selbst, während du chattest.",
     failed: "Der Ordner wurde nicht geladen",
+    failedNamed: "„{{name}}“ wurde nicht geladen",
     retry: "Noch einmal versuchen",
     recent: "Zuletzt geändert",
     open: "Öffnen",
@@ -236,6 +238,7 @@ export const translations: typeof enTranslations = {
     before: "Vorher",
     after: "Nachher",
     now: "Jetzt",
+    restored: "Wiederhergestellter Stand vom {{date}}",
     toFile: "Zurück zum Text",
     undoChange: "Diese Änderung rückgängig machen",
   },
@@ -251,11 +254,31 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Deine KI kennt dich noch nicht",
     nothingText:
       "Sie merkt sich Wichtiges, während du chattest. Oder erzähl ihr gleich etwas.",
-    example: "Zum Beispiel",
-    exampleName: "So will ich Antworten",
-    exampleText:
-      "Erst die kurze Antwort, Einzelheiten auf Nachfrage. Immer mit Quelle.",
-    exampleWrite: "Schreib, wie du Antworten willst",
+    example: "Zum Beispiel: {{text}}",
+    starters: {
+      identity: {
+        name: "So heiße ich",
+        text: "Ich heiße Sam und führe eine Bäckerei in Kassel.",
+      },
+      expertise: {
+        name: "Damit kenne ich mich aus",
+        text: "Excel kann ich gut. Programmieren bitte von Anfang an erklären.",
+      },
+      context: {
+        name: "So will ich Antworten",
+        text: "Erst die kurze Antwort, Einzelheiten auf Nachfrage. Immer mit Quelle.",
+      },
+      life: {
+        name: "Menschen, die mir nahe sind",
+        text: "Anna isst vegetarisch. Tom macht gerade den Führerschein.",
+      },
+    },
+    write: "Aufschreiben",
+    writeNamed: "Aufschreiben: {{name}}",
+    nightTitle: "Letzte Nacht",
+    nightText:
+      "Wenn deine KI nachts ihre Notizen ordnet, liest du hier, was sie geändert hat und was sie dich fragen will.",
+    jump: "Weiter zu: {{name}}",
     more: "Weitere Erinnerungen",
     all: "Alle {{count}} zeigen",
     topicEmpty: "Noch nichts notiert",

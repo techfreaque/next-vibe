@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
     history: "História",
     changes: "Zmeny",
     trash: "Kôš",
+    skip: "Prejsť na obsah",
     openFiles: "Otvorené súbory",
     closeFile: "Zavrieť {{name}}",
   },
@@ -77,6 +78,7 @@ export const translations: typeof enTranslations = {
     emptyOwn: "Napíšte poznámku alebo sem presuňte súbory.",
     emptyBuilt: "Plní sa samo, kým chatujete.",
     failed: "Priečinok sa nenačítal",
+    failedNamed: "Priečinok „{{name}}“ sa nenačítal",
     retry: "Skúsiť znova",
     recent: "Naposledy zmenené",
     open: "Otvoriť",
@@ -231,6 +233,7 @@ export const translations: typeof enTranslations = {
     before: "Predtým",
     after: "Potom",
     now: "Teraz",
+    restored: "Obnovená verzia z {{date}}",
     toFile: "Späť k textu",
     undoChange: "Vrátiť späť túto zmenu",
   },
@@ -246,11 +249,31 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Vaša AI vás ešte nepozná",
     nothingText:
       "Zapisuje si dôležité veci, kým chatujete. Alebo jej hneď niečo povedzte.",
-    example: "Napríklad",
-    exampleName: "Aké odpovede chcem",
-    exampleText:
-      "Najprv krátka odpoveď, podrobnosti, keď sa spýtam. Vždy so zdrojom.",
-    exampleWrite: "Napíšte, aké odpovede chcete",
+    example: "Napríklad: {{text}}",
+    starters: {
+      identity: {
+        name: "Ako sa volám",
+        text: "Volám sa Sam a mám pekáreň v Nitre.",
+      },
+      expertise: {
+        name: "V čom sa vyznám",
+        text: "Excel ovládam dobre. Programovanie mi vysvetľujte od začiatku.",
+      },
+      context: {
+        name: "Aké odpovede chcem",
+        text: "Najprv krátka odpoveď, podrobnosti, keď sa spýtam. Vždy so zdrojom.",
+      },
+      life: {
+        name: "Moji blízki",
+        text: "Anna je vegetariánka. Tomáš si robí vodičák.",
+      },
+    },
+    write: "Napísať",
+    writeNamed: "Napísať: {{name}}",
+    nightTitle: "Minulá noc",
+    nightText:
+      "Keď si vaša AI v noci usporiada poznámky, tu si prečítate, čo zmenila a na čo sa vás chce opýtať.",
+    jump: "Prejsť na: {{name}}",
     more: "Ďalšie spomienky",
     all: "Zobraziť všetko ({{count}})",
     topicEmpty: "Zatiaľ bez poznámok",

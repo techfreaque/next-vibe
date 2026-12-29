@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
     tasks: "Aufgaben",
     ssh: "Rechner",
     identity: "Über dich",
-    expertise: "Dein Können",
+    expertise: "Dein Wissen und Können",
     context: "Vorlieben und Vorhaben",
     life: "Dein Leben",
     inbox: "Eingang",

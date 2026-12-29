@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
     tasks: "Úlohy",
     ssh: "Počítače",
     identity: "O vás",
-    expertise: "Čo viete",
+    expertise: "Vaše znalosti a schopnosti",
     context: "Preferencie a plány",
     life: "Váš život",
     inbox: "Na roztriedenie",

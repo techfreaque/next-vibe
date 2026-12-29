@@ -26,6 +26,7 @@ export const translations = {
     history: "History",
     changes: "Changes",
     trash: "Trash",
+    skip: "Skip to the content",
     openFiles: "Open files",
     closeFile: "Close {{name}}",
   },
@@ -77,6 +78,7 @@ export const translations = {
     emptyOwn: "Write a note, or drop files here.",
     emptyBuilt: "This fills up by itself while you chat.",
     failed: "This folder did not load",
+    failedNamed: '"{{name}}" did not load',
     retry: "Try again",
     recent: "Recently changed",
     open: "Open",
@@ -229,6 +231,7 @@ export const translations = {
     before: "Before",
     after: "After",
     now: "Now",
+    restored: "Restored version from {{date}}",
     toFile: "Back to the text",
     undoChange: "Undo this change",
   },
@@ -244,11 +247,31 @@ export const translations = {
     nothingTitle: "Your AI does not know you yet",
     nothingText:
       "It notes what matters while you chat. Or tell it something right now.",
-    example: "For example",
-    exampleName: "How I want answers",
-    exampleText:
-      "Short answers first, details when I ask. Always name the source.",
-    exampleWrite: "Write how you want answers",
+    example: "For example: {{text}}",
+    starters: {
+      identity: {
+        name: "What to call me",
+        text: "My name is Sam. I run a bakery in Leeds.",
+      },
+      expertise: {
+        name: "What I know well",
+        text: "I am good with Excel. Explain programming from the beginning.",
+      },
+      context: {
+        name: "How I want answers",
+        text: "Short answers first, details when I ask. Always name the source.",
+      },
+      life: {
+        name: "People close to me",
+        text: "Anna is vegetarian. Tom is learning to drive.",
+      },
+    },
+    write: "Write",
+    writeNamed: "Write: {{name}}",
+    nightTitle: "Last night",
+    nightText:
+      "When your AI sorts its notes at night, you read here what it changed and what it wants to ask you.",
+    jump: "Go to: {{name}}",
     more: "Other memories",
     all: "Show all {{count}}",
     topicEmpty: "Nothing noted yet",

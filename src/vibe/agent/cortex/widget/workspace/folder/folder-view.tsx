@@ -43,6 +43,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { type JSX, useId, useMemo, useState } from "react";
 
 import { Breadcrumbs } from "../breadcrumbs";
@@ -142,6 +143,7 @@ export function FolderView({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: listT } = listTranslation.scopedT(locale);
+  const connected = useIsOnline();
   const gridId = useId();
   const [filter, setFilter] = useState("");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -367,7 +369,14 @@ export function FolderView({
     return (
       <Div className="flex h-full min-h-0 flex-col">
         {header}
-        {state?.status === "error" ? (
+        {state?.status === "error" && state.offline && !connected ? (
+          <EmptyBlock
+            title={t("folder.failedNamed", {
+              name: cortexFolderName(path, locale),
+            })}
+            message={t("waits")}
+          />
+        ) : state?.status === "error" ? (
           <EmptyBlock
             title={t(state.offline ? "search.noConnection" : "folder.failed")}
             message={state.offline ? undefined : state.message}
@@ -530,8 +539,8 @@ export function FolderView({
                         {own ? (
                           <Div
                             role="presentation"
-                            // The whole height is there to be hit.
-                            className="-my-2 -ml-2 flex h-full shrink-0 items-center px-2"
+                            // Wide and high enough to be hit without aiming.
+                            className="-ml-4 -mr-3 flex h-full shrink-0 items-center px-4"
                             onClick={(event) => {
                               event.stopPropagation();
                               pick(entry);

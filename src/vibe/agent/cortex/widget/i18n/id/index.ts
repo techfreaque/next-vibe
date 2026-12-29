@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
     history: "Riwayat",
     changes: "Perubahan",
     trash: "Sampah",
+    skip: "Langsung ke isi",
     openFiles: "File yang terbuka",
     closeFile: "Tutup {{name}}",
   },
@@ -81,6 +82,7 @@ export const translations: typeof enTranslations = {
     emptyOwn: "Tulis catatan, atau letakkan file di sini.",
     emptyBuilt: "Terisi sendiri selama Anda mengobrol.",
     failed: "Folder ini gagal dimuat",
+    failedNamed: "“{{name}}” tidak termuat",
     retry: "Coba lagi",
     recent: "Baru saja diubah",
     open: "Buka",
@@ -234,6 +236,7 @@ export const translations: typeof enTranslations = {
     before: "Sebelum",
     after: "Sesudah",
     now: "Sekarang",
+    restored: "Versi yang dipulihkan dari {{date}}",
     toFile: "Kembali ke teks",
     undoChange: "Urungkan perubahan ini",
   },
@@ -249,11 +252,31 @@ export const translations: typeof enTranslations = {
     nothingTitle: "AI Anda belum mengenal Anda",
     nothingText:
       "Hal penting dicatat selama Anda mengobrol. Atau ceritakan sesuatu sekarang.",
-    example: "Contohnya",
-    exampleName: "Jawaban yang saya inginkan",
-    exampleText:
-      "Jawaban singkat dulu, rincian kalau saya minta. Selalu sebutkan sumbernya.",
-    exampleWrite: "Tulis jawaban seperti apa yang Anda inginkan",
+    example: "Contohnya: {{text}}",
+    starters: {
+      identity: {
+        name: "Nama saya",
+        text: "Nama saya Sam. Saya punya toko roti di Bandung.",
+      },
+      expertise: {
+        name: "Yang saya kuasai",
+        text: "Saya mahir Excel. Jelaskan pemrograman dari awal.",
+      },
+      context: {
+        name: "Jawaban yang saya inginkan",
+        text: "Jawaban singkat dulu, rincian kalau saya minta. Selalu sebutkan sumbernya.",
+      },
+      life: {
+        name: "Orang terdekat saya",
+        text: "Anna vegetarian. Tom sedang belajar menyetir.",
+      },
+    },
+    write: "Tulis",
+    writeNamed: "Tulis: {{name}}",
+    nightTitle: "Semalam",
+    nightText:
+      "Saat AI Anda merapikan catatannya di malam hari, di sini Anda membaca apa yang diubah dan apa yang ingin ditanyakan.",
+    jump: "Ke: {{name}}",
     more: "Memori lainnya",
     all: "Tampilkan semua ({{count}})",
     topicEmpty: "Belum ada catatan",

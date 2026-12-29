@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
     history: "Historique",
     changes: "Modifications",
     trash: "Corbeille",
+    skip: "Aller au contenu",
     openFiles: "Fichiers ouverts",
     closeFile: "Fermer {{name}}",
   },
@@ -79,6 +80,7 @@ export const translations: typeof enTranslations = {
     emptyOwn: "Écrivez une note ou déposez des fichiers ici.",
     emptyBuilt: "Se remplit tout seul au fil de vos chats.",
     failed: "Le dossier n’a pas pu se charger",
+    failedNamed: "« {{name}} » n’a pas pu être chargé",
     retry: "Réessayer",
     recent: "Modifiés récemment",
     open: "Ouvrir",
@@ -236,6 +238,7 @@ export const translations: typeof enTranslations = {
     before: "Avant",
     after: "Après",
     now: "Maintenant",
+    restored: "Version restaurée du {{date}}",
     toFile: "Revenir au texte",
     undoChange: "Annuler cette modification",
   },
@@ -251,11 +254,31 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Votre IA ne vous connaît pas encore",
     nothingText:
       "Elle note l’essentiel au fil de vos chats. Ou racontez-lui quelque chose tout de suite.",
-    example: "Par exemple",
-    exampleName: "Comment me répondre",
-    exampleText:
-      "D’abord la réponse courte, les détails si je les demande. Toujours avec la source.",
-    exampleWrite: "Écrire comment vous voulez les réponses",
+    example: "Par exemple : {{text}}",
+    starters: {
+      identity: {
+        name: "Comment je m’appelle",
+        text: "Je m’appelle Sam et je tiens une boulangerie à Dijon.",
+      },
+      expertise: {
+        name: "Ce que je connais bien",
+        text: "Je maîtrise Excel. Expliquez-moi la programmation depuis le début.",
+      },
+      context: {
+        name: "Comment me répondre",
+        text: "D’abord la réponse courte, les détails si je les demande. Toujours avec la source.",
+      },
+      life: {
+        name: "Mes proches",
+        text: "Anna est végétarienne. Tom passe son permis de conduire.",
+      },
+    },
+    write: "Écrire",
+    writeNamed: "Écrire : {{name}}",
+    nightTitle: "La nuit dernière",
+    nightText:
+      "Quand votre IA range ses notes la nuit, vous lisez ici ce qu’elle a modifié et ce qu’elle veut vous demander.",
+    jump: "Aller à : {{name}}",
     more: "Autres mémoires",
     all: "Tout afficher ({{count}})",
     topicEmpty: "Rien de noté pour l’instant",

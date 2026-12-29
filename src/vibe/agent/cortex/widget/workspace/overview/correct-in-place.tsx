@@ -14,7 +14,14 @@ import {
   type TextareaRefObject,
 } from "next-vibe/ui/components/textarea";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { type JSX, useEffect, useMemo, useRef } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 import { splitHeader } from "../file/file-content";
 import type { OpenFile, SaveState } from "../workspace-types";
@@ -110,22 +117,83 @@ export function CorrectInPlace({
   const isUnsaved = draft !== undefined;
   const conflict = isUnsaved && base !== undefined && base !== stored;
   return (
+    <NoteField
+      fieldRef={field}
+      label={`${t("file.text")}: ${name}`}
+      text={text}
+      onText={(next) => {
+        const content = `${before}${next}${end}`;
+        onDraft(path, content === stored ? undefined : content, base ?? stored);
+      }}
+      isWritten={isUnsaved}
+      saving={saving}
+      canSave={!conflict}
+      problem={
+        conflict
+          ? t("file.conflict")
+          : save.status === "error"
+            ? t("file.saveFailed", { message: save.message })
+            : null
+      }
+      onSave={onSave}
+      onCancel={onCancel}
+      locale={locale}
+    >
+      <Button
+        type="button"
+        variant="link"
+        size="unset"
+        disabled={saving}
+        onClick={onFull}
+        className="ml-auto min-h-9 text-xs [@media(hover:none)]:min-h-11"
+      >
+        {t("start.fullEditor")}
+      </Button>
+    </NoteField>
+  );
+}
+
+/** A note written where it stands: a field that grows, Save right below. */
+export function NoteField({
+  fieldRef,
+  label,
+  text,
+  onText,
+  isWritten,
+  saving,
+  canSave = true,
+  problem,
+  onSave,
+  onCancel,
+  locale,
+  children,
+}: {
+  fieldRef: RefObject<TextareaRefObject | null>;
+  label: string;
+  text: string;
+  onText: (text: string) => void;
+  /** There is something to save, and to lose. */
+  isWritten: boolean;
+  saving: boolean;
+  canSave?: boolean;
+  problem: string | null;
+  onSave: () => void;
+  onCancel: () => void;
+  locale: CountryLanguage;
+  /** At the end of the line of buttons. */
+  children?: ReactNode;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
     <Div className="flex flex-col gap-2 pb-2">
       <Textarea
-        ref={field}
+        ref={fieldRef}
         value={text}
         minRows={1}
         maxRows={16}
         readOnly={saving}
-        aria-label={`${t("file.text")}: ${name}`}
-        onChangeText={(next) => {
-          const content = `${before}${next}${end}`;
-          onDraft(
-            path,
-            content === stored ? undefined : content,
-            base ?? stored,
-          );
-        }}
+        aria-label={label}
+        onChangeText={onText}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
             event.preventDefault();
@@ -134,25 +202,21 @@ export function CorrectInPlace({
             // Never closes the dialog around it, and never drops what was typed.
             event.preventDefault();
             event.stopPropagation();
-            if (!isUnsaved) {
+            if (!isWritten) {
               onCancel();
             }
           }
         }}
         className="overflow-y-auto text-base leading-6 sm:text-sm"
       />
-      {save.status === "error" || conflict ? (
-        <Span className="text-sm text-destructive">
-          {conflict || save.status !== "error"
-            ? t("file.conflict")
-            : t("file.saveFailed", { message: save.message })}
-        </Span>
+      {problem ? (
+        <Span className="text-sm text-destructive">{problem}</Span>
       ) : null}
       <Div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size="sm"
-          disabled={!isUnsaved || saving || conflict}
+          disabled={!isWritten || saving || !canSave}
           onClick={onSave}
           className="[@media(hover:none)]:h-11 [@media(hover:none)]:px-5"
           title={t("done.saveKeys")}
@@ -170,16 +234,7 @@ export function CorrectInPlace({
         >
           {t("dialogs.cancel")}
         </Button>
-        <Button
-          type="button"
-          variant="link"
-          size="unset"
-          disabled={saving}
-          onClick={onFull}
-          className="ml-auto min-h-9 text-xs [@media(hover:none)]:min-h-11"
-        >
-          {t("start.fullEditor")}
-        </Button>
+        {children}
       </Div>
     </Div>
   );

@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
     history: "Historia",
     changes: "Zmiany",
     trash: "Kosz",
+    skip: "Przejdź do treści",
     openFiles: "Otwarte pliki",
     closeFile: "Zamknij {{name}}",
   },
@@ -78,6 +79,7 @@ export const translations: typeof enTranslations = {
     emptyOwn: "Napisz notatkę albo upuść tu pliki.",
     emptyBuilt: "Zapełnia się samo, gdy rozmawiasz.",
     failed: "Folder się nie wczytał",
+    failedNamed: "Folder „{{name}}” się nie wczytał",
     retry: "Spróbuj ponownie",
     recent: "Ostatnio zmienione",
     open: "Otwórz",
@@ -232,6 +234,7 @@ export const translations: typeof enTranslations = {
     before: "Przedtem",
     after: "Potem",
     now: "Teraz",
+    restored: "Przywrócona wersja z {{date}}",
     toFile: "Wróć do tekstu",
     undoChange: "Cofnij tę zmianę",
   },
@@ -247,11 +250,31 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Twoja AI jeszcze Cię nie zna",
     nothingText:
       "Zapisuje to, co ważne, gdy rozmawiacie. Możesz też od razu coś jej powiedzieć.",
-    example: "Na przykład",
-    exampleName: "Jakich odpowiedzi chcę",
-    exampleText:
-      "Najpierw krótka odpowiedź, szczegóły, gdy zapytam. Zawsze ze źródłem.",
-    exampleWrite: "Napisz, jakich odpowiedzi chcesz",
+    example: "Na przykład: {{text}}",
+    starters: {
+      identity: {
+        name: "Jak mam na imię",
+        text: "Mam na imię Sam i prowadzę piekarnię w Toruniu.",
+      },
+      expertise: {
+        name: "Na czym się znam",
+        text: "Dobrze znam Excela. Programowanie tłumacz mi od podstaw.",
+      },
+      context: {
+        name: "Jakich odpowiedzi chcę",
+        text: "Najpierw krótka odpowiedź, szczegóły, gdy zapytam. Zawsze ze źródłem.",
+      },
+      life: {
+        name: "Moi bliscy",
+        text: "Anna nie je mięsa. Tomek robi prawo jazdy.",
+      },
+    },
+    write: "Napisz",
+    writeNamed: "Napisz: {{name}}",
+    nightTitle: "Ostatnia noc",
+    nightText:
+      "Gdy Twoja AI porządkuje nocą swoje notatki, tutaj czytasz, co zmieniła i o co chce Cię zapytać.",
+    jump: "Przejdź do: {{name}}",
     more: "Inne wspomnienia",
     all: "Pokaż wszystko ({{count}})",
     topicEmpty: "Jeszcze bez notatek",

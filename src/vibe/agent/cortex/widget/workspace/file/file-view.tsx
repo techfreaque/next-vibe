@@ -577,7 +577,7 @@ export function FileView({
                 <MissingFile
                   message={
                     response?.success !== false
-                      ? t("search.noConnection")
+                      ? t("waits")
                       : response.errorType.errorCode ===
                           ErrorResponseTypes.NOT_FOUND.errorCode
                         ? null

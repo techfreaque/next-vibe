@@ -42,7 +42,11 @@ export interface Move {
 export interface FileActions {
   /** Something is being written right now. */
   busy: boolean;
-  createFile: (path: string) => Promise<string | null>;
+  createFile: (
+    path: string,
+    content?: string,
+    changeId?: string,
+  ) => Promise<string | null>;
   createFolder: (path: string) => Promise<string | null>;
   /** New name in the same folder, or a new folder. */
   move: (
@@ -284,7 +288,7 @@ export function useFileActions({
       quiet: () => shown.current?.dismiss(),
       busy: running > 0,
       refresh,
-      createFile: (path) =>
+      createFile: (path, content = "", changeId) =>
         run(async () => {
           const folder = folderOf(path);
           const free = await freeIn(folder, path.slice(folder.length + 1));
@@ -292,7 +296,7 @@ export function useFileActions({
             writeDefinitions.POST,
             logger,
             user,
-            { path: free, content: "", createParents: true },
+            { path: free, content, createParents: true, changeId },
             undefined,
             locale,
           );

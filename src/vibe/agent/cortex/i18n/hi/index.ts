@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
     tasks: "टास्क",
     ssh: "कंप्यूटर",
     identity: "आपके बारे में",
-    expertise: "आपके हुनर",
+    expertise: "आपका ज्ञान और हुनर",
     context: "पसंद और प्रोजेक्ट",
     life: "आपकी ज़िंदगी",
     inbox: "इनबॉक्स",

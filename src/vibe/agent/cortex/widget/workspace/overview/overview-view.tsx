@@ -29,18 +29,20 @@ import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
+import type { TextareaRefObject } from "next-vibe/ui/components/textarea";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { type JSX, type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { EntryIcon } from "../entry/entry-icon";
 import { Origin } from "../entry/entry-origin";
 import { FileRow } from "../entry/file-row";
 import { useCarriedRules } from "../use-carried-rules";
 import type { Place } from "../workspace-types";
-import { CorrectInPlace, type Correction } from "./correct-in-place";
+import { CorrectInPlace, type Correction, NoteField } from "./correct-in-place";
 import { DREAM, NightBrief, openQuestions, reportOf } from "./night-details";
 
 /** Who may change a file, as its row says it. */
@@ -50,6 +52,30 @@ const GUARD_LABELS = {
   [CortexProtectionMode.BLOCK]: "enums.protectionMode.block",
 } as const;
 
+/** What a topic without a memory shows instead: one that could stand there. */
+const STARTERS = {
+  [`${MEMORIES_PREFIX}/identity`]: "start.starters.identity",
+  [`${MEMORIES_PREFIX}/expertise`]: "start.starters.expertise",
+  [`${MEMORIES_PREFIX}/context`]: "start.starters.context",
+  [`${MEMORIES_PREFIX}/life`]: "start.starters.life",
+} as const;
+
+const isStarter = (path: string): path is keyof typeof STARTERS =>
+  Object.hasOwn(STARTERS, path);
+
+/** The first memory of a topic, not stored yet. */
+export interface Starting {
+  folder: string;
+  name: string;
+  text: string;
+  saving: boolean;
+}
+
+/** Where the keyboard goes on after the memories. */
+const MEMORIES_ID = "cortex-overview-memories";
+const NIGHT_ID = "cortex-overview-night";
+const GUARDED_ID = "cortex-overview-guarded";
+
 /** Requests of the start page never change: one object each. */
 export const OVERVIEW = { read: {} };
 
@@ -58,26 +84,32 @@ export const OVERVIEW = { read: {} };
  * brought and what the assistant may not touch.
  */
 export function OverviewView({
+  titleId,
   locale,
   user,
   logger,
   onOpen,
   onNewFile,
-  onStarter,
+  starting,
+  onStarting,
+  onSaveStarting,
   onEdit,
   correction,
   corrected,
   onUndoCorrection,
   onRetry,
 }: {
+  titleId: string;
   locale: CountryLanguage;
   user: JwtPayloadType;
   logger: EndpointLogger;
   onOpen: (place: Place) => void;
   /** Ask for a name and make a file in this folder. */
   onNewFile: (folder: string) => void;
-  /** Make a memory of this name and write it. */
-  onStarter: (name: string) => void;
+  /** The first memory of a topic, while it is written. */
+  starting: Starting | null;
+  onStarting: (starting: Starting | null) => void;
+  onSaveStarting: () => void;
   /** Correct a note right here. */
   onEdit: (path: string) => void;
   /** The note that is being corrected. */
@@ -111,10 +143,12 @@ export function OverviewView({
 
   // Without waiting for the receipt the sections below it would jump.
   if (!data || (!dream?.response && connected)) {
-    return response?.success === false || !connected ? (
+    return !connected ? (
+      <EmptyBlock title={t("start.failed")} message={t("waits")} />
+    ) : response?.success === false ? (
       <EmptyBlock
         title={t("start.failed")}
-        message={t(connected ? "search.failedText" : "search.noConnection")}
+        message={t("search.failedText")}
         action={{ label: t("folder.retry"), onClick: onRetry }}
       />
     ) : (
@@ -179,8 +213,11 @@ export function OverviewView({
             onClick={() => onOpen({ view: isFolder ? "folder" : "file", path })}
           />
         ));
-  /** Empty sections would hide the one thing to do first. */
   const isNew = known === 0;
+  // The same topics as later, also where their folders are not made yet.
+  const topics = isNew
+    ? Object.keys(STARTERS).map((path) => ({ path, total: 0, files: [] }))
+    : data.topics;
 
   return (
     <Div className="@container h-full overflow-y-auto">
@@ -191,9 +228,11 @@ export function OverviewView({
         </Span>
         <Div className="flex flex-wrap items-start justify-between gap-3">
           <Div className="flex min-w-0 flex-col gap-1">
-            <H2 className="m-0 border-0 p-0 text-2xl font-semibold tracking-tight">
-              {t("start.title")}
-            </H2>
+            <Div id={titleId} tabIndex={-1} className="outline-none">
+              <H2 className="m-0 border-0 p-0 text-2xl font-semibold tracking-tight">
+                {t("start.title")}
+              </H2>
+            </Div>
             <P
               className={cn(
                 "m-0 max-w-2xl text-sm text-muted-foreground",
@@ -205,6 +244,31 @@ export function OverviewView({
                 ? `${t("start.nothingTitle")}. ${t("start.nothingText")}`
                 : t("start.lead")}
             </P>
+            {isNew ? null : (
+              // Else a keyboard passes every memory to get to what stands beside them.
+              <Div className="relative -mt-1 hidden @4xl:block">
+                {[
+                  [MEMORIES_ID, cortexFolderName(MEMORIES_PREFIX, locale)],
+                  ...(lastRun ? [[NIGHT_ID, night]] : []),
+                  [GUARDED_ID, t("start.guarded")],
+                ].map(([id = "", name = ""]) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="sr-only focus:not-sr-only focus:absolute focus:left-0 focus:top-1 focus:z-20 focus:px-3 focus:py-1.5"
+                    onClick={() => {
+                      const target = getElementById(id);
+                      target?.focus();
+                      target?.scrollIntoView?.({ block: "nearest" });
+                    }}
+                  >
+                    {t("start.jump", { name })}
+                  </Button>
+                ))}
+              </Div>
+            )}
           </Div>
           {isNew ? null : (
             <Button
@@ -228,6 +292,7 @@ export function OverviewView({
             {lastRun ? (
               <CardRow
                 label={night}
+                outcome={lastRun.text}
                 value={
                   questions > 0
                     ? t(
@@ -264,91 +329,99 @@ export function OverviewView({
         <Div
           className={cn(
             "grid grid-cols-1 gap-x-16 gap-y-8",
-            !isNew && "@4xl:grid-cols-[minmax(0,1fr)_21rem]",
+            "@4xl:grid-cols-[minmax(0,1fr)_21rem]",
           )}
         >
           <Div className="flex min-w-0 flex-col gap-8">
-            {isNew ? (
-              // Where the memories will stand, one that shows what they are like.
-              <Section title={t("start.example")} className="max-w-3xl">
-                <Div className="flex flex-col items-start gap-1 py-2">
-                  <Span className="text-sm font-medium">
-                    {t("start.exampleName")}
-                  </Span>
-                  <Span className="text-sm text-muted-foreground">
-                    {t("start.exampleText")}
-                  </Span>
-                  <Button
-                    type="button"
-                    className="mt-3"
-                    onClick={() => onStarter(t("start.exampleName"))}
+            <Div
+              id={MEMORIES_ID}
+              tabIndex={-1}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Div is what the app renders on every platform
+              role="region"
+              ariaLabel={cortexFolderName(MEMORIES_PREFIX, locale)}
+              className={cn("flex flex-col gap-6", REACHED)}
+            >
+              {topics.map((topic, index) =>
+                topic.total === 0 && topic.path === MEMORIES_PREFIX ? null : (
+                  <Section
+                    key={topic.path}
+                    title={
+                      topic.path === MEMORIES_PREFIX
+                        ? t("start.more")
+                        : cortexFolderName(topic.path, locale)
+                    }
+                    action={
+                      topic.total > topic.files.length
+                        ? {
+                            label: t("start.all", {
+                              count: number.format(topic.total),
+                            }),
+                            run: () =>
+                              onOpen({ view: "folder", path: topic.path }),
+                          }
+                        : undefined
+                    }
                   >
-                    <Pencil className="h-4 w-4" />
-                    {t("start.exampleWrite")}
-                  </Button>
-                </Div>
-              </Section>
-            ) : (
-              <Div className="flex flex-col gap-6">
-                {data.topics.map((topic) =>
-                  topic.total === 0 && topic.path === MEMORIES_PREFIX ? null : (
-                    <Section
-                      key={topic.path}
-                      title={
-                        topic.path === MEMORIES_PREFIX
-                          ? t("start.more")
-                          : cortexFolderName(topic.path, locale)
-                      }
-                      action={
-                        topic.total > topic.files.length
-                          ? {
-                              label: t("start.all", {
-                                count: number.format(topic.total),
-                              }),
-                              run: () =>
-                                onOpen({ view: "folder", path: topic.path }),
-                            }
-                          : undefined
-                      }
-                    >
-                      {topic.total === 0 ? (
-                        <Quiet>{t("start.topicEmpty")}</Quiet>
-                      ) : (
-                        topic.files.map((file) => (
-                          <FileRow
-                            key={file.path}
-                            file={file}
-                            fits={!isCut.has(file.path)}
-                            locale={locale}
-                            onOpen={openFile}
-                            onEdit={onEdit}
-                            onUndo={
-                              corrected === file.path
-                                ? onUndoCorrection
-                                : undefined
-                            }
-                            editor={
-                              correction?.file.path === file.path ? (
-                                <CorrectInPlace
-                                  correction={correction}
-                                  name={
-                                    file.title ??
-                                    readableFileName(file.path, locale)
-                                  }
-                                  locale={locale}
-                                  user={user}
-                                  logger={logger}
-                                />
-                              ) : undefined
-                            }
-                          />
-                        ))
-                      )}
-                    </Section>
-                  ),
-                )}
-              </Div>
-            )}
+                    {topic.total === 0 && isStarter(topic.path) ? (
+                      <StarterRow
+                        name={t(`${STARTERS[topic.path]}.name`)}
+                        text={t("start.example", {
+                          text: t(`${STARTERS[topic.path]}.text`),
+                        })}
+                        // One place to begin.
+                        isFirst={isNew && index === 0}
+                        locale={locale}
+                        onWrite={(name) =>
+                          onStarting({
+                            folder: topic.path,
+                            name,
+                            text: "",
+                            saving: false,
+                          })
+                        }
+                        starting={
+                          starting?.folder === topic.path ? starting : null
+                        }
+                        onStarting={onStarting}
+                        onSave={onSaveStarting}
+                      />
+                    ) : topic.total === 0 ? (
+                      <Quiet>{t("start.topicEmpty")}</Quiet>
+                    ) : (
+                      topic.files.map((file) => (
+                        <FileRow
+                          key={file.path}
+                          file={file}
+                          fits={!isCut.has(file.path)}
+                          locale={locale}
+                          onOpen={openFile}
+                          onEdit={onEdit}
+                          onUndo={
+                            corrected === file.path
+                              ? onUndoCorrection
+                              : undefined
+                          }
+                          editor={
+                            correction?.file.path === file.path ? (
+                              <CorrectInPlace
+                                correction={correction}
+                                name={
+                                  file.title ??
+                                  readableFileName(file.path, locale)
+                                }
+                                locale={locale}
+                                user={user}
+                                logger={logger}
+                              />
+                            ) : undefined
+                          }
+                        />
+                      ))
+                    )}
+                  </Section>
+                ),
+              )}
+            </Div>
             {otherRules.length === 0 ? null : (
               <Section title={t("start.rules")}>
                 {otherRules.map((rule) => (
@@ -363,45 +436,44 @@ export function OverviewView({
                 ))}
               </Section>
             )}
-            {isNew && data.documents === 0 ? null : (
-              <Section
-                title={t("start.documents")}
-                action={
-                  data.documents > 0
-                    ? {
-                        label: t("start.all", {
-                          count: number.format(data.documents),
-                        }),
-                        run: () =>
-                          onOpen({ view: "folder", path: DOCUMENTS_PREFIX }),
-                      }
-                    : {
-                        label: t("create.file"),
-                        run: () => onNewFile(DOCUMENTS_PREFIX),
-                      }
-                }
-              >
-                {documents.length === 0 ? (
-                  <Quiet>{t("start.documentsEmpty")}</Quiet>
-                ) : (
-                  documents.map((file) => (
-                    <LineButton
-                      key={file.path}
-                      path={file.path}
-                      label={file.title ?? readableFileName(file.path, locale)}
-                      end={
-                        <Origin
-                          lastChange={undefined}
-                          updatedAt={file.updatedAt}
-                          locale={locale}
-                        />
-                      }
-                      onClick={() => openFile(file.path)}
-                    />
-                  ))
-                )}
-              </Section>
-            )}
+            <Section
+              title={t("start.documents")}
+              action={
+                data.documents > 0
+                  ? {
+                      label: t("start.all", {
+                        count: number.format(data.documents),
+                      }),
+                      run: () =>
+                        onOpen({ view: "folder", path: DOCUMENTS_PREFIX }),
+                    }
+                  : {
+                      label: t("create.file"),
+                      run: () => onNewFile(DOCUMENTS_PREFIX),
+                      disabled: !connected,
+                    }
+              }
+            >
+              {documents.length === 0 ? (
+                <Quiet>{t("start.documentsEmpty")}</Quiet>
+              ) : (
+                documents.map((file) => (
+                  <LineButton
+                    key={file.path}
+                    path={file.path}
+                    label={file.title ?? readableFileName(file.path, locale)}
+                    end={
+                      <Origin
+                        lastChange={undefined}
+                        updatedAt={file.updatedAt}
+                        locale={locale}
+                      />
+                    }
+                    onClick={() => openFile(file.path)}
+                  />
+                ))
+              )}
+            </Section>
             {isNew ? null : (
               <Div className="rounded-lg border @4xl:hidden">
                 <CardRow
@@ -421,6 +493,7 @@ export function OverviewView({
           >
             {lastRun ? (
               <Section
+                id={NIGHT_ID}
                 title={night}
                 action={
                   report
@@ -446,9 +519,14 @@ export function OverviewView({
                 </Div>
               </Section>
             ) : null}
-            {isNew && data.guarded.length === 0 ? null : (
-              <Section title={t("start.guarded")}>{guarded}</Section>
-            )}
+            {!lastRun ? (
+              <Section title={t("start.nightTitle")}>
+                <Quiet>{t("start.nightText")}</Quiet>
+              </Section>
+            ) : null}
+            <Section id={GUARDED_ID} title={t("start.guarded")}>
+              {guarded}
+            </Section>
             {isNew ? null : (
               <Button
                 type="button"
@@ -469,16 +547,92 @@ export function OverviewView({
   );
 }
 
+/** A memory that could stand here. It is written right in its place. */
+function StarterRow({
+  name,
+  text,
+  isFirst,
+  locale,
+  onWrite,
+  starting,
+  onStarting,
+  onSave,
+}: {
+  name: string;
+  text: string;
+  isFirst: boolean;
+  locale: CountryLanguage;
+  onWrite: (name: string) => void;
+  starting: Starting | null;
+  onStarting: (starting: Starting | null) => void;
+  onSave: () => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const connected = useIsOnline();
+  const field = useRef<TextareaRefObject | null>(null);
+  const isOpen = starting !== null;
+  useEffect(() => {
+    if (isOpen) {
+      field.current?.focus();
+    }
+  }, [isOpen]);
+  if (starting) {
+    return (
+      <Div className="flex max-w-3xl flex-col gap-1.5 py-2">
+        <Span className="text-sm font-medium">{name}</Span>
+        <Span className="text-sm text-muted-foreground">{text}</Span>
+        <NoteField
+          fieldRef={field}
+          label={`${t("file.text")}: ${name}`}
+          text={starting.text}
+          onText={(next) => onStarting({ ...starting, text: next })}
+          isWritten={starting.text.trim() !== ""}
+          saving={starting.saving}
+          canSave={connected}
+          problem={null}
+          onSave={onSave}
+          onCancel={() => onStarting(null)}
+          locale={locale}
+        />
+      </Div>
+    );
+  }
+  return (
+    <Div className="relative -mx-2 flex max-w-3xl items-start justify-between gap-4 rounded-md px-2 py-2 hover:bg-accent">
+      <Div className="flex min-w-0 flex-col gap-0.5">
+        <Span className="text-sm font-medium">{name}</Span>
+        <Span className="text-sm text-muted-foreground">{text}</Span>
+      </Div>
+      <Button
+        type="button"
+        variant={isFirst ? "default" : "outline"}
+        size="unset"
+        disabled={!connected}
+        aria-label={t("start.writeNamed", { name })}
+        onClick={() => onWrite(name)}
+        // The whole row opens the field.
+        className="h-8 shrink-0 gap-1.5 px-2.5 text-xs font-medium after:absolute after:inset-0 after:rounded-md [@media(hover:none)]:h-11 [@media(hover:none)]:px-4"
+      >
+        <Pencil className="h-3.5 w-3.5" />
+        {t("start.write")}
+      </Button>
+    </Div>
+  );
+}
+
 /** One line of the card in a single column: it leads on, or folds out. */
 function CardRow({
   label,
   value,
+  outcome,
   open,
   onClick,
   children,
 }: {
   label: string;
   value: string | null;
+  /** What it came to, below the line. */
+  outcome?: string | null;
   /** Only where it folds out. */
   open?: boolean;
   onClick: () => void;
@@ -510,27 +664,42 @@ function CardRow({
             )}
           </Span>
         </Span>
+        {outcome && !open ? (
+          <Span className="line-clamp-2 text-muted-foreground [overflow-wrap:anywhere]">
+            {outcome}
+          </Span>
+        ) : null}
       </Button>
       {open ? <Div className="flex flex-col px-3 pb-2">{children}</Div> : null}
     </Div>
   );
 }
 
+/** Seen when the keyboard jumped here. */
+const REACHED =
+  "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-8 focus-visible:ring-offset-background";
+
 function Section({
+  id,
   title,
   hint,
   action,
-  className,
   children,
 }: {
+  /** The keyboard can go here. */
+  id?: string;
   title: string;
-  className?: string;
   hint?: ReactNode;
-  action?: { label: string; run: () => void };
+  action?: { label: string; run: () => void; disabled?: boolean };
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Div className={cn("flex min-w-0 flex-col gap-1", className)}>
+    <Div
+      {...(id
+        ? { id, tabIndex: -1, role: "region", ariaLabel: title }
+        : undefined)}
+      className={cn("flex min-w-0 flex-col gap-1", REACHED)}
+    >
       <Div className="flex flex-wrap items-baseline gap-x-3 border-b pb-1.5">
         <H3 className="m-0 text-sm font-semibold tracking-normal">{title}</H3>
         {action ? (
@@ -538,6 +707,7 @@ function Section({
             type="button"
             variant="link"
             size="unset"
+            disabled={action.disabled}
             onClick={action.run}
             // Easier to hit with a finger than the line of text is high.
             className="relative text-xs after:absolute after:-inset-x-2 after:-inset-y-3"

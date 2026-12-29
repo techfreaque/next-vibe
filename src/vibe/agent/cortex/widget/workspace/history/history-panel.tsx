@@ -135,8 +135,17 @@ export function HistoryPanel({
                         <RelativeDate
                           at={revision.createdAt}
                           locale={locale}
-                          className="flex-1 truncate text-sm font-medium"
+                          className="truncate text-sm font-medium"
                         />
+                        <Span
+                          className="flex-1 text-xs text-muted-foreground"
+                          suppressHydrationWarning
+                        >
+                          {new Date(revision.createdAt).toLocaleTimeString(
+                            stableIntlLocale(locale),
+                            { timeStyle: "short" },
+                          )}
+                        </Span>
                         {revision.isCurrent ? (
                           <Span className="shrink-0 text-xs text-muted-foreground">
                             {tr("widget.current")}
@@ -252,50 +261,54 @@ export function VersionDetail({
         diff={value.changeDiff}
         locale={locale}
         removedLabel={t("history.before")}
+        nothing={tr("widget.emptyContent")}
+        removedAction={
+          value.changeDiff &&
+          value.operation !== CortexRevisionOperation.CREATE ? (
+            <RestoreVersionButton
+              revisionId={revisionId}
+              path={value.responsePath}
+              // Nothing is replaced: it comes back at once.
+              date={gone ? undefined : date}
+              beforeChange
+              label={
+                gone && value.operation === CortexRevisionOperation.DELETE
+                  ? tr("widget.restore")
+                  : value.isCurrent
+                    ? t("history.undoChange")
+                    : tr("widget.restoreBefore")
+              }
+              disabled={isDirty}
+            />
+          ) : undefined
+        }
         addedLabel={t("history.after")}
         emptyLabel={t("history.noDiff")}
         truncatedLabel={t("history.diffTruncated")}
       />
-      {value.changeDiff &&
-      value.operation !== CortexRevisionOperation.CREATE ? (
+    </Part>
+  );
+  // The two labels say what is asked: no heading above them.
+  const restore = (
+    <DiffView
+      diff={value.currentDiff}
+      locale={locale}
+      removedLabel={t("history.now")}
+      addedLabel={t("history.restored", { date })}
+      nothing={tr("widget.emptyContent")}
+      addedAction={
         <RestoreVersionButton
           revisionId={revisionId}
           path={value.responsePath}
-          // Nothing is replaced: it comes back at once.
-          date={gone ? undefined : date}
-          beforeChange
-          label={
-            gone && value.operation === CortexRevisionOperation.DELETE
-              ? tr("widget.restore")
-              : value.isCurrent
-                ? t("history.undoChange")
-                : tr("widget.restoreBefore")
-          }
+          date={date}
+          beforeChange={false}
+          label={tr("widget.restore")}
           disabled={isDirty}
         />
-      ) : null}
-    </Part>
-  );
-  const restore = (
-    <Part title={t("history.restoreDiff")}>
-      <DiffView
-        diff={value.currentDiff}
-        locale={locale}
-        removedLabel={t("history.now")}
-        addedLabel={tr("widget.versionTitle", { date })}
-        nothingAfter={tr("widget.emptyContent")}
-        emptyLabel={t("history.noDiff")}
-        truncatedLabel={t("history.diffTruncated")}
-      />
-      <RestoreVersionButton
-        revisionId={revisionId}
-        path={value.responsePath}
-        date={date}
-        beforeChange={false}
-        label={tr("widget.restore")}
-        disabled={isDirty}
-      />
-    </Part>
+      }
+      emptyLabel={t("history.noDiff")}
+      truncatedLabel={t("history.diffTruncated")}
+    />
   );
   if (gone && value.operation === CortexRevisionOperation.DELETE) {
     // Its text and the way back are already on show: nothing more to open.

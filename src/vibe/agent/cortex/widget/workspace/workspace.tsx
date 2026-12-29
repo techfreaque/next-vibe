@@ -97,7 +97,11 @@ import { FolderView } from "./folder/folder-view";
 import { ChangesView } from "./history/changes-view";
 import { TrashView } from "./history/trash-view";
 import { DREAM } from "./overview/night-details";
-import { OVERVIEW, OverviewView } from "./overview/overview-view";
+import {
+  OVERVIEW,
+  OverviewView,
+  type Starting,
+} from "./overview/overview-view";
 import { PlaceTitle } from "./place-title";
 import { SearchBox } from "./search/search-box";
 import { SearchView } from "./search/search-view";
@@ -308,6 +312,8 @@ function Workspace({
     hadTab: boolean;
   } | null>(null);
   const [corrected, setCorrected] = useState<string | null>(null);
+  /** The first memory of a topic, kept here while other places are looked at. */
+  const [starting, setStarting] = useState<Starting | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const dragged = useRef<CortexEntry[]>([]);
   const picker = useRef<InputRefObject | null>(null);
@@ -382,7 +388,8 @@ function Workspace({
     setSessionItem(sessionKey, session, logger);
   }, [sessionKey, session, logger]);
 
-  const hasUnsaved = files.some(isDirty);
+  const hasUnsaved =
+    files.some(isDirty) || (starting?.text.trim() ?? "") !== "";
   useEffect(() => {
     if (!hasUnsaved) {
       return undefined;
@@ -751,6 +758,30 @@ function Workspace({
     }
     return made;
   };
+  const saveStarting = async (): Promise<void> => {
+    if (!starting || starting.saving || starting.text.trim() === "") {
+      return;
+    }
+    const { folder, name, text } = starting;
+    setStarting({ ...starting, saving: true });
+    const changeId = crypto.randomUUID();
+    const made = await actions.createFile(
+      `${folder}/${typedFileName(name)}`,
+      `${text.trim()}\n`,
+      changeId,
+    );
+    // Not stored: what was written stays in the field.
+    setStarting(made ? null : { ...starting, saving: false });
+    if (made) {
+      actions.remember(changeId, [name], () => {
+        setCorrected(null);
+        // The row that had the keyboard is gone.
+        getElementById(titleId)?.focus();
+      });
+      setCorrected(made);
+      requestAnimationFrame(() => getElementById(correctId(made))?.focus());
+    }
+  };
   const upload = async (
     folder: string,
     chosen: readonly File[],
@@ -844,7 +875,7 @@ function Workspace({
       if (place.view === "file") {
         void save(place.path);
       } else if (place.view === "start") {
-        void saveCorrection();
+        void (starting ? saveStarting() : saveCorrection());
       }
     };
   });
@@ -912,12 +943,15 @@ function Workspace({
       case "start":
         return (
           <OverviewView
+            titleId={titleId}
             locale={locale}
             user={user}
             logger={logger}
             onOpen={openPlace}
             onNewFile={(folder) => setQuestion({ kind: "newFile", folder })}
-            onStarter={(name) => void createNote(MEMORIES_PREFIX, name)}
+            starting={starting}
+            onStarting={setStarting}
+            onSaveStarting={() => void saveStarting()}
             onEdit={correct}
             correction={
               correcting
@@ -1081,6 +1115,18 @@ function Workspace({
       }}
       asked={place.view === "search" ? place.query : ""}
     />
+  );
+  const skip = (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      // Past the tree and the open files.
+      className="sr-only shrink-0 focus:not-sr-only focus:px-3"
+      onClick={() => getElementById(titleId)?.focus()}
+    >
+      {t("nav.skip")}
+    </Button>
   );
   const create = (
     <DropdownMenu>
@@ -1252,6 +1298,7 @@ function Workspace({
             </Div>
           </Div>
           {place.view === "file" ? null : search}
+          {skip}
         </Div>
       ) : (
         <Div className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
@@ -1261,6 +1308,7 @@ function Workspace({
           </Div>
           {/* What was done is said at the right end: nothing to press there. */}
           <Div className="flex min-w-0 max-w-xl flex-1">{search}</Div>
+          {skip}
           {create}
           <Div className="ml-auto flex shrink-0 items-center gap-1">
             {trailing}

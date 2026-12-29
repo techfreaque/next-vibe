@@ -112,6 +112,69 @@ describe("E2E: the Cortex workspace", () => {
   );
 
   e2e.it(
+    "writes the first memory where it will stand, and takes it back",
+    async ({ page, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("cortex-first", 0);
+      cleanup(owner.remove);
+      await loginAs(owner.user);
+      const name = t("start.starters.context.name");
+      const write = page.getByRole("button", {
+        name: t("start.writeNamed", { name }),
+      });
+      await gotoReady("/cortex", () => write.waitFor());
+      await write.press("Enter");
+      const field = page.getByRole("textbox", {
+        name: `${t("file.text")}: ${name}`,
+      });
+      await field.and(page.locator(":focus")).waitFor();
+      await page.keyboard.type("Short answers first.");
+      await page.keyboard.press("ControlOrMeta+s");
+      const edit = page.getByRole("button", { name: t("start.edit", { name }) });
+      await edit.and(page.locator(":focus")).waitFor();
+      const path = "/memories/context/How-I-want-answers.md";
+      expect((await getNode(owner.user.id, path))?.content).toBe(
+        "Short answers first.\n",
+      );
+      await page.keyboard.press("ControlOrMeta+z");
+      await write.waitFor();
+      expect(await getNode(owner.user.id, path)).toBeNull();
+    },
+  );
+
+  e2e.it(
+    "reaches the three parts of the overview from the search box",
+    async ({ page, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("cortex-skip", 0);
+      cleanup(owner.remove);
+      const added = await sendTestRequest({
+        endpoint: writeEndpoints.POST,
+        data: { path: "/memories/context/tea.md", content: "Black tea.", createParents: true },
+        user: owner.user,
+        toolExecutionContext: undefined,
+      });
+      expect(added.success, added.message).toBe(true);
+      await loginAs(owner.user);
+      const box = page.getByRole("combobox");
+      const focused = (role: "button" | "region", name: string): Promise<void> =>
+        page
+          .getByRole(role, { name, exact: true })
+          .and(page.locator(":focus"))
+          .waitFor();
+      await gotoReady("/cortex", () => page.getByText("Black tea.").waitFor());
+      await box.focus();
+      await page.keyboard.press("Tab");
+      await focused("button", t("nav.skip"));
+      await page.keyboard.press("Enter");
+      const guarded = t("start.jump", { name: t("start.guarded") });
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await focused("button", guarded);
+      await page.keyboard.press("Enter");
+      await focused("region", t("start.guarded"));
+    },
+  );
+
+  e2e.it(
     "keeps everything loaded when a view is opened offline for the first time",
     async ({ page, gotoReady, loginAs, cleanup }) => {
       const owner = await createE2ECreditUser("cortex-offline", 0);
@@ -119,7 +182,7 @@ describe("E2E: the Cortex workspace", () => {
       await loginAs(owner.user);
       const place = (name: string): ReturnType<typeof page.getByRole> =>
         page.getByRole("treeitem", { name, exact: true });
-      await gotoReady("/cortex", () => page.getByText(t("start.example")).waitFor());
+      await gotoReady("/cortex", () => page.getByText(t("start.starters.context.name")).waitFor());
       // The code of the later views comes on its own, right after the start.
       await page.waitForLoadState("networkidle");
       await page.context().setOffline(true);
@@ -129,7 +192,7 @@ describe("E2E: the Cortex workspace", () => {
         await page.getByText(t("waits")).waitFor();
       }
       await place(t("nav.start")).click();
-      await page.getByText(t("start.example")).waitFor();
+      await page.getByText(t("start.starters.context.name")).waitFor();
       await page.context().setOffline(false);
       await place(t("nav.trash")).click();
       await page.getByText(t("waits")).waitFor({ state: "detached" });

@@ -263,7 +263,7 @@ export const translations = {
     tasks: "Tasks",
     ssh: "Machines",
     identity: "About you",
-    expertise: "What you're good at",
+    expertise: "Your knowledge and skills",
     context: "Preferences and projects",
     life: "Your life",
     inbox: "Inbox",
