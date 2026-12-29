@@ -4,13 +4,14 @@
  * Used by both React and CLI implementations
  */
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-
 import { FieldDataType } from "../../../../core/definition/enums";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import type { TParams } from "../../../../core/i18n/core/static-types";
 import type { WidgetData } from "../../../../core/utils/json";
-import { formatDocDate } from "../../../_shared/format-money";
+import {
+  documentDateFormatter,
+  formatDocDate,
+} from "../../../_shared/format-money";
 import { exactNumberFormat } from "../../../_shared/format-number";
 import { parseFormDate } from "../../form-fields/_shared/date-value";
 import type { TextFormat } from "./types";
@@ -105,13 +106,9 @@ export function formatIfDate(
   if (!date) {
     return null;
   }
-  const includeTime = fieldType !== FieldDataType.DATE;
-  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-  }).format(date);
+  return fieldType === FieldDataType.DATE
+    ? formatDocDate(date, locale)
+    : documentDateFormatter(locale, { includeTime: true }).format(date);
 }
 
 /**

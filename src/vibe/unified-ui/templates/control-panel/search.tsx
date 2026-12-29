@@ -18,13 +18,20 @@ import {
 } from "next-vibe/ui/components/popover";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useState,
+} from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { cn } from "../../_shared/cn";
 import { scopedTranslation } from "./i18n";
 
-export type SearchFacetKind = "filter" | "group" | "favorite" | "search";
+export type SearchFacetKind = "filter" | "group" | "favorite";
 
 export interface SearchFacet {
   id: string;
@@ -44,7 +51,6 @@ const facetIcons = {
   filter: Filter,
   group: Layers,
   favorite: Star,
-  search: Search,
 } satisfies Record<SearchFacetKind, typeof Filter>;
 
 function OptionList({
@@ -113,8 +119,9 @@ function PanelColumn({
 export function ControlPanelSearch({
   locale,
   value,
-  onValueChange,
-  onSubmit,
+  onSearch,
+  maxLength = 200,
+  busy,
   searchable,
   placeholder,
   facets,
@@ -127,8 +134,9 @@ export function ControlPanelSearch({
 }: {
   locale: CountryLanguage;
   value: string;
-  onValueChange: (value: string) => void;
-  onSubmit: () => void;
+  onSearch: (value: string) => void;
+  maxLength?: number;
+  busy?: boolean;
   /** False when the definition has no free-text field: the box shows facets only. */
   searchable: boolean;
   placeholder?: string;
@@ -143,12 +151,35 @@ export function ControlPanelSearch({
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const [open, setOpen] = useState(false);
-  // Typed but not searched yet: the button says how to go on.
-  const [typed, setTyped] = useState(false);
-  const submit = (): void => {
-    setTyped(false);
-    onSubmit();
-  };
+  const [draft, setDraft] = useState<{
+    base: string;
+    text: string;
+    requested?: string;
+  }>();
+  const currentDraft =
+    draft && (draft.base === value || draft.requested === value)
+      ? draft
+      : undefined;
+  const text = currentDraft?.text ?? value;
+  const query = text.trim();
+  const requested = currentDraft?.requested;
+  const applySearch = useEffectEvent(onSearch);
+  useEffect(() => {
+    if (
+      !searchable ||
+      disabled ||
+      busy ||
+      value === query ||
+      requested === query
+    ) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setDraft((current) => current && { ...current, requested: query });
+      applySearch(query);
+    }, 300);
+    return (): void => clearTimeout(timer);
+  }, [busy, disabled, query, requested, searchable, value]);
   const inputId = useId();
   const panelId = useId();
   const hasFilters = filters.length > 0 || Boolean(filterFields);
@@ -209,36 +240,35 @@ export function ControlPanelSearch({
                 <Input
                   id={inputId}
                   type="text"
-                  value={value}
+                  value={text}
                   disabled={disabled}
                   placeholder={placeholder ?? t("search")}
                   aria-label={t("searchLabel")}
                   autoComplete="off"
                   spellCheck={false}
-                  maxLength={200}
+                  maxLength={maxLength}
                   className="h-8 min-w-24 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  onChangeText={(text) => {
-                    setTyped(true);
-                    onValueChange(text);
-                  }}
+                  onChangeText={(next) =>
+                    setDraft({ base: value, text: next, requested })
+                  }
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      submit();
                     }
                   }}
                 />
               ) : null}
-              {typed && (
+              {searchable && text && (
                 <Button
                   type="button"
-                  variant="link"
+                  variant="ghost"
                   size="unset"
-                  className="h-8 shrink-0 px-2 text-sm"
+                  className="me-1 size-7 shrink-0 rounded p-0"
+                  aria-label={t("removeFacet", { label: text })}
                   disabled={disabled}
-                  onClick={submit}
+                  onClick={() => setDraft({ base: value, text: "", requested })}
                 >
-                  {t("runSearch")}
+                  <X className="size-4" aria-hidden="true" />
                 </Button>
               )}
             </Div>

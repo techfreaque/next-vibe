@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   breadcrumbs: "Brotkrümelnavigation",
   new: "Neu",
   search: "Suchen ...",
-  runSearch: "Suchen",
   searchLabel: "Einträge suchen",
   toggleSearchPanel: "Suchoptionen ein- oder ausblenden",
   removeFacet: "{{label}} entfernen",

@@ -38,7 +38,11 @@ import {
   readFieldVisibility,
   withValueNonStrict,
 } from "../../_shared/field-helpers";
-import { formatMoney } from "../../_shared/format-money";
+import {
+  documentDateFormatter,
+  formatDocDate,
+  formatMoney,
+} from "../../_shared/format-money";
 import { isRequestField } from "../../_shared/type-guards";
 import {
   useWidgetLogger,
@@ -287,9 +291,6 @@ export function DefinitionWorkspace({
   const ownerTranslator = endpoint.scopedTranslation.scopedT(locale);
   const ownerT = (key: string): string => ownerTranslator.t(key);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
-  const dateFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
-    dateStyle: "medium",
-  });
   const result = readResourceRecord(data);
   const records = readResourceRows(data, view.rows, view.identity) ?? [];
   const page = resourcePage(view.paging, read.request, result, records.length);
@@ -329,7 +330,6 @@ export function DefinitionWorkspace({
   if (configuration.scope !== actorScope) {
     setConfiguration({ scope: actorScope });
   }
-  const [draft, setDraft] = useState<{ base: WidgetData; value: string }>();
   const [pendingAction, setPendingAction] = useState<PendingResourceAction>();
   const [cursorHistory, setCursorHistory] = useState<readonly WidgetData[]>([]);
   // Custom field filters staged in the filter panel, for the applied ones.
@@ -516,7 +516,7 @@ export function DefinitionWorkspace({
         return t(item ? "yes" : "no");
       }
       if (item instanceof Date) {
-        return dateFormat.format(item);
+        return formatDocDate(item, locale);
       }
       if (typeof item === "number") {
         return number.format(item);
@@ -702,12 +702,6 @@ export function DefinitionWorkspace({
   const requestSearch = searchKey
     ? readResourceField(read.request, searchKey)
     : undefined;
-  const searchValue =
-    draft && draft.base === requestSearch
-      ? draft.value
-      : typeof requestSearch === "string"
-        ? requestSearch
-        : "";
   const searchPlaceholder = ((): string | undefined => {
     const field = searchKey ? formFields.get(searchKey) : undefined;
     return field &&
@@ -719,14 +713,13 @@ export function DefinitionWorkspace({
   const search = (
     <ControlPanelSearch
       locale={locale}
-      value={searchValue}
-      onValueChange={(value) => setDraft({ base: requestSearch, value })}
-      onSubmit={() => {
+      value={typeof requestSearch === "string" ? requestSearch : ""}
+      onSearch={(value) => {
         if (searchKey) {
-          apply({ [searchKey]: searchValue.trim() || undefined });
-          setDraft(undefined);
+          apply({ [searchKey]: value || undefined });
         }
       }}
+      busy={loading}
       searchable={Boolean(searchKey)}
       placeholder={searchPlaceholder}
       facets={facets}
@@ -777,7 +770,6 @@ export function DefinitionWorkspace({
             }
           : undefined
       }
-      disabled={loading}
     />
   );
 
@@ -902,14 +894,8 @@ export function DefinitionWorkspace({
   };
   // Date-only values are calendar days stored at UTC midnight: format them in
   // UTC so no viewer sees the previous day or a stray "1:00 AM".
-  const dayFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
-  const dateTimeFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const dayFormat = documentDateFormatter(locale, { timeZone: "UTC" });
+  const dateTimeFormat = documentDateFormatter(locale, { includeTime: true });
   const renderValue = (
     key: string,
     field: ExtractedField<string> | undefined,
@@ -1785,7 +1771,6 @@ export function DefinitionWorkspace({
   const hasCustomFilters = Object.keys(appliedCustom).length > 0;
   const filtered = narrowedKeys.length > 0 || hasSearch || hasCustomFilters;
   const clearFilters = (): void => {
-    setDraft(undefined);
     setCustomDraft(undefined);
     apply({
       ...Object.fromEntries(

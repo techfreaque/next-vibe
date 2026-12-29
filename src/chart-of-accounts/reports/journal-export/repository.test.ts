@@ -41,7 +41,7 @@ const november = {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, name text, is_active boolean NOT NULL DEFAULT true);
+    CREATE TABLE companies (id uuid PRIMARY KEY, name text, country text, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,

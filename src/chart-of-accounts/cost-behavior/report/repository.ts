@@ -19,6 +19,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { labelTemplateAccounts } from "@/chart-of-accounts/templates/labels";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -218,7 +219,7 @@ export class BreakEvenReportRepository {
       }
 
       const result = computeBreakEven(
-        computed.rows.map((row) => ({
+        labelTemplateAccounts(company, computed.rows, locale).map((row) => ({
           ...row,
           debitUnits: BigInt(row.debitUnits),
         })),

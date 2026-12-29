@@ -7,7 +7,10 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  documentDateFormatter,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsSubmitting,
@@ -54,14 +57,10 @@ export function StorageUsageWidget({
 
   const size = (bytes: number): string => formatBytes(bytes, intlLocale);
   const number = new Intl.NumberFormat(intlLocale);
-  const date = new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
+  const date = documentDateFormatter(locale, { timeZone: "UTC" });
+  const dateTime = documentDateFormatter(locale, {
     timeZone: "UTC",
-  });
-  const dateTime = new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
+    includeTime: true,
   });
   const monthFormat = new Intl.DateTimeFormat(intlLocale, {
     month: "short",

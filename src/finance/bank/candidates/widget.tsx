@@ -669,7 +669,14 @@ function ReconcileLine({
                     className="flex justify-between gap-3 text-sm"
                   >
                     <Span className="min-w-0 truncate">
-                      {`${t(`split.types.${split.targetType}`)} · ${split.accountName ?? split.description ?? ""}`}
+                      {split.targetType === "account" && split.accountName
+                        ? split.accountName
+                        : [
+                            t(`split.types.${split.targetType}`),
+                            split.description,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                     </Span>
                     <Span className="tabular-nums">
                       {formatStatementMoney(

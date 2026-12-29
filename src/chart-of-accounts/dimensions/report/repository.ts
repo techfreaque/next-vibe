@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -196,7 +197,15 @@ export class DimensionReportRepository {
                   );
 
           const result = computeDimensionReport({
-            lines,
+            lines: lines.map((line) => ({
+              ...line,
+              accountName: templateAccountLabel(
+                company.country,
+                line.accountCode,
+                line.accountName,
+                locale,
+              ),
+            })),
             allocations,
             useFunctionalAmount: scope.useFunctionalAmount,
           });

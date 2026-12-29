@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   breadcrumbs: "नेविगेशन पथ",
   new: "नया",
   search: "खोजें...",
-  runSearch: "खोजें",
   searchLabel: "रिकॉर्ड खोजें",
   toggleSearchPanel: "खोज विकल्प दिखाएं या छिपाएं",
   removeFacet: "{{label}} हटाएं",

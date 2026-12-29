@@ -19,6 +19,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -110,9 +111,15 @@ function serverError(
 
 function ref(
   account: AccountRef | undefined,
+  country: string | null,
+  locale: CountryLanguage,
 ): IntercompanyPartner["receivableAccount"] {
   return account
-    ? { id: account.id, code: account.code, name: account.name }
+    ? {
+        id: account.id,
+        code: account.code,
+        name: templateAccountLabel(country, account.code, account.name, locale),
+      }
     : null;
 }
 
@@ -146,6 +153,7 @@ async function requireGroup(
 async function partnerRows(
   self: GroupCompany,
   members: readonly GroupCompany[],
+  locale: CountryLanguage,
 ): Promise<IntercompanyPartner[]> {
   const partners = members.filter((row) => row.id !== self.id);
   const links = await loadLinks(members.map((row) => row.id));
@@ -161,9 +169,13 @@ async function partnerRows(
       partnerCurrency: partner.currency,
       receivableAccount: ref(
         link ? accounts.get(link.receivableAccountId) : undefined,
+        self.country,
+        locale,
       ),
       payableAccount: ref(
         link ? accounts.get(link.payableAccountId) : undefined,
+        self.country,
+        locale,
       ),
       partnerLinked: links.some(
         (row) =>
@@ -190,7 +202,7 @@ export class IntercompanyRepository {
       return success({
         companyCurrency: self.currency,
         canManage: canBook(self.role),
-        partners: await partnerRows(self, members),
+        partners: await partnerRows(self, members, locale),
       });
     } catch (error) {
       return serverError(t, logger, "links", parseError(error));
@@ -268,7 +280,7 @@ export class IntercompanyRepository {
         companyId: self.id,
         partnerCompanyId: data.partnerCompanyId,
       });
-      const partners = await partnerRows(self, members);
+      const partners = await partnerRows(self, members, locale);
       const partner = partners.find(
         (row) => row.partnerCompanyId === data.partnerCompanyId,
       );
@@ -805,7 +817,14 @@ export class IntercompanyRepository {
           companyName: company?.name ?? "",
           accountId: row.accountId,
           accountCode: account?.code ?? "",
-          accountName: account?.name ?? "",
+          accountName: account
+            ? templateAccountLabel(
+                company?.country,
+                account.code,
+                account.name,
+                locale,
+              )
+            : "",
           currency: company?.currency ?? "EUR",
           debit: formatCents(row.debitCents),
           credit: formatCents(row.creditCents),

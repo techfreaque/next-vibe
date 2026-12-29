@@ -1,5 +1,6 @@
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import { stableIntlLocale } from "../../../../core/i18n/core/language-utils";
+import { documentDateFormatter } from "../../../_shared/format-money";
 import { parseFormDate } from "../_shared/date-value";
 
 /** Numeric calendar date in the viewer's locale (26.11.2026, 11/26/2026). */
@@ -21,11 +22,7 @@ export function createCalendarDateFormatter(
 export function createCalendarDateDisplayFormatter(
   locale: string,
 ): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(stableIntlLocale(locale), {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  return documentDateFormatter(locale);
 }
 
 function normalizeMonthToken(value: string): string {

@@ -33,6 +33,7 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
+import { formatDocDate } from "../../_shared/format-money";
 import { scopedTranslation } from "./i18n";
 import { readResourceField, type ResourceRecord } from "./projection";
 
@@ -95,10 +96,7 @@ export function formatCustomValue(
     typeof value === "string" &&
     /^\d{4}-\d{2}-\d{2}$/u.test(value)
   ) {
-    return new Intl.DateTimeFormat(toIntlLocale(locale), {
-      dateStyle: "medium",
-      timeZone: "UTC",
-    }).format(new Date(`${value}T00:00:00Z`));
+    return formatDocDate(value, locale);
   }
   return typeof value === "string" ? value : undefined;
 }

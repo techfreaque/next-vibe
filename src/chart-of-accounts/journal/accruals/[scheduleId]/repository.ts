@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -37,7 +38,10 @@ export class AccrualScheduleRepository {
     });
     try {
       const [found] = await db
-        .select({ schedule: journalAccrualSchedules })
+        .select({
+          schedule: journalAccrualSchedules,
+          country: companies.country,
+        })
         .from(journalAccrualSchedules)
         .innerJoin(
           companies,
@@ -50,7 +54,7 @@ export class AccrualScheduleRepository {
       if (!found) {
         return notFound;
       }
-      const { schedule } = found;
+      const { schedule, country } = found;
       const auth = await CompanyAuthRepository.requireMember(
         userId,
         schedule.companyId,
@@ -100,7 +104,9 @@ export class AccrualScheduleRepository {
       ]);
       const accountLabel = (id: string): string => {
         const account = accounts.find((row) => row.id === id);
-        return account ? `${account.code} ${account.name}` : "";
+        return account
+          ? `${account.code} ${templateAccountLabel(country, account.code, account.name, locale)}`
+          : "";
       };
 
       return success({

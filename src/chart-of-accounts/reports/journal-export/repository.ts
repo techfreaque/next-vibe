@@ -12,6 +12,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -75,7 +77,7 @@ export class JournalExportRepository {
       }
 
       const [company] = await db
-        .select({ name: companies.name })
+        .select({ name: companies.name, country: companies.country })
         .from(companies)
         .where(eq(companies.id, data.companyId));
       if (!company) {
@@ -136,6 +138,15 @@ export class JournalExportRepository {
 
       const exportLines = rows.map((row) => ({
         ...row,
+        accountName: templateAccountLabel(
+          company.country,
+          row.accountCode,
+          row.accountName,
+          locale,
+        ),
+        entryDescription: readableEntryText(row.entryDescription, locale),
+        lineDescription:
+          row.lineDescription && readableEntryText(row.lineDescription, locale),
         side: journalLineType(row.type),
       }));
       const debitCount = exportLines.filter(

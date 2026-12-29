@@ -12,6 +12,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -210,7 +212,15 @@ export class DimensionsManageRepository {
         dimensionType: row.dimensionType,
         accountId: row.accountId,
         accountCode: row.accountCode,
-        accountName: row.accountName,
+        accountName:
+          row.accountName !== null && row.accountCode !== null
+            ? templateAccountLabel(
+                company.country,
+                row.accountCode,
+                row.accountName,
+                locale,
+              )
+            : null,
         keywordPattern: row.keywordPattern,
         priority: row.priority,
         isActive: row.isActive,
@@ -521,12 +531,19 @@ export class DimensionsManageRepository {
               });
             }
             const [acct] = await tx
-              .select({ code: accountNodes.code, name: accountNodes.name })
+              .select({
+                code: accountNodes.code,
+                name: accountNodes.name,
+                country: companies.country,
+              })
               .from(accountNodes)
+              .innerJoin(companies, eq(companies.id, accountNodes.companyId))
               .where(eq(accountNodes.id, accountId))
               .limit(1);
             accountCode = acct?.code ?? null;
-            accountName = acct?.name ?? null;
+            accountName = acct
+              ? templateAccountLabel(acct.country, acct.code, acct.name, locale)
+              : null;
           }
 
           const [createdRule] = await tx
@@ -643,12 +660,19 @@ export class DimensionsManageRepository {
               });
             }
             const [acct] = await tx
-              .select({ code: accountNodes.code, name: accountNodes.name })
+              .select({
+                code: accountNodes.code,
+                name: accountNodes.name,
+                country: companies.country,
+              })
               .from(accountNodes)
+              .innerJoin(companies, eq(companies.id, accountNodes.companyId))
               .where(eq(accountNodes.id, nextAccountId))
               .limit(1);
             accountCode = acct?.code ?? null;
-            accountName = acct?.name ?? null;
+            accountName = acct
+              ? templateAccountLabel(acct.country, acct.code, acct.name, locale)
+              : null;
           }
 
           const [updatedRule] = await tx

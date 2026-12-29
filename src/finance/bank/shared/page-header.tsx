@@ -17,7 +17,7 @@ export function BankPageHeader({
   actions,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   actions?: ReactNode;
 }): JSX.Element {
   const { canGoBack, pop } = useWidgetNavigation();

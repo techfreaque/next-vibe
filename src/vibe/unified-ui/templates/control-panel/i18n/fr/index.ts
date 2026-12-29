@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   breadcrumbs: "Fil d'Ariane",
   new: "Nouveau",
   search: "Rechercher...",
-  runSearch: "Rechercher",
   searchLabel: "Rechercher des enregistrements",
   toggleSearchPanel: "Afficher ou masquer les options de recherche",
   removeFacet: "Retirer {{label}}",

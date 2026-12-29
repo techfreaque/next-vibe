@@ -1,13 +1,20 @@
 "use client";
 
 import type { SlotTarget } from "next-vibe/ui/components/slot-portal";
-import { type Context, createContext, type ReactNode, useContext } from "react";
+import { type Context, createContext, useContext } from "react";
 
 /** One ancestor in the breadcrumb trail: the app list or a parent record. */
 export interface ToolTrailItem {
   id: string;
   label: string;
   onClick?: () => void;
+}
+
+export interface ControlPanelPageAction {
+  id: string;
+  label: string;
+  run: () => void;
+  disabled?: boolean;
 }
 
 /**
@@ -17,8 +24,8 @@ export interface ToolTrailItem {
  */
 export interface ToolTrail {
   items: readonly ToolTrailItem[];
-  /** Host buttons for the open page (e.g. pin), shown beside the breadcrumbs. */
-  actions?: ReactNode;
+  /** Shell actions belong to the same menu as the tool’s own actions. */
+  actions?: readonly ControlPanelPageAction[];
 }
 
 declare global {
@@ -92,7 +99,7 @@ export const toolPageTokens = {
   /** Centred sheet for records, actions and settings. */
   sheet: "mx-auto w-full max-w-6xl",
   /** Gap between stacked sections. */
-  gap: "gap-4",
+  gap: "gap-2 @3xl/page:gap-4",
   /** The one card a record or action form sits on (Odoo's sheet). */
   sheetCard: "rounded-xl border bg-card p-4 @3xl/page:p-6",
 } as const;

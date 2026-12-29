@@ -65,16 +65,26 @@ export function formatPercent(
   }).format(rate);
 }
 
-export function formatDocDate(
-  date: Date | string | number,
-  locale: CountryLanguage,
-): string {
+export function documentDateFormatter(
+  locale: string,
+  options?: { timeZone?: string; includeTime?: boolean },
+): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(stableIntlLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(date));
+    timeZone: options?.timeZone,
+    ...(options?.includeTime && { hour: "2-digit", minute: "2-digit" }),
+  });
+}
+
+export function formatDocDate(
+  date: Date | string | number,
+  locale: CountryLanguage,
+): string {
+  return documentDateFormatter(locale, { timeZone: "UTC" }).format(
+    new Date(date),
+  );
 }
 
 /** "2026-12" as "December 2026"; anything else stays as it is. */

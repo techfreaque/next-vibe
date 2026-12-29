@@ -36,7 +36,9 @@ import {
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { accountingYearClosings } from "@/chart-of-accounts/year-end/db";
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -119,6 +121,7 @@ async function hydratePostedEvent(
   eventId: string,
   companyId: string,
   idempotentReplay: boolean,
+  locale: CountryLanguage,
 ): Promise<AssetLifecyclePostResponse | null> {
   const [row] = await tx
     .select({
@@ -167,12 +170,14 @@ async function hydratePostedEvent(
       accountId: journalEntryLines.accountId,
       accountCode: accountNodes.code,
       accountName: accountNodes.name,
+      country: companies.country,
       type: journalEntryLines.type,
       amount: journalEntryLines.amount,
       currency: journalEntryLines.currency,
     })
     .from(journalEntryLines)
     .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .innerJoin(companies, eq(companies.id, accountNodes.companyId))
     .where(eq(journalEntryLines.journalEntryId, row.journalEntryId))
     .orderBy(asc(journalEntryLines.sortOrder), asc(journalEntryLines.id));
 
@@ -190,7 +195,12 @@ async function hydratePostedEvent(
     return {
       accountId: line.accountId,
       accountCode: line.accountCode,
-      accountName: line.accountName,
+      accountName: templateAccountLabel(
+        line.country,
+        line.accountCode,
+        line.accountName,
+        locale,
+      ),
       side,
       amountCents,
       currency: line.currency,
@@ -303,6 +313,7 @@ export class AssetLifecyclePostRepository {
             existing.id,
             data.companyId,
             true,
+            locale,
           );
           if (!replay) {
             return fail({
@@ -470,6 +481,7 @@ export class AssetLifecyclePostRepository {
           eventId,
           data.companyId,
           false,
+          locale,
         );
         if (!response) {
           tx.rollback();

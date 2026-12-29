@@ -47,7 +47,10 @@ import {
   ledgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
-import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
+import {
+  labelTemplateAccounts,
+  templateAccountLabel,
+} from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -624,6 +627,7 @@ export class BankReconciliationRepository {
                   ({ transactionId }) => transactionId,
                 ),
                 dryRun: false,
+                locale,
                 adjustmentDescription: (reference) =>
                   t("adjustment.description", { reference }),
                 logger,
@@ -773,6 +777,7 @@ export class BankReconciliationRepository {
           userId,
           dryRun: data.dryRun,
           selected: data.selected,
+          locale,
           adjustmentDescription: (reference) =>
             t("adjustment.description", { reference }),
           logger,
@@ -889,6 +894,7 @@ export class BankReconciliationRepository {
           ...(await BankReconciliationRepository.listLines(
             and(companyScope, dateCondition, statusCondition, searchCondition),
             data.page,
+            locale,
           )),
           bookingRange,
           appliedSearch: search,
@@ -900,6 +906,7 @@ export class BankReconciliationRepository {
       const accountStatuses = await getCompanyBankAccountStatuses(
         db,
         companyId,
+        locale,
       );
       const canManage = canManageCompanyDocuments(auth.data.role);
       let accountId = data.accountId;
@@ -981,6 +988,7 @@ export class BankReconciliationRepository {
       const page = await BankReconciliationRepository.listLines(
         and(accountScope, dateCondition, statusCondition, searchCondition),
         data.page,
+        locale,
       );
       const openLineIds = page.lines
         .filter((line) => !line.isMatched)
@@ -995,6 +1003,7 @@ export class BankReconciliationRepository {
                   userId,
                   previewLineIds: openLineIds,
                   dryRun: true,
+                  locale,
                   adjustmentDescription: (reference) =>
                     t("adjustment.description", { reference }),
                   logger,
@@ -1067,7 +1076,12 @@ export class BankReconciliationRepository {
         appliedSearch: search,
         selectedCompanyId: companyId,
         selectedAccountId: accountId,
-        selectedAccountName: account.name,
+        selectedAccountName: templateAccountLabel(
+          account.country,
+          account.code,
+          account.name,
+          locale,
+        ),
         selectedCurrency: account.currency ?? "EUR",
         selectedCompanyName: account.companyName,
         canManage,
@@ -1106,6 +1120,7 @@ export class BankReconciliationRepository {
   private static async listLines(
     where: SQL | undefined,
     page: number,
+    locale: CountryLanguage,
   ): Promise<
     Pick<BankListResponse, "lines" | "total" | "currentPage" | "pageCount">
   > {
@@ -1127,7 +1142,9 @@ export class BankReconciliationRepository {
         transactionId: bankStatementLines.transactionId,
         sourceReference: bankStatementLines.sourceReference,
         bookedDate: bankStatementLines.bookedDate,
+        accountCode: accountNodes.code,
         accountName: accountNodes.name,
+        country: companies.country,
         amount: bankStatementLines.amount,
         currency: bankStatementLines.currency,
         statementId: bankStatementLines.statementId,
@@ -1140,13 +1157,20 @@ export class BankReconciliationRepository {
       })
       .from(bankStatementLines)
       .innerJoin(accountNodes, accountOwnership)
+      .innerJoin(companies, eq(companies.id, accountNodes.companyId))
       .where(where)
       .orderBy(asc(bankStatementLines.bookedDate), asc(bankStatementLines.id))
       .limit(pageSize)
       .offset((currentPage - 1) * pageSize);
     return {
-      lines: rows.map((row) => ({
+      lines: rows.map(({ accountCode, country, ...row }) => ({
         ...row,
+        accountName: templateAccountLabel(
+          country,
+          accountCode,
+          row.accountName,
+          locale,
+        ),
         matchedAt: row.matchedAt?.toISOString() ?? null,
       })),
       total,
@@ -1334,7 +1358,8 @@ export class BankReconciliationRepository {
           row.accountId ??
           row.id,
         amount: row.amount,
-        description: row.description,
+        description:
+          row.description && readableEntryText(row.description, locale),
         accountName:
           row.accountCode && row.accountName
             ? templateAccountLabel(
@@ -1556,7 +1581,13 @@ export class BankReconciliationRepository {
         },
         matches,
         documentCandidates,
-        accounts,
+        accounts:
+          accounts &&
+          labelTemplateAccounts(
+            { country: company?.country ?? null },
+            accounts,
+            locale,
+          ),
         splits,
         linkedEntry: linkedEntry
           ? {
@@ -1916,11 +1947,20 @@ export class BankReconciliationRepository {
     accountId: string,
     lock: boolean,
   ): Promise<
-    { name: string; companyName: string; currency: string | null } | undefined
+    | {
+        code: string;
+        name: string;
+        country: string | null;
+        companyName: string;
+        currency: string | null;
+      }
+    | undefined
   > {
     const query = client
       .select({
+        code: accountNodes.code,
         name: accountNodes.name,
+        country: companies.country,
         companyName: companies.name,
         currency: sql<
           string | null

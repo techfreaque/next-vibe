@@ -4,7 +4,6 @@ export const translations: typeof enTranslations = {
   breadcrumbs: "Jejak navigasi",
   new: "Baru",
   search: "Cari...",
-  runSearch: "Cari",
   searchLabel: "Cari data",
   toggleSearchPanel: "Tampilkan atau sembunyikan opsi pencarian",
   removeFacet: "Hapus {{label}}",

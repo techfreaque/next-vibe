@@ -13,6 +13,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -28,11 +29,13 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
 import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
 import {
@@ -329,6 +332,7 @@ export async function runBankAutoMatch(
     previewLineIds?: string[];
     selected?: SelectedSuggestion[];
     dryRun: boolean;
+    locale: CountryLanguage;
     adjustmentDescription: (reference: string) => string;
     logger: EndpointLogger;
   },
@@ -628,6 +632,10 @@ export async function runBankAutoMatch(
         }
         claimedJournalLines.add(best.candidate.id);
         journalMatches += 1;
+        const description = best.candidate.description?.trim();
+        const targetDescription = description
+          ? readableEntryText(description, scope.locale)
+          : undefined;
         items.push({
           lineId: line.id,
           transactionId: line.transactionId,
@@ -637,8 +645,8 @@ export async function runBankAutoMatch(
           targetType: "journal_line",
           targetId: best.candidate.id,
           targetLabel:
-            `${best.candidate.entryNumber} ${best.candidate.description}`.trim(),
-          targetDescription: best.candidate.description?.trim() || undefined,
+            `${best.candidate.entryNumber} ${targetDescription ?? ""}`.trim(),
+          targetDescription,
           matchKind: best.plan.kind,
           basis: best.basis,
           fee: Number(best.plan.fee) / 10_000,
@@ -1135,6 +1143,7 @@ async function settleBillFromBankLine(
 export async function getCompanyBankAccountStatuses(
   reader: Pick<typeof db, "select">,
   companyId: string,
+  locale: CountryLanguage,
 ): Promise<
   Array<{
     accountId: string;
@@ -1155,6 +1164,7 @@ export async function getCompanyBankAccountStatuses(
       id: accountNodes.id,
       code: accountNodes.code,
       name: accountNodes.name,
+      country: companies.country,
       currency: sql<string>`coalesce(${bankAccountReconciliationSettings.bookedCurrency}, ${companies.currency}, 'EUR')`,
     })
     .from(accountNodes)
@@ -1223,7 +1233,12 @@ export async function getCompanyBankAccountStatuses(
     return {
       accountId: acct.id,
       accountCode: acct.code,
-      accountName: acct.name,
+      accountName: templateAccountLabel(
+        acct.country,
+        acct.code,
+        acct.name,
+        locale,
+      ),
       currency: acct.currency,
       totalLines: s?.totalLines ?? 0,
       matchedLines: s?.matchedLines ?? 0,

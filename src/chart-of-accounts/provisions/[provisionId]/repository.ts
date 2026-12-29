@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -37,7 +38,7 @@ export class ProvisionRepository {
     });
     try {
       const [found] = await db
-        .select({ provision: accountingProvisions })
+        .select({ provision: accountingProvisions, country: companies.country })
         .from(accountingProvisions)
         .innerJoin(
           companies,
@@ -50,7 +51,7 @@ export class ProvisionRepository {
       if (!found) {
         return notFound;
       }
-      const { provision } = found;
+      const { provision, country } = found;
       const auth = await CompanyAuthRepository.requireMember(
         userId,
         provision.companyId,
@@ -103,7 +104,9 @@ export class ProvisionRepository {
         );
       const accountLabel = (id: string): string => {
         const account = accounts.find((row) => row.id === id);
-        return account ? `${account.code} ${account.name}` : "";
+        return account
+          ? `${account.code} ${templateAccountLabel(country, account.code, account.name, locale)}`
+          : "";
       };
 
       return success({

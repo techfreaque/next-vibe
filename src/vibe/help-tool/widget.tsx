@@ -182,7 +182,6 @@ import {
   useToolPageFrame,
   useToolPageNested,
 } from "../unified-ui/templates/control-panel/context";
-import { scopedTranslation as scopedTranslationForControls } from "../unified-ui/templates/control-panel/i18n";
 import { humanCategoryName, recentToolIds } from "./admin-catalog-model";
 import { getAdminTaskInputs } from "./admin-task-inputs";
 import type { AdminTask } from "./admin-task-types";
@@ -3556,41 +3555,22 @@ export function HelpToolsWidget(): JSX.Element {
     // The pin rides in the trail so whichever control panel heads the page
     // (this shell row or a template's own) shows it beside the breadcrumbs.
     const pinAction =
-      canPinPage && pagePinId ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={savingToolPreference || !settingsLoaded}
-              aria-label={scopedTranslationForControls
-                .scopedT(locale)
-                .t("actions")}
-            >
-              <MoreHorizontal className="size-4" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onSelect={() => {
+      canPinPage && pagePinId
+        ? [
+            {
+              id: "pin-tool",
+              label: shellT(pinned ? "unpin" : "pin"),
+              disabled: savingToolPreference || !settingsLoaded,
+              run: (): void => {
                 void saveToolPreference({
                   key: "webPins",
                   toolId: pagePinId,
                   value: !pinned,
                 });
-              }}
-            >
-              {pinned ? (
-                <PinOff className="size-4" aria-hidden="true" />
-              ) : (
-                <Pin className="size-4" aria-hidden="true" />
-              )}
-              {shellT(pinned ? "unpin" : "pin")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : undefined;
+              },
+            },
+          ]
+        : undefined;
     const toolTrail = {
       actions: pinAction,
       items:

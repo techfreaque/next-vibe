@@ -27,7 +27,10 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  documentDateFormatter,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -111,12 +114,7 @@ export function TaxReportWidget(): JSX.Element {
     style: "percent",
     maximumFractionDigits: 4,
   });
-  const date = new Intl.DateTimeFormat(formatLocale, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const date = documentDateFormatter(locale, { timeZone: "UTC" });
 
   const openVatReturn = (): void => {
     const period =

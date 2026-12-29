@@ -32,7 +32,12 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
 import { computePaginationBounds } from "../../widgets/containers/pagination/range";
-import { type ToolPageFrame, useToolPageFrame, useToolTrail } from "./context";
+import {
+  type ControlPanelPageAction,
+  type ToolPageFrame,
+  useToolPageFrame,
+  useToolTrail,
+} from "./context";
 import { scopedTranslation } from "./i18n";
 
 export type ControlPanelViewMode =
@@ -499,17 +504,20 @@ export function ControlPanelView({
   page = false,
 }: ControlPanelProps & { page?: boolean }): JSX.Element {
   const hostActions = useToolTrail()?.actions;
+  const hostMenu = hostActions?.length ? (
+    <ControlPanelActionsMenu locale={locale} actions={hostActions} host />
+  ) : null;
   const showWhenFilled = "[&:not(:has(>:not([data-slot-host]:empty)))]:hidden";
   if (page) {
     return (
       <Div
         data-control-panel=""
         className={cn(
-          "@container/cp flex min-w-0 flex-col gap-3 bg-background px-3 py-3 @3xl/cp:px-4",
+          "@container/cp flex min-w-0 flex-col gap-2 bg-background px-3 py-2 @3xl/cp:gap-3 @3xl/cp:px-4 @3xl/cp:py-3",
           className,
         )}
       >
-        <Div className="flex min-w-0 flex-wrap items-start gap-2 @3xl/cp:items-center">
+        <Div className="group/page-actions flex min-w-0 flex-wrap items-start gap-2 @3xl/cp:items-center">
           <ControlPanelBreadcrumbs
             locale={locale}
             current={title}
@@ -518,10 +526,10 @@ export function ControlPanelView({
             // At least as wide as its longest word: the buttons wrap first.
             className="min-w-[min(100%,10rem)] shrink grow basis-[min-content] @3xl/cp:me-2"
           />
-          {hostActions && (
+          {hostMenu && (
             // On a phone the menu stays beside the title when buttons wrap.
-            <Div className="flex shrink-0 items-center gap-2 @3xl/cp:order-1">
-              {hostActions}
+            <Div className="flex shrink-0 items-center gap-2 group-has-[[data-control-panel-page-actions]]/page-actions:hidden @3xl/cp:order-1">
+              {hostMenu}
             </Div>
           )}
           <Div
@@ -582,7 +590,7 @@ export function ControlPanelView({
         className,
       )}
     >
-      <Div className="flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 @4xl/cp:flex-nowrap">
+      <Div className="group/page-actions flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 @4xl/cp:flex-nowrap">
         <Div className="flex min-w-[min(100%,11rem)] flex-1 flex-row flex-wrap items-center gap-2 @4xl/cp:min-w-0 @4xl/cp:basis-0 @4xl/cp:flex-nowrap">
           {primary}
           {/* The title keeps room on phones; the buttons wrap below it. */}
@@ -595,7 +603,9 @@ export function ControlPanelView({
           {(actions || hostActions) && (
             <Div className="flex min-w-0 flex-row flex-wrap items-center gap-1 [&:not(:has(>:not([data-slot-host]:empty)))]:hidden">
               {actions}
-              {hostActions}
+              <Div className="empty:hidden group-has-[[data-control-panel-page-actions]]/page-actions:hidden">
+                {hostMenu}
+              </Div>
             </Div>
           )}
         </Div>
@@ -628,16 +638,20 @@ export function ControlPanelActionsMenu({
   locale,
   actions,
   labelled = false,
+  host = false,
 }: {
   locale: CountryLanguage;
-  actions: readonly { id: string; label: string; run: () => void }[];
+  actions: readonly ControlPanelPageAction[];
+  host?: boolean;
   /** Say "Actions" on the button: for pages whose main work lives in here. */
   labelled?: boolean;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
+  const hostActions = useToolTrail()?.actions;
   if (actions.length === 0) {
     return null;
   }
+  const menuActions = host ? actions : [...actions, ...(hostActions ?? [])];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -646,7 +660,7 @@ export function ControlPanelActionsMenu({
             type="button"
             variant="outline"
             size="sm"
-            data-control-panel-page-actions=""
+            data-control-panel-page-actions={host ? undefined : ""}
           >
             {t("actions")}
             <ChevronDown className="ms-1 size-4" aria-hidden="true" />
@@ -659,15 +673,19 @@ export function ControlPanelActionsMenu({
             className="size-8 p-0 text-muted-foreground @max-lg/cp:size-10"
             aria-label={t("actions")}
             title={t("actions")}
-            data-control-panel-page-actions=""
+            data-control-panel-page-actions={host ? undefined : ""}
           >
             <Settings className="size-4" aria-hidden="true" />
           </Button>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56 max-w-80">
-        {actions.map((action) => (
-          <DropdownMenuItem key={action.id} onSelect={action.run}>
+        {menuActions.map((action) => (
+          <DropdownMenuItem
+            key={action.id}
+            onSelect={action.run}
+            disabled={action.disabled}
+          >
             <Span className="min-w-0 truncate">{action.label}</Span>
           </DropdownMenuItem>
         ))}

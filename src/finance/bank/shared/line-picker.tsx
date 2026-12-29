@@ -19,6 +19,7 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { ControlPanelSearch } from "next-vibe/unified-ui/templates/control-panel/search";
 import { type JSX, useState } from "react";
 import type { z } from "zod";
@@ -61,9 +62,9 @@ export function BankLinePicker({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: panelT } = panelTranslation.scopedT(locale);
   const [accountId, setAccountId] = useState<string>();
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const query = useApiQuery({
     endpoint: listDefinition.GET,
@@ -100,28 +101,13 @@ export function BankLinePicker({
         locale={locale}
         searchable
         placeholder={t("ui.searchPlaceholder")}
-        value={search}
-        onValueChange={(next) => setSearch(next.slice(0, 120))}
-        onSubmit={() => {
-          setAppliedSearch(search.trim());
+        value={appliedSearch}
+        maxLength={120}
+        onSearch={(queryText) => {
+          setAppliedSearch(queryText);
           setPage(1);
         }}
-        facets={
-          appliedSearch
-            ? [
-                {
-                  id: "bank-line-search",
-                  kind: "search",
-                  label: appliedSearch,
-                  onRemove: () => {
-                    setSearch("");
-                    setAppliedSearch("");
-                    setPage(1);
-                  },
-                },
-              ]
-            : []
-        }
+        facets={[]}
       />
       {query.isError ? (
         <ResultBanner
@@ -155,6 +141,7 @@ export function BankLinePicker({
           {lines.length === 0 && (
             <ResultBanner
               variant="info"
+              message={appliedSearch ? panelT("noRecordsHint") : undefined}
               title={t(
                 appliedSearch ? "ui.noSearchResults" : "ui.noTransactions",
               )}

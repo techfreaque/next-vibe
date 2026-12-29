@@ -48,6 +48,7 @@ import {
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { accountingYearClosings } from "@/chart-of-accounts/year-end/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -188,6 +189,7 @@ async function prepare(
   asset: FixedAsset,
   company: { country: string | null; currency: string | null },
   userId: string,
+  locale: CountryLanguage,
 ): Promise<Prepared> {
   const now = new Date();
   const bookingDate = bookMonthEnd(input.month);
@@ -329,7 +331,15 @@ async function prepare(
     )
     .digest("hex");
   return {
-    preview: { ...preview, charge: plan, previewToken: token },
+    preview: {
+      ...preview,
+      charge: {
+        ...plan,
+        debit: `${debit.code} ${templateAccountLabel(country, debit.code, debit.name, locale)}`,
+        credit: `${credit.code} ${templateAccountLabel(country, credit.code, credit.name, locale)}`,
+      },
+      previewToken: token,
+    },
     plan: { approval, debit, credit, token, amount: charge.amount, currency },
   };
 }
@@ -364,6 +374,7 @@ export class AssetDepreciationRepository {
         asset,
         company,
         actor.userId,
+        actor.locale,
       );
       return success(preview);
     });
@@ -400,6 +411,7 @@ export class AssetDepreciationRepository {
           asset,
           company,
           actor.userId,
+          actor.locale,
         );
         if (!plan || plan.token !== input.previewToken) {
           return fail({

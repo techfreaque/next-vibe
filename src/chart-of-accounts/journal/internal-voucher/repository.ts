@@ -13,6 +13,8 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -123,6 +125,7 @@ async function nextInternalVoucherNumber(
 async function loadJournalLinesMap(
   executor: Pick<typeof db, "select">,
   entryIds: readonly string[],
+  locale: CountryLanguage,
 ): Promise<Map<string, ResolvedLineOutput[]>> {
   const map = new Map<string, ResolvedLineOutput[]>();
   if (entryIds.length === 0) {
@@ -134,6 +137,7 @@ async function loadJournalLinesMap(
       accountId: journalEntryLines.accountId,
       accountCode: accountNodes.code,
       accountName: accountNodes.name,
+      country: companies.country,
       type: journalEntryLines.type,
       amount: journalEntryLines.amount,
       currency: journalEntryLines.currency,
@@ -141,6 +145,7 @@ async function loadJournalLinesMap(
     })
     .from(journalEntryLines)
     .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .innerJoin(companies, eq(companies.id, accountNodes.companyId))
     .where(inArray(journalEntryLines.journalEntryId, [...entryIds]))
     .orderBy(asc(journalEntryLines.sortOrder), asc(journalEntryLines.id));
 
@@ -149,11 +154,17 @@ async function loadJournalLinesMap(
     bucket.push({
       accountId: row.accountId,
       accountCode: row.accountCode,
-      accountName: row.accountName,
+      accountName: templateAccountLabel(
+        row.country,
+        row.accountCode,
+        row.accountName,
+        locale,
+      ),
       type: toLineSide(row.type),
       amount: row.amount,
       currency: row.currency,
-      description: row.description,
+      description:
+        row.description && readableEntryText(row.description, locale),
     });
     map.set(row.journalEntryId, bucket);
   }
@@ -280,6 +291,7 @@ export class InternalVoucherRepository {
       const linesByEntry = await loadJournalLinesMap(
         db,
         rows.map((row) => row.journalEntryId),
+        locale,
       );
 
       return success({
@@ -406,9 +418,11 @@ export class InternalVoucherRepository {
               );
 
             if (existing) {
-              const linesMap = await loadJournalLinesMap(tx, [
-                existing.journalEntryId,
-              ]);
+              const linesMap = await loadJournalLinesMap(
+                tx,
+                [existing.journalEntryId],
+                locale,
+              );
               const postedLines = linesMap.get(existing.journalEntryId) ?? [];
               const { totalDebit, totalCredit } = summarizeLines(postedLines);
               return success({
@@ -659,7 +673,7 @@ export class InternalVoucherRepository {
             });
           }
 
-          const linesMap = await loadJournalLinesMap(tx, [entry.id]);
+          const linesMap = await loadJournalLinesMap(tx, [entry.id], locale);
           const postedLines = linesMap.get(entry.id) ?? [];
           const { totalDebit, totalCredit } = summarizeLines(postedLines);
 

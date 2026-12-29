@@ -2,7 +2,6 @@ export const translations = {
   breadcrumbs: "Breadcrumbs",
   new: "New",
   search: "Search...",
-  runSearch: "Search",
   searchLabel: "Search records",
   toggleSearchPanel: "Toggle search panel",
   removeFacet: "Remove {{label}}",
