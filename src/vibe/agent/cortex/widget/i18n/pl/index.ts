@@ -122,6 +122,7 @@ export const translations: typeof enTranslations = {
   },
   done: {
     undo: "Cofnij",
+    undoKeys: "Ctrl Z",
     undone: "Cofnięto: {{name}}",
     renamed: "Zmieniono nazwę",
     moved: "Przeniesiono: {{count}}",
@@ -154,7 +155,6 @@ export const translations: typeof enTranslations = {
     siblings: "Także w „{{folder}}”",
     similar: "Może chodzi o jeden z tych?",
     edit: "Edytuj",
-    done: "Gotowe",
     save: "Zapisz",
     saving: "Zapisywanie",
     saved: "Zapisano",
@@ -207,7 +207,8 @@ export const translations: typeof enTranslations = {
       "Trafia do każdego czatu, liczba znaków: {{chars}}. Limit dla pliku: {{limit}}, dla wszystkich razem: {{total}}.",
     notPinnedHint: "Twoja AI czyta to tylko wtedy, gdy czat tego dotyczy.",
     protection: "Ochrona",
-    protectionHint: "Decyduje, czy Twoja AI może zmienić lub usunąć ten plik.",
+    protectionHint:
+      "Decyduje, czy Twoja AI może zmienić lub usunąć ten plik. Ty możesz zawsze.",
     lines: "Wiersze: {{lines}} · {{size}}",
     fields: "Właściwości",
     path: "Ścieżka",
@@ -257,8 +258,7 @@ export const translations: typeof enTranslations = {
     chars: "Znaki: {{chars}}",
     cut: "Za długa, skrócona",
     guarded: "Chronione przed Twoją AI",
-    guardedText:
-      "Może to czytać. Zmienić nie może wcale albo najpierw Cię pyta.",
+    guardedText: "Twoja AI może to czytać, ale bez Ciebie nic tu nie zmieni.",
     guardedEmpty: "Nic nie jest chronione. Możesz chronić każdy plik i folder.",
     changes: "Co się ostatnio zmieniło",
     allChanges: "Pokaż wszystko",
@@ -269,6 +269,7 @@ export const translations: typeof enTranslations = {
     report: "Przeczytaj cały raport",
     undoNight: "Cofnij wszystko z tej nocy",
     correct: "Popraw: {{name}}",
+    correctIt: "Popraw",
     firstRule: "Napisz pierwszą zasadę",
   },
 };

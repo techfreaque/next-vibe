@@ -124,6 +124,7 @@ export const translations: typeof enTranslations = {
   },
   done: {
     undo: "Urungkan",
+    undoKeys: "Ctrl Z",
     undone: "Sudah diurungkan: {{name}}",
     renamed: "Nama diganti",
     moved: "{{count}} dipindahkan",
@@ -156,7 +157,6 @@ export const translations: typeof enTranslations = {
     siblings: 'Juga di "{{folder}}"',
     similar: "Apakah maksud Anda salah satu dari ini?",
     edit: "Edit",
-    done: "Selesai",
     save: "Simpan",
     saving: "Menyimpan",
     saved: "Tersimpan",
@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
     notPinnedHint: "AI Anda membaca ini hanya saat obrolan membahasnya.",
     protection: "Perlindungan",
     protectionHint:
-      "Menentukan apakah AI Anda boleh mengubah atau menghapus file ini.",
+      "Menentukan apakah AI Anda boleh mengubah atau menghapus file ini. Anda selalu bisa.",
     lines: "Baris: {{lines}} · {{size}}",
     fields: "Properti",
     path: "Jalur",
@@ -261,7 +261,7 @@ export const translations: typeof enTranslations = {
     cut: "Terlalu panjang, dipersingkat",
     guarded: "Dilindungi dari AI Anda",
     guardedText:
-      "AI boleh membacanya. Mengubahnya tidak bisa sama sekali, atau AI bertanya dulu kepada Anda.",
+      "AI Anda boleh membacanya, tetapi tidak bisa mengubahnya tanpa Anda.",
     guardedEmpty:
       "Tidak ada yang dilindungi. Anda bisa melindungi file atau folder apa pun.",
     changes: "Yang berubah belakangan ini",
@@ -273,6 +273,7 @@ export const translations: typeof enTranslations = {
     report: "Baca laporan lengkap",
     undoNight: "Urungkan semua dari malam ini",
     correct: "Perbaiki: {{name}}",
+    correctIt: "Perbaiki",
     firstRule: "Tulis aturan pertama",
   },
 };

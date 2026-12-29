@@ -4,6 +4,7 @@ import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Check } from "next-vibe/ui/components/icons/Check";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -26,6 +27,7 @@ export function FileRow({
   onOpen,
   onEdit,
   editor,
+  saved = false,
 }: {
   file: Partial<CortexOverviewFile> & Pick<CortexOverviewFile, "path">;
   /** Real name where the list knows it. */
@@ -38,6 +40,8 @@ export function FileRow({
   onEdit?: (path: string) => void;
   /** Takes the place of what the note says, while it is corrected. */
   editor?: ReactNode;
+  /** It was corrected just now. */
+  saved?: boolean;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const shown = name ?? file.title ?? readableFileName(file.path, locale);
@@ -115,6 +119,15 @@ export function FileRow({
           </Button>
           {origin}
         </Div>
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Span needs the role to announce saving */}
+        <Span role="status" className="ml-auto shrink-0 text-xs font-medium">
+          {saved && !editor ? (
+            <Span className="flex items-center gap-1 leading-5">
+              <Check className="h-3.5 w-3.5" />
+              {t("file.saved")}
+            </Span>
+          ) : null}
+        </Span>
         {editor ? null : (
           <Button
             id={correctId(file.path)}
@@ -124,9 +137,10 @@ export function FileRow({
             aria-label={t("start.correct", { name: shown })}
             title={t("start.correct", { name: shown })}
             onClick={() => onEdit(file.path)}
-            className="relative z-10 -my-1.5 h-9 w-9 shrink-0 text-muted-foreground"
+            className="relative z-10 -my-2 -mr-2 h-9 shrink-0 gap-1.5 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
           >
-            <Pencil className="h-4 w-4" />
+            <Pencil className="h-3.5 w-3.5" />
+            <Span className="hidden @2xl:inline">{t("start.correctIt")}</Span>
           </Button>
         )}
       </Div>

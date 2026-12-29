@@ -189,13 +189,14 @@ export function FileView({
     startInEdit ? true : null,
   );
   const [asText, setAsText] = useState(false);
+  const isNight = path.startsWith(`${DREAM_LOG}/`);
+  const beside = wide && aside && !isNight ? "details" : null;
   // What was opened beside the text does not become a sheet over it.
   const [chosen, setChosen] = useState<{ panel: Panel | null; wide: boolean }>({
-    panel: wide && aside ? "details" : null,
+    panel: beside,
     wide,
   });
-  const panel =
-    chosen.wide === wide ? chosen.panel : wide && aside ? "details" : null;
+  const panel = chosen.wide === wide ? chosen.panel : beside;
   const setPanel = (next: Panel | null): void => {
     setChosen({ panel: next, wide });
     if (wide) {
@@ -383,32 +384,33 @@ export function FileView({
                     <>
                       <Button
                         type="button"
-                        variant={isUnsaved ? "ghost" : "default"}
+                        variant="ghost"
                         size="sm"
                         onClick={() => {
                           onDraft(path, undefined);
                           setEditing(false);
                         }}
                       >
-                        {t(isUnsaved ? "file.discard" : "file.done")}
+                        {t(isUnsaved ? "file.discard" : "dialogs.cancel")}
                       </Button>
-                      {isUnsaved ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={save.status === "saving" || conflict}
-                          onClick={() => onSave(path)}
-                          title="Ctrl+S"
-                        >
-                          {t("file.save")}
-                        </Button>
-                      ) : null}
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={
+                          !isUnsaved || save.status === "saving" || conflict
+                        }
+                        onClick={() => onSave(path)}
+                        title="Ctrl+S"
+                      >
+                        {t("file.save")}
+                      </Button>
                     </>
                   ) : editable ? (
                     <Button
                       type="button"
                       size="sm"
-                      variant={original ? "outline" : "default"}
+                      // A night asks to be read and answered.
+                      variant={original || isNight ? "outline" : "default"}
                       onClick={() => setEditing(true)}
                     >
                       <Pencil className="h-4 w-4" />
@@ -649,7 +651,7 @@ export function FileView({
                 {isOwnCortexPath(path) ? null : (
                   <DomainEnrichment responsePath={data.responsePath} />
                 )}
-                {path.startsWith(`${DREAM_LOG}/`) ? (
+                {isNight ? (
                   <NightDetails
                     path={path}
                     locale={locale}

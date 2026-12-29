@@ -85,6 +85,7 @@ export function ChangesView({
             <Div className="flex items-start justify-between gap-3 border-b pb-3">
               <P className="m-0 min-w-0 pt-1 text-base font-semibold [overflow-wrap:anywhere]">
                 {opener.nameOf(shown.path) ??
+                  shown.title ??
                   readableFileName(shown.path, locale)}
               </P>
               <Button

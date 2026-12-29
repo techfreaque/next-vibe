@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
   },
   done: {
     undo: "वापस लें",
+    undoKeys: "Ctrl Z",
     undone: "वापस लिया गया: {{name}}",
     renamed: "नाम बदल गया",
     moved: "{{count}} दूसरी जगह ले जाए गए",
@@ -152,7 +153,6 @@ export const translations: typeof enTranslations = {
     siblings: '"{{folder}}" में ये भी हैं',
     similar: "क्या आप इनमें से कोई ढूँढ रहे थे?",
     edit: "बदलें",
-    done: "हो गया",
     save: "सेव करें",
     saving: "सेव हो रहा है",
     saved: "सेव हो गया",
@@ -204,7 +204,8 @@ export const translations: typeof enTranslations = {
       "हर चैट में {{chars}} अक्षरों के साथ जाता है। एक फ़ाइल में {{limit}} तक और सभी में मिलाकर {{total}} तक हो सकते हैं।",
     notPinnedHint: "आपका AI इसे तभी पढ़ता है जब चैट इसी बारे में हो।",
     protection: "सुरक्षा",
-    protectionHint: "तय करता है कि आपका AI यह फ़ाइल बदल या हटा सकता है या नहीं।",
+    protectionHint:
+      "तय करता है कि आपका AI यह फ़ाइल बदल या हटा सकता है या नहीं। आप हमेशा कर सकते हैं।",
     lines: "पंक्तियाँ: {{lines}} · {{size}}",
     fields: "गुण",
     path: "पाथ",
@@ -250,8 +251,7 @@ export const translations: typeof enTranslations = {
     chars: "{{chars}} अक्षर",
     cut: "बहुत लंबा, छोटा किया गया",
     guarded: "आपके AI से सुरक्षित",
-    guardedText:
-      "वह इन्हें पढ़ सकता है। बदल या तो बिल्कुल नहीं सकता, या पहले आपसे पूछता है।",
+    guardedText: "आपका AI इन्हें पढ़ सकता है, पर आपके बिना बदल नहीं सकता।",
     guardedEmpty:
       "कुछ भी सुरक्षित नहीं है। आप किसी भी फ़ाइल या फ़ोल्डर को सुरक्षित कर सकते हैं।",
     changes: "हाल में क्या बदला",
@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
     report: "पूरी रिपोर्ट पढ़ें",
     undoNight: "इस रात का सब कुछ वापस लें",
     correct: "सुधारें: {{name}}",
+    correctIt: "सुधारें",
     firstRule: "पहला नियम लिखें",
   },
 };

@@ -11,7 +11,7 @@ import { DREAM_LOG, FROM_OTHERS } from "../dream/paths";
 import { scopedTranslation } from "../i18n";
 import { templateFileName } from "../seeds/templates";
 import { useFileOpener } from "./file-opener";
-import { readableName } from "./roots";
+import { isOwnCortexPath, readableName } from "./roots";
 import { useCortexViewerOrigin } from "./use-viewer-origin";
 import { cortexViewerHref } from "./viewer-link";
 
@@ -43,8 +43,13 @@ export function readableFileName(
     }).format(new Date(day));
     return t(week ? "dream.names.week" : "dream.names.night", { date });
   }
+  const file = path.split("/").findLast(Boolean) ?? path;
+  if (isOwnCortexPath(path) && /\.(?!md$)[a-z0-9]{1,8}$/i.test(file)) {
+    // An uploaded file is known by the name it came with.
+    return file;
+  }
   return readableName(
-    (path.split("/").findLast(Boolean) ?? path)
+    file
       .replace(/\.md$/, "")
       // Chats and made media carry their id behind the name.
       .replace(/-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, ""),

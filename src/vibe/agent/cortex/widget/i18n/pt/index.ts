@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
   },
   done: {
     undo: "Desfazer",
+    undoKeys: "Ctrl Z",
     undone: "Desfeito: {{name}}",
     renamed: "Renomeado",
     moved: "{{count}} movidos",
@@ -157,7 +158,6 @@ export const translations: typeof enTranslations = {
     siblings: 'Também em "{{folder}}"',
     similar: "Você quis dizer um destes?",
     edit: "Editar",
-    done: "Pronto",
     save: "Salvar",
     saving: "Salvando",
     saved: "Salvo",
@@ -209,7 +209,8 @@ export const translations: typeof enTranslations = {
       "Vai em todos os chats com {{chars}} caracteres. Um arquivo pode ter até {{limit}}, todos juntos {{total}}.",
     notPinnedHint: "Sua IA só lê isto quando o chat trata do assunto.",
     protection: "Proteção",
-    protectionHint: "Define se sua IA pode alterar ou excluir este arquivo.",
+    protectionHint:
+      "Define se sua IA pode alterar ou excluir este arquivo. Você sempre pode.",
     lines: "Linhas: {{lines}} · {{size}}",
     fields: "Propriedades",
     path: "Caminho",
@@ -259,7 +260,7 @@ export const translations: typeof enTranslations = {
     chars: "{{chars}} caracteres",
     cut: "Longa demais, encurtada",
     guarded: "Protegido da sua IA",
-    guardedText: "Ela pode ler. Alterar não pode, ou pergunta antes a você.",
+    guardedText: "Sua IA pode ler isto, mas não alterar sem você.",
     guardedEmpty:
       "Nada está protegido. Você pode proteger qualquer arquivo ou pasta.",
     changes: "O que mudou há pouco",
@@ -271,6 +272,7 @@ export const translations: typeof enTranslations = {
     report: "Ler o relatório completo",
     undoNight: "Desfazer tudo desta noite",
     correct: "Corrigir: {{name}}",
+    correctIt: "Corrigir",
     firstRule: "Escrever uma primeira regra",
   },
 };

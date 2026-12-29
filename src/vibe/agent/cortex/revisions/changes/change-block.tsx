@@ -106,8 +106,10 @@ function ChangeRow({ change }: { change: Change }): JSX.Element {
             }
             about={change.files
               .map(
-                ({ path }) =>
-                  opener?.nameOf(path) ?? readableFileName(path, locale),
+                ({ path, title }) =>
+                  opener?.nameOf(path) ??
+                  title ??
+                  readableFileName(path, locale),
               )
               .join(", ")}
           />

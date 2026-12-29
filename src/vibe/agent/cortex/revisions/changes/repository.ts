@@ -16,6 +16,7 @@ import { cronTasks } from "next-vibe/tasks/cron/db";
 
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { requestKey } from "../../_shared/change-request";
+import { writtenTitle } from "../../_shared/text-utils";
 import { type CortexNodeRevision, cortexNodeRevisions } from "../../db";
 import {
   CortexRevisionOperation,
@@ -103,6 +104,8 @@ export class CortexChangesRepository {
           path: cortexNodeRevisions.path,
           previousPath: cortexNodeRevisions.previousPath,
           operation: cortexNodeRevisions.operation,
+          // Only as much as holds the heading.
+          start: sql<string>`LEFT(COALESCE(NULLIF(${cortexNodeRevisions.afterContent}, ''), ${cortexNodeRevisions.beforeContent}), 600)`,
           source: cortexNodeRevisions.source,
           taskName: cronTasks.displayName,
         })
@@ -141,6 +144,7 @@ export class CortexChangesRepository {
           return [
             {
               path: last.path,
+              title: writtenTitle(last.start, last.path),
               previousPath: from === last.path ? null : from,
               operation,
               revisionId: last.id,

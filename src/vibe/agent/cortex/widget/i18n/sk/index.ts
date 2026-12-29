@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
   },
   done: {
     undo: "Vrátiť späť",
+    undoKeys: "Ctrl Z",
     undone: "Vrátené späť: {{name}}",
     renamed: "Premenované",
     moved: "Presunuté: {{count}}",
@@ -153,7 +154,6 @@ export const translations: typeof enTranslations = {
     siblings: "Aj v priečinku „{{folder}}“",
     similar: "Mysleli ste niektorý z týchto?",
     edit: "Upraviť",
-    done: "Hotovo",
     save: "Uložiť",
     saving: "Ukladá sa",
     saved: "Uložené",
@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
     notPinnedHint: "Vaša AI to číta, len keď sa chat týka tejto témy.",
     protection: "Ochrana",
     protectionHint:
-      "Určuje, či vaša AI smie tento súbor zmeniť alebo odstrániť.",
+      "Určuje, či vaša AI smie tento súbor zmeniť alebo odstrániť. Vy môžete vždy.",
     lines: "Riadky: {{lines}} · {{size}}",
     fields: "Vlastnosti",
     path: "Cesta",
@@ -257,8 +257,7 @@ export const translations: typeof enTranslations = {
     chars: "Znaky: {{chars}}",
     cut: "Príliš dlhé, skrátené",
     guarded: "Chránené pred vašou AI",
-    guardedText:
-      "Čítať to môže. Zmeniť to nemôže vôbec, alebo sa vás najprv opýta.",
+    guardedText: "Vaša AI to môže čítať, ale bez vás to nezmení.",
     guardedEmpty:
       "Nič nie je chránené. Chrániť môžete každý súbor aj priečinok.",
     changes: "Čo sa naposledy zmenilo",
@@ -270,6 +269,7 @@ export const translations: typeof enTranslations = {
     report: "Prečítať celú správu",
     undoNight: "Vrátiť späť všetko z tejto noci",
     correct: "Opraviť: {{name}}",
+    correctIt: "Opraviť",
     firstRule: "Napísať prvé pravidlo",
   },
 };

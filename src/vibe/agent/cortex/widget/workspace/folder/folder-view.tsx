@@ -177,8 +177,11 @@ export function FolderView({
   // Beside a list of files stands what they say: all of a few, one of many.
   const inFiles = entries.filter((entry) => !isDirEntry(entry));
   const shortList = inFiles.length <= READ_AT_ONCE;
+  const pickedFiles = chosen.filter((entry) => !isDirEntry(entry));
   const previewed = shortList
-    ? inFiles
+    ? pickedFiles.length > 0
+      ? pickedFiles
+      : inFiles
     : [inFiles.find(({ entryPath }) => entryPath === pointed) ?? inFiles[0]];
   /** What is in a folder, or how a file begins. */
   const says = ({ inside, excerpt }: CortexEntry): string | undefined =>
@@ -587,7 +590,7 @@ export function FolderView({
                               lastChange={entry.lastChange}
                               updatedAt={writtenAt(entry)}
                               locale={locale}
-                              className="w-52 shrink-0 truncate text-right text-xs text-muted-foreground"
+                              className="max-w-52 shrink-0 truncate text-right text-xs text-muted-foreground"
                             />
                             {sorting.key === "size" ? (
                               <Span className="w-16 shrink-0 text-right text-xs tabular-nums text-muted-foreground">

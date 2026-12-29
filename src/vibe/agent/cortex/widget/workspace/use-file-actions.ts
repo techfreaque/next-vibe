@@ -22,6 +22,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Kbd } from "next-vibe/ui/components/kbd";
 import { ToastAction } from "next-vibe/ui/components/toast";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { downloadFromUrl } from "next-vibe/ui/lib/download";
@@ -57,6 +58,8 @@ export interface FileActions {
   setPinned: (path: string, pinned: boolean) => Promise<void>;
   /** A folder comes as one zip. */
   download: (path: string, isFolder: boolean) => void;
+  /** Take back the last thing done here, once. */
+  undoLast: () => void;
   /** Take the last "done, undo" away before the next question. */
   quiet: () => void;
   refresh: () => Promise<void>;
@@ -80,6 +83,7 @@ export function useFileActions({
 }): FileActions {
   const [running, setRunning] = useState(0);
   const shown = useRef<{ dismiss: () => void } | null>(null);
+  const last = useRef<(() => void) | null>(null);
   const { t } = scopedTranslation.scopedT(locale);
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -146,15 +150,29 @@ export function useFileActions({
       changeId: string,
       names: readonly string[],
     ): void => {
+      const takeBack = (): void => {
+        last.current = null;
+        shown.current?.dismiss();
+        void undo(changeId, names);
+      };
+      last.current = takeBack;
       shown.current = toast({
         title,
         action: createElement(
           ToastAction,
           {
-            altText: t("done.undo"),
-            onClick: () => void undo(changeId, names),
+            altText: `${t("done.undo")} (${t("done.undoKeys")})`,
+            onClick: takeBack,
           },
           t("done.undo"),
+          createElement(
+            Kbd,
+            {
+              // Nobody has these keys on a phone.
+              className: "ml-2 hidden text-xs text-muted-foreground sm:inline",
+            },
+            t("done.undoKeys"),
+          ),
         ),
       });
     };
@@ -245,6 +263,7 @@ export function useFileActions({
         : [entry.entryPath];
 
     return {
+      undoLast: () => last.current?.(),
       quiet: () => shown.current?.dismiss(),
       busy: running > 0,
       refresh,

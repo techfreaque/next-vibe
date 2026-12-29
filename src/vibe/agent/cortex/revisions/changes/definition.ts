@@ -140,6 +140,11 @@ const { GET } = createEndpoint({
                     label: "response.path.content" as const,
                     schema: z.string(),
                   }),
+                  title: responseField(scopedTranslation, {
+                    type: WidgetType.TEXT,
+                    label: "response.title.content" as const,
+                    schema: z.string().optional(),
+                  }),
                   previousPath: responseField(scopedTranslation, {
                     type: WidgetType.TEXT,
                     label: "response.previousPath.content" as const,

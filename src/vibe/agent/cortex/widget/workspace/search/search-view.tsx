@@ -209,7 +209,7 @@ function HitList({
   const opener = useFileOpener();
   return (
     <Div className="flex flex-col">
-      {hits.map(({ resultPath, excerpt }) => {
+      {hits.map(({ resultPath, title, excerpt }) => {
         const root = cortexRootOf(resultPath);
         const folder = folderOf(resultPath);
         const text = readableText(excerpt);
@@ -228,6 +228,7 @@ function HitList({
               <Span className="flex flex-wrap items-baseline gap-x-2">
                 <Span className="font-medium [overflow-wrap:anywhere]">
                   {opener?.nameOf(resultPath) ??
+                    title ??
                     readableFileName(resultPath, locale)}
                 </Span>
                 {root ? (

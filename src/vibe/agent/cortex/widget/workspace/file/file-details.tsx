@@ -177,7 +177,13 @@ export function FileDetails({
       <Section title={t("details.path")} hint={t("details.pathHint")}>
         <Div className="flex items-start gap-1">
           <Span className="min-w-0 flex-1 pt-1.5 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
-            {path}
+            {path.split(/(?=\/)/).map((part, at) => (
+              // It breaks between folders, not inside a name.
+              // oxlint-disable-next-line react/no-array-index-key -- the parts of one path
+              <Span key={at} className="inline-block max-w-full">
+                {part}
+              </Span>
+            ))}
           </Span>
           <Button
             type="button"

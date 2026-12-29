@@ -54,7 +54,7 @@ export function CortexPageClient({
     () => linked,
   );
   const search = useMemo(() => new URLSearchParams(address), [address]);
-  const { pushState } = useSilentHistory();
+  const { pushState, replaceState } = useSilentHistory();
   const place = useMemo(() => placeFromSearch(search), [search]);
   const returnTo = cortexReturnThreadPath(locale, search.get("returnTo"));
   const backToChat = returnTo ?? `/${locale}/threads/private/new`;
@@ -69,12 +69,14 @@ export function CortexPageClient({
       <Div className="h-dvh">
         <CortexWorkspace
           place={place}
-          onPlace={(next) => {
+          onPlace={(next, how) => {
             const query = new URLSearchParams({
               ...placeToSearch(next),
               ...(returnTo && { returnTo }),
             }).toString();
-            pushState(`/${locale}/cortex${query ? `?${query}` : ""}`);
+            (how?.replace ? replaceState : pushState)(
+              `/${locale}/cortex${query ? `?${query}` : ""}`,
+            );
           }}
           leading={
             <>

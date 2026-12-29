@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
   },
   done: {
     undo: "Annuler",
+    undoKeys: "Ctrl Z",
     undone: "Annulé : {{name}}",
     renamed: "Renommé",
     moved: "Déplacés : {{count}}",
@@ -158,7 +159,6 @@ export const translations: typeof enTranslations = {
     siblings: "Aussi dans « {{folder}} »",
     similar: "Cherchiez-vous l'un de ceux-ci ?",
     edit: "Modifier",
-    done: "Terminé",
     save: "Enregistrer",
     saving: "Enregistrement",
     saved: "Enregistré",
@@ -212,7 +212,7 @@ export const translations: typeof enTranslations = {
     notPinnedHint: "Votre IA ne le lit que si le chat en parle.",
     protection: "Protection",
     protectionHint:
-      "Détermine si votre IA peut modifier ou supprimer ce fichier.",
+      "Détermine si votre IA peut modifier ou supprimer ce fichier. Vous, vous le pouvez toujours.",
     lines: "Lignes : {{lines}} · {{size}}",
     fields: "Propriétés",
     path: "Chemin",
@@ -263,8 +263,7 @@ export const translations: typeof enTranslations = {
     chars: "{{chars}} caractères",
     cut: "Trop longue, abrégée",
     guarded: "Protégé de votre IA",
-    guardedText:
-      "Elle peut lire ceci. Elle ne peut pas le modifier, ou vous demande d’abord.",
+    guardedText: "Votre IA peut lire ceci, mais pas le modifier sans vous.",
     guardedEmpty:
       "Rien n’est protégé. Vous pouvez protéger n’importe quel fichier ou dossier.",
     changes: "Ce qui a changé récemment",
@@ -276,6 +275,7 @@ export const translations: typeof enTranslations = {
     report: "Lire le rapport complet",
     undoNight: "Annuler tout ce qui date de cette nuit",
     correct: "Corriger : {{name}}",
+    correctIt: "Corriger",
     firstRule: "Écrire une première règle",
   },
 };

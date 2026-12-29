@@ -11,7 +11,7 @@ import { Input } from "next-vibe/ui/components/input";
 import { Kbd } from "next-vibe/ui/components/kbd";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { type JSX, useId, useMemo, useState } from "react";
+import { type JSX, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { EntryIcon } from "../entry/entry-icon";
 import {
@@ -24,9 +24,13 @@ import {
 const MAX_NAMES = 8;
 const EVERYWHERE_KEYS = "Shift Enter";
 
+/** So long nobody types: the results below follow what is written. */
+const PAUSE_MS = 300;
+
 /**
  * One box for both ways to find something: names while typing, Enter opens the
  * first one. The last line, or Shift and Enter, looks in contents and meaning.
+ * Above results it is their question: they change with it, no list covers them.
  */
 export function SearchBox({
   id,
@@ -44,7 +48,7 @@ export function SearchBox({
   locale: CountryLanguage;
   onOpen: (place: Place) => void;
   onSearch: (query: string) => void;
-  /** What the page was opened with. */
+  /** What the results in view answer, "" where there are none. */
   asked: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -53,13 +57,34 @@ export function SearchBox({
   const [open, setOpen] = useState(false);
   /** The names, and after them the full search. */
   const [active, setActive] = useState(0);
+  const isAbove = asked !== "";
+  /** The question and the address stay one, also after Back. */
+  const [answered, setAnswered] = useState(asked);
+  if (answered !== asked) {
+    setAnswered(asked);
+    setQuery(asked);
+  }
 
   const wanted = query.trim();
   const found = useMemo(
     () => findByName(query, names, locale).slice(0, MAX_NAMES),
     [names, query, locale],
   );
-  const shown = open && wanted !== "";
+  const shown = open && wanted !== "" && !isAbove;
+  const ask = useRef(onSearch);
+  useEffect(() => {
+    ask.current = onSearch;
+  });
+  useEffect(() => {
+    if (!isAbove || wanted === "" || wanted === answered) {
+      return undefined;
+    }
+    const pause = setTimeout(() => {
+      setAnswered(wanted);
+      ask.current(wanted);
+    }, PAUSE_MS);
+    return (): void => clearTimeout(pause);
+  }, [answered, isAbove, wanted]);
 
   const run = (index: number): void => {
     const hit = found[index];
@@ -107,7 +132,7 @@ export function SearchBox({
             setActive((active + step) % (found.length + 1));
           } else if (event.key === "Enter") {
             event.preventDefault();
-            run(event.shiftKey ? found.length : active);
+            run(event.shiftKey || isAbove ? found.length : active);
           } else if (event.key === "Escape" && query !== "") {
             // Closes the results, not the dialog around them.
             event.preventDefault();
@@ -160,6 +185,11 @@ export function SearchBox({
               <Span className="ml-auto shrink-0 text-xs text-muted-foreground">
                 {cortexFolderName(folderOf(path), locale)}
               </Span>
+              {index === active && !roomy ? (
+                <Kbd className="shrink-0 text-xs text-muted-foreground">
+                  Enter
+                </Kbd>
+              ) : null}
             </Div>
           ))}
           <Div
@@ -168,15 +198,21 @@ export function SearchBox({
             role="option"
             aria-selected={active === found.length}
             onClick={() => run(found.length)}
-            className={optionClass(found.length)}
+            className={cn(
+              optionClass(found.length),
+              // Another way to find, not one more name.
+              found.length > 0 && "mt-1 rounded-t-none border-t",
+            )}
           >
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <Span className="min-w-0 flex-1 truncate">
               {t("search.everywhere", { query: query.trim() })}
             </Span>
-            <Kbd className="shrink-0 text-xs text-muted-foreground">
-              {found.length > 0 ? EVERYWHERE_KEYS : "Enter"}
-            </Kbd>
+            {roomy ? null : (
+              <Kbd className="shrink-0 text-xs text-muted-foreground">
+                {found.length > 0 ? EVERYWHERE_KEYS : "Enter"}
+              </Kbd>
+            )}
           </Div>
         </Div>
       ) : null}

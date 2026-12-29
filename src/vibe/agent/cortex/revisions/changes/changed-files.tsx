@@ -28,11 +28,12 @@ const ARROW = "→";
 function namesOf(
   {
     path,
+    title,
     previousPath,
   }: CortexChangesResponseOutput["changes"][number]["files"][number],
-  nameOf: (path: string) => string,
+  nameOf: (path: string, title?: string) => string,
 ): string {
-  const name = nameOf(path);
+  const name = nameOf(path, title);
   const before = previousPath ? nameOf(previousPath) : name;
   return before === name ? name : `${before} ${ARROW} ${name}`;
 }
@@ -86,7 +87,8 @@ function ChangedFile({
       >
         {namesOf(
           file,
-          (path) => opener?.nameOf(path) ?? readableFileName(path, locale),
+          (path, title) =>
+            opener?.nameOf(path) ?? title ?? readableFileName(path, locale),
         )}
       </Button>
       <Span className="shrink-0 text-xs text-muted-foreground">

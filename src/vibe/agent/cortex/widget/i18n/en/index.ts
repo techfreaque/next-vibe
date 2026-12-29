@@ -121,6 +121,7 @@ export const translations = {
   },
   done: {
     undo: "Undo",
+    undoKeys: "Ctrl Z",
     undone: "Undone: {{name}}",
     renamed: "Renamed",
     moved: "{{count}} moved",
@@ -152,7 +153,6 @@ export const translations = {
     siblings: 'Also in "{{folder}}"',
     similar: "Did you mean one of these?",
     edit: "Edit",
-    done: "Done",
     save: "Save",
     saving: "Saving",
     saved: "Saved",
@@ -204,7 +204,8 @@ export const translations = {
       "Goes into every chat with {{chars}} characters. One file may have up to {{limit}}, all together {{total}}.",
     notPinnedHint: "Your AI reads this only when a chat is about it.",
     protection: "Protection",
-    protectionHint: "Decides whether your AI may change or delete this file.",
+    protectionHint:
+      "Decides whether your AI may change or delete this file. You always can.",
     lines: "Lines: {{lines}} · {{size}}",
     fields: "Properties",
     path: "Path",
@@ -254,8 +255,7 @@ export const translations = {
     chars: "{{chars}} characters",
     cut: "Too long, shortened",
     guarded: "Protected from your AI",
-    guardedText:
-      "It can read these. It either cannot change them at all, or asks you first.",
+    guardedText: "Your AI can read these, but not change them without you.",
     guardedEmpty: "Nothing is protected. You can protect any file or folder.",
     changes: "What changed lately",
     allChanges: "Show all",
@@ -266,6 +266,7 @@ export const translations = {
     report: "Read the whole report",
     undoNight: "Undo everything from this night",
     correct: "Correct: {{name}}",
+    correctIt: "Correct",
     firstRule: "Write a first rule",
   },
 };

@@ -135,6 +135,12 @@ const { GET } = createEndpoint({
               schema: z.string(),
               fieldName: "path",
             }),
+            // Chats, uploads and made media: the real name behind the path.
+            title: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.results.name.content" as const,
+              schema: z.string().optional(),
+            }),
             excerpt: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.results.excerpt.content" as const,

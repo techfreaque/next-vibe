@@ -127,6 +127,7 @@ export const translations: typeof enTranslations = {
   },
   done: {
     undo: "Rückgängig",
+    undoKeys: "Strg Z",
     undone: "Rückgängig gemacht: {{name}}",
     renamed: "Umbenannt",
     moved: "{{count}} verschoben",
@@ -159,7 +160,6 @@ export const translations: typeof enTranslations = {
     siblings: "Auch in „{{folder}}“",
     similar: "Meinst du eine davon?",
     edit: "Bearbeiten",
-    done: "Fertig",
     save: "Speichern",
     saving: "Speichert",
     saved: "Gespeichert",
@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
     notPinnedHint: "Deine KI liest das nur, wenn es im Chat darum geht.",
     protection: "Schutz",
     protectionHint:
-      "Legt fest, ob deine KI diese Datei ändern oder löschen darf.",
+      "Legt fest, ob deine KI diese Datei ändern oder löschen darf. Du kannst es immer.",
     lines: "Zeilen: {{lines}} · {{size}}",
     fields: "Eigenschaften",
     path: "Pfad",
@@ -263,8 +263,7 @@ export const translations: typeof enTranslations = {
     chars: "{{chars}} Zeichen",
     cut: "Zu lang, gekürzt",
     guarded: "Vor deiner KI geschützt",
-    guardedText:
-      "Lesen darf sie das. Ändern kann sie es gar nicht, oder sie fragt dich vorher.",
+    guardedText: "Lesen darf deine KI das. Ohne dich ändern nicht.",
     guardedEmpty:
       "Nichts ist geschützt. Du kannst jede Datei und jeden Ordner schützen.",
     changes: "Was sich zuletzt geändert hat",
@@ -276,6 +275,7 @@ export const translations: typeof enTranslations = {
     report: "Ganzen Bericht lesen",
     undoNight: "Alles aus dieser Nacht rückgängig machen",
     correct: "Korrigieren: {{name}}",
+    correctIt: "Korrigieren",
     firstRule: "Erste Regel schreiben",
   },
 };

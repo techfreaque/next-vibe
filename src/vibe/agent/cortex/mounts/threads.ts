@@ -112,6 +112,17 @@ export function renderThreadMessages(
   return messageLines;
 }
 
+const NEXT_ENTRY = /\n(?=\*\*(?:User|Assistant)\*\*[^\n]* \(\d{4}-|\*\[)/;
+const TURN = /^\*\*(?:User|Assistant)\*\*[^\n]*:\n([\s\S]*)$/;
+
+/** What the two said to each other in a thread file: no headers, no tool log. */
+export function conversationText(file: string): string {
+  return file
+    .split(NEXT_ENTRY)
+    .flatMap((entry) => TURN.exec(entry)?.[1]?.trim() ?? [])
+    .join("\n");
+}
+
 /**
  * Read a thread rendered as markdown.
  * Path formats:

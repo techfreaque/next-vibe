@@ -55,7 +55,11 @@ import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { useResizeObserver } from "next-vibe/ui/hooks/use-resize-observer";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
-import { addWindowListener, getElementById } from "next-vibe/ui/lib/dom";
+import {
+  addWindowListener,
+  getElementById,
+  isTextEntryFocused,
+} from "next-vibe/ui/lib/dom";
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { WidgetIsland } from "next-vibe/unified-ui/_shared/widget-island";
@@ -125,7 +129,8 @@ const IDLE: SaveState = { status: "idle" };
 
 interface CortexWorkspaceProps {
   place: Place;
-  onPlace: (place: Place) => void;
+  /** `replace`: the same step of the way, asked differently. */
+  onPlace: (place: Place, how?: { replace: boolean }) => void;
   /** The workspace leads somewhere else, e.g. to a chat. */
   onLeave?: () => void;
   /** Left and right end of the bar: title, way back, full page. */
@@ -251,12 +256,7 @@ function Workspace({
   );
   const [expanded, setExpanded] = useState<Partial<Record<string, boolean>>>(
     () => ({
-      ...Object.fromEntries(
-        (before.expanded.length > 0
-          ? before.expanded
-          : [MEMORIES_PREFIX, DOCUMENTS_PREFIX]
-        ).map((path) => [path, true]),
-      ),
+      ...Object.fromEntries(before.expanded.map((path) => [path, true])),
       ...openedBy(place),
     }),
   );
@@ -276,6 +276,7 @@ function Workspace({
     path: string;
     hadTab: boolean;
   } | null>(null);
+  const [corrected, setCorrected] = useState<string | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const dragged = useRef<CortexEntry[]>([]);
   const picker = useRef<InputRefObject | null>(null);
@@ -306,19 +307,24 @@ function Workspace({
     ]);
   }, [before, change]);
 
-  // Whoever opens something goes on there. In the tree the next row is next.
-  const inTree = useRef(false);
+  // Whoever opens something goes on there. In the tree the next row is next, in
+  // the search box the next letter.
+  const keepsFocus = useRef(false);
   const placeKey = JSON.stringify(place);
   useEffect(() => {
-    if (!inTree.current && toEdit === null) {
+    if (!keepsFocus.current && toEdit === null) {
       getElementById(titleId)?.focus({ preventScroll: true });
     }
-    inTree.current = false;
+    keepsFocus.current = false;
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new place is what it waits for
   }, [placeKey, titleId, toEdit]);
 
   // For listeners, and for what goes on after a wait.
-  const latest = useRef({ place, save: (): void => undefined });
+  const latest = useRef({
+    place,
+    save: (): void => undefined,
+    undo: (): void => undefined,
+  });
   const placePath = pathOf(place);
   const filePath = place.view === "file" ? place.path : null;
   // The file in view is an open file.
@@ -352,6 +358,9 @@ function Workspace({
     () => [
       ...new Set([
         ROOT_PATH,
+        // Closed or not: their names are searched and offered.
+        MEMORIES_PREFIX,
+        DOCUMENTS_PREFIX,
         ...Object.keys(expanded).filter((path) => expanded[path]),
         ...(place.view === "folder" ? [place.path] : []),
       ]),
@@ -478,6 +487,7 @@ function Workspace({
   const go = (next: Place, how: "read" | "edit" = "read"): void => {
     setToEdit(how === "edit" ? pathOf(next) : null);
     setCorrecting(null);
+    setCorrected(null);
     setFromStart(
       next.view === "file" &&
         (place.view === "start" || (place.view === "file" && fromStart)),
@@ -585,8 +595,10 @@ function Workspace({
     return true;
   };
 
-  const correct = (path: string): void =>
+  const correct = (path: string): void => {
+    setCorrected(null);
     setCorrecting({ path, hadTab: files.some((file) => file.path === path) });
+  };
   const endCorrection = ({
     path,
     hadTab,
@@ -602,7 +614,7 @@ function Workspace({
   const saveCorrection = async (): Promise<void> => {
     if (correcting && (await save(correcting.path))) {
       endCorrection(correcting);
-      toast({ title: t("file.saved") });
+      setCorrected(correcting.path);
     }
   };
 
@@ -764,6 +776,7 @@ function Workspace({
 
   useLayoutEffect(() => {
     latest.current.place = place;
+    latest.current.undo = actions.undoLast;
     latest.current.save = (): void => {
       if (place.view === "file") {
         void save(place.path);
@@ -786,6 +799,9 @@ function Workspace({
         if (key === "s") {
           event.preventDefault();
           latest.current.save();
+        } else if (key === "z" && !isTextEntryFocused()) {
+          event.preventDefault();
+          latest.current.undo();
         } else if (key === "k" || key === "p") {
           event.preventDefault();
           event.stopPropagation();
@@ -816,7 +832,7 @@ function Workspace({
         setExpanded((now) => ({ ...now, [folder]: open }))
       }
       onOpen={(next) => {
-        inTree.current = !narrow;
+        keepsFocus.current = !narrow;
         openPlace(next);
       }}
       onRetry={() => void actions.refresh()}
@@ -857,6 +873,7 @@ function Workspace({
                   }
                 : null
             }
+            corrected={corrected}
             onRetry={() => void actions.refresh()}
             onFirstRule={(path) =>
               void actions.setPinned(path, true).then(() => openToEdit(path))
@@ -985,7 +1002,16 @@ function Workspace({
       roomy={narrow}
       locale={locale}
       onOpen={openPlace}
-      onSearch={(query) => go({ view: "search", query })}
+      onSearch={(query) => {
+        const next: Place = { view: "search", query };
+        if (place.view === "search") {
+          // Another question in the same box: no new step for Back.
+          keepsFocus.current = true;
+          onPlace(next, { replace: true });
+        } else {
+          go(next);
+        }
+      }}
       asked={place.view === "search" ? place.query : ""}
     />
   );

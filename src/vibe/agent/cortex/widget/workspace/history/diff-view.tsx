@@ -13,6 +13,11 @@ import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
+type ShownRow = CortexDiffRow & {
+  isHeading?: boolean;
+  /** One row of a table. */
+  cells?: string[] | null;
+};
 type ShownKind = Exclude<CortexDiffRow["kind"], "hunk">;
 
 const ROW_STYLE: Record<ShownKind, string> = {
@@ -28,6 +33,11 @@ const WORD_STYLE: Partial<Record<CortexDiffRow["kind"], string>> = {
 
 const TABLE_RULE = /^\s*\|[\s:|-]+\|\s*$/;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const cellsOf = (line: string): string[] =>
+  line
+    .split("|")
+    .slice(1, -1)
+    .map((cell) => cell.replaceAll("**", "").trim());
 const HEADER_LINE = /^(?:---|(?:pinned|priority|tags): .*)$/;
 
 /**
@@ -59,7 +69,7 @@ export function DiffView({
       row.text.trim() !== "" &&
       !HEADER_LINE.test(row.text),
   );
-  const rows = all.flatMap((row) => {
+  const rows = all.flatMap((row): ShownRow[] => {
     if (row.kind === "hunk") {
       return [row];
     }
@@ -77,6 +87,8 @@ export function DiffView({
     return [
       {
         ...row,
+        isHeading: /^#{1,6} /.test(row.text),
+        cells: TABLE_ROW.test(row.text) ? cellsOf(row.text) : null,
         text: pinned
           ? t(pinned === "true" ? "history.always" : "history.whenFits")
           : field
@@ -88,25 +100,35 @@ export function DiffView({
                 .replace(/^(\s*)[-*+] \[[xX]\] /, "$1☑ ")
                 .replace(/^(\s*)[-*+] /, "$1• ")
                 .replaceAll(/\*\*(\S.*?)\*\*/g, "$1")
-                .replace(TABLE_ROW, (line) =>
-                  line
-                    .split("|")
-                    .slice(1, -1)
-                    .map((cell) => cell.trim())
-                    .join(" · "),
-                )
+                .replace(TABLE_ROW, (line) => cellsOf(line).join(" · "))
                 .replaceAll(/<!--\s*|\s*-->/g, ""),
       },
     ];
   });
   const words = wordParts(rows);
+  const said = (
+    [
+      ["remove", removedLabel],
+      ["add", addedLabel],
+    ] as const
+  ).filter(([kind]) => rows.some((row) => row.kind === kind));
   if (rows.length === 0) {
     return (
       <Span className="text-xs italic text-muted-foreground">{emptyLabel}</Span>
     );
   }
   return (
-    <Div className="flex flex-col gap-1">
+    <Div className="flex flex-col gap-1.5">
+      <Div className="flex flex-wrap gap-2 text-xs font-medium">
+        {said.map(([kind, label]) => (
+          <Span
+            key={kind}
+            className={cn("rounded px-2 py-0.5", ROW_STYLE[kind])}
+          >
+            {label}
+          </Span>
+        ))}
+      </Div>
       <Div className="overflow-hidden rounded-lg border py-1 text-sm leading-6">
         {rows.map((row, index) =>
           row.kind === "hunk" ? (
@@ -118,21 +140,41 @@ export function DiffView({
               className={cn("px-3", ROW_STYLE[row.kind])}
             >
               {row.kind !== "context" && rows[index - 1]?.kind !== row.kind ? (
-                <Div className="inline-block w-full pt-1 text-xs font-medium text-foreground">
-                  {row.kind === "add" ? addedLabel : removedLabel}
-                </Div>
+                // To see it is the colour, named once above.
+                <Span className="sr-only">
+                  {`${row.kind === "add" ? addedLabel : removedLabel}: `}
+                </Span>
               ) : null}
-              <Span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {words.get(index)?.map(({ text, changed }, part) => (
-                  <Span
-                    // oxlint-disable-next-line react/no-array-index-key -- parts have no id
-                    key={part}
-                    className={changed ? WORD_STYLE[row.kind] : undefined}
-                  >
-                    {text}
-                  </Span>
-                )) ?? row.text}
-              </Span>
+              {row.cells ? (
+                <Div className="flex gap-3">
+                  {row.cells.map((cell, column) => (
+                    <Span
+                      // oxlint-disable-next-line react/no-array-index-key -- cells have no id
+                      key={column}
+                      className="min-w-0 flex-1 [overflow-wrap:anywhere]"
+                    >
+                      {cell}
+                    </Span>
+                  ))}
+                </Div>
+              ) : (
+                <Span
+                  className={cn(
+                    "whitespace-pre-wrap [overflow-wrap:anywhere]",
+                    row.isHeading && "font-semibold",
+                  )}
+                >
+                  {words.get(index)?.map(({ text, changed }, part) => (
+                    <Span
+                      // oxlint-disable-next-line react/no-array-index-key -- parts have no id
+                      key={part}
+                      className={changed ? WORD_STYLE[row.kind] : undefined}
+                    >
+                      {text}
+                    </Span>
+                  )) ?? row.text}
+                </Span>
+              )}
             </Div>
           ),
         )}

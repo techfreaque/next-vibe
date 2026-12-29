@@ -66,6 +66,28 @@ function excerptOf(content: string): string {
   return truncateContent(stripFrontmatter(content) || content, 150);
 }
 
+/** The line that holds a word of the question, with the word marked. */
+export function passageOf(text: string, query: string): string | null {
+  const words = query
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 2);
+  if (words.length === 0) {
+    return null;
+  }
+  const wanted = new RegExp(words.join("|"), "giu");
+  const line = text.split("\n").find((part) => part.search(wanted) !== -1);
+  if (line === undefined) {
+    return null;
+  }
+  // A long line starts a few words before the hit.
+  const at = line.search(wanted);
+  const from = at > 80 ? line.indexOf(" ", at - 60) + 1 : 0;
+  return truncateContent(line.slice(from), 220).replaceAll(
+    wanted,
+    (word) => `<b>${word}</b>`,
+  );
+}
+
 export class CortexSearchRepository {
   static async search({
     userId,
@@ -155,7 +177,7 @@ export class CortexSearchRepository {
       // Resolve excerpts from source for virtual-mount hits whose index row has
       // no content (only the final top-N, so source reads stay bounded).
       const [results, coverage] = await Promise.all([
-        resolveExcerpts(userId, merged, locale),
+        resolveExcerpts(userId, merged, query, locale),
         cortexCoverage({
           context: toolExecutionContext,
           user,
@@ -415,9 +437,13 @@ async function runVectorSearch(
 async function resolveExcerpts(
   userId: string,
   results: CortexSearchResponseOutput["results"],
+  query: string,
   locale: CountryLanguage,
 ): Promise<CortexSearchResponseOutput["results"]> {
-  const { resolveVirtualRead } = await import("../mounts/resolver");
+  const [{ resolveVirtualRead }, { conversationText }] = await Promise.all([
+    import("../mounts/resolver"),
+    import("../mounts/threads"),
+  ]);
 
   return Promise.all(
     results.map(
@@ -436,7 +462,17 @@ async function resolveExcerpts(
           false,
           locale,
         ).catch(() => null);
-        return resolved ? { ...r, excerpt: excerptOf(resolved.content) } : r;
+        if (!resolved) {
+          return r;
+        }
+        if (mountPrefix !== "/threads") {
+          return { ...r, excerpt: excerptOf(resolved.content) };
+        }
+        const said = conversationText(resolved.content);
+        return {
+          ...r,
+          excerpt: passageOf(said, query) ?? truncateContent(said, 150),
+        };
       },
     ),
   );
@@ -484,7 +520,8 @@ async function keepExisting(
               [entryKey(entry.path), entry.path],
             ]),
         );
-        return [root, { byKey, complete, aliases }] as const;
+        const titles = new Map(entries.map(({ path, title }) => [path, title]));
+        return [root, { byKey, complete, aliases, titles }] as const;
       }),
     ),
   );
@@ -515,7 +552,8 @@ async function keepExisting(
       return [];
     }
     seen.add(resultPath);
-    return [{ ...hit, resultPath }];
+    const title = index?.titles.get(resultPath);
+    return [{ ...hit, resultPath, ...(title && { title }) }];
   });
   await reportUnlisted(userId, unlisted, logger);
   return existing;

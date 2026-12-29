@@ -104,6 +104,11 @@ export function getDocumentHasFocus(): boolean | null {
   return null;
 }
 
+/** Whether the keys go into a field right now. No page, no field. */
+export function isTextEntryFocused(): boolean {
+  return false;
+}
+
 /** Whether the page holds unsaved typed text; null where there is no document. */
 export function hasUnsavedTextInput(): boolean | null {
   return null;

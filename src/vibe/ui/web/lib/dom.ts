@@ -142,6 +142,15 @@ export function getDocumentHasFocus(): boolean | null {
   return document.hasFocus();
 }
 
+/** Whether the keys go into a field right now. */
+export function isTextEntryFocused(): boolean {
+  const active = document.activeElement;
+  return (
+    active instanceof HTMLElement &&
+    (active.isContentEditable || active.matches("input, textarea, select"))
+  );
+}
+
 /**
  * Whether the page holds text the user typed that a reload would lose: a
  * focused editable element, or a non-empty text field or editable region.
