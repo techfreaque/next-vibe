@@ -574,6 +574,7 @@ export const translations: typeof enTranslations = {
       data: "Data dan privasi",
       dataHint: "Kendalikan data Anda.",
       cloudSync: "Sinkronisasi cloud",
+      cloudSyncHint: "Sinkronkan chat dengan instans Anda sendiri",
       creatorHint: "Jangkau lebih banyak orang dan tambah penghasilan.",
       basics: "Informasi dasar",
       basicsHint: "Nama, email untuk masuk, dan kabar terbaru.",

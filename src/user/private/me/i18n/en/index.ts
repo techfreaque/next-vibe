@@ -562,6 +562,7 @@ export const translations = {
       data: "Data & privacy",
       dataHint: "Your data, your call.",
       cloudSync: "Cloud Sync",
+      cloudSyncHint: "Sync chats with your own installation",
       creatorHint: "Grow your audience and your income.",
       basics: "Basics",
       basicsHint: "Your name, login email and updates.",

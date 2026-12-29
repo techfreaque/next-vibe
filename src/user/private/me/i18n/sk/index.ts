@@ -571,6 +571,7 @@ export const translations: typeof enTranslations = {
       data: "Údaje a súkromie",
       dataHint: "O svojich údajoch rozhoduješ ty.",
       cloudSync: "Synchronizácia s cloudom",
+      cloudSyncHint: "Synchronizuj čety s vlastnou inštaláciou",
       creatorHint: "Získaj viac odberateľov a zvýš svoje príjmy.",
       basics: "Základy",
       basicsHint: "Tvoje meno, prihlasovací e-mail a odber noviniek.",

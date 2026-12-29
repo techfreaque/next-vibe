@@ -574,6 +574,7 @@ export const translations: typeof enTranslations = {
       data: "Datos y privacidad",
       dataHint: "Tus datos, tu llamada.",
       cloudSync: "Sincronización en la nube",
+      cloudSyncHint: "Sincroniza tus chats con tu propia instalación",
       creatorHint: "Crece su público y sus ingresos.",
       basics: "Básicos",
       basicsHint:

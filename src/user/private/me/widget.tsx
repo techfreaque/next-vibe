@@ -1977,6 +1977,7 @@ function AccountSettingsWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             <HubRow
               icon={<Cloud className={iconClass} />}
               title={t("widget.sections.cloudSync")}
+              subtitle={t("widget.sections.cloudSyncHint")}
               opens={{ endpoint: remoteConnectionsDef.GET }}
             />
           )}

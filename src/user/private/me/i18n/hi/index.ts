@@ -561,6 +561,7 @@ export const translations: typeof enTranslations = {
       data: "डेटा और प्राइवेसी",
       dataHint: "आपका डेटा, आपका फ़ैसला।",
       cloudSync: "क्लाउड सिंक",
+      cloudSyncHint: "अपने इंस्टेंस के साथ चैट सिंक करें",
       creatorHint: "अपनी ऑडियंस और कमाई बढ़ाएँ।",
       basics: "बेसिक्स",
       basicsHint: "आपका नाम, लॉगिन ईमेल और अपडेट।",
