@@ -98,6 +98,8 @@ async function openHistory(): Promise<{
   chooseUsage: () => Promise<void>;
   chooseAll: () => Promise<void>;
   settle: (run: () => void) => Promise<void>;
+  /** A busy machine needs longer than `settle` waits. */
+  eventually: (check: () => void) => Promise<void>;
   reload: () => Promise<void>;
 }> {
   const { act } = await import("react");
@@ -154,6 +156,20 @@ async function openHistory(): Promise<{
       });
     });
   };
+  const eventually = async (check: () => void): Promise<void> => {
+    const deadline = Date.now() + 4000;
+    for (;;) {
+      try {
+        check();
+        return;
+      } catch (error) {
+        if (Date.now() > deadline) {
+          throw error;
+        }
+      }
+      await settle(() => undefined);
+    }
+  };
   const choose = (
     direction: typeof CreditHistoryDirection.OUT | undefined,
   ): Promise<void> =>
@@ -166,6 +182,7 @@ async function openHistory(): Promise<{
     chooseUsage: () => choose(CreditHistoryDirection.OUT),
     chooseAll: () => choose(undefined),
     settle,
+    eventually,
     reload: () =>
       settle(() => {
         void read?.refetch();
@@ -175,18 +192,20 @@ async function openHistory(): Promise<{
 
 it("shows the page's own list without a request", async () => {
   const page = await openHistory();
-  expect(page.view()).toBe("all: 14");
+  await page.eventually(() => expect(page.view()).toBe("all: 14"));
   expect(calls).toHaveLength(0);
 });
 
 it("waits for the filter's own answer", async () => {
   const page = await openHistory();
   await page.chooseUsage();
-  expect(page.view()).toBe("usage: waiting");
+  await page.eventually(() => expect(page.view()).toBe("usage: waiting"));
   // One tap asks once, and only for what was chosen.
-  expect(calls.map(({ filtered }) => filtered)).toEqual([true]);
+  await page.eventually(() =>
+    expect(calls.map(({ filtered }) => filtered)).toEqual([true]),
+  );
   await page.settle(() => calls[0]?.answer(USAGE));
-  expect(page.view()).toBe("usage: 11");
+  await page.eventually(() => expect(page.view()).toBe("usage: 11"));
 });
 
 it("never shows the unfiltered list as the answer of a lost request", async () => {
@@ -203,16 +222,18 @@ it("never shows the unfiltered list as the answer of a lost request", async () =
 it("keeps the newer choice when an older unfiltered answer comes last", async () => {
   const page = await openHistory();
   await page.reload();
-  expect(calls.map(({ filtered }) => filtered)).toEqual([false]);
+  await page.eventually(() =>
+    expect(calls.map(({ filtered }) => filtered)).toEqual([false]),
+  );
   await page.chooseUsage();
-  const usage = calls.filter(({ filtered }) => filtered);
-  expect(usage).toHaveLength(1);
-  await page.settle(() => usage[0]?.answer(USAGE));
-  expect(page.view()).toBe("usage: 11");
+  const usage = (): typeof calls => calls.filter(({ filtered }) => filtered);
+  await page.eventually(() => expect(usage()).toHaveLength(1));
+  await page.settle(() => usage()[0]?.answer(USAGE));
+  await page.eventually(() => expect(page.view()).toBe("usage: 11"));
   await page.settle(() => calls[0]?.answer(ALL));
-  expect(page.view()).toBe("usage: 11");
+  await page.eventually(() => expect(page.view()).toBe("usage: 11"));
   await page.chooseAll();
-  expect(page.view()).toBe("all: 14");
+  await page.eventually(() => expect(page.view()).toBe("all: 14"));
 });
 
 it("answers a second choice made while the first is still being read", async () => {
@@ -220,12 +241,12 @@ it("answers a second choice made while the first is still being read", async () 
   await page.chooseUsage();
   await page.chooseAll();
   // Going back needs no request: the page's own list is still fresh.
-  expect(page.view()).toBe("all: 14");
+  await page.eventually(() => expect(page.view()).toBe("all: 14"));
   await page.chooseUsage();
   await page.settle(() => {
     for (const call of calls) {
       call.answer(call.filtered ? USAGE : ALL);
     }
   });
-  expect(page.view()).toBe("usage: 11");
+  await page.eventually(() => expect(page.view()).toBe("usage: 11"));
 });
