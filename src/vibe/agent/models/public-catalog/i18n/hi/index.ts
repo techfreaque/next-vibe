@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       "रेफ़रेंस मैसेज: {{input}} इनपुट टोकन, {{output}} टेक्स्ट आउटपुट टोकन और एक बनाई गई इमेज।",
     priceProvider: "{{provider}} इसी कीमत पर जवाब देता है।",
     priceProviderFallback:
-      "पहले {{provider}} इसी कीमत पर जवाब देता है। वह न चले तो दूसरा प्रोवाइडर अपनी कीमत पर जवाब देता है: उसी मैसेज के लिए ज़्यादा से ज़्यादा {{max}}।",
+      "पहले {{provider}} इसी कीमत पर जवाब देता है। वह न चले तो दूसरा प्रोवाइडर जवाब देता है, और आप इससे ज़्यादा नहीं देते।",
     conditionalPrice: "हर 1M टोकन पर शर्तों वाली कीमतें",
     tierAt: "{{tokens}} इनपुट टोकन से: {{rates}}।",
     tierUtc: "{{start}} से {{end}} UTC: {{rates}}।",
@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     imageOutputPrice: "इमेज आउटपुट, हर 1M टोकन",
     perMillionCredits: "{{credits}} क्रेडिट",
     priceFootnote:
-      "चार्ज इस्तेमाल और प्रोवाइडर पर निर्भर करता है। करेंसी का अनुमान एक बार वाले क्रेडिट पैक की दर {{value}} प्रति क्रेडिट से है।",
+      "आप जितना इस्तेमाल करते हैं, उतना ही देते हैं, और लिस्टेड रेट से ज़्यादा कभी नहीं। करेंसी का अनुमान एक बार वाले क्रेडिट पैक की दर {{value}} प्रति क्रेडिट से है।",
     context: "कॉन्टेक्स्ट विंडो",
     contextValue: "{{tokens}} टोकन",
     contextHint: "≈ एक बार में {{pages}} पेज टेक्स्ट",

@@ -238,14 +238,14 @@ export const translations: typeof enTranslations = {
       "L’API usa gli stessi crediti dell’app di chat e applica le stesse tariffe. Un solo saldo, una sola fattura.",
     points: {
       price:
-        "Per stimare il costo, applica a ogni gruppo di token la sua tariffa per milione. Conta ogni token di ingresso una volta sola, come ingresso fuori cache, lettura o scrittura. Sono le tariffe del fornitore che risponde per primo. Se non funziona, risponde un altro con le proprie tariffe, che possono essere più alte. Il prezzo massimo è nella pagina del modello.",
+        "Per sapere quanto può costare al massimo una chiamata, applica a ogni gruppo di token la sua tariffa per milione. Conta ogni token di ingresso una volta sola, come ingresso fuori cache, lettura o scrittura. Se il primo fornitore non funziona e ne risponde uno più caro, paghi comunque queste tariffe. Se il fornitore ci addebita meno, paghi meno.",
       usage:
         "Ogni risposta riporta `usage.credits_charged`. Il tuo saldo è nell'app sotto Credits.",
       preflight:
         "Prima di eseguire una chiamata, verifichiamo se il tuo saldo copre il costo massimo stimato. Se non basta, restituiamo HTTP 402 con `insufficient_credits`. Non eseguiamo la chiamata e non addebitiamo nulla.",
-      real: "Se il fornitore comunica il costo, applichiamo il nostro margine a quell’importo. Altrimenti valgono le tariffe per token applicabili. L’addebito finale è indicato in usage.credits_charged.",
+      real: "Se il fornitore comunica il costo di una chiamata, paghi quel costo più il nostro ricarico, al massimo le tariffe per token indicate. Altrimenti valgono le tariffe indicate. L’addebito finale è in usage.credits_charged.",
       media:
-        "Media chiama fattura allo stesso modo: il costo reale del fornitore più il nostro markup dove il fornitore lo riferisce, il prezzo per modello indicato altrimenti. Immagini fattura per immagine, discorso per carattere, trascrizione al secondo di audio, video quando la clip è pronta, musica per clip.",
+        "Le chiamate multimediali si pagano a lavoro: il costo reale del fornitore più il nostro ricarico quando il fornitore lo comunica, altrimenti il prezzo indicato per il modello. Immagini a immagine, voce a carattere, trascrizione a secondo di audio, video quando la clip è pronta, musica a clip.",
       keyCap:
         "Assegna a ogni chiave un tetto di spesa mensile nella pagina delle chiavi API. Al tetto la chiave risponde HTTP 402 `key_spend_limit_reached` fino al 1° del mese successivo (UTC). Il tetto limita anche la lunghezza dell'output, così una risposta lunga non lo supera di molto. Le altre chiavi continuano a funzionare.",
       topup:

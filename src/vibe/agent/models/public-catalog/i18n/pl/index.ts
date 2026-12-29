@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
       "Przykładowa wiadomość obejmuje {{input}} tokenów wejścia, {{output}} tokenów tekstu na wyjściu i jeden wygenerowany obraz.",
     priceProvider: "{{provider}} odpowiada w tej cenie.",
     priceProviderFallback:
-      "Najpierw odpowiada {{provider}}, w tej cenie. Jeśli zawiedzie, odpowiada inny dostawca po własnej cenie: najwyżej {{max}} za tę samą wiadomość.",
+      "Najpierw odpowiada {{provider}}, w tej cenie. Jeśli zawiedzie, odpowiada inny dostawca, a Ty i tak nie zapłacisz więcej.",
     conditionalPrice: "Stawki warunkowe za milion tokenów",
     tierAt: "Od {{tokens}} tokenów wejściowych: {{rates}}.",
     tierUtc: "Od {{start}} do {{end}} UTC: {{rates}}.",
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
     imageOutputPrice: "Generowanie obrazu za 1 mln tokenów",
     perMillionCredits: "{{credits}} kred.",
     priceFootnote:
-      "Koszt zależy od użycia i dostawcy. Przeliczenie opiera się na cenie jednorazowego pakietu, {{value}} za kredyt.",
+      "Płacisz za to, co zużyjesz, i nigdy powyżej podanych stawek. Przeliczenie opiera się na cenie jednorazowego pakietu, {{value}} za kredyt.",
     context: "Okno kontekstu",
     contextValue: "{{tokens}} tokenów",
     contextHint: "≈ {{pages}} stron tekstu naraz",

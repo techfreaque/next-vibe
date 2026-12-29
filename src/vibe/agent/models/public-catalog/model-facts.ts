@@ -86,11 +86,6 @@ export interface ModelFacts extends ModelRef {
   providers: string[];
   /** Provider behind the displayed reference price and token rates. */
   priceProvider: string;
-  /**
-   * Highest reference-message price among all providers that can answer, in
-   * credits. Null when only one route serves the model.
-   */
-  maxCreditsPerMessage: number | null;
   priceApiProvider: ApiProvider;
   /** Route behind the displayed price (decides its failed-job factor). */
   priceProviderModel: string;
@@ -311,18 +306,16 @@ function buildModelFacts(
 ): ModelFacts | null {
   const def = chatModelDefinitions[id];
   // Pool order is the router's order (compareRoutesForModel): the first route
-  // answers, so its price is the one a user pays unless it fails.
-  const options = availableOptionsFor(id, availability).map((option) => ({
-    option,
-    cost: estimateReferenceChatTurnCredits(option),
-  }));
-  const first = options[0];
-  if (first === undefined) {
+  // answers, and its price is the most a user pays, whoever answers.
+  const options = availableOptionsFor(id, availability);
+  const serving = options[0];
+  if (serving === undefined) {
     return null;
   }
 
-  const { option: serving, cost } = first;
-  const creditsPerMessage = roundPrice(cost);
+  const creditsPerMessage = roundPrice(
+    estimateReferenceChatTurnCredits(serving),
+  );
   const tokenPrice =
     "inputTokenCost" in serving &&
     typeof serving.inputTokenCost === "number" &&
@@ -350,7 +343,7 @@ function buildModelFacts(
       : null;
 
   const providers: string[] = [];
-  for (const { option } of options) {
+  for (const option of options) {
     const label = apiProviderDisplayNames[option.apiProvider];
     if (!providers.includes(label)) {
       providers.push(label);
@@ -373,10 +366,6 @@ function buildModelFacts(
     outputs: def.outputs,
     providers,
     priceProvider: apiProviderDisplayNames[serving.apiProvider],
-    maxCreditsPerMessage:
-      options.length > 1
-        ? roundPrice(Math.max(...options.map((entry) => entry.cost)))
-        : null,
     supportsTools: def.supportsTools,
     creditsPerMessage,
     tokenPrice,

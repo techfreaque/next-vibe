@@ -234,14 +234,14 @@ export const translations: typeof enTranslations = {
       "API memakai kredit yang sama dengan aplikasi chat, ditagih dengan aturan yang sama. Satu saldo, satu tagihan.",
     points: {
       price:
-        "Untuk estimasi harga daftar, kalikan setiap jumlah token dengan tarif kreditnya per juta. Hitung setiap token input sekali saja: tanpa cache, dibaca, atau ditulis. Ini tarif penyedia yang menjawab lebih dulu. Kalau gagal, penyedia lain menjawab dengan tarifnya sendiri, yang bisa lebih mahal. Harga tertinggi ada di halaman model.",
+        "Untuk mengetahui biaya tertinggi sebuah panggilan, kalikan setiap jumlah token dengan tarif kreditnya per juta. Hitung setiap token input sekali saja: tanpa cache, dibaca, atau ditulis. Kalau penyedia pertama gagal dan yang lebih mahal menjawab, Anda tetap membayar tarif ini. Kalau penyedia menagih kami lebih murah, Anda membayar lebih murah.",
       usage:
         "Setiap response melaporkan `usage.credits_charged`. Saldo Anda ada di aplikasi, di menu Kredit.",
       preflight:
         "Sebelum panggilan berjalan, kami mengecek saldo Anda terhadap estimasi terburuk. Jika kurang: HTTP 402 `insufficient_credits`, tidak ada yang berjalan, tidak ada yang ditagih.",
-      real: "Jika penyedia melaporkan biaya, tagihan memakai biaya itu ditambah markup. Jika tidak, tagihan memakai tarif token yang berlaku. Biaya akhir tercantum di usage.credits_charged.",
+      real: "Jika penyedia melaporkan biaya sebuah panggilan, Anda membayar biaya itu ditambah markup kami, paling banyak sebesar tarif token yang tercantum. Jika tidak, berlaku tarif token yang tercantum. Biaya akhir ada di usage.credits_charged.",
       media:
-        "Panggilan media ditagih dengan cara yang sama: biaya nyata penyedia ditambah markup kami jika penyedia melaporkannya, atau harga per model yang tercantum. Gambar ditagih per gambar, suara per karakter, transkripsi per detik audio, video saat klip siap, musik per klip.",
+        "Panggilan media ditagih per pekerjaan: biaya nyata penyedia ditambah markup kami jika penyedia melaporkannya, atau harga per model yang tercantum. Gambar ditagih per gambar, suara per karakter, transkripsi per detik audio, video saat klip siap, musik per klip.",
       keyCap:
         "Beri setiap key batas belanja bulanan di halaman API keys. Saat batas tercapai, key menjawab HTTP 402 `key_spend_limit_reached` sampai tanggal 1 bulan berikutnya (UTC). Batas ini juga membatasi panjang output, jadi satu balasan panjang tidak bisa jauh melewatinya. Key Anda yang lain tetap bekerja.",
       topup:

@@ -235,14 +235,14 @@ export const translations: typeof enTranslations = {
       "Die API zieht von denselben Credits wie die Chat-App, abgerechnet nach denselben Regeln. Ein Guthaben, eine Rechnung.",
     points: {
       price:
-        "Für die Schätzung jede Tokenmenge mit ihrem Tarif pro Million verrechnen. Jedes Eingabetoken zählt einmal, entweder ohne Cache, als Lesezugriff oder als Schreibzugriff. Die Tarife gelten für den Anbieter, der zuerst antwortet. Fällt er aus, übernimmt ein anderer zu seinen eigenen Tarifen, die höher sein können. Den Höchstpreis zeigt die Seite des Modells.",
+        "So berechnest du die Höchstkosten eines Aufrufs: jede Tokenmenge mit ihrem Tarif pro Million verrechnen. Jedes Eingabetoken zählt einmal, entweder ohne Cache, als Lesezugriff oder als Schreibzugriff. Fällt der erste Anbieter aus und ein teurerer antwortet, zahlst du trotzdem nur diese Tarife. Berechnet uns der Anbieter weniger, zahlst du weniger.",
       usage:
         "Jede Antwort nennt `usage.credits_charged`. Dein Guthaben findest du in der App unter Credits.",
       preflight:
         "Vor jedem Aufruf prüfen wir dein Guthaben gegen eine Worst-Case-Schätzung. Reicht es nicht: HTTP 402 `insufficient_credits`, nichts läuft, nichts wird berechnet.",
-      real: "Meldet der Anbieter Kosten, berechnen wir diese zuzüglich Aufschlag. Sonst gelten die jeweiligen Tokentarife. Den Endbetrag enthält usage.credits_charged.",
+      real: "Meldet der Anbieter die Kosten eines Aufrufs, zahlst du diese Kosten plus unseren Aufschlag, höchstens aber die gelisteten Token-Tarife. Sonst gelten die gelisteten Token-Tarife. Den endgültigen Betrag nennt usage.credits_charged.",
       media:
-        "Medienaufrufe rechnen genauso ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video sobald der Clip fertig ist, Musik pro Clip.",
+        "Medienaufrufe rechnen pro Auftrag ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video sobald der Clip fertig ist, Musik pro Clip.",
       keyCap:
         "Gib jedem Schlüssel auf der Seite API-Schlüssel ein monatliches Ausgabenlimit. Am Limit antwortet der Schlüssel mit HTTP 402 `key_spend_limit_reached` bis zum 1. des Folgemonats (UTC). Das Limit begrenzt auch die Ausgabelänge, damit eine lange Antwort es nicht weit überschreitet. Deine anderen Schlüssel laufen weiter.",
       topup:

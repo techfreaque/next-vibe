@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
       "Pesan acuan dengan {{input}} token input, {{output}} token output teks, dan satu gambar yang dihasilkan.",
     priceProvider: "{{provider}} menjawab dengan harga ini.",
     priceProviderFallback:
-      "{{provider}} menjawab lebih dulu dengan harga ini. Kalau gagal, penyedia lain menjawab dengan harganya sendiri: paling mahal {{max}} untuk pesan yang sama.",
+      "{{provider}} menjawab lebih dulu dengan harga ini. Kalau gagal, penyedia lain menjawab dan Anda tetap tidak membayar lebih.",
     conditionalPrice: "Harga bersyarat per 1 juta token",
     tierAt: "Mulai {{tokens}} token input: {{rates}}.",
     tierUtc: "{{start}} sampai {{end}} UTC: {{rates}}.",
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
     imageOutputPrice: "Output gambar per 1 juta token",
     perMillionCredits: "{{credits}} kredit",
     priceFootnote:
-      "Biaya bergantung pada pemakaian dan penyedia. Perkiraan mata uang memakai tarif paket kredit sekali beli, {{value}} per kredit.",
+      "Anda membayar sesuai pemakaian, tidak pernah di atas tarif yang tercantum. Perkiraan mata uang memakai tarif paket kredit sekali beli, {{value}} per kredit.",
     context: "Context window",
     contextValue: "{{tokens}} token",
     contextHint: "≈ {{pages}} halaman teks sekaligus",

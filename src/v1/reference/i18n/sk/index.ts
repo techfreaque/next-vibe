@@ -237,14 +237,14 @@ export const translations: typeof enTranslations = {
       "API čerpá z rovnakého zostatku ako chat. Aj účtovanie sa riadi rovnakými pravidlami.",
     points: {
       price:
-        "Pri odhade podľa cenníka vydel počet tokenov každej skupiny miliónom a vynásob ho príslušnou sadzbou. Každý vstupný token započítaj iba raz: mimo vyrovnávacej pamäte, pri načítaní z nej alebo pri zápise do nej. Sú to sadzby poskytovateľa, ktorý odpovedá ako prvý. Ak zlyhá, odpovie iný za vlastné sadzby, ktoré môžu byť vyššie. Najvyššiu cenu nájdeš na stránke modelu.",
+        "Najvyššiu možnú cenu volania zistíš tak, že počet tokenov každej skupiny vydelíš miliónom a vynásobíš príslušnou sadzbou. Každý vstupný token započítaj iba raz: mimo vyrovnávacej pamäte, pri načítaní z nej alebo pri zápise do nej. Ak prvý poskytovateľ zlyhá a odpovie drahší, stále platíš tieto sadzby. Ak nám poskytovateľ účtuje menej, zaplatíš menej.",
       usage:
         "Každá odpoveď uvádza `usage.credits_charged`. Zostatok nájdeš v aplikácii v sekcii Kredity.",
       preflight:
         "Pred volaním porovnáme zostatok s najvyšším odhadom ceny. Ak nestačí, dostaneš HTTP 402 `insufficient_credits`. Volanie sa nespustí a nič neúčtujeme.",
-      real: "Ak poskytovateľ nahlási skutočnú cenu, pripočítame k nej našu prirážku. Inak použijeme príslušné sadzby za tokeny. Konečnú sumu nájdeš v `usage.credits_charged`.",
+      real: "Ak poskytovateľ nahlási cenu volania, zaplatíš túto cenu s našou prirážkou, najviac však zverejnené sadzby za tokeny. Inak platia zverejnené sadzby. Konečnú sumu nájdeš v `usage.credits_charged`.",
       media:
-        "Mediálne volania účtujeme rovnako. Ak poskytovateľ nahlási skutočnú cenu, pripočítame prirážku. Inak použijeme cenníkovú cenu modelu. Obrázky účtujeme za kus, reč za znak, prepis za sekundu zvuku, video po dokončení a hudbu za klip.",
+        "Mediálne volania účtujeme za úlohu. Ak poskytovateľ nahlási skutočnú cenu, pripočítame prirážku. Inak použijeme cenníkovú cenu modelu. Obrázky účtujeme za kus, reč za znak, prepis za sekundu zvuku, video po dokončení a hudbu za klip.",
       keyCap:
         "Na stránke API kľúčov môže mať každý kľúč mesačný limit výdavkov. Na limite kľúč odpovedá HTTP 402 `key_spend_limit_reached` do 1. dňa nasledujúceho mesiaca (UTC). Limit obmedzuje aj dĺžku výstupu, takže jedna dlhá odpoveď ho výrazne neprekročí. Ostatné kľúče fungujú ďalej.",
       topup:

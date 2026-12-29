@@ -147,16 +147,16 @@ export const translations = {
     title: "What it costs",
     intro: "Credits, billed per token. No seat fees.",
     price:
-      "Most models bill at their listed per-token price plus our markup. Cached input tokens bill at the model's cache price. Models served through OpenRouter bill the real cost OpenRouter charged for the call, plus the same markup.",
+      "The price on a model's page is the most you pay per token. Our markup is already in it. Cached input tokens bill at the model's cache price. If the provider charges us less for a call, you pay less.",
     reported:
       "Every response reports usage.credits_charged. You never have to guess what a call cost.",
     preflight:
       "Before a call runs, your balance is checked against a worst-case estimate. Not enough means HTTP 402 insufficient_credits: nothing runs, nothing is charged.",
     abort:
       "Streaming: close the connection and generation stops. You pay only for what ran. Same if the provider fails mid-stream.",
-    chat: "Chat and API bill the same way. OpenRouter spreads a model across several hosts, and some charge more than the cheapest one we list. So for those models the listed price is an estimate, and usage.credits_charged is the real number. If OpenRouter reports no cost for a call, it bills at the listed price.",
+    chat: "Chat and API bill the same way. OpenRouter spreads a model across several hosts, and some charge more than the one we list. We pay that difference, you don't. usage.credits_charged shows what the call cost you.",
     media:
-      "Media bills the same way: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images per image, voice per character, transcription per second of audio, video and music once the file is ready.",
+      "Media bills per job: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images per image, voice per character, transcription per second of audio, video and music once the file is ready.",
     paid: "Same credit balance as the chat app. The API itself needs a paid account: any plan. Free credits do not unlock it.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
     pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Accepted right now: {{payment}}.",
@@ -235,7 +235,7 @@ export const translations = {
     },
     pricing: {
       q: "Is the listed price what I pay?",
-      a: "For most models, yes: listed per-token price plus our markup. Models served through OpenRouter bill the real cost OpenRouter charged for the call, plus the same markup, in the chat app and on the API alike. Their listed price is an estimate. Every response reports the exact charge in usage.credits_charged.",
+      a: "Yes, and the listed price is the ceiling. If a provider charges us more for a call, we pay the difference. If it charges less, you pay less. The chat app and the API follow the same rule. Every response reports the exact charge in usage.credits_charged.",
     },
     models: {
       q: "Which models can I call?",

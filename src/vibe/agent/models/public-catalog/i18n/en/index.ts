@@ -149,7 +149,7 @@ export const translations = {
       "Reference message with {{input}} input tokens, {{output}} text output tokens and one generated image.",
     priceProvider: "{{provider}} answers at this price.",
     priceProviderFallback:
-      "{{provider}} answers first, at this price. If it fails, another provider answers at its own price: at most {{max}} for the same message.",
+      "{{provider}} answers first, at this price. If it fails, another provider answers and you still pay no more than this.",
     conditionalPrice: "Conditional prices per 1M tokens",
     tierAt: "From {{tokens}} input tokens: {{rates}}.",
     tierUtc: "{{start}} to {{end}} UTC: {{rates}}.",
@@ -168,7 +168,7 @@ export const translations = {
     imageOutputPrice: "Image output per 1M tokens",
     perMillionCredits: "{{credits}} credits",
     priceFootnote:
-      "Charges depend on usage and provider. Currency estimates use the one-time credit pack rate of {{value}} per credit.",
+      "You pay for what you use, never above the listed rates. Currency estimates use the one-time credit pack rate of {{value}} per credit.",
     context: "Context window",
     contextValue: "{{tokens}} tokens",
     contextHint: "≈ {{pages}} pages of text in one go",

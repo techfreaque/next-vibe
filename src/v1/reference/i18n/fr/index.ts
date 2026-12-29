@@ -235,14 +235,14 @@ export const translations: typeof enTranslations = {
       "L'API puise dans les mêmes crédits que l'app de chat, facturés selon les mêmes règles. Un seul solde, une seule facture.",
     points: {
       price:
-        "Pour estimer le coût, appliquez à chaque catégorie de tokens son tarif par million. Comptez chaque token d’entrée une seule fois, hors cache, en lecture ou en écriture. Ces tarifs sont ceux du fournisseur qui répond en premier. En cas de panne, un autre prend le relais à ses propres tarifs, parfois plus élevés. La page du modèle indique le prix maximum.",
+        "Pour connaître le coût maximal d’un appel, appliquez à chaque catégorie de tokens son tarif par million. Comptez chaque token d’entrée une seule fois, hors cache, en lecture ou en écriture. Si le premier fournisseur tombe en panne et qu’un autre, plus cher, répond, vous payez toujours ces tarifs. Si le fournisseur nous facture moins, vous payez moins.",
       usage:
         "Chaque réponse indique `usage.credits_charged`. Votre solde se trouve dans l'app, sous Crédits.",
       preflight:
         "Avant chaque appel, nous comparons votre solde à une estimation du pire cas. Solde insuffisant : HTTP 402 `insufficient_credits`, rien ne tourne, rien n'est facturé.",
-      real: "Si le fournisseur communique le coût de l’appel, nous y ajoutons notre marge. Sinon, les tarifs par token s’appliquent. Le montant final figure dans usage.credits_charged.",
+      real: "Si le fournisseur communique le coût d’un appel, vous payez ce coût plus notre marge, dans la limite des tarifs par token affichés. Sinon, les tarifs affichés s’appliquent. Le montant final figure dans usage.credits_charged.",
       media:
-        "Les appels média se facturent de la même façon : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo une fois le clip prêt, musique au clip.",
+        "Les appels média se facturent à la tâche : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo une fois le clip prêt, musique au clip.",
       keyCap:
         "Donnez à chaque clé un plafond de dépense mensuel sur la page des clés API. Au plafond, la clé répond HTTP 402 `key_spend_limit_reached` jusqu'au 1er du mois suivant (UTC). Le plafond borne aussi la longueur de la sortie : une longue réponse ne le dépasse pas de beaucoup. Vos autres clés continuent de fonctionner.",
       topup:

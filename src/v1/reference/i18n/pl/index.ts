@@ -236,14 +236,14 @@ export const translations: typeof enTranslations = {
       "API czerpie z tych samych kredytów co czat i rozlicza się według tych samych zasad. Jedno saldo, jeden rachunek.",
     points: {
       price:
-        "Aby oszacować koszt, pomnóż liczbę tokenów każdego rodzaju przez stawkę za milion. Każdy token wejściowy policz raz, jako zwykły token, odczyt lub zapis. To stawki dostawcy, który odpowiada pierwszy. Jeśli zawiedzie, odpowiada inny po własnych stawkach, które mogą być wyższe. Najwyższą cenę znajdziesz na stronie modelu.",
+        "Aby poznać najwyższy możliwy koszt wywołania, pomnóż liczbę tokenów każdego rodzaju przez stawkę za milion. Każdy token wejściowy policz raz, jako zwykły token, odczyt lub zapis. Jeśli pierwszy dostawca zawiedzie i odpowie droższy, nadal płacisz według tych stawek. Gdy dostawca policzy nam mniej, zapłacisz mniej.",
       usage:
         "Każda odpowiedź zawiera `usage.credits_charged`. Saldo znajdziesz w aplikacji w zakładce Kredyty.",
       preflight:
         "Przed wywołaniem porównujemy saldo z oszacowaniem na najgorszy przypadek. Za mało: HTTP 402 `insufficient_credits`, nic się nie wykonuje, nic nie jest pobierane.",
-      real: "Jeśli dostawca poda koszt, doliczamy do niego marżę. W pozostałych przypadkach stosujemy odpowiednie stawki za tokeny. Ostateczną opłatę znajdziesz w usage.credits_charged.",
+      real: "Jeśli dostawca poda koszt wywołania, płacisz ten koszt plus naszą marżę, ale najwyżej tyle, ile wynika z podanych stawek za tokeny. W pozostałych przypadkach obowiązują podane stawki. Ostateczną opłatę znajdziesz w usage.credits_charged.",
       media:
-        "Wywołania multimedialne rozliczają się tak samo: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, mowa za znaki, transkrypcja za sekundę nagrania, wideo gdy klip jest gotowy, muzyka za klip.",
+        "Wywołania multimedialne rozliczamy za zadanie: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, mowa za znaki, transkrypcja za sekundę nagrania, wideo gdy klip jest gotowy, muzyka za klip.",
       keyCap:
         "Na stronie kluczy API każdy klucz może mieć miesięczny limit wydatków. Po jego osiągnięciu klucz odpowiada HTTP 402 `key_spend_limit_reached` do 1. dnia kolejnego miesiąca (UTC). Limit ogranicza też długość odpowiedzi, więc jedna długa odpowiedź nie przekroczy go znacząco. Pozostałe klucze działają dalej.",
       topup:

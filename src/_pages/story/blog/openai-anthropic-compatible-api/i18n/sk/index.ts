@@ -150,16 +150,16 @@ export const translations: typeof enTranslations = {
     intro:
       "Platíš kreditmi podľa počtu tokenov. Za jednotlivých používateľov neúčtujeme poplatok.",
     price:
-      "Pri väčšine modelov platí zverejnená cena za token s našou prirážkou. Vstupné tokeny z vyrovnávacej pamäte sa účtujú podľa príslušnej sadzby modelu. Pri modeloch cez OpenRouter účtujeme cenu, ktorú si za konkrétne volanie vyúčtoval OpenRouter, a rovnakú prirážku.",
+      "Cena na stránke modelu je najviac, čo za token zaplatíš. Naša prirážka je už v nej. Vstupné tokeny z vyrovnávacej pamäte sa účtujú podľa príslušnej sadzby modelu. Ak nám poskytovateľ za volanie účtuje menej, zaplatíš menej aj ty.",
     reported:
       "Každá odpoveď uvádza presnú spotrebu v usage.credits_charged. Cenu volania nemusíš odhadovať.",
     preflight:
       "Pred spustením porovnáme tvoj zostatok s odhadom najvyššej možnej spotreby. Ak kredity nestačia, dostaneš HTTP 402 insufficient_credits. Volanie sa nespustí a neplatíš nič.",
     abort:
       "Pri priebežnej odpovedi zatvorením spojenia zastavíš generovanie. Platíš iba za vykonanú časť. Rovnako sa postupuje, ak poskytovateľ preruší prenos chybou.",
-    chat: "Čet aj API používajú rovnaký spôsob účtovania. OpenRouter smeruje požiadavky k viacerým poskytovateľom toho istého modelu. Niektorí sú drahší než najlacnejší v našom cenníku. Pri týchto modeloch je teda zverejnená cena odhadom. Skutočná suma je v usage.credits_charged. Ak OpenRouter cenu nenahlási, použije sa zverejnená sadzba.",
+    chat: "Čet aj API používajú rovnaký spôsob účtovania. OpenRouter smeruje požiadavky k viacerým poskytovateľom toho istého modelu a niektorí sú drahší než ten, ktorého uvádzame. Tento rozdiel platíme my, nie ty. Koľko ťa volanie stálo, ukáže usage.credits_charged.",
     media:
-      "Pri médiách tiež účtujeme skutočnú cenu poskytovateľa s prirážkou, pokiaľ ju poskytovateľ nahlási. Inak použijeme zverejnenú cenu modelu. Obrázky sa účtujú za kus, hlas za znak, prepis za sekundu zvuku. Video a hudba až po dokončení súboru.",
+      "Pri médiách účtujeme za úlohu skutočnú cenu poskytovateľa s prirážkou, pokiaľ ju poskytovateľ nahlási. Inak použijeme zverejnenú cenu modelu. Obrázky sa účtujú za kus, hlas za znak, prepis za sekundu zvuku. Video a hudba až po dokončení súboru.",
     paid: "Čet aj API čerpajú z rovnakých kreditov. Samotné API vyžaduje platený prístup. Stačí ľubovoľné predplatné, samotné bezplatné kredity ho nesprístupnia.",
     sub: "Mesačné predplatné má štyri úrovne. Najnižšia zahŕňa {{subCredits}} kred. za {{subPrice}}.",
     pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Momentálne platíš {{payment}}.",
@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
     },
     pricing: {
       q: "Zaplatím cenu uvedenú v cenníku?",
-      a: "Pri väčšine modelov áno. Platí zverejnená cena za token s našou prirážkou. Pri modeloch cez OpenRouter sa v čete aj cez API účtuje skutočná cena volania s rovnakou prirážkou. Ich cena v cenníku je odhad. Presnú sumu nájdeš pri každej odpovedi v usage.credits_charged.",
+      a: "Áno a zverejnená cena je strop. Ak nám poskytovateľ za volanie účtuje viac, rozdiel zaplatíme my. Ak účtuje menej, zaplatíš menej. V čete aj cez API platí rovnaké pravidlo. Presnú sumu nájdeš pri každej odpovedi v usage.credits_charged.",
     },
     models: {
       q: "Ktoré modely môžem zavolať?",

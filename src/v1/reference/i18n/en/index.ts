@@ -231,14 +231,14 @@ export const translations = {
       "The API draws from the same credits as the chat app, billed by the same rules. One balance, one bill.",
     points: {
       price:
-        "For a listed-price estimate, multiply each token count by its credit rate per million. Count each input token once as uncached, read or written. These are the rates of the provider that answers first. If it fails, another provider answers at its own rates, which can be higher. The model's page shows the highest price.",
+        "To get the most a call can cost, multiply each token count by its credit rate per million. Count each input token once as uncached, read or written. If the first provider fails and a more expensive one answers, you still pay these rates. If the provider charges us less, you pay less.",
       usage:
         "Every response reports `usage.credits_charged`. Your balance is in the app under Credits.",
       preflight:
         "Before a call runs we check your balance against a worst-case estimate. Not enough: HTTP 402 `insufficient_credits`, nothing runs, nothing is charged.",
-      real: "When the provider reports a charge, billing uses that charge plus markup. Otherwise it uses the applicable token rates. The final charge is in usage.credits_charged.",
+      real: "When the provider reports what a call cost, you pay that cost plus our markup, up to the listed token rates. Otherwise you pay the listed token rates. The final charge is in usage.credits_charged.",
       media:
-        "Media calls bill the same way: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images bill per image, speech per character, transcription per second of audio, video when the clip is ready, music per clip.",
+        "Media calls bill per job: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images bill per image, speech per character, transcription per second of audio, video when the clip is ready, music per clip.",
       keyCap:
         "Give each key a monthly spend cap on the API keys page. At the cap the key answers HTTP 402 `key_spend_limit_reached` until the 1st of next month (UTC). The cap also bounds output length, so one long reply cannot run far past it. Your other keys keep working.",
       topup:

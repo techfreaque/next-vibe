@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
       "Referenčná správa so vstupom {{input}} tokenov, textovým výstupom {{output}} tokenov a jedným vygenerovaným obrázkom.",
     priceProvider: "{{provider}} odpovedá za túto cenu.",
     priceProviderFallback:
-      "Ako prvý odpovedá {{provider}}, za túto cenu. Ak zlyhá, odpovie iný poskytovateľ za vlastnú cenu: najviac {{max}} za tú istú správu.",
+      "Ako prvý odpovedá {{provider}}, za túto cenu. Ak zlyhá, odpovie iný poskytovateľ a ty nezaplatíš viac.",
     conditionalPrice: "Podmienené ceny za milión tokenov",
     tierAt: "Od {{tokens}} vstupných tokenov: {{rates}}.",
     tierUtc: "Od {{start}} do {{end}} UTC: {{rates}}.",
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
     imageOutputPrice: "Obrazový výstup za milión tokenov",
     perMillionCredits: "Kredity: {{credits}}",
     priceFootnote:
-      "Cena závisí od spotreby a poskytovateľa. Prepočet na menu používa sadzbu jednorazového balíka {{value}} za kredit.",
+      "Platíš za to, čo spotrebuješ, a nikdy nie viac než zverejnené sadzby. Prepočet na menu používa sadzbu jednorazového balíka {{value}} za kredit.",
     context: "Kontextové okno",
     contextValue: "Počet tokenov: {{tokens}}",
     contextHint: "Rozsah textu v stranách: približne {{pages}}",

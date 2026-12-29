@@ -427,14 +427,10 @@ describe("fact sheets and trial links", () => {
       const hint = buildFactRows(facts, "en-US").find(
         (row) => row.key === "price",
       )?.hint;
-      if (served.length === 1) {
-        expect(facts.maxCreditsPerMessage).toBeNull();
+      if (facts.providers.length === 1) {
         expect(hint).not.toContain("another provider");
       } else {
-        expect(facts.maxCreditsPerMessage).toBeGreaterThanOrEqual(
-          facts.creditsPerMessage,
-        );
-        expect(hint).toContain("another provider answers at its own price");
+        expect(hint).toContain("you still pay no more than this");
       }
     }
   });

@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
       "Mensagem de referência com {{input}} tokens de entrada, {{output}} tokens de texto na saída e uma imagem gerada.",
     priceProvider: "{{provider}} responde por este preço.",
     priceProviderFallback:
-      "{{provider}} responde primeiro, por este preço. Se falhar, outro provedor responde pelo próprio preço: no máximo {{max}} pela mesma mensagem.",
+      "{{provider}} responde primeiro, por este preço. Se falhar, outro provedor responde e você não paga mais que isso.",
     conditionalPrice: "Preços condicionais por 1M tokens",
     tierAt: "A partir de {{tokens}} tokens de entrada: {{rates}}.",
     tierUtc: "Das {{start}} às {{end}} UTC: {{rates}}.",
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
     imageOutputPrice: "Saída de imagem por 1M tokens",
     perMillionCredits: "{{credits}} créditos",
     priceFootnote:
-      "A cobrança depende do uso e do provedor. Os valores em moeda usam a taxa do pacote avulso de créditos: {{value}} por crédito.",
+      "Você paga pelo que usa, nunca acima das tarifas listadas. Os valores em moeda usam a taxa do pacote avulso de créditos: {{value}} por crédito.",
     context: "Janela de contexto",
     contextValue: "{{tokens}} tokens",
     contextHint: "≈ {{pages}} páginas de texto de uma vez",

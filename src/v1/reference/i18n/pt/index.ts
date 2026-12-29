@@ -235,14 +235,14 @@ export const translations: typeof enTranslations = {
       "A API usa os mesmos créditos do app de chat, cobrados pelas mesmas regras. Um saldo, uma conta.",
     points: {
       price:
-        "Para estimar pelo preço de tabela, multiplique cada contagem de tokens pela tarifa em créditos por milhão. Conte cada token de entrada uma vez: sem cache, lido ou gravado. Estas são as tarifas do provedor que responde primeiro. Se ele falhar, outro responde com as próprias tarifas, que podem ser mais altas. A página do modelo mostra o preço máximo.",
+        "Para saber o máximo que uma chamada pode custar, multiplique cada contagem de tokens pela tarifa em créditos por milhão. Conte cada token de entrada uma vez: sem cache, lido ou gravado. Se o primeiro provedor falhar e um mais caro responder, você continua pagando estas tarifas. Se o provedor nos cobrar menos, você paga menos.",
       usage:
         "Toda resposta informa `usage.credits_charged`. Seu saldo fica no app, em Créditos.",
       preflight:
         "Antes de uma chamada rodar, comparamos seu saldo com uma estimativa de pior caso. Se não der: HTTP 402 `insufficient_credits`, nada roda, nada é cobrado.",
-      real: "Quando o provedor informa um custo, a cobrança usa esse custo mais a margem. Caso contrário, usa as tarifas de token aplicáveis. O valor final está em usage.credits_charged.",
+      real: "Quando o provedor informa o custo de uma chamada, você paga esse custo mais a nossa margem, no máximo as tarifas por token listadas. Nos outros casos, valem as tarifas listadas. A cobrança final está em usage.credits_charged.",
       media:
-        "Chamadas de mídia são cobradas do mesmo jeito: o custo real do provedor mais a nossa margem quando o provedor o informa, senão o preço de tabela por modelo. Imagens por imagem, fala por caractere, transcrição por segundo de áudio, vídeo quando o clipe fica pronto, música por clipe.",
+        "Chamadas de mídia são cobradas por tarefa: o custo real do provedor mais a nossa margem quando o provedor o informa, senão o preço de tabela por modelo. Imagens por imagem, fala por caractere, transcrição por segundo de áudio, vídeo quando o clipe fica pronto, música por clipe.",
       keyCap:
         "Defina um limite mensal de gasto para cada chave na página de chaves de API. No limite, a chave responde HTTP 402 `key_spend_limit_reached` até o dia 1º do mês seguinte (UTC). O limite também restringe o tamanho da saída, então uma resposta longa não passa muito dele. Suas outras chaves continuam funcionando.",
       topup:
