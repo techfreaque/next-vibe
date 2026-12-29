@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/pl";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Koszty dostawców pokryte przez nas",
   titleShort: "Pokryte przez nas",
   description:
@@ -73,5 +76,11 @@ export const translations: typeof enTranslations = {
       title: "Nie udało się wczytać kosztów dostawców pokrytych przez nas",
       description: "Wczytaj raport ponownie.",
     },
+  },
+  figures: {
+    absorbed: "Koszty dostawców, za które nikt nie zapłacił",
+    share: "Udział kosztów dostawców, za które nikt nie zapłacił",
+    overTime: "Nieopłacone koszty dostawców w czasie",
+    byModel: "Nieopłacone koszty dostawców według modelu",
   },
 };

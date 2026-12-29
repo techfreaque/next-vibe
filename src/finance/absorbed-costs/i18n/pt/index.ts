@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/pt";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Custo de fornecedor assumido",
   titleShort: "Custo assumido",
   description:
@@ -74,5 +77,11 @@ export const translations: typeof enTranslations = {
       title: "Não foi possível carregar o custo de fornecedor assumido",
       description: "Carregue o relatório de novo.",
     },
+  },
+  figures: {
+    absorbed: "Custo de fornecedor que ninguém pagou",
+    share: "Parte do custo de fornecedor que ninguém pagou",
+    overTime: "Custo de fornecedor não pago ao longo do tempo",
+    byModel: "Custo de fornecedor não pago por modelo",
   },
 };

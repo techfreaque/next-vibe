@@ -1,4 +1,7 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/en";
+
 export const translations = {
+  ...analyticsTranslations,
   title: "Absorbed provider cost",
   titleShort: "Absorbed cost",
   description:
@@ -70,5 +73,11 @@ export const translations = {
       title: "Could not load absorbed provider cost",
       description: "Try loading the report again.",
     },
+  },
+  figures: {
+    absorbed: "Provider cost nobody paid for",
+    share: "Share of provider cost nobody paid for",
+    overTime: "Provider cost nobody paid for, over time",
+    byModel: "Provider cost nobody paid for, by model",
   },
 };

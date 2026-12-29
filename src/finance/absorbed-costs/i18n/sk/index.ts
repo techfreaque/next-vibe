@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/sk";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Náklady poskytovateľov, ktoré nesieme sami",
   titleShort: "Nesieme sami",
   description:
@@ -75,5 +78,11 @@ export const translations: typeof enTranslations = {
         "Náklady poskytovateľov, ktoré nesieme sami, sa nepodarilo načítať",
       description: "Načítajte prehľad znova.",
     },
+  },
+  figures: {
+    absorbed: "Náklady poskytovateľov, ktoré nikto nezaplatil",
+    share: "Podiel nákladov poskytovateľov, ktoré nikto nezaplatil",
+    overTime: "Nezaplatené náklady poskytovateľov v čase",
+    byModel: "Nezaplatené náklady poskytovateľov podľa modelu",
   },
 };

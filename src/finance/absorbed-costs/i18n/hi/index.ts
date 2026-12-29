@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/hi";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "खुद उठाई गई प्रोवाइडर लागत",
   titleShort: "खुद उठाई लागत",
   description:
@@ -72,5 +75,11 @@ export const translations: typeof enTranslations = {
       title: "खुद उठाई प्रोवाइडर लागत लोड नहीं हो सकी",
       description: "रिपोर्ट फिर से लोड करें।",
     },
+  },
+  figures: {
+    absorbed: "प्रोवाइडर लागत जिसका किसी ने भुगतान नहीं किया",
+    share: "प्रोवाइडर लागत का वह हिस्सा जिसका किसी ने भुगतान नहीं किया",
+    overTime: "समय के साथ बिना भुगतान की प्रोवाइडर लागत",
+    byModel: "मॉडल के हिसाब से बिना भुगतान की प्रोवाइडर लागत",
   },
 };

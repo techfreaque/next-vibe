@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/de";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Selbst getragene Anbieterkosten",
   titleShort: "Selbst getragen",
   description:
@@ -73,5 +76,11 @@ export const translations: typeof enTranslations = {
       title: "Selbst getragene Anbieterkosten konnten nicht geladen werden",
       description: "Laden Sie den Bericht erneut.",
     },
+  },
+  figures: {
+    absorbed: "Anbieterkosten, die niemand bezahlt hat",
+    share: "Anteil der Anbieterkosten, die niemand bezahlt hat",
+    overTime: "Unbezahlte Anbieterkosten im Verlauf",
+    byModel: "Unbezahlte Anbieterkosten nach Modell",
   },
 };

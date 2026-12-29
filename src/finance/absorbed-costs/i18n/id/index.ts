@@ -1,6 +1,9 @@
+import { translations as analyticsTranslations } from "next-vibe/unified-ui/analytics/i18n/id";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  ...analyticsTranslations,
   title: "Biaya penyedia yang kami tanggung",
   titleShort: "Kami tanggung",
   description:
@@ -74,5 +77,11 @@ export const translations: typeof enTranslations = {
       title: "Biaya penyedia yang kami tanggung tidak dapat dimuat",
       description: "Muat ulang laporannya.",
     },
+  },
+  figures: {
+    absorbed: "Biaya penyedia yang tidak dibayar siapa pun",
+    share: "Porsi biaya penyedia yang tidak dibayar siapa pun",
+    overTime: "Biaya penyedia yang tidak dibayar dari waktu ke waktu",
+    byModel: "Biaya penyedia yang tidak dibayar menurut model",
   },
 };
