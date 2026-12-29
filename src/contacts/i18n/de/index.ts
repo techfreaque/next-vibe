@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     code: {
       label: "Kunden-/Lieferantennummer",
       description:
-        "Ihre interne Kunden- oder Lieferantennummer. Pro Unternehmen nur einmal vergeben.",
+        "Deine interne Kunden- oder Lieferantennummer. Vergib jede Nummer pro Unternehmen nur einmal.",
       placeholder: "K-1001",
     },
     jobTitle: {
@@ -149,11 +149,11 @@ export const translations: typeof enTranslations = {
     },
     isCustomer: {
       label: "Kunde",
-      description: "Sie verkaufen an diesen Kontakt.",
+      description: "An diesen Kontakt verkaufst du.",
     },
     isVendor: {
       label: "Lieferant",
-      description: "Sie kaufen bei diesem Kontakt ein.",
+      description: "Bei diesem Kontakt kaufst du ein.",
     },
     defaultCurrency: {
       label: "Währung",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     vendorPaymentTermsDays: {
       label: "Zahlungsziel Lieferant (Tage)",
       description:
-        "So viele Tage haben Sie Zeit, Rechnungen dieses Lieferanten zu bezahlen.",
+        "So viele Tage hast du Zeit, die Rechnungen dieses Lieferanten zu bezahlen.",
       placeholder: "30",
     },
     pricelistId: {
@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
     },
     notes: {
       label: "Interne Notizen",
-      description: "Nur für Ihr Team sichtbar.",
+      description: "Nur für dein Team sichtbar.",
       placeholder: "Anlieferung nur vormittags.",
     },
     isActive: {
@@ -283,7 +283,7 @@ export const translations: typeof enTranslations = {
   errors: {
     bulkNotContact:
       "Plattformkonto ohne Kontaktdatensatz: bitte unter Benutzer ändern.",
-    bulkNoChange: "Wählen Sie ein Feld, das geändert werden soll.",
+    bulkNoChange: "Wähle ein Feld, das du ändern willst.",
     validation: {
       title: "Bitte Kontaktdaten prüfen",
       description: "Einige Felder fehlen oder haben ein falsches Format.",
@@ -295,12 +295,12 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Kontakte zu bearbeiten.",
+      description: "Melde dich an, um Kontakte zu bearbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff auf dieses Unternehmen",
       description:
-        "Sie sind kein Mitglied dieses Unternehmens oder haben nur Leserechte.",
+        "Du bist kein Mitglied dieses Unternehmens oder hast nur Leserechte.",
     },
     notFound: {
       title: "Kontakt nicht gefunden",
@@ -309,7 +309,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Kontakte konnten nicht gespeichert werden",
-      description: "Serverfehler. Bitte versuchen Sie es gleich noch einmal.",
+      description: "Serverfehler. Versuch es gleich noch einmal.",
     },
     unknown: {
       title: "Etwas ist schiefgelaufen",
@@ -317,7 +317,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Nummer bereits vergeben",
@@ -342,7 +342,7 @@ export const translations: typeof enTranslations = {
     title: "Neuer Kontakt",
     titleShort: "Neuer Kontakt",
     description:
-      "Kunden, Lieferanten, Ansprechpartner oder Adressen im Adressbuch Ihres Unternehmens anlegen.",
+      "Lege Kunden, Lieferanten, Ansprechpartner oder Adressen im Adressbuch deines Unternehmens an.",
     success: {
       title: "Kontakt gespeichert",
       description:
@@ -353,7 +353,7 @@ export const translations: typeof enTranslations = {
     title: "Kontakte",
     titleShort: "Kontakte",
     description:
-      "Alle Kunden und Lieferanten Ihres Unternehmens in einem Adressbuch. Suche nach Name, Nummer, E-Mail oder USt-IdNr.",
+      "Alle Kunden und Lieferanten deines Unternehmens in einem Adressbuch. Suche nach Name, Nummer, E-Mail oder USt-IdNr.",
     success: {
       title: "Kontakte geladen",
       description: "Das Adressbuch ist aktuell.",
@@ -387,7 +387,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Kontakte aktualisiert",
       description:
-        "Zu jedem ausgewählten Kontakt sehen Sie, ob er geändert wurde.",
+        "Du siehst bei jedem ausgewählten Kontakt, ob er geändert wurde.",
     },
   },
   archive: {
@@ -398,7 +398,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Kontakt archiviert",
       description:
-        "Er steht nicht mehr zur Auswahl. Sie können ihn jederzeit wiederherstellen.",
+        "Der Kontakt steht nicht mehr zur Auswahl. Du kannst ihn jederzeit wiederherstellen.",
     },
     restored: {
       title: "Kontakt wiederhergestellt",
@@ -444,7 +444,7 @@ export const translations: typeof enTranslations = {
     retry: "Erneut versuchen",
     empty: "Noch keine Kontakte",
     emptyHint:
-      "Legen Sie Ihren ersten Kunden oder Lieferanten an. Angebote und Rechnungen greifen auf diese Kontakte zu.",
+      "Lege deinen ersten Kunden oder Lieferanten an. Angebote und Rechnungen greifen auf diese Kontakte zu.",
     noMatch: "Kein Kontakt passt zu diesen Filtern",
     clearFilters: "Filter zurücksetzen",
     select: "Öffnen",
@@ -481,7 +481,7 @@ export const translations: typeof enTranslations = {
     archiveFailed: "Kontakt konnte nicht archiviert werden",
     alreadyArchived: "Dieser Kontakt ist bereits archiviert",
     restoreHint:
-      "Stellen Sie ihn wieder her, um ihn in neuen Belegen zu verwenden.",
+      "Stelle den Kontakt wieder her, um ihn in neuen Belegen zu verwenden.",
     count: "{{shown}} von {{total}}",
     pageOf: "Seite {{page}} von {{pages}}",
     previous: "Zurück",

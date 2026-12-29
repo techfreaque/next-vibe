@@ -62,7 +62,7 @@ export const category: CategoryDefinition = {
       [CONTACTS_PARTNER_LIST_ALIAS]: {
         "en-US": "Everyone you sell to or buy from.",
         "en-GLOBAL": "Everyone you sell to or buy from.",
-        "de-DE": "Alle, an die Sie verkaufen oder bei denen Sie einkaufen.",
+        "de-DE": "Alle, an die du verkaufst oder bei denen du einkaufst.",
         "pl-PL": "Wszyscy, którym sprzedajesz i od których kupujesz.",
         "fr-FR": "Tous ceux à qui vous vendez ou chez qui vous achetez.",
         "it-IT": "Tutti quelli a cui vende o da cui compra.",

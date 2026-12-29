@@ -148,11 +148,11 @@ export const translations: typeof enTranslations = {
     },
     isCustomer: {
       label: "Cliente",
-      description: "Usted le vende.",
+      description: "Le vendes a este contacto.",
     },
     isVendor: {
       label: "Proveedor",
-      description: "Usted le compra.",
+      description: "Le compras a este contacto.",
     },
     defaultCurrency: {
       label: "Moneda",
@@ -282,7 +282,7 @@ export const translations: typeof enTranslations = {
   errors: {
     bulkNotContact:
       "Cuenta de la plataforma sin ficha de contacto: cámbiela en Usuarios.",
-    bulkNoChange: "Elija un campo para cambiar.",
+    bulkNoChange: "Elige el campo que quieras cambiar.",
     validation: {
       title: "Revise los datos del contacto",
       description: "Faltan campos o alguno tiene un formato incorrecto.",

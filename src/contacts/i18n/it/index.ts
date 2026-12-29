@@ -281,14 +281,14 @@ export const translations: typeof enTranslations = {
   errors: {
     bulkNotContact:
       "Account della piattaforma senza scheda contatto: lo modifichi in Utenti.",
-    bulkNoChange: "Scelga un campo da modificare.",
+    bulkNoChange: "Scegli il campo da modificare.",
     validation: {
       title: "Controlli i dati del contatto",
       description: "Alcuni campi mancano o hanno un formato errato.",
     },
     network: {
       title: "Connessione persa",
-      description: "La richiesta non ha raggiunto il server. Riprovi.",
+      description: "La richiesta non è arrivata al server. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
@@ -305,7 +305,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Impossibile salvare i contatti",
-      description: "Errore del server. Riprovi tra poco.",
+      description: "Errore del server. Riprova tra poco.",
     },
     unknown: {
       title: "Si è verificato un errore",
