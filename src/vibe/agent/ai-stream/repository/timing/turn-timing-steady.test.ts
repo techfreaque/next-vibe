@@ -1843,6 +1843,7 @@ function logWiredProviderStep(sample: {
   model?: ChatModelId;
   sdkProviderMs: number;
   firstByteMs: number;
+  headersMs?: number;
   firstWireKind?: "reasoning" | "text" | "tool-input";
   longestReadWaitMs?: number;
   toolInputEvents: number;
@@ -1863,9 +1864,11 @@ function logWiredProviderStep(sample: {
     const timing = new TurnTiming(now);
     timing.startStep(0);
     const attempt = timing.startAttempt();
-    now = sample.firstByteMs;
+    now = sample.headersMs ?? sample.firstByteMs;
     attempt?.headers(200, "req_fixture");
-    attempt?.observeRead(512, now, "chunk");
+    const firstReadStartedAt = now;
+    now = sample.firstByteMs;
+    attempt?.observeRead(512, firstReadStartedAt, "chunk");
     attempt?.wireOutput(sample.firstWireKind ?? "reasoning");
     if (sample.longestReadWaitMs !== undefined) {
       const readStartedAt = now;
@@ -1940,6 +1943,13 @@ it("counts a quiet stretch that ended in flushed tool-call arguments as writing"
     expect.objectContaining({
       slowPhase: expect.stringMatching(/^provider-(?:output-gap|body-read)$/),
       upstreamMs: 27_997,
+      occurrenceEvidence: expect.objectContaining({
+        providerWireGapMs: 27_997,
+        providerWireGapBodyReads: 1,
+        providerWireGapBodyBytes: 4_104,
+        providerWireGapCommentFrames: 0,
+        providerWireGapControlFrames: 0,
+      }),
     }),
   );
 });
@@ -1954,6 +1964,7 @@ it("counts a first output that is the flushed tool-call arguments as writing", (
     model: ChatModelId.DEEPSEEK_V4_1_FLASH,
     sdkProviderMs: 38_417,
     firstByteMs: 9_300,
+    headersMs: 5_000,
     toolInputEvents: 1,
     chars: { text: 0, reasoning: 0, toolInput: 4_306 },
     completion: {
@@ -1974,7 +1985,14 @@ it("counts a first output that is the flushed tool-call arguments as writing", (
   });
   expect(stalled.warn).toHaveBeenCalledWith(
     "[AI Stream] Slow upstream wait: nano-gpt",
-    expect.objectContaining({ slowPhase: "provider-first-output" }),
+    expect.objectContaining({
+      slowPhase: "provider-first-output",
+      occurrenceEvidence: expect.objectContaining({
+        providerHeadersWaitMs: 5_000,
+        providerFirstByteAfterHeadersMs: 4_300,
+        providerFirstWireOutputMs: 9_300,
+      }),
+    }),
   );
 });
 
@@ -1992,7 +2010,17 @@ it("attributes response wait to the provider that served the replacement attempt
       apiProvider: "openuncensored",
     });
     now = 27_000;
-    replacement?.headers(200, "fixture-replacement");
+    replacement?.headers(200, "fixture-replacement", {
+      responseClock: {
+        sentAt: "2000-01-01T00:00:00.000Z",
+        receivedAt: "2000-01-01T00:00:26.000Z",
+        responseDate: null,
+      },
+      serverTiming: [
+        { metric: "queue", duration: 22_000 },
+        { metric: "inference", duration: 2_500 },
+      ],
+    });
     replacement?.observeRead(512, now, "chunk");
     now = 64_000;
     replacement?.observeRead(512, 27_000, "chunk");
@@ -2007,6 +2035,13 @@ it("attributes response wait to the provider that served the replacement attempt
           upstreamMs: 37_000,
           slowPhase: "provider-body-read",
           slowTurnTiming: expect.objectContaining({ slowAttemptIndex: 1 }),
+          occurrenceEvidence: expect.objectContaining({
+            providerRequestId: "fixture-replacement",
+            providerHeadersWaitMs: 26_000,
+            providerFirstByteAfterHeadersMs: 0,
+            providerQueueMs: 22_000,
+            providerInferenceMs: 2_500,
+          }),
         }),
       ],
     ]);

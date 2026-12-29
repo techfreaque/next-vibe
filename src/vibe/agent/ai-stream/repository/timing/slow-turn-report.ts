@@ -318,6 +318,13 @@ function occurrenceEvidence({
     vendor,
   } = slow;
   const { timing, evidence, model } = turn;
+  const responseTiming =
+    waitedAttempt && evidence.providerResponseTiming.get(waitedAttempt);
+  const transportFailure =
+    waitedAttempt && evidence.providerTransportFailures.get(waitedAttempt);
+  const wireOutput =
+    waitedAttempt && evidence.providerWireOutput.get(waitedAttempt);
+  const wireGap = wireOutput?.longestGap;
   const isCompaction =
     slowPhase === "compaction" || slowPhase === "step-compaction";
   const speechAttempts =
@@ -369,8 +376,7 @@ function occurrenceEvidence({
     providerEdgeId:
       compactionProvider?.edgeRequestId ??
       longestMediaAttempt?.edgeRequestId ??
-      (waitedAttempt &&
-        evidence.providerResponseTiming.get(waitedAttempt)?.edgeRequestId),
+      responseTiming?.edgeRequestId,
     ...(waitedAttempt && {
       pinnedEndpoint: waitedAttempt.pinnedEndpoint,
       providerResponseId: evidence.providerStreamResponseIds
@@ -378,6 +384,32 @@ function occurrenceEvidence({
         ?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0],
       providerHttpStatus: waitedAttempt.httpStatus,
       providerEndReason: waitedAttempt.endReason,
+      providerHeadersWaitMs:
+        waitedAttempt.headersAtMs === undefined
+          ? undefined
+          : waitedAttempt.headersAtMs - waitedAttempt.sentAtMs,
+      providerFirstByteAfterHeadersMs:
+        waitedAttempt.headersAtMs === undefined ||
+        waitedAttempt.firstByteAtMs === undefined
+          ? undefined
+          : waitedAttempt.firstByteAtMs - waitedAttempt.headersAtMs,
+      providerFirstWireOutputMs: wireOutput
+        ? wireOutput.first.receivedAtMs - waitedAttempt.sentAtMs
+        : undefined,
+      providerWireGapMs: wireGap?.ms,
+      providerWireGapBodyReads: wireGap?.bodyReads,
+      providerWireGapBodyBytes: wireGap?.bodyBytes,
+      providerWireGapCommentFrames: wireGap?.comments,
+      providerWireGapControlFrames: wireGap?.controlFrames,
+      providerQueueMs: responseTiming?.serverTiming?.find(
+        ({ metric }) => metric === "queue",
+      )?.duration,
+      providerInferenceMs: responseTiming?.serverTiming?.find(
+        ({ metric }) => metric === "inference",
+      )?.duration,
+      providerNativeErrorCode: transportFailure?.nativeErrorCode,
+      providerNativeCauseCode: transportFailure?.nativeCauseCode,
+      providerAbortReason: transportFailure?.abortReason,
       providerBodyWaitMs: waitedAttempt.bodyReadWaitMs,
       providerLongestReadMs: waitedAttempt.longestBodyReadWaitMs,
     }),

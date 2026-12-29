@@ -131,3 +131,50 @@ it("reports an account restriction without asking the user to change the prompt"
     agentEnv.AIMLAPI_API_KEY = originalKey;
   }
 });
+
+it.each([
+  ["duration", "duration"],
+  ["private sample value", null],
+])("keeps safe validation evidence without a receipt for field %s", async (param, field) => {
+  const originalKey = agentEnv.AIMLAPI_API_KEY;
+  agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
+  try {
+    const send = mock(async () =>
+      Response.json(
+        { error: { param, message: "Private sample message" } },
+        { status: 400 },
+      ),
+    );
+    const logger = createEndpointLogger(false, defaultLocale);
+    const error = mock<typeof logger.error>(() => undefined);
+    const result = await generateVideoWithAimlapi({
+      providerModel: "aimlapi/seedance-2.5-uncensored",
+      prompt: "A paper kite moves across the sky",
+      safetyIdentifier: "a".repeat(64),
+      durationSeconds: 5,
+      locale: defaultLocale,
+      fetchImpl: Object.assign(send, { preconnect: fetch.preconnect }),
+      logger: { ...logger, error },
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+    expect(error.mock.calls[0]?.[0]).toBe("[AIMLAPI Video] Submit failed");
+    expect(error.mock.calls[0]?.[1]).toMatchObject({
+      occurrenceEvidence: {
+        model: "aimlapi/seedance-2.5-uncensored",
+        status: 400,
+        rejectedField: field,
+        refusalKind: field === null ? "unclassified" : "request-field",
+      },
+    });
+    expect(error.mock.calls[0]?.[1]).not.toMatchObject({
+      occurrenceEvidence: expect.objectContaining({ error: expect.anything() }),
+    });
+  } finally {
+    clearRouteStalls();
+    agentEnv.AIMLAPI_API_KEY = originalKey;
+  }
+});

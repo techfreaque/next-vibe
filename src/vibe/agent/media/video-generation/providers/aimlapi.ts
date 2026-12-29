@@ -199,11 +199,31 @@ interface AimlapiVideoFile {
   url?: string | null;
 }
 
+const aimlapiVideoRejectedField = z.enum([
+  "model",
+  "prompt",
+  "safety_identifier",
+  "duration",
+  "resolution",
+  "generate_audio",
+  "aspect_ratio",
+  "image_url",
+  "last_image_url",
+  "image_urls",
+]);
+
 interface AimlapiVideoResponse {
   id?: string;
   status?: string;
   video?: AimlapiVideoFile | AimlapiVideoFile[] | null;
-  error?: { name?: string; message?: string } | string | null;
+  error?:
+    | {
+        name?: string;
+        message?: string;
+        param?: z.infer<typeof aimlapiVideoRejectedField>;
+      }
+    | string
+    | null;
   message?: string | string[];
   meta?: {
     usage?: { usd_spent?: number | null; credits_used?: number | null } | null;
@@ -248,6 +268,7 @@ const aimlapiVideoResponseSchema: z.ZodType<AimlapiVideoResponse> = z.object({
       z.object({
         name: z.string().optional(),
         message: z.string().optional(),
+        param: aimlapiVideoRejectedField.optional().catch(undefined),
       }),
       z.string(),
     ])
@@ -605,15 +626,12 @@ export async function generateVideoWithAimlapi(params: {
         .get("cf-ray")
         ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
       // The logger reserves requestId for the app's inbound request.
-      const occurrenceEvidence =
-        providerRequestId || edgeRequestId
-          ? {
-              model: body.model,
-              status: submitRes.status,
-              providerRequestId,
-              edgeRequestId,
-            }
-          : undefined;
+      const occurrenceEvidence = {
+        model: body.model,
+        status: submitRes.status,
+        providerRequestId,
+        edgeRequestId,
+      };
       if (accountRestricted) {
         const { hold, opened } = recordProviderFamilyHold(
           ApiProvider.AIMLAPI,
@@ -637,7 +655,8 @@ export async function generateVideoWithAimlapi(params: {
           familyLabel: hold.familyLabel,
           heldProviderModel: hold.providerModel,
           heldUntil: new Date(hold.until).toISOString(),
-          occurrenceEvidence,
+          occurrenceEvidence:
+            providerRequestId || edgeRequestId ? occurrenceEvidence : undefined,
         };
         if (opened) {
           logger.error(
@@ -663,16 +682,29 @@ export async function generateVideoWithAimlapi(params: {
         markHttpRefusalReported(refusal);
         return refusal;
       }
-      if (isAimlapiPolicyRefusal(detail, body.model)) {
+      const policyRefusal = isAimlapiPolicyRefusal(detail, body.model);
+      if (policyRefusal) {
         await aimlapiGuard.recordPolicyRefusal(safetyIdentifier, body.model);
       }
+      const rejectedField =
+        typeof submitData?.error === "object"
+          ? (submitData.error?.param ?? null)
+          : null;
       logger.error("[AIMLAPI Video] Submit failed", {
         status: submitRes.status,
         model: body.model,
         error: detail.slice(0, 300),
         resolution: resolution ?? null,
         duration: durationSeconds,
-        occurrenceEvidence,
+        occurrenceEvidence: {
+          ...occurrenceEvidence,
+          rejectedField,
+          refusalKind: policyRefusal
+            ? "content-policy"
+            : rejectedField
+              ? "request-field"
+              : "unclassified",
+        },
       });
       return aimlapiFailure(detail, t, body.model, submitRes.status);
     }
