@@ -16,6 +16,8 @@ import { ChannelType } from "@/leads/growth/enum";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
 
 import { scopedTranslation as statsTranslation } from "../stats/i18n";
+import { USER_VIEW_ALIAS } from "../user/[id]/constants";
+import { scopedTranslation as recordTranslation } from "../user/[id]/i18n";
 import { scopedTranslation as detailTranslation } from "../view/i18n";
 import { waitForAtlasRead } from "./atlas-read-test-helper";
 import { UsersAudience } from "./enum";
@@ -102,6 +104,7 @@ describe("User directory and detail readability", () => {
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
         const { t: detailT } = detailTranslation.scopedT(locale);
+        const { t: recordT } = recordTranslation.scopedT(locale);
         const directory = new URL(`/${locale}/tools/users-list`, baseUrl);
         directory.searchParams.set("arg.search", email);
         await page.setViewportSize({ width: 390, height: 844 });
@@ -173,62 +176,37 @@ describe("User directory and detail readability", () => {
           await canvas.waitFor();
         }
 
-        const detail = new URL(`/${locale}/tools/users-view`, baseUrl);
-        detail.searchParams.set("userId", userId);
+        const detail = new URL(`/${locale}/tools/${USER_VIEW_ALIAS}`, baseUrl);
+        detail.searchParams.set("arg.id", userId);
         await page.setViewportSize({ width: 390, height: 844 });
         await visit(page, detail);
-        await page.getByRole("heading", { name, exact: true }).waitFor();
-        const walletLabel = page.getByText(detailT("kpi.credits"), {
-          exact: true,
-        });
+
+        const heading = page.getByRole("heading", { name, exact: true }).last();
+        await waitForAtlasRead(page, locale, heading);
+        const walletLabel = page.getByText(recordT("id.widget.balance"), { exact: true }).first();
         await walletLabel.waitFor();
         expect(
           await walletLabel.evaluate(
             (label) => label.scrollWidth <= label.clientWidth + 1,
           ),
         ).toBe(true);
-        const activity = page
-          .getByText(detailT("kpi.lastSeen"), { exact: true })
-          .locator("../following-sibling::div[1]/span");
-        await activity.waitFor();
-        expect(
-          await activity.evaluate((value) => {
-            const lineHeight = Number.parseFloat(
-              getComputedStyle(value).lineHeight,
-            );
-            return value.getBoundingClientRect().height <= lineHeight + 1;
-          }),
-        ).toBe(true);
-        const sections = page.getByRole("combobox", {name:detailT("tabs.section")});
-        await sections.waitFor();
-        const paidHint = page.getByText(detailT("kpi.paidHint", { count: 0 }), {
-          exact: true,
-        });
-        expect(
-          await paidHint.evaluate((node) => {
-            const style = getComputedStyle(node);
-            return (
-              node.getBoundingClientRect().height <=
-              Number.parseFloat(style.lineHeight) + 1
-            );
-          }),
-        ).toBe(true);
         await capture(page, "detail", locale);
 
         await page.setViewportSize({ width: 390, height: 844 });
-        await sections.click();
-        await page.getByRole("option",{name:detailT("tabs.skills"),exact:true}).click();
-        expect(await sections.textContent()).toContain(detailT("tabs.skills"));
-        await sections.click();
-        await page.getByRole("option",{name:detailT("tabs.overview"),exact:true}).click();
-        const back = page.getByRole("button", {
-          name: detailT("widget.actions.browse"),
+        await page.getByRole("button", {
+          name: recordT("id.widget.relatedPayments"),
           exact: true,
-        });
-        await back.waitFor({ state: "visible" });
-        expect(await back.locator("svg").count()).toBe(1);
-        await back.click();
-        await page.waitForURL(`**/${locale}/tools/users-list**`);
+        }).click();
+        await page.waitForURL((url) => url.pathname.endsWith("/tools/users-view"));
+        const sections = page.getByRole("combobox", { name: detailT("tabs.section") });
+        await waitForAtlasRead(page, locale, sections);
+        expect(await sections.textContent()).toContain(detailT("tabs.billing"));
+        await sections.click();
+        await page.getByRole("option", { name: detailT("tabs.skills"), exact: true }).click();
+        expect(await sections.textContent()).toContain(detailT("tabs.skills"));
+        await page.goBack();
+        await waitForAtlasRead(page, locale, heading);
+
       }
     },
   );
