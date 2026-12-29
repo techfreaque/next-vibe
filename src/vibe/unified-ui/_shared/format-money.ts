@@ -54,10 +54,14 @@ export function formatQuantity(
     : "-";
 }
 
-export function formatPercent(rate: number, locale: CountryLanguage): string {
+export function formatPercent(
+  rate: number,
+  locale: CountryLanguage,
+  maximumFractionDigits = 2,
+): string {
   return new Intl.NumberFormat(stableIntlLocale(locale), {
     style: "percent",
-    maximumFractionDigits: 2,
+    maximumFractionDigits,
   }).format(rate);
 }
 

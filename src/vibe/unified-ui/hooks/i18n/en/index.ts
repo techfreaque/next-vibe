@@ -135,6 +135,7 @@ export const translations = {
     },
     formFields: {
       common: {
+        chooseFile: "Choose a file",
         enterPhoneNumber: "Enter phone number",
         required: "Required",
         selectDate: "Select date",

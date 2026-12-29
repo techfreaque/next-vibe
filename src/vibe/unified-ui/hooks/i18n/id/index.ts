@@ -138,6 +138,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Pilih file",
         enterPhoneNumber: "Masukkan nomor telepon",
         required: "Wajib diisi",
         selectDate: "Pilih tanggal",

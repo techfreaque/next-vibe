@@ -135,6 +135,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "फ़ाइल चुनें",
         enterPhoneNumber: "फ़ोन नंबर लिखें",
         required: "ज़रूरी",
         selectDate: "तारीख़ चुनें",

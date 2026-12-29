@@ -138,6 +138,7 @@ export const translations: typeof enTranslations = {
     },
     formFields: {
       common: {
+        chooseFile: "Elegir archivo",
         enterPhoneNumber: "Ingresa el número de teléfono",
         required: "Obligatorio",
         selectDate: "Selecciona una fecha",

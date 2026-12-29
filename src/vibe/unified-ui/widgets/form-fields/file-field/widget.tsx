@@ -15,9 +15,10 @@ import {
 } from "next-vibe/ui/components/form/form";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Info } from "next-vibe/ui/components/icons/Info";
+import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import { cn } from "../../../_shared/cn";
@@ -57,6 +58,7 @@ export function FileFieldWidget<
   const locale = useWidgetLocale();
   const form = useWidgetForm();
   const isDisabled = useWidgetDisabled();
+  const [chosen, setChosen] = useState<readonly string[]>([]);
 
   const { t: widgetT } = unifiedInterfaceScopedTranslation.scopedT(locale);
 
@@ -82,10 +84,14 @@ export function FileFieldWidget<
 
         return (
           <FormItem
-            className={cn(styleClassName.containerClassName, field.className)}
+            className={cn(
+              styleClassName.containerClassName,
+              "min-w-0 space-y-0 gap-1.5",
+              field.className,
+            )}
           >
             <Div className="flex flex-col gap-1">
-              <Div className="flex flex-row items-center gap-1.5">
+              <Div className="flex min-h-6 flex-row items-center gap-1.5">
                 <FormLabel
                   className={cn(
                     styleClassName.labelClassName,
@@ -120,45 +126,70 @@ export function FileFieldWidget<
               )}
             </Div>
 
-            <FormControl>
-              {field.prefillDisplay &&
-              formField.value &&
-              !fieldState.isDirty ? (
-                renderPrefillDisplay(
+            {field.prefillDisplay && formField.value && !fieldState.isDirty ? (
+              <FormControl>
+                {renderPrefillDisplay(
                   formField.value,
                   field.label,
                   field.prefillDisplay,
                   tField,
-                )
-              ) : (
-                <Input
-                  ref={formField.ref}
-                  type="file"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      const reader = new FileReader();
-                      reader.addEventListener("load", (): void => {
-                        const base64 =
-                          typeof reader.result === "string"
-                            ? reader.result.split(",")[1]
-                            : undefined;
-                        formField.onChange(base64);
-                      });
-                      reader.readAsDataURL(file);
-                    } else {
-                      formField.onChange(null);
-                    }
-                  }}
-                  onBlur={formField.onBlur}
-                  accept={field.accept}
-                  multiple={field.multiple}
-                  disabled={isDisabled || field.disabled || field.readonly}
-                  className={styleClassName.inputClassName}
-                  name={formField.name}
-                />
-              )}
-            </FormControl>
+                )}
+              </FormControl>
+            ) : (
+              // The browser writes its own button in its own language, so the
+              // real input lies invisible on top: click, drop and keyboard stay.
+              <Div
+                className={cn(
+                  styleClassName.inputClassName,
+                  "relative flex h-10 min-w-0 items-center gap-2 rounded-md border bg-background px-3 text-sm shadow-xs focus-within:ring-2 focus-within:ring-ring",
+                  (isDisabled || field.disabled || field.readonly) &&
+                    "opacity-50",
+                )}
+              >
+                <Upload className="size-4 shrink-0 text-muted-foreground" />
+                <Span
+                  className={cn(
+                    "block min-w-0 truncate",
+                    !formField.value && "text-muted-foreground",
+                  )}
+                >
+                  {formField.value && chosen.length > 0
+                    ? chosen.join(", ")
+                    : widgetT("widgets.formFields.common.chooseFile")}
+                </Span>
+                <FormControl>
+                  <Input
+                    ref={formField.ref}
+                    type="file"
+                    onChange={(e) => {
+                      setChosen(
+                        [...(e.target.files ?? [])].map(({ name }) => name),
+                      );
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.addEventListener("load", (): void => {
+                          const base64 =
+                            typeof reader.result === "string"
+                              ? reader.result.split(",")[1]
+                              : undefined;
+                          formField.onChange(base64);
+                        });
+                        reader.readAsDataURL(file);
+                      } else {
+                        formField.onChange(null);
+                      }
+                    }}
+                    onBlur={formField.onBlur}
+                    accept={field.accept}
+                    multiple={field.multiple}
+                    disabled={isDisabled || field.disabled || field.readonly}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                    name={formField.name}
+                  />
+                </FormControl>
+              </Div>
+            )}
 
             {fieldState.error && (
               <Div className={styleClassName.errorClassName}>

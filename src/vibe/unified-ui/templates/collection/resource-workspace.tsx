@@ -389,7 +389,7 @@ export function ResourceRecordCard({
             row={row}
             locale={locale}
             className={cn(
-              "text-sm wrap-anywhere whitespace-normal",
+              "text-sm wrap-anywhere hyphens-auto whitespace-normal",
               showAllFields ? "overflow-visible" : "line-clamp-2",
             )}
           />
@@ -991,6 +991,20 @@ export function ResourceWorkspace({
     action();
   };
 
+  /** The right side of a phone row. Two figures only make sense with a name. */
+  const phoneAmounts = (row: ResourceRowView): ResourceColumnView[] => {
+    const shown = compactColumns
+      .filter(
+        ({ tag, align, id }) =>
+          (tag || align === "end") && !row.empty?.includes(id),
+      )
+      .slice(0, 2);
+    const figures = shown.filter(({ tag }) => !tag);
+    return figures.length < 2
+      ? shown
+      : shown.map((column) => ({ ...column, labelled: !column.tag }));
+  };
+
   const previewBody = (row: ResourceRowView): ReactNode => {
     // The next step of the record is the one main button. Its other actions
     // and links stay quiet below it, never a second time.
@@ -1235,7 +1249,7 @@ export function ResourceWorkspace({
             className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
             onClick={row.open}
           >
-            <Span className="max-w-full font-semibold wrap-anywhere">
+            <Span className="max-w-full font-semibold wrap-anywhere hyphens-auto">
               {row.title}
             </Span>
             {phoneReference(row)}
@@ -1262,23 +1276,17 @@ export function ResourceWorkspace({
         )}
       </Div>
       <Div className="flex min-w-0 max-w-[45%] shrink-0 flex-col items-end gap-0.5">
-        {compactColumns
-          .filter(
-            ({ tag, align, id }) =>
-              (tag || align === "end") && !row.empty?.includes(id),
-          )
-          .slice(0, 2)
-          .map(({ id, label, labelled }) => (
-            <Div
-              key={id}
-              className="min-w-0 max-w-full text-end text-xs tabular-nums wrap-anywhere [&_*]:max-w-full [&_*]:whitespace-normal"
-            >
-              {labelled && (
-                <Span className="text-muted-foreground">{`${label} `}</Span>
-              )}
-              {row.cells[id]}
-            </Div>
-          ))}
+        {phoneAmounts(row).map(({ id, label, labelled }) => (
+          <Div
+            key={id}
+            className="min-w-0 max-w-full text-end text-xs tabular-nums wrap-anywhere [&_*]:max-w-full [&_*]:whitespace-normal"
+          >
+            {labelled && (
+              <Span className="text-muted-foreground">{`${label} `}</Span>
+            )}
+            {row.cells[id]}
+          </Div>
+        ))}
       </Div>
       {previewButton(row, true)}
     </Div>

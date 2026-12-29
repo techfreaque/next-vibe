@@ -31,7 +31,7 @@ function BooksCheck(): JSX.Element | null {
     return null;
   }
   return (
-    <Div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-card px-4 py-3 text-sm">
+    <Div className="flex min-w-0 flex-col gap-1 my-3 rounded-lg border bg-card px-4 py-3 text-sm">
       <P className="font-medium">{t("list.reconciliationTitle")}</P>
       {rows.map((row) => {
         const money = (cents: number): string =>
