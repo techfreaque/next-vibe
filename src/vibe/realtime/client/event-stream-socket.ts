@@ -590,7 +590,7 @@ async function postStreamFrames(
   }
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (the WebSocket's send() over HTTP), not an endpoint call
-    const response = await fetch(target.toString(), {
+    const request = fetch(target.toString(), {
       method: "POST",
       // text/plain keeps the same-origin request free of a preflight.
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
@@ -599,7 +599,13 @@ async function postStreamFrames(
       cache: "no-store",
       signal,
     });
-    void response.body?.cancel().catch(() => undefined);
+    nameOwnPromise(request, "event-stream-frame-fetch");
+    const response = await request;
+    if (response.body) {
+      const discard = response.body.cancel();
+      nameOwnPromise(discard, "event-stream-frame-response-discard");
+      void discard.catch(() => undefined);
+    }
     return response.status;
   } catch (error) {
     if (error instanceof Error) {

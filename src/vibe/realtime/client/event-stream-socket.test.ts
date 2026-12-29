@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, jest, spyOn } from "bun:test";
 
+import { ownPromiseName } from "../../logger/browser-failure-evidence";
 import {
   browserRequestAbortEvidence,
   ownRequestAbort,
@@ -269,6 +270,7 @@ describe("event stream mode", () => {
   it("knows the abort of a frame POST that a renewal or a close stops (prod jHyDMS_UfjU2GcXq)", async () => {
     const original = globalThis.fetch;
     const posts: AbortSignal[] = [];
+    const requests: Promise<Response>[] = [];
     globalThis.fetch = Object.assign(
       (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const signal = init?.signal;
@@ -289,9 +291,11 @@ describe("event stream mode", () => {
           );
         }
         posts.push(signal);
-        return new Promise<Response>((_resolve, reject) => {
+        const request = new Promise<Response>((_resolve, reject) => {
           signal.addEventListener("abort", () => reject(signal.reason));
         });
+        requests.push(request);
+        return request;
       },
       { preconnect: original.preconnect },
     );
@@ -314,6 +318,10 @@ describe("event stream mode", () => {
         phase: "frame-post-renewed",
       });
       expect(posts).toHaveLength(2);
+      expect(requests.map(ownPromiseName)).toEqual([
+        "event-stream-frame-fetch",
+        "event-stream-frame-fetch",
+      ]);
       socket.close(1000, "pagehide");
       await flush();
       expect(cancelOf(posts[1])).toMatchObject({
