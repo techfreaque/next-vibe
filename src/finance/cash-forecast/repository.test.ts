@@ -234,7 +234,8 @@ beforeAll(async () => {
       last_invoice_id uuid,
       created_by_user_id uuid,
       created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
+      updated_at timestamp DEFAULT now() NOT NULL,
+      partner_id uuid, anchor_day int, vat_treatment text
     );
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);

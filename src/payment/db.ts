@@ -62,6 +62,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
 import { companies } from "../companies/db";
+import { VatTreatmentDB } from "../tax/compliance/enum";
 import {
   BillStatus,
   BillStatusDB,
@@ -626,6 +627,8 @@ export const recurringInvoiceSchedules = pgTable(
       .notNull()
       .references(() => companies.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    /** Soft ref to the contact billed. Name and email are the last known ones. */
+    partnerId: uuid("partner_id"),
     customerId: uuid("customer_id"),
     customerName: text("customer_name").notNull(),
     customerEmail: text("customer_email"),
@@ -633,9 +636,12 @@ export const recurringInvoiceSchedules = pgTable(
       enum: ["MONTHLY", "QUARTERLY", "YEARLY"],
     }).notNull(),
     nextRunDate: date("next_run_date").notNull(),
+    /** Day of the month agreed on: brings the 31st back after a short month. */
+    anchorDay: integer("anchor_day"),
     endDate: date("end_date"),
     dueDays: integer("due_days").notNull().default(14),
     currency: text("currency", { enum: CurrencyDB }).notNull().default("EUR"),
+    vatTreatment: text("vat_treatment", { enum: VatTreatmentDB }),
     notes: text("notes"),
     lineTemplates: jsonb("line_templates")
       .$type<

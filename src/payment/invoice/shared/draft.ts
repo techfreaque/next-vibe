@@ -56,26 +56,20 @@ export type InvoiceDraftInput = Omit<
 
 type InvoiceValues = typeof paymentInvoices.$inferInsert;
 
-export interface PreparedInvoiceDraft {
-  values: Pick<
-    InvoiceValues,
-    | "currency"
-    | "amount"
-    | "partnerId"
-    | "paymentTermsId"
-    | "dueDate"
-    | "notes"
-    | "metadata"
-  >;
-  lines: (PreparedInvoiceLine & { id?: string; sortOrder: number })[];
-}
-
 const savedMetadataSchema = z.looseObject({
   customerId: z.string().optional(),
   partnerId: z.string().optional(),
   customerName: z.string().optional(),
   customerEmail: z.string().optional(),
 });
+
+export interface PreparedInvoiceDraft {
+  values: Pick<
+    InvoiceValues,
+    "currency" | "amount" | "partnerId" | "paymentTermsId" | "dueDate" | "notes"
+  > & { metadata: z.infer<typeof savedMetadataSchema> };
+  lines: (PreparedInvoiceLine & { id?: string; sortOrder: number })[];
+}
 
 export async function prepareInvoiceDraft(
   tx: LedgerTransaction,

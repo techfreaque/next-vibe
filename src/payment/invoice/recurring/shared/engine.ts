@@ -1,21 +1,27 @@
 /**
- * Recurring Invoices Engine
- *
- * Pure date advancement + transactional schedule runner.
- * Disabled by default per company (`company_payment_settings.recurring_invoices_enabled`)
- * AND per schedule (`recurring_invoice_schedules.is_enabled`).
+ * Writes the invoices of every recurring invoice that is due. Runs only where
+ * both the company and the recurring invoice are switched on.
  */
 
 import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, lte } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import { resolveDocumentCustomer } from "@/contacts/partner/shared/document-customer";
+import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import {
   companyPaymentSettings,
   paymentInvoiceLines,
@@ -26,33 +32,11 @@ import { DocumentDeliveryService } from "@/payment/document-delivery/service";
 import { InvoiceStatus } from "@/payment/enum";
 import { InvoiceSendRepository } from "@/payment/invoice/[invoiceId]/send/repository";
 
-export type RecurringFrequency = "MONTHLY" | "QUARTERLY" | "YEARLY";
+import { prepareInvoiceDraft } from "../../shared/draft";
+import { scopedTranslation } from "../i18n";
+import { advanceRecurringDate, todayIso } from "./schedule-math";
 
-/**
- * Advances a YYYY-MM-DD date by 1 month, 3 months, or 12 months,
- * clamping to the last valid day of the target month (e.g. Jan 31 -> Feb 28).
- */
-export function advanceRecurringDate(
-  isoDate: string,
-  frequency: RecurringFrequency,
-): string {
-  const [yearStr, monthStr, dayStr] = isoDate.split("-");
-  const year = Number(yearStr);
-  const month = Number(monthStr); // 1-12
-  const day = Number(dayStr);
-
-  const monthsToAdd =
-    frequency === "YEARLY" ? 12 : frequency === "QUARTERLY" ? 3 : 1;
-  const totalMonths = year * 12 + (month - 1) + monthsToAdd;
-  const targetYear = Math.floor(totalMonths / 12);
-  const targetMonth = (totalMonths % 12) + 1; // 1-12
-  const daysInTargetMonth = new Date(
-    Date.UTC(targetYear, targetMonth, 0),
-  ).getUTCDate();
-  const clampedDay = Math.min(day, daysInTargetMonth);
-
-  return `${String(targetYear).padStart(4, "0")}-${String(targetMonth).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
-}
+const DAY_MS = 86_400_000;
 
 export interface RecurringRunItem {
   scheduleId: string;
@@ -74,6 +58,106 @@ export interface RecurringRunSummary {
   items: RecurringRunItem[];
 }
 
+type Schedule = typeof recurringInvoiceSchedules.$inferSelect;
+
+/** Writes the draft and moves the schedule on. Null: another run was faster. */
+async function writeInvoice(
+  sched: Schedule,
+  nextDate: string,
+  actorId: string,
+  locale: CountryLanguage,
+): Promise<ResponseType<{
+  invoiceId: string;
+  invoiceNumber: string;
+  customer: { name: string; email: string | null };
+}> | null> {
+  const { t } = scopedTranslation.scopedT(locale);
+  return db.transaction(async (tx) => {
+    // Company first, like every other document: it also guards the number.
+    const company = await lockLedgerCompany(tx, sched.companyId);
+    const [due] = await tx
+      .select({ id: recurringInvoiceSchedules.id })
+      .from(recurringInvoiceSchedules)
+      .where(
+        and(
+          eq(recurringInvoiceSchedules.id, sched.id),
+          eq(recurringInvoiceSchedules.isEnabled, true),
+          eq(recurringInvoiceSchedules.nextRunDate, sched.nextRunDate),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (!due) {
+      return null;
+    }
+    const customer = sched.partnerId
+      ? await resolveDocumentCustomer(tx, sched.partnerId, sched.companyId)
+      : null;
+    if (!customer) {
+      return fail({
+        message: t("errors.customerMissing"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const runDate = new Date(`${sched.nextRunDate}T00:00:00Z`);
+    const draft = await prepareInvoiceDraft(tx, {
+      companyId: sched.companyId,
+      companyCurrency: company?.currency,
+      userId: actorId,
+      callerRoles: [],
+      data: {
+        partnerId: customer.id,
+        currency: sched.currency,
+        vatTreatment: sched.vatTreatment ?? undefined,
+        supplyDate: runDate,
+        dueDate: new Date(runDate.getTime() + sched.dueDays * DAY_MS),
+        notes: sched.notes ?? undefined,
+        lineItems: sched.lineTemplates.map((line) => ({
+          ...line,
+          productId: line.productId ?? undefined,
+        })),
+      },
+      locale,
+    });
+    if (!draft.success) {
+      return draft;
+    }
+    const { values, lines } = draft.data;
+    const invoiceId = randomUUID();
+    const sequence = await nextCompanyInvoiceSequence(tx, sched.companyId);
+    const invoiceNumber = `INV-${sched.nextRunDate.slice(0, 4)}-${String(sequence).padStart(4, "0")}`;
+    await tx.insert(paymentInvoices).values({
+      ...values,
+      id: invoiceId,
+      userId: actorId,
+      companyId: sched.companyId,
+      providerInvoiceId: `rec-${invoiceId}`,
+      invoiceNumber,
+      invoiceSequenceNumber: sequence,
+      status: InvoiceStatus.DRAFT,
+      metadata: { ...values.metadata, recurringScheduleId: sched.id },
+    });
+    await tx
+      .insert(paymentInvoiceLines)
+      .values(lines.map((line) => ({ ...line, invoiceId })));
+    await tx
+      .update(recurringInvoiceSchedules)
+      .set({
+        lastRunAt: new Date(),
+        lastInvoiceId: invoiceId,
+        nextRunDate: nextDate,
+        isEnabled: !(sched.endDate && nextDate > sched.endDate),
+        updatedAt: new Date(),
+      })
+      .where(eq(recurringInvoiceSchedules.id, sched.id));
+    return success({
+      invoiceId,
+      invoiceNumber,
+      customer: { name: customer.name, email: customer.email },
+    });
+  });
+}
+
 export async function runDueRecurringInvoices(params: {
   companyId?: string;
   asOfDate?: string;
@@ -83,7 +167,7 @@ export async function runDueRecurringInvoices(params: {
   locale?: CountryLanguage;
 }): Promise<RecurringRunSummary> {
   const locale = params.locale ?? defaultLocale;
-  const todayIso = params.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const dueUntil = params.asOfDate ?? todayIso();
 
   const dueRows = await db
     .select({
@@ -99,7 +183,7 @@ export async function runDueRecurringInvoices(params: {
       and(
         eq(companyPaymentSettings.recurringInvoicesEnabled, true),
         eq(recurringInvoiceSchedules.isEnabled, true),
-        lte(recurringInvoiceSchedules.nextRunDate, todayIso),
+        lte(recurringInvoiceSchedules.nextRunDate, dueUntil),
         params.companyId
           ? eq(recurringInvoiceSchedules.companyId, params.companyId)
           : undefined,
@@ -133,8 +217,11 @@ export async function runDueRecurringInvoices(params: {
       continue;
     }
 
-    const nextDate = advanceRecurringDate(sched.nextRunDate, sched.frequency);
-    const willEnd = Boolean(sched.endDate && nextDate > sched.endDate);
+    const nextDate = advanceRecurringDate(
+      sched.nextRunDate,
+      sched.frequency,
+      sched.anchorDay,
+    );
 
     if (params.dryRun) {
       items.push({
@@ -162,112 +249,38 @@ export async function runDueRecurringInvoices(params: {
         invoiceId: null,
         invoiceNumber: null,
         status: "failed",
-        error: "No actor user configured for schedule",
+        error: scopedTranslation.scopedT(locale).t("errors.noActor"),
       });
       continue;
     }
 
-    const computedLines = sched.lineTemplates.map((tmpl, idx) => {
-      const net = Math.round(tmpl.quantity * tmpl.unitPrice * 100) / 100;
-      const tax = Math.round(net * tmpl.taxRate * 100) / 100;
-      const gross = Math.round((net + tax) * 100) / 100;
-      return {
-        description: tmpl.description,
-        productId: tmpl.productId ?? null,
-        quantity: tmpl.quantity,
-        unitPrice: tmpl.unitPrice,
-        taxRate: tmpl.taxRate,
-        taxAmount: tax,
-        lineTotal: gross,
-        sortOrder: idx,
-      };
-    });
-
-    const totalCents = computedLines.reduce(
-      (sum, l) => sum + Math.round(l.lineTotal * 100),
-      0,
-    );
-    const totalAmount = (totalCents / 100).toFixed(2);
-
-    const invoiceId = randomUUID();
     // The schedule moves on together with its invoice, before anything is
     // issued or mailed: a run that overlaps, or follows a process that died in
     // the middle, finds the date taken and never bills the customer again.
-    const invoiceNumber = await db.transaction(async (tx) => {
-      const [taken] = await tx
-        .update(recurringInvoiceSchedules)
-        .set({
-          lastRunAt: new Date(),
-          nextRunDate: nextDate,
-          isEnabled: willEnd ? false : sched.isEnabled,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(recurringInvoiceSchedules.id, sched.id),
-            eq(recurringInvoiceSchedules.isEnabled, true),
-            eq(recurringInvoiceSchedules.nextRunDate, sched.nextRunDate),
-          ),
-        )
-        .returning({ id: recurringInvoiceSchedules.id });
-      if (!taken) {
-        return null;
-      }
-      const [seqRow] = await tx
-        .select({
-          maxSeq: sql<number>`coalesce(max(${paymentInvoices.invoiceSequenceNumber}), 0)::int`,
-        })
-        .from(paymentInvoices)
-        .where(eq(paymentInvoices.companyId, sched.companyId));
-      const nextSeq = (seqRow?.maxSeq ?? 0) + 1;
-      const number = `INV-${sched.nextRunDate.slice(0, 4)}-${String(nextSeq).padStart(4, "0")}`;
-      const dueDate = new Date(
-        new Date(`${sched.nextRunDate}T00:00:00Z`).getTime() +
-          sched.dueDays * 86_400_000,
-      );
-
-      await tx.insert(paymentInvoices).values({
-        id: invoiceId,
-        userId: actorId,
-        companyId: sched.companyId,
-        providerInvoiceId: `rec-${invoiceId}`,
-        invoiceNumber: number,
-        invoiceSequenceNumber: nextSeq,
-        amount: totalAmount,
-        currency: sched.currency,
-        status: InvoiceStatus.DRAFT,
-        dueDate,
-        notes: sched.notes,
-        metadata: {
-          customerId: sched.customerId ?? undefined,
-          customerName: sched.customerName,
-          customerEmail: sched.customerEmail ?? undefined,
-          recurringScheduleId: sched.id,
-        },
-      });
-
-      await tx.insert(paymentInvoiceLines).values(
-        computedLines.map((line) => ({
-          invoiceId,
-          description: line.description,
-          productId: line.productId,
-          quantity: line.quantity,
-          unitPrice: line.unitPrice,
-          taxRate: line.taxRate,
-          taxAmount: line.taxAmount,
-          lineTotal: line.lineTotal,
-          sortOrder: line.sortOrder,
-        })),
-      );
-      await tx
-        .update(recurringInvoiceSchedules)
-        .set({ lastInvoiceId: invoiceId })
-        .where(eq(recurringInvoiceSchedules.id, sched.id));
-      return number;
-    });
-    if (invoiceNumber === null) {
+    const written = await writeInvoice(sched, nextDate, actorId, locale);
+    if (written === null) {
       continue;
     }
+    if (!written.success) {
+      failedCount += 1;
+      params.logger.error("Recurring invoice could not be written", {
+        scheduleId: sched.id,
+        reason: written.message,
+      });
+      items.push({
+        scheduleId: sched.id,
+        companyId: sched.companyId,
+        title: sched.title,
+        runDate: sched.nextRunDate,
+        nextRunDate: sched.nextRunDate,
+        invoiceId: null,
+        invoiceNumber: null,
+        status: "failed",
+        error: written.message,
+      });
+      continue;
+    }
+    const { invoiceId, invoiceNumber, customer } = written.data;
 
     let status: RecurringRunItem["status"] = "created";
     let errMsg: string | undefined;
@@ -282,12 +295,17 @@ export async function runDueRecurringInvoices(params: {
       if (issued.success) {
         status = "issued";
         issuedCount += 1;
-        if (sched.autoSendEmail && sched.customerEmail) {
+        if (sched.autoSendEmail && !customer.email) {
+          errMsg = scopedTranslation
+            .scopedT(locale)
+            .t("errors.customerEmail", { name: customer.name });
+        }
+        if (sched.autoSendEmail && customer.email) {
           const mailed = await DocumentDeliveryService.sendDocumentEmail({
             documentType: "invoice",
             documentId: invoiceId,
-            recipientEmail: sched.customerEmail,
-            recipientName: sched.customerName,
+            recipientEmail: customer.email,
+            recipientName: customer.name,
             userId: actorId,
             locale,
             logger: params.logger,

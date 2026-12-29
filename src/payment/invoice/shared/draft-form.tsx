@@ -77,6 +77,7 @@ import customerDefinition from "@/users/user/[id]/definition";
 
 import type definition from "../create/definition";
 import type { invoiceDraftFields } from "./draft-fields";
+import { VatTreatmentSelect } from "./vat-treatment-select";
 
 const USUAL_TERMS = "usual";
 const OWN_DATE = "own";
@@ -534,39 +535,13 @@ export function InvoiceDraftForm({
                   locale={locale}
                 />
               </DocumentField>
-              <DocumentField
-                label={t("vatTreatment.label")}
-                help={t("vatTreatment.description")}
-              >
-                <Select
-                  disabled={disabled}
-                  value={treatment}
-                  onValueChange={(choice) => {
-                    const option = treatmentOptions.find(
-                      ({ value }) => value === choice,
-                    );
-                    if (option) {
-                      form.setValue("vatTreatment", option.value, {
-                        shouldDirty: true,
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    className="h-10"
-                    aria-label={t("vatTreatment.label")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {treatmentOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {t(option.label)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </DocumentField>
+              <VatTreatmentSelect
+                value={vatTreatment}
+                disabled={disabled}
+                onChange={(choice) =>
+                  form.setValue("vatTreatment", choice, { shouldDirty: true })
+                }
+              />
             </Div>
           )}
         </Div>

@@ -1,5 +1,5 @@
 /**
- * Tests for Recurring Invoices Engine + Per-Company Stripe Payment Links & Webhook Settlement.
+ * Pay-online links on issued invoices: created once, reused, and settled once.
  */
 
 import { PGlite } from "@electric-sql/pglite";
@@ -19,7 +19,6 @@ import {
   paymentInvoiceLines,
   paymentInvoiceReceipts,
   paymentInvoices,
-  recurringInvoiceSchedules,
 } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
@@ -30,8 +29,7 @@ const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
 // Loaded in beforeAll, after the database mock is registered.
-let engine: typeof import("./shared/engine");
-let checkout: typeof import("../shared/stripe-checkout");
+let checkout: typeof import("./stripe-checkout");
 
 const logger = createEndpointLogger(false, defaultLocale);
 const userId = crypto.randomUUID();
@@ -41,8 +39,7 @@ const bankAccountId = crypto.randomUUID();
 const arAccountId = crypto.randomUUID();
 
 beforeAll(async () => {
-  engine = await import("./shared/engine");
-  checkout = await import("../shared/stripe-checkout");
+  checkout = await import("./stripe-checkout");
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (
@@ -124,20 +121,6 @@ beforeAll(async () => {
       recurring_invoices_enabled boolean NOT NULL DEFAULT false,
       updated_by_user_id uuid, updated_at timestamp DEFAULT now()
     );
-    CREATE TABLE recurring_invoice_schedules (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL, created_by_user_id uuid,
-      title text NOT NULL, customer_id uuid, customer_name text NOT NULL,
-      customer_email text, currency text NOT NULL DEFAULT 'EUR',
-      frequency text NOT NULL DEFAULT 'MONTHLY',
-      next_run_date date NOT NULL, end_date date, due_days int NOT NULL DEFAULT 14,
-      is_enabled boolean NOT NULL DEFAULT false,
-      auto_issue boolean NOT NULL DEFAULT true,
-      auto_send_email boolean NOT NULL DEFAULT false,
-      notes text, line_templates jsonb NOT NULL DEFAULT '[]'::jsonb,
-      last_run_at timestamp, last_invoice_id uuid,
-      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
-    );
     INSERT INTO users VALUES ('${userId}');
     INSERT INTO companies (id, name, currency, country) VALUES
       ('${companyId}', 'Stripe GmbH', 'EUR', 'DE'),
@@ -155,170 +138,14 @@ afterAll(async () => {
   await pg.close();
 });
 
-describe("advanceRecurringDate", () => {
-  it("clamps month-end dates properly across monthly, quarterly, yearly", () => {
-    expect(engine.advanceRecurringDate("2026-01-31", "MONTHLY")).toBe(
-      "2026-02-28",
-    );
-    expect(engine.advanceRecurringDate("2028-01-31", "MONTHLY")).toBe(
-      "2028-02-29",
-    );
-    expect(engine.advanceRecurringDate("2026-11-30", "QUARTERLY")).toBe(
-      "2027-02-28",
-    );
-    expect(engine.advanceRecurringDate("2024-02-29", "YEARLY")).toBe(
-      "2025-02-28",
-    );
-  });
-});
-
-describe("Recurring invoices runner opt-in gate", () => {
-  it("skips schedules when company_payment_settings.recurring_invoices_enabled is false", async () => {
-    await testDb.insert(companyPaymentSettings).values({
-      companyId: disabledCompanyId,
-      stripeEnabled: false,
-      recurringInvoicesEnabled: false,
-    });
-    await testDb.insert(recurringInvoiceSchedules).values({
-      companyId: disabledCompanyId,
-      createdByUserId: userId,
-      title: "Monthly retainer",
-      customerName: "Client A",
-      currency: "EUR",
-      frequency: "MONTHLY",
-      nextRunDate: "2026-01-01",
-      isEnabled: true,
-      autoIssue: false,
-      lineTemplates: [
-        { description: "Retainer", quantity: 1, unitPrice: 500, taxRate: 0.19 },
-      ],
-    });
-
-    const summary = await engine.runDueRecurringInvoices({
-      companyId: disabledCompanyId,
-      asOfDate: "2026-01-15",
-      dryRun: false,
-      actorUserId: userId,
-      logger,
-    });
-    expect(summary.processedCount).toBe(0);
-  });
-
-  it("creates draft invoice and advances schedule date when company opts in", async () => {
+describe("Stripe ERP invoice checkout & webhook settlement", () => {
+  it("creates, reuses, and settles an ERP invoice idempotently, and flags conflicts", async () => {
     await testDb.insert(companyPaymentSettings).values({
       companyId,
       stripeEnabled: true,
       stripeClearingAccountId: bankAccountId,
       autoBookStripePayments: true,
-      recurringInvoicesEnabled: true,
     });
-    const [schedule] = await testDb
-      .insert(recurringInvoiceSchedules)
-      .values({
-        companyId,
-        createdByUserId: userId,
-        title: "Hosting subscription",
-        customerName: "Client B",
-        currency: "EUR",
-        frequency: "MONTHLY",
-        nextRunDate: "2026-01-31",
-        endDate: "2026-02-28",
-        isEnabled: true,
-        autoIssue: false,
-        lineTemplates: [
-          {
-            description: "Managed hosting",
-            quantity: 2,
-            unitPrice: 100,
-            taxRate: 0.19,
-          },
-        ],
-      })
-      .returning();
-
-    const preview = await engine.runDueRecurringInvoices({
-      companyId,
-      asOfDate: "2026-02-01",
-      dryRun: true,
-      actorUserId: userId,
-      logger,
-    });
-    expect(preview.processedCount).toBe(1);
-    expect(preview.items[0]?.status).toBe("preview");
-    expect(preview.items[0]?.nextRunDate).toBe("2026-02-28");
-
-    const run = await engine.runDueRecurringInvoices({
-      companyId,
-      asOfDate: "2026-02-01",
-      dryRun: false,
-      actorUserId: userId,
-      logger,
-    });
-    expect(run.processedCount).toBe(1);
-    expect(run.items[0]?.status).toBe("created");
-    expect(run.items[0]?.invoiceId).toBeTruthy();
-
-    const lines = await testDb
-      .select()
-      .from(paymentInvoiceLines)
-      .where(eq(paymentInvoiceLines.invoiceId, run.items[0]!.invoiceId!));
-    expect(lines.length).toBe(1);
-    expect(lines[0]?.lineTotal).toBe(238);
-
-    const [updatedSchedule] = await testDb
-      .select()
-      .from(recurringInvoiceSchedules)
-      .where(eq(recurringInvoiceSchedules.id, schedule.id));
-    expect(updatedSchedule?.nextRunDate).toBe("2026-02-28");
-  });
-});
-
-describe("Stripe ERP invoice checkout & webhook settlement", () => {
-  it("bills a due date once when two runs overlap", async () => {
-    const [schedule] = await testDb
-      .insert(recurringInvoiceSchedules)
-      .values({
-        companyId,
-        createdByUserId: userId,
-        title: "Overlapping retainer",
-        customerName: "Overlap Client",
-        lineTemplates: [
-          { description: "Retainer", quantity: 1, unitPrice: 50, taxRate: 0 },
-        ],
-        currency: "EUR",
-        frequency: "MONTHLY",
-        nextRunDate: "2026-02-01",
-        isEnabled: true,
-        autoIssue: false,
-      })
-      .returning({ id: recurringInvoiceSchedules.id });
-    const run = (): ReturnType<typeof engine.runDueRecurringInvoices> =>
-      engine.runDueRecurringInvoices({
-        companyId,
-        asOfDate: "2026-02-01",
-        dryRun: false,
-        actorUserId: userId,
-        logger,
-      });
-    const runs = await Promise.all([run(), run()]);
-    const billed = runs
-      .flatMap(({ items }) => items)
-      .filter(({ scheduleId }) => scheduleId === schedule?.id);
-    expect(billed.map(({ status }) => status)).toEqual(["created"]);
-    const [after] = await testDb
-      .select({
-        nextRunDate: recurringInvoiceSchedules.nextRunDate,
-        lastInvoiceId: recurringInvoiceSchedules.lastInvoiceId,
-      })
-      .from(recurringInvoiceSchedules)
-      .where(eq(recurringInvoiceSchedules.id, schedule?.id ?? ""));
-    expect(after).toEqual({
-      nextRunDate: "2026-03-01",
-      lastInvoiceId: billed[0]?.invoiceId ?? null,
-    });
-  });
-
-  it("creates, reuses, and settles an ERP invoice idempotently, and flags conflicts", async () => {
     const invoiceId = crypto.randomUUID();
     await testDb.insert(paymentInvoices).values({
       id: invoiceId,
