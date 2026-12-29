@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     code: {
       label: "Codice",
       description:
-        "Il Suo codice cliente o fornitore. Univoco all'interno dell'azienda.",
+        "Il tuo codice cliente o fornitore. Usa ogni codice una sola volta nella stessa azienda.",
       placeholder: "C-1001",
     },
     jobTitle: {
@@ -161,13 +161,13 @@ export const translations: typeof enTranslations = {
     customerPaymentTermsDays: {
       label: "Termini di pagamento cliente (giorni)",
       description:
-        "Giorni entro cui il cliente deve pagare la fattura. Se lascia vuota la scadenza, viene calcolata da qui.",
+        "Giorni entro cui il cliente deve pagare la fattura. Se lasci vuota la scadenza, viene calcolata in base a questo valore.",
       placeholder: "14",
     },
     vendorPaymentTermsDays: {
       label: "Termini di pagamento fornitore (giorni)",
       description:
-        "Giorni a Sua disposizione per pagare le fatture del fornitore.",
+        "Hai questo numero di giorni per pagare le fatture del fornitore.",
       placeholder: "30",
     },
     pricelistId: {
@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
     },
     notes: {
       label: "Note interne",
-      description: "Visibili solo al Suo team.",
+      description: "Solo il tuo team può vederle.",
       placeholder: "Consegne solo entro mezzogiorno.",
     },
     isActive: {
@@ -283,7 +283,7 @@ export const translations: typeof enTranslations = {
       "Account della piattaforma senza scheda contatto: lo modifichi in Utenti.",
     bulkNoChange: "Scegli il campo da modificare.",
     validation: {
-      title: "Controlli i dati del contatto",
+      title: "Controlla i dati del contatto",
       description: "Alcuni campi mancano o hanno un formato errato.",
     },
     network: {
@@ -292,12 +292,12 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire i contatti.",
+      description: "Accedi per gestire i contatti.",
     },
     forbidden: {
       title: "Nessun accesso a questa azienda",
       description:
-        "Non fa parte di questa azienda oppure il Suo ruolo è di sola lettura.",
+        "Non fai parte di questa azienda o hai accesso in sola lettura.",
     },
     notFound: {
       title: "Contatto non trovato",
@@ -314,7 +314,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     conflict: {
       title: "Codice già in uso",
@@ -323,7 +323,7 @@ export const translations: typeof enTranslations = {
     invalidVat:
       "La partita IVA {{value}} non ha il formato previsto per il suo Paese.",
     invalidIban:
-      "L'IBAN {{value}} non supera il controllo. Verifichi eventuali errori di battitura.",
+      "L'IBAN {{value}} non è valido. Controlla di averlo scritto bene.",
     invalidEmail: "{{value}} non è un indirizzo e-mail valido.",
     invalidParent:
       "Il contatto principale deve essere un'azienda della stessa rubrica.",
@@ -339,17 +339,17 @@ export const translations: typeof enTranslations = {
     title: "Nuovo contatto",
     titleShort: "Nuovo contatto",
     description:
-      "Aggiunga un cliente, un fornitore, un referente o un indirizzo alla rubrica della Sua azienda.",
+      "Aggiungi un cliente, un fornitore, un referente o un indirizzo alla rubrica della tua azienda.",
     success: {
       title: "Contatto salvato",
-      description: "Ora può selezionarlo in preventivi, fatture e ordini.",
+      description: "Ora puoi selezionarlo in preventivi, fatture e ordini.",
     },
   },
   list: {
     title: "Contatti",
     titleShort: "Contatti",
     description:
-      "Clienti e fornitori della Sua azienda in un'unica rubrica. Cerchi per nome, codice, e-mail o partita IVA.",
+      "Tutti i clienti e i fornitori della tua azienda in un'unica rubrica. Cerca per nome, codice, email o partita IVA.",
     success: {
       title: "Contatti caricati",
       description: "La rubrica è aggiornata.",
@@ -379,7 +379,7 @@ export const translations: typeof enTranslations = {
     title: "Modifica i contatti selezionati",
     titleShort: "Modifica contatti",
     description:
-      "Imposti un campo su più contatti insieme: cliente o fornitore, valuta, termini di pagamento, listino, paese o lingua.",
+      "Modifica lo stesso campo per più contatti: cliente o fornitore, valuta, termini di pagamento, listino, paese o lingua.",
     success: {
       title: "Contatti aggiornati",
       description: "Per ogni contatto selezionato vede se è cambiato.",
@@ -393,7 +393,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Contatto archiviato",
       description:
-        "Non compare più negli elenchi di selezione. Può ripristinarlo in qualsiasi momento.",
+        "Il contatto non compare più negli elenchi di selezione. Puoi ripristinarlo quando vuoi.",
     },
     restored: {
       title: "Contatto ripristinato",
@@ -439,7 +439,7 @@ export const translations: typeof enTranslations = {
     retry: "Riprova",
     empty: "Ancora nessun contatto",
     emptyHint:
-      "Aggiunga il primo cliente o fornitore. Preventivi e fatture li prendono da qui.",
+      "Aggiungi il tuo primo cliente o fornitore. Potrai sceglierlo nei preventivi e nelle fatture.",
     noMatch: "Nessun contatto corrisponde ai filtri",
     clearFilters: "Rimuovi filtri",
     select: "Apri",

@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
     },
     notes: {
       label: "Notas internas",
-      description: "Solo las ve su equipo.",
+      description: "Solo las ve tu equipo.",
       placeholder: "Entregas solo por la mañana.",
     },
     isActive: {
@@ -284,20 +284,21 @@ export const translations: typeof enTranslations = {
       "Cuenta de la plataforma sin ficha de contacto: cámbiela en Usuarios.",
     bulkNoChange: "Elige el campo que quieras cambiar.",
     validation: {
-      title: "Revise los datos del contacto",
+      title: "Revisa los datos del contacto",
       description: "Faltan campos o alguno tiene un formato incorrecto.",
     },
     network: {
       title: "Conexión perdida",
-      description: "La solicitud no llegó al servidor. Inténtelo de nuevo.",
+      description: "La solicitud no llegó al servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para gestionar los contactos.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar tus contactos.",
     },
     forbidden: {
       title: "Sin acceso a esta empresa",
-      description: "No es miembro de esta empresa o su rol es de solo lectura.",
+      description:
+        "No eres miembro de esta empresa o solo tienes acceso de lectura.",
     },
     notFound: {
       title: "Contacto no encontrado",
@@ -305,7 +306,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "No se pudieron guardar los contactos",
-      description: "Error del servidor. Inténtelo de nuevo en unos momentos.",
+      description: "Error del servidor. Inténtalo de nuevo en unos momentos.",
     },
     unknown: {
       title: "Se ha producido un error",
@@ -313,7 +314,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero los cambios.",
+      description: "Guarda o descarta primero los cambios.",
     },
     conflict: {
       title: "Referencia ya en uso",
@@ -322,7 +323,7 @@ export const translations: typeof enTranslations = {
     invalidVat:
       "El NIF-IVA {{value}} no tiene el formato correcto para su país.",
     invalidIban:
-      "El IBAN {{value}} no supera la comprobación. Revise si hay errores de escritura.",
+      "El IBAN {{value}} no es válido. Comprueba que lo has escrito bien.",
     invalidEmail: "{{value}} no es una dirección de correo válida.",
     invalidParent:
       "El contacto principal debe ser una empresa de la misma agenda.",
@@ -338,18 +339,18 @@ export const translations: typeof enTranslations = {
     title: "Nuevo contacto",
     titleShort: "Nuevo contacto",
     description:
-      "Añada un cliente, un proveedor, una persona de contacto o una dirección a la agenda de su empresa.",
+      "Añade un cliente, un proveedor, una persona de contacto o una dirección a la agenda de tu empresa.",
     success: {
       title: "Contacto guardado",
       description:
-        "Ya puede seleccionarlo en presupuestos, facturas y pedidos.",
+        "Ya puedes seleccionarlo en presupuestos, facturas y pedidos.",
     },
   },
   list: {
     title: "Contactos",
     titleShort: "Contactos",
     description:
-      "Todos los clientes y proveedores de su empresa en una sola agenda. Busque por nombre, referencia, correo o NIF-IVA.",
+      "Todos los clientes y proveedores de tu empresa en una sola agenda. Busca por nombre, referencia, correo o NIF-IVA.",
     success: {
       title: "Contactos cargados",
       description: "La agenda está al día.",
@@ -393,7 +394,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Contacto archivado",
       description:
-        "Ya no aparece en los selectores. Puede restaurarlo cuando quiera.",
+        "Ya no aparece en los selectores. Puedes restaurarlo cuando quieras.",
     },
     restored: {
       title: "Contacto restaurado",
@@ -439,7 +440,7 @@ export const translations: typeof enTranslations = {
     retry: "Reintentar",
     empty: "Aún no hay contactos",
     emptyHint:
-      "Añada su primer cliente o proveedor. Los presupuestos y facturas los toman de aquí.",
+      "Añade tu primer cliente o proveedor. Podrás elegirlo al preparar presupuestos y facturas.",
     noMatch: "Ningún contacto coincide con estos filtros",
     clearFilters: "Quitar filtros",
     select: "Abrir",
