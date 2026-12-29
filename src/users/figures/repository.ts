@@ -87,7 +87,7 @@ export class UserFiguresRepository {
             {
               range: win,
               better: "higher",
-              note: t("widget.kpi.ofSignups", {
+              note: t("figures.ofSignups", {
                 count,
                 total: kpis.signups.value,
               }),

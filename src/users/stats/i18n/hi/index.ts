@@ -171,4 +171,18 @@ export const translations: typeof enTranslations = {
     title: "स्टैट्स तैयार",
     description: "यूज़र स्टैटिस्टिक्स की गणना हो गई",
   },
+  figures: {
+    title: "असली लोगों के अकाउंट",
+    verifiedRate: "ईमेल कन्फ़र्म करने वाले लोग",
+    activatedRate: "क्रेडिट इस्तेमाल करने वाले नए लोग",
+    paidConversion: "भुगतान करने वाले नए लोग",
+    activeAccounts: "क्रेडिट इस्तेमाल करने वाले अकाउंट",
+    freeBurn: "कभी भुगतान न करने वालों के खर्च किए क्रेडिट",
+    bannedSignups: "नए अकाउंट जो अब बैन हैं",
+    signupOutcomes: "आज की स्थिति के हिसाब से नए लोग",
+    activity: "समय के साथ क्रेडिट इस्तेमाल करने वाले अकाउंट",
+    byLocale: "भाषा के हिसाब से नए लोग",
+    freeBurners: "बिना भुगतान सबसे ज़्यादा क्रेडिट",
+    ofSignups: "{{total}} नए लोगों में से {{count}}, एडमिन और टेस्ट अकाउंट छोड़कर",
+  },
 };

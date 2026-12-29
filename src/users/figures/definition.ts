@@ -23,8 +23,8 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["users", "figures"],
   aliases: [USER_FIGURES_ALIAS],
-  title: "title",
-  titleShort: "titleShort",
+  title: "figures.title",
+  titleShort: "figures.title",
   description: "description",
   icon: "users",
   category: "account",
@@ -40,37 +40,37 @@ const { GET } = createEndpoint({
     children: {
       ...analyticsSourceFields,
       verifiedRate: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.kpi.verifiedRate",
+        label: "figures.verifiedRate",
       }),
       activatedRate: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.kpi.activatedRate",
+        label: "figures.activatedRate",
       }),
       paidConversion: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.kpi.paidConversion",
+        label: "figures.paidConversion",
       }),
       activeAccounts: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.kpi.activeUsers",
+        label: "figures.activeAccounts",
       }),
       freeBurn: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.kpi.freeBurn",
+        label: "figures.freeBurn",
       }),
       bannedSignups: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.kpi.banned",
+        label: "figures.bannedSignups",
       }),
       signupOutcomes: senseFigureField(scopedTranslation, "series", {
-        label: "response.signupTrend",
+        label: "figures.signupOutcomes",
       }),
       activity: senseFigureField(scopedTranslation, "series", {
-        label: "response.activityTrend",
+        label: "figures.activity",
       }),
       byPlan: senseFigureField(scopedTranslation, "groups", {
         label: "widget.charts.byPlan",
       }),
       byLocale: senseFigureField(scopedTranslation, "groups", {
-        label: "widget.charts.byLocale",
+        label: "figures.byLocale",
       }),
       freeBurners: senseFigureField(scopedTranslation, "groups", {
-        label: "widget.charts.freeBurners",
+        label: "figures.freeBurners",
       }),
     },
   }),

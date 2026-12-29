@@ -177,4 +177,19 @@ export const translations: typeof enTranslations = {
     title: "Štatistiky sú pripravené",
     description: "Štatistiky používateľov sa vypočítali",
   },
+  figures: {
+    title: "Účty skutočných ľudí",
+    verifiedRate: "Ľudia s potvrdeným e-mailom",
+    activatedRate: "Noví ľudia, ktorí minuli kredity",
+    paidConversion: "Noví ľudia, ktorí zaplatili",
+    activeAccounts: "Účty, ktoré minuli kredity",
+    freeBurn: "Kredity ľudí, ktorí nikdy nezaplatili",
+    bannedSignups: "Nové účty, medzitým zablokované",
+    signupOutcomes: "Noví ľudia podľa dnešného stavu",
+    activity: "Účty míňajúce kredity v čase",
+    byLocale: "Noví ľudia podľa jazyka",
+    freeBurners: "Najviac kreditov bez platenia",
+    ofSignups:
+      "{{count}} z {{total}} nových ľudí, bez správcov a testovacích účtov",
+  },
 };
