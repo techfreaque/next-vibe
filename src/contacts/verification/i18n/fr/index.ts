@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     items: "Résultats de vérification",
     warnings: "Alertes",
+    finding: "Anomalie",
   },
   placeholders: {
     olderThanDays: "30",
@@ -127,13 +128,17 @@ export const translations: typeof enTranslations = {
     description:
       "Derniers résultats des registres publics pour vos clients et fournisseurs, alertes en tête.",
     success: "Résultats chargés",
-    empty:
-      "Aucun contact vérifié pour l'instant. Ouvrez un contact et lancez les vérifications.",
-    pickCompany: "Choisissez une entreprise pour voir ses résultats.",
+    empty: "Aucun contact vérifié pour l'instant",
+    emptyHint:
+      "Vérifiez un client ou un fournisseur dans les registres publics de son pays.",
     recheckAction: "Revérifier les fournisseurs",
     verifyAction: "Vérifier un contact",
-    allStatuses: "Tous les résultats",
-    allKinds: "Toutes les vérifications",
+  },
+  record: {
+    title: "Contact dans les registres",
+    description: "La dernière réponse de chaque registre public.",
+    openContact: "Ouvrir le contact",
+    checkAgain: "Revérifier",
   },
   recheck: {
     title: "Revérifier les fournisseurs dans les registres publics",

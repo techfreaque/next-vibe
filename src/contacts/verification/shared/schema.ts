@@ -14,6 +14,9 @@ import {
   VerificationStatusDB,
 } from "../enum";
 
+/** Most rows one list returns (latest result per contact and check). */
+export const VERIFICATION_LIST_MAX = 2000;
+
 /** Warning codes; each one has a sentence under `warnings.<code>`. */
 export const VERIFICATION_WARNINGS = [
   "unpublishedIban",

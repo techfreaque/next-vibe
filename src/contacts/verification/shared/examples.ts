@@ -72,3 +72,18 @@ export const EXAMPLE_RESULTS: VerificationResultDto[] = [
     },
   },
 ];
+
+/** The saved results as list rows, with the finding in words. */
+export const EXAMPLE_LIST_ITEMS = EXAMPLE_RESULTS.flatMap((item) =>
+  item.id === null
+    ? []
+    : [
+        {
+          ...item,
+          id: item.id,
+          finding: item.details.warnings?.length
+            ? "The bank account is not on the published list."
+            : null,
+        },
+      ],
+);

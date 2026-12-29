@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
     total: "Gesamt",
     items: "Prüfergebnisse",
     warnings: "Warnungen",
+    finding: "Auffälligkeit",
   },
   placeholders: {
     olderThanDays: "30",
@@ -99,7 +100,7 @@ export const translations: typeof enTranslations = {
   },
   warnings: {
     unpublishedIban:
-      "Das Bankkonto dieses Kontakts steht nicht auf der veröffentlichten Liste. Zahlen Sie darauf, haften Sie unter Umständen für die Umsatzsteuer des Lieferanten.",
+      "Das Bankkonto dieses Kontakts steht nicht auf der veröffentlichten Liste. Zahlst du darauf, haftest du unter Umständen für die Umsatzsteuer des Lieferanten.",
     unreliablePayer:
       "Das Finanzamt führt diesen Lieferanten als unzuverlässigen Umsatzsteuerzahler.",
     terminated: "Laut Register ist dieses Unternehmen aufgelöst.",
@@ -109,7 +110,7 @@ export const translations: typeof enTranslations = {
     noRecentStatement:
       "Für die letzten zwei Jahre wurde kein Jahresabschluss hinterlegt.",
     nameMismatch:
-      "Der Name im Register weicht vom Kontaktnamen ab. Prüfen Sie, ob es das richtige Unternehmen ist.",
+      "Der Name im Register weicht vom Kontaktnamen ab. Prüfe, ob es das richtige Unternehmen ist.",
   },
   check: {
     title: "Kontakt in öffentlichen Registern prüfen",
@@ -124,16 +125,19 @@ export const translations: typeof enTranslations = {
     title: "Registerprüfung der Kontakte",
     titleShort: "Prüfergebnisse",
     description:
-      "Letzte Registerergebnisse Ihrer Kunden und Lieferanten, Warnungen zuerst.",
+      "Was die Register zuletzt zu deinen Kunden und Lieferanten gemeldet haben, Warnungen zuerst.",
     success: "Ergebnisse geladen",
-    empty:
-      "Noch kein Kontakt geprüft. Öffnen Sie einen Kontakt und starten Sie die Prüfung.",
-    pickCompany:
-      "Wählen Sie ein Unternehmen, um seine Prüfergebnisse zu sehen.",
+    empty: "Noch kein Kontakt geprüft",
+    emptyHint:
+      "Prüfe einen Kunden oder Lieferanten in den öffentlichen Registern seines Landes.",
     recheckAction: "Lieferanten neu prüfen",
     verifyAction: "Kontakt prüfen",
-    allStatuses: "Alle Ergebnisse",
-    allKinds: "Alle Prüfungen",
+  },
+  record: {
+    title: "Registerprüfung eines Kontakts",
+    description: "Was jedes Register zuletzt gemeldet hat.",
+    openContact: "Kontakt öffnen",
+    checkAgain: "Erneut prüfen",
   },
   recheck: {
     title: "Lieferanten in öffentlichen Registern neu prüfen",
@@ -146,16 +150,15 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description: "Prüfen Sie die Felder und versuchen Sie es erneut.",
+      description: "Prüfe die Felder und versuche es erneut.",
     },
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um Kontakte zu prüfen.",
+      description: "Melde dich an, um Kontakte zu prüfen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description:
-        "Sie haben keine Berechtigung für die Kontakte dieses Unternehmens.",
+      description: "Du darfst die Kontakte dieses Unternehmens nicht sehen.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -164,11 +167,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Konflikt",
       description:
-        "Die Daten wurden zwischenzeitlich geändert. Laden Sie neu und versuchen Sie es erneut.",
+        "Jemand hat die Daten inzwischen geändert. Lade neu und versuche es noch einmal.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuche es erneut.",
     },
     server: {
       title: "Serverfehler",
@@ -181,7 +184,7 @@ export const translations: typeof enTranslations = {
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
       description:
-        "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
+        "Speichere oder verwirf deine Änderungen, bevor du die Seite verlässt.",
     },
     partnerNotFound: "Der Kontakt wurde in diesem Unternehmen nicht gefunden.",
   },

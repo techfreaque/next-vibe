@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     items: "Resultados de verificación",
     warnings: "Avisos",
+    finding: "Incidencia",
   },
   placeholders: {
     olderThanDays: "30",
@@ -126,13 +127,17 @@ export const translations: typeof enTranslations = {
     description:
       "Últimos resultados de los registros públicos para tus clientes y proveedores, con los avisos primero.",
     success: "Resultados cargados",
-    empty:
-      "Aún no se ha comprobado ningún contacto. Abre un contacto y lanza las comprobaciones.",
-    pickCompany: "Elige una empresa para ver sus resultados.",
+    empty: "Aún no has comprobado ningún contacto",
+    emptyHint:
+      "Comprueba un cliente o proveedor en los registros públicos de su país.",
     recheckAction: "Volver a comprobar proveedores",
     verifyAction: "Comprobar un contacto",
-    allStatuses: "Todos los resultados",
-    allKinds: "Todas las comprobaciones",
+  },
+  record: {
+    title: "Contacto en los registros",
+    description: "La última respuesta de cada registro público.",
+    openContact: "Abrir contacto",
+    checkAgain: "Volver a comprobar",
   },
   recheck: {
     title: "Volver a comprobar proveedores en registros públicos",

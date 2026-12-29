@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
     total: "कुल",
     items: "जांच के नतीजे",
     warnings: "चेतावनियां",
+    finding: "क्या मिला",
   },
   placeholders: {
     olderThanDays: "30",
@@ -119,12 +120,16 @@ export const translations: typeof enTranslations = {
     description:
       "आपके ग्राहकों और सप्लायरों के ताज़ा सरकारी रजिस्टर नतीजे, चेतावनियां सबसे ऊपर।",
     success: "नतीजे लोड हुए",
-    empty: "अभी कोई संपर्क जांचा नहीं गया। कोई संपर्क खोलें और जांच चलाएं।",
-    pickCompany: "नतीजे देखने के लिए कंपनी चुनें।",
+    empty: "अभी कोई संपर्क जांचा नहीं गया",
+    emptyHint: "किसी ग्राहक या सप्लायर को उसके देश के सरकारी रजिस्टरों में जांचें।",
     recheckAction: "सप्लायर दोबारा जांचें",
     verifyAction: "संपर्क जांचें",
-    allStatuses: "सभी नतीजे",
-    allKinds: "सभी जांचें",
+  },
+  record: {
+    title: "संपर्क की रजिस्टर जांच",
+    description: "हर सरकारी रजिस्टर का सबसे नया जवाब।",
+    openContact: "संपर्क खोलें",
+    checkAgain: "फिर से जांचें",
   },
   recheck: {
     title: "सरकारी रजिस्टर में सप्लायर दोबारा जांचें",

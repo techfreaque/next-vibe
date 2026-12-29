@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
     total: "Spolu",
     items: "Výsledky overenia",
     warnings: "Upozornenia",
+    finding: "Zistenie",
   },
   placeholders: {
     olderThanDays: "30",
@@ -125,13 +126,17 @@ export const translations: typeof enTranslations = {
     description:
       "Posledné výsledky z verejných registrov pre vašich odberateľov a dodávateľov, upozornenia navrchu.",
     success: "Výsledky načítané",
-    empty:
-      "Zatiaľ nie je overený žiadny kontakt. Otvorte kontakt a spustite kontroly.",
-    pickCompany: "Vyberte firmu, aby ste videli jej výsledky overenia.",
+    empty: "Zatiaľ nie je overený žiadny kontakt",
+    emptyHint:
+      "Overte odberateľa alebo dodávateľa vo verejných registroch jeho krajiny.",
     recheckAction: "Znova overiť dodávateľov",
     verifyAction: "Overiť kontakt",
-    allStatuses: "Všetky výsledky",
-    allKinds: "Všetky kontroly",
+  },
+  record: {
+    title: "Kontakt v registroch",
+    description: "Posledná odpoveď každého verejného registra.",
+    openContact: "Otvoriť kontakt",
+    checkAgain: "Overiť znova",
   },
   recheck: {
     title: "Znova overiť dodávateľov vo verejných registroch",
