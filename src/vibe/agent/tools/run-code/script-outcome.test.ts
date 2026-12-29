@@ -40,11 +40,19 @@ describe("run_code script outcome", () => {
     }
   });
 
-  it("reports only known top-level names for missing imports", () => {
+  it("distinguishes missing roots and submodules without logging private names", () => {
     expect(sandboxGap(trace("ModuleNotFoundError: No module named 'pypdf.crypto'")))
-      .toEqual({ kind: "module", knownMissingModule: "pypdf" });
+      .toEqual({
+        kind: "module",
+        knownMissingModule: "pypdf",
+        missingImportScope: "submodule",
+      });
     expect(sandboxGap(trace("ModuleNotFoundError: No module named 'private_helper'")))
-      .toEqual({ kind: "module", knownMissingModule: null });
+      .toEqual({
+        kind: "module",
+        knownMissingModule: null,
+        missingImportScope: "root",
+      });
   });
 
   it("classifies the initiating traceback frame without retaining paths", () => {

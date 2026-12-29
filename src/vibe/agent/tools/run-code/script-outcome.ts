@@ -21,7 +21,11 @@ import { isKnownPythonModule } from "./stop-evidence";
 /** What the sandbox does not have. Fixed names, never text of the script. */
 type SandboxGap =
   | { kind: "process" | "network" | "thread" | "font" }
-  | { kind: "module"; knownMissingModule: string | null };
+  | {
+      kind: "module";
+      knownMissingModule: string | null;
+      missingImportScope: "root" | "submodule" | null;
+    };
 
 /** The exception line that ends a traceback: `ValueError: ...`. */
 function exceptionLine(error: string): string {
@@ -74,13 +78,19 @@ export function sandboxGap(error: string | null): SandboxGap | null {
   if (!line.startsWith("ModuleNotFoundError: ")) {
     return null;
   }
-  const top =
-    /^ModuleNotFoundError: No module named '([A-Za-z_]\w*)(?:\.\w+)*'/.exec(
+  const missingImport =
+    /^ModuleNotFoundError: No module named '([A-Za-z_]\w*)((?:\.\w+)*)'/.exec(
       line,
-    )?.[1];
+    );
+  const root = missingImport?.[1];
   return {
     kind: "module",
-    knownMissingModule: top && isKnownPythonModule(top) ? top : null,
+    knownMissingModule: root && isKnownPythonModule(root) ? root : null,
+    missingImportScope: missingImport
+      ? missingImport[2]
+        ? "submodule"
+        : "root"
+      : null,
   };
 }
 

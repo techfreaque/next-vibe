@@ -474,6 +474,12 @@ export class RunCodeRepository {
           gap: gap.kind,
           knownMissingModule:
             gap.kind === "module" ? gap.knownMissingModule : null,
+          missingImportScope:
+            gap.kind === "module" ? gap.missingImportScope : null,
+          loaderReportedRootName:
+            gap.kind === "module" && gap.knownMissingModule !== null
+              ? result.packages.includes(gap.knownMissingModule)
+              : null,
           caller: sandboxGapCaller(result.error),
           platform,
           incognito,
