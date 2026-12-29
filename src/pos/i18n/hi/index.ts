@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "सेशन ऑर्डर पर वापस",
-    receiptTitle: "रसीद",
     amountDue: "बकाया रकम",
     ledgerCurrencyMismatch:
       "यह ऑर्डर कंपनी के लेजर से अलग करेंसी में है। पेमेंट लेने से पहले लेजर की करेंसी वाला टर्मिनल या ऑर्डर इस्तेमाल करें।",
@@ -270,6 +268,29 @@ export const translations: typeof enTranslations = {
         createdAt: "बनाया गया",
       },
     },
+  },
+
+  terminalUpdate: {
+    title: "टिल बदलें",
+    description: "नाम, जगह, नकद अकाउंट या वेयरहाउस बदलें, या टिल बंद कर दें।",
+    active: "इस्तेमाल में",
+    activeHint:
+      "इसे हटा दें तो कोई इस टिल को नहीं खोल पाएगा। इसकी बिक्री और शिफ़्ट बनी रहेंगी।",
+    save: "टिल सेव करें",
+    saved: "टिल सेव हो गया",
+    openShift: "पहले इस टिल की खुली शिफ़्ट बंद करें।",
+    switchedOff: "यह टिल इस्तेमाल में नहीं है।",
+    notSaved: "टिल सेव नहीं हुआ",
+    adminsOnly: "सिर्फ़ कंपनी के एडमिन टिल बदल सकते हैं।",
+  },
+
+  shiftList: {
+    title: "शिफ़्ट",
+    description: "टिल की हर शिफ़्ट: किसने बेचा, कितना बेचा और नकद सही था या नहीं।",
+    salesTotal: "बिक्री",
+    difference: "नकद का अंतर",
+    empty: "अभी कोई शिफ़्ट नहीं",
+    emptyHint: "टिल खोलें, उसकी शिफ़्ट यहाँ दिखेगी।",
   },
 
   // Session open

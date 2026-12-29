@@ -3,7 +3,7 @@ export const translations = {
   tags: {
     pos: "POS",
     terminal: "Terminal",
-    session: "Session",
+    session: "Shift",
     order: "Order",
     payment: "Payment",
     create: "Create",
@@ -20,7 +20,7 @@ export const translations = {
   endpointCategories: {
     pos: "Point of Sale",
     terminals: "Terminals",
-    sessions: "Sessions",
+    sessions: "Shifts",
     orders: "Orders",
   },
   enums: {
@@ -43,8 +43,6 @@ export const translations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Back to session orders",
-    receiptTitle: "Receipt",
     amountDue: "Amount due",
     ledgerCurrencyMismatch:
       "This order uses a different currency from the company ledger. Use a terminal or order in the ledger currency before taking payment.",
@@ -275,6 +273,31 @@ export const translations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Edit till",
+    description:
+      "Change the name, the place, the cash account or the warehouse, or switch the till off.",
+    active: "In use",
+    activeHint:
+      "Switch it off and nobody can open it. Its sales and shifts stay.",
+    save: "Save till",
+    saved: "Till saved",
+    openShift: "Close the shift of this till first.",
+    switchedOff: "This till is switched off.",
+    notSaved: "Till not saved",
+    adminsOnly: "Only company admins can change tills.",
+  },
+
+  shiftList: {
+    title: "Shifts",
+    description:
+      "Every time a till was open: who sold, how much, and whether the cash was right.",
+    salesTotal: "Sales",
+    difference: "Cash difference",
+    empty: "No shifts yet",
+    emptyHint: "Open a till and its shift appears here.",
+  },
+
   // Session open
   sessionOpen: {
     post: {
@@ -371,18 +394,18 @@ export const translations = {
         "Cash payments in another currency need reconciliation before this drawer can close.",
       title: "Close till",
       titleShort: "Close till",
-      description: "Close a cashier session and record the closing float.",
+      description: "Close a shift and record the closing float.",
       widget: {
         openCashDifference: "Open the cash difference entry",
         backToTerminals: "Back",
-        sessionSummary: "Session summary",
+        sessionSummary: "Shift summary",
         terminal: "Terminal",
         openedAt: "Opened at",
         orderCount: "Orders: {{count}}",
         sessionRevenue: "Revenue",
         floatHint: "Count every note and coin in the drawer.",
         reconciliation: "End of day",
-        sessionReady: "Session",
+        sessionReady: "Shift",
         active: "Active",
         openingFloat: "Opening float",
         cashSales: "Cash sales",
@@ -401,7 +424,7 @@ export const translations = {
         noOpenTills: "All tills are closed",
         backToPos: "Back to POS",
       },
-      sessionId: { label: "Session ID", description: "Session to close" },
+      sessionId: { label: "Shift", description: "Shift to close" },
       closingFloat: {
         label: "Counted cash",
         description: "Cash counted in drawer at close",
@@ -414,19 +437,19 @@ export const translations = {
         },
         unauthorized: {
           title: "Not signed in",
-          description: "Sign in to close a session",
+          description: "Sign in to close a shift",
         },
         forbidden: {
           title: "Access denied",
-          description: "You can only close your own session",
+          description: "You can only close your own shift",
         },
         conflict: {
-          title: "Session already closed",
-          description: "This session is already closed",
+          title: "Shift already closed",
+          description: "This shift is already closed",
         },
         server: {
           title: "Server error",
-          description: "Failed to close session",
+          description: "Failed to close shift",
         },
         unknown: {
           title: "Unknown error",
@@ -437,8 +460,8 @@ export const translations = {
           description: "Check your connection and try again",
         },
         notFound: {
-          title: "Session not found",
-          description: "Session does not exist",
+          title: "Shift not found",
+          description: "Shift does not exist",
         },
         unsavedChanges: {
           title: "Unsaved changes",
@@ -446,12 +469,12 @@ export const translations = {
         },
       },
       success: {
-        title: "Session closed",
-        description: "Session closed successfully",
+        title: "Shift closed",
+        description: "Shift closed successfully",
       },
       response: {
         cashDifferenceEntry: "Cash difference entry",
-        id: "Session ID",
+        id: "Shift",
         status: "Status",
         closedAt: "Closed at",
         closingFloat: "Closing float",
@@ -572,7 +595,7 @@ export const translations = {
       },
       sessionId: {
         label: "Till",
-        description: "Session to create the order in",
+        description: "Shift to create the order in",
       },
       customerId: {
         label: "Customer",
@@ -594,11 +617,11 @@ export const translations = {
         },
         forbidden: {
           title: "Access denied",
-          description: "No access to this session",
+          description: "No access to this shift",
         },
         conflict: {
-          title: "Session closed",
-          description: "Cannot create orders in a closed session",
+          title: "Shift closed",
+          description: "Cannot create orders in a closed shift",
         },
         server: {
           title: "Server error",
@@ -613,8 +636,8 @@ export const translations = {
           description: "Check your connection and try again",
         },
         notFound: {
-          title: "Session not found",
-          description: "Session does not exist",
+          title: "Shift not found",
+          description: "Shift does not exist",
         },
         unsavedChanges: {
           title: "Unsaved changes",
@@ -628,7 +651,7 @@ export const translations = {
       response: {
         id: "Order ID",
         orderNumber: "Order Number",
-        sessionId: "Session ID",
+        sessionId: "Shift",
         status: "Status",
         currency: "Currency",
         total: "Total",
@@ -980,7 +1003,7 @@ export const translations = {
       response: {
         id: "Order ID",
         orderNumber: "Order Number",
-        sessionId: "Session ID",
+        sessionId: "Shift",
         customerId: "Customer ID",
         status: "Status",
         currency: "Currency",
@@ -1018,7 +1041,7 @@ export const translations = {
       widget: {
         title: "Sales and receipts",
         subtitleAll: "Every till sale, newest first.",
-        subtitleSession: "Sales of this till session, newest first.",
+        subtitleSession: "Sales of this shift, newest first.",
         openRegister: "Open register",
         colSale: "Sale",
         colTime: "Time (UTC)",
@@ -1039,9 +1062,9 @@ export const translations = {
         emptyHint: "Sales rung up at a till show up here with their receipt.",
         back: "Back",
         backToTerminals: "Back to terminals",
-        selectSession: "Select a session",
-        selectSessionHint: "Enter a session ID to view its orders.",
-        sessionTotal: "Session total",
+        selectSession: "Select a shift",
+        selectSessionHint: "Enter a shift ID to view its orders.",
+        sessionTotal: "Shift total",
         filterAll: "All",
         loading: "Loading orders...",
         ordersTotal: "orders",
@@ -1052,8 +1075,8 @@ export const translations = {
         description: "Company whose till sales to list",
       },
       sessionId: {
-        label: "Session ID",
-        description: "Session to list orders for",
+        label: "Shift",
+        description: "Shift to list orders for",
       },
       status: {
         label: "Status",
@@ -1076,7 +1099,7 @@ export const translations = {
         },
         forbidden: {
           title: "Access denied",
-          description: "No access to this session",
+          description: "No access to this shift",
         },
         conflict: { title: "Conflict", description: "Data conflict" },
         server: { title: "Server error", description: "Failed to list orders" },
@@ -1089,8 +1112,8 @@ export const translations = {
           description: "Check your connection and try again",
         },
         notFound: {
-          title: "Session not found",
-          description: "Session does not exist",
+          title: "Shift not found",
+          description: "Shift does not exist",
         },
         unsavedChanges: {
           title: "Unsaved changes",
@@ -1103,7 +1126,7 @@ export const translations = {
         count: "Total",
         id: "Order ID",
         orderNumber: "Receipt",
-        sessionId: "Session ID",
+        sessionId: "Shift",
         status: "Status",
         currency: "Currency",
         total: "Total",

@@ -44,8 +44,6 @@ export const translations: typeof enTranslations = {
   },
 
   workflow: {
-    backToSessionOrders: "Wróć do zamówień sesji",
-    receiptTitle: "Paragon",
     amountDue: "Do zapłaty",
     ledgerCurrencyMismatch:
       "Waluta zamówienia różni się od waluty ksiąg. Przed przyjęciem płatności użyj kasy lub zamówienia w walucie ksiąg.",
@@ -274,6 +272,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Edytuj kasę",
+    description:
+      "Zmień nazwę, miejsce, konto kasowe lub magazyn albo wyłącz kasę.",
+    active: "W użyciu",
+    activeHint:
+      "Wyłączonej kasy nikt nie otworzy. Jej sprzedaż i zmiany zostają.",
+    save: "Zapisz kasę",
+    saved: "Kasa zapisana",
+    openShift: "Najpierw zamknij otwartą zmianę na tej kasie.",
+    switchedOff: "Ta kasa jest wyłączona.",
+    notSaved: "Nie zapisano kasy",
+    adminsOnly: "Tylko administratorzy firmy mogą zmieniać kasy.",
+  },
+
+  shiftList: {
+    title: "Zmiany",
+    description:
+      "Każda zmiana na kasie: kto sprzedawał, za ile i czy gotówka się zgadzała.",
+    salesTotal: "Sprzedaż",
+    difference: "Różnica kasowa",
+    empty: "Nie ma jeszcze zmian",
+    emptyHint: "Otwórz kasę, a zmiana pojawi się tutaj.",
+  },
+
   sessionOpen: {
     post: {
       title: "Otwórz kasę",
@@ -366,8 +389,8 @@ export const translations: typeof enTranslations = {
         "Nie udało się zaksięgować różnicy kasowej. Sprawdź otwarty okres księgowy, konto kasy tej szuflady oraz konto kosztów i przychodów na różnice kasowe.",
       mixedCash:
         "Przed zamknięciem kasy rozlicz płatności gotówkowe w innej walucie.",
-      title: "Zamknij sesję",
-      titleShort: "Zamknij sesję",
+      title: "Zamknij kasę",
+      titleShort: "Zamknij kasę",
       description: "Zamknij sesję kasjera i zarejestruj stan końcowy kasy.",
       widget: {
         openCashDifference: "Otwórz zapis różnicy kasowej",

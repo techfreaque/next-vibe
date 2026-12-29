@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Torna agli ordini della sessione",
-    receiptTitle: "Ricevuta",
     amountDue: "Importo da incassare",
     ledgerCurrencyMismatch:
       "La valuta dell’ordine è diversa da quella contabile. Prima di incassare usa una cassa o un ordine nella valuta contabile.",
@@ -279,6 +277,32 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Modifica cassa",
+    description:
+      "Cambia nome, posizione, conto cassa o magazzino, oppure disattiva la cassa.",
+    active: "In uso",
+    activeHint:
+      "Nessuno può aprire una cassa disattivata. Vendite e turni restano.",
+    save: "Salva cassa",
+    saved: "Cassa salvata",
+    openShift: "Chiudi prima il turno aperto di questa cassa.",
+    switchedOff: "Questa cassa è disattivata.",
+    notSaved: "Cassa non salvata",
+    adminsOnly:
+      "Solo gli amministratori dell'azienda possono modificare le casse.",
+  },
+
+  shiftList: {
+    title: "Turni",
+    description:
+      "Ogni turno di cassa: chi ha venduto, quanto e se i contanti tornavano.",
+    salesTotal: "Vendite",
+    difference: "Differenza di cassa",
+    empty: "Ancora nessun turno",
+    emptyHint: "Apri una cassa e il suo turno comparirà qui.",
+  },
+
   // Session open
   sessionOpen: {
     post: {
@@ -373,8 +397,8 @@ export const translations: typeof enTranslations = {
         "Impossibile registrare la differenza di cassa. Controlla il periodo contabile aperto, il conto cassa del cassetto e un conto di costo e di ricavo per le differenze di cassa.",
       mixedCash:
         "Prima di chiudere la cassa, riconcilia i pagamenti in contanti in altre valute.",
-      title: "Sessione chiusa",
-      titleShort: "Sessione chiusa",
+      title: "Chiudi cassa",
+      titleShort: "Chiudi cassa",
       description:
         "Chiudere una sessione di cassiere e registrare il galleggiante di chiusura.",
       widget: {

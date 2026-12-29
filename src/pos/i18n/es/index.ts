@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Volver a los pedidos de la sesión",
-    receiptTitle: "Recibo",
     amountDue: "Importe pendiente",
     ledgerCurrencyMismatch:
       "La moneda del pedido difiere de la moneda contable. Usa una caja o un pedido en la moneda contable antes de cobrar.",
@@ -274,6 +272,32 @@ export const translations: typeof enTranslations = {
         createdAt: "Creada",
       },
     },
+  },
+
+  terminalUpdate: {
+    title: "Editar caja",
+    description:
+      "Cambie el nombre, el lugar, la cuenta de efectivo o el almacén, o desactive la caja.",
+    active: "En uso",
+    activeHint:
+      "Nadie puede abrir una caja desactivada. Sus ventas y turnos se conservan.",
+    save: "Guardar caja",
+    saved: "Caja guardada",
+    openShift: "Cierre primero el turno abierto de esta caja.",
+    switchedOff: "Esta caja está desactivada.",
+    notSaved: "No se guardó la caja",
+    adminsOnly:
+      "Solo los administradores de la empresa pueden cambiar las cajas.",
+  },
+
+  shiftList: {
+    title: "Turnos",
+    description:
+      "Cada turno de caja: quién vendió, cuánto y si cuadró el efectivo.",
+    salesTotal: "Ventas",
+    difference: "Diferencia de caja",
+    empty: "Todavía no hay turnos",
+    emptyHint: "Abra una caja y su turno aparecerá aquí.",
   },
 
   // Session open

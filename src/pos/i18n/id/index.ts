@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Kembali ke pesanan sesi",
-    receiptTitle: "Struk",
     amountDue: "Sisa tagihan",
     ledgerCurrencyMismatch:
       "Mata uang pesanan ini berbeda dari mata uang buku besar perusahaan. Gunakan terminal atau pesanan dengan mata uang buku besar sebelum menerima pembayaran.",
@@ -280,6 +278,31 @@ export const translations: typeof enTranslations = {
         createdAt: "Dibuat",
       },
     },
+  },
+
+  terminalUpdate: {
+    title: "Ubah kasir",
+    description:
+      "Ubah nama, lokasi, akun kas, atau gudang, atau nonaktifkan kasir.",
+    active: "Dipakai",
+    activeHint:
+      "Kasir yang nonaktif tidak bisa dibuka siapa pun. Penjualan dan sifnya tetap tersimpan.",
+    save: "Simpan kasir",
+    saved: "Kasir tersimpan",
+    openShift: "Tutup dulu sif yang masih terbuka di kasir ini.",
+    switchedOff: "Kasir ini nonaktif.",
+    notSaved: "Kasir tidak tersimpan",
+    adminsOnly: "Hanya admin perusahaan yang bisa mengubah kasir.",
+  },
+
+  shiftList: {
+    title: "Sif",
+    description:
+      "Setiap sif kasir: siapa yang menjual, berapa, dan apakah uang tunainya cocok.",
+    salesTotal: "Penjualan",
+    difference: "Selisih kas",
+    empty: "Belum ada sif",
+    emptyHint: "Buka kasir dan sifnya akan muncul di sini.",
   },
 
   // Session open

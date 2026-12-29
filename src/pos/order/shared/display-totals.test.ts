@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { PosOrderStatus } from "../enum";
+import { PosOrderStatus } from "../../enum";
 import { cashChangeDue, orderTotalsByCurrency } from "./display-totals";
 
 test("cash change uses the remaining balance, including retained cash from prior tenders", () => {

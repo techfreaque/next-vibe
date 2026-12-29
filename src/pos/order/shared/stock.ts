@@ -21,7 +21,7 @@ import {
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
 
-import { posOrderItems } from "../db";
+import { posOrderItems } from "../../db";
 
 export function roundCogsAmount(amount: number): number {
   return Math.round(amount * 100) / 100;

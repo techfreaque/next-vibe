@@ -28,8 +28,8 @@ import {
   PosOrderStatusDB,
   PosPaymentMethodDB,
 } from "../../../enum";
-import { formatPosSettlement } from "../../format-settlement";
-import { isPosMinorUnitAmount } from "../../settlement-amounts";
+import { formatPosSettlement } from "../../shared/format-settlement";
+import { isPosMinorUnitAmount } from "../../shared/settlement-amounts";
 import type definition from "./definition";
 
 function statusVariant(status: string): StatusPillVariant {
@@ -116,17 +116,6 @@ export function PosOrderGetWidget({
     return key ? t(key) : method;
   };
 
-  const openSessionOrders = (): void => {
-    void import("../../list/definition").then((def) =>
-      navigation.push(def.default.GET, {
-        data: {
-          input: { sessionId: order.sessionId, status: undefined },
-          page: 1,
-          pageSize: 50,
-        },
-      }),
-    );
-  };
   const openRegister = (): void => {
     void import("../../../session/[sessionId]/register/definition").then(
       (def) =>
@@ -157,21 +146,17 @@ export function PosOrderGetWidget({
 
   return (
     <WidgetShell layout="page" className="mx-auto max-w-3xl">
-      {!navigation.canGoBack ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="-ml-1 gap-1.5 self-start"
-          onClick={openSessionOrders}
-        >
-          <ChevronLeft className="h-4 w-4" />
-          {t("workflow.backToSessionOrders")}
-        </Button>
-      ) : null}
       <WidgetHeader
-        title={t(isCompleted ? "workflow.receiptTitle" : "orderGet.get.title")}
-        subtitle={order.terminalName}
+        title={order.orderNumber}
+        subtitle={[
+          order.terminalName,
+          new Date(order.completedAt ?? order.createdAt).toLocaleString(
+            intlLocale,
+            { dateStyle: "medium", timeStyle: "short" },
+          ),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         size="page"
         backButton={back}
         titleAccessory={
@@ -190,25 +175,6 @@ export function PosOrderGetWidget({
           ) : undefined
         }
       />
-      <Div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <Span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">
-          #{order.orderNumber}
-        </Span>
-        <Span className="text-sm text-muted-foreground tabular-nums">
-          {new Date(order.completedAt ?? order.createdAt).toLocaleString(
-            intlLocale,
-            {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-              timeZone: "UTC",
-              timeZoneName: "short",
-              hour: "2-digit",
-              minute: "2-digit",
-            },
-          )}
-        </Span>
-      </Div>
       <FormAlertWidget field={{}} />
 
       {isCompleted ? (

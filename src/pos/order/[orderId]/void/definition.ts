@@ -24,7 +24,7 @@ import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { PosOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { refreshPosOrder, refreshPosRegister } from "../../refresh";
+import { refreshPosOrder, refreshPosRegister } from "../../shared/refresh";
 
 const PosOrderVoidWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosOrderVoidWidget })),

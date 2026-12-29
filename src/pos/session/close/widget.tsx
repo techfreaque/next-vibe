@@ -37,7 +37,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useId } from "react";
 
 import { PosSessionStatus } from "../../enum";
-import { formatPosSettlement } from "../../order/format-settlement";
+import { formatPosSettlement } from "../../order/shared/format-settlement";
 import terminalListDefinition from "../../terminal/list/definition";
 import sessionGetDefinition from "../[sessionId]/get/definition";
 import type definition from "./definition";

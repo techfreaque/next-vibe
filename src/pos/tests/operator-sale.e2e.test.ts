@@ -324,7 +324,7 @@ describe("POS operator cash and stock on Atlas", () => {
             `${baseUrl}/${locale}/tools/pos-order-get?orderId=${orderId}`,
             { waitUntil: "commit", timeout: 60_000 },
           );
-          await show(localized("workflow.receiptTitle"));
+          await show(localized("orderGet.get.widget.completedReadOnly"));
           const backToOrders = page
             .locator("[data-control-panel-breadcrumbs]")
             .getByRole("button")
@@ -502,7 +502,7 @@ describe("POS operator cash and stock on Atlas", () => {
       await show(reg("widget.receipt.title"));
       await show(reg("widget.receipt.giveChange"));
       await click(reg("widget.receipt.open"));
-      await show(t("workflow.receiptTitle"));
+      await show(t("orderGet.get.widget.completedReadOnly"));
       expect(
         await page
           .locator("[data-control-panel-breadcrumbs]")
@@ -769,7 +769,7 @@ describe("POS operator cash and stock on Atlas", () => {
           timeout: 60_000,
         },
       );
-      await show(t("workflow.receiptTitle"));
+      await show(t("orderGet.get.widget.completedReadOnly"));
       await show("Synthetic cent line A");
       await show("Synthetic cent line B");
       await show(formatMoney(1.32, "PLN", "en-US"));

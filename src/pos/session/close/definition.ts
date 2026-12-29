@@ -23,8 +23,8 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
-import { refreshPosRegister } from "../../order/refresh";
-import { refreshPosTills } from "../../terminal/refresh";
+import { refreshPosRegister } from "../../order/shared/refresh";
+import { refreshPosTills } from "../../terminal/shared/refresh";
 
 const PosSessionCloseWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosSessionCloseWidget })),

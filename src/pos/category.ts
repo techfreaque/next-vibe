@@ -123,6 +123,23 @@ export const category: CategoryDefinition = {
       }),
       items: ["pos-order-list"],
     },
+    appMenuShifts: {
+      icon: "clock",
+      order: 2,
+      label: menuLabel({
+        en: "Shifts",
+        de: "Schichten",
+        pl: "Zmiany",
+        fr: "Services",
+        it: "Turni",
+        es: "Turnos",
+        sk: "Zmeny",
+        hi: "शिफ़्ट",
+        pt: "Turnos",
+        id: "Sif",
+      }),
+      items: ["pos-session-list"],
+    },
     appMenuSettings: {
       icon: "settings",
       order: 3,

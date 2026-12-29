@@ -219,7 +219,7 @@ const { GET } = createEndpoint({
       title: "orderNumber",
       presentation: {
         reference: "terminalName",
-        priority: ["completedAt", "createdAt", "status", "total"],
+        priority: ["createdAt", "status", "total"],
       },
       columns: [
         "orderNumber",

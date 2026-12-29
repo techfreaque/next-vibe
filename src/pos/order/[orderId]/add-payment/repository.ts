@@ -22,11 +22,11 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { posOrders, posPayments } from "../../../db";
 import { PosPaymentMethod } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { withOpenOrder } from "../../open-order";
+import { withOpenOrder } from "../../shared/open-order";
 import {
   isPosMinorUnitAmount,
   posSettlementAmounts,
-} from "../../settlement-amounts";
+} from "../../shared/settlement-amounts";
 import type { PosOrderAddPaymentPostRequestOutput } from "./definition";
 
 export class PosOrderAddPaymentRepository {

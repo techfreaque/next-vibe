@@ -40,6 +40,7 @@ const { GET } = createEndpoint({
   tags: ["tags.pos", "tags.session", "tags.get"],
   allowedRoles: posAllowedRoles,
   icon: "file-text",
+  ui: { kind: "record", recordOf: "pos-session", scope: "company" },
 
   fields: customWidgetObject({
     render: PosSessionGetWidgetLazy,

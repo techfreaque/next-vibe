@@ -14,8 +14,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { posOrders, posPayments, posSessions, posTerminals } from "../db";
-import { PosOrderStatus, PosSessionStatus } from "../enum";
+import { posOrders, posPayments, posSessions, posTerminals } from "../../db";
+import { PosOrderStatus, PosSessionStatus } from "../../enum";
 
 type PosTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type OpenOrder = typeof posOrders.$inferSelect & {

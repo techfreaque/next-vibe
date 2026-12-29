@@ -37,16 +37,16 @@ import { enqueueFiscalReceipt } from "../../../fiscal/enqueue";
 import { scopedTranslation as fiscalTranslation } from "../../../fiscal/i18n";
 import { requireFiscalProvider } from "../../../fiscal/policy";
 import { scopedTranslation } from "../../../i18n";
-import { withOpenOrder } from "../../open-order";
+import { withOpenOrder } from "../../shared/open-order";
 import {
   isPosMinorUnitAmount,
   posSettlementAmounts,
-} from "../../settlement-amounts";
+} from "../../shared/settlement-amounts";
 import {
   buildPosCogsLines,
   hasCogsAndInventoryAccounts,
   issuePosOrderStock,
-} from "../../stock";
+} from "../../shared/stock";
 import type { PosOrderCompletePostRequestOutput } from "./definition";
 
 export class PosOrderCompleteRepository {

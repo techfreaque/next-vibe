@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   tags: {
     pos: "Kasse",
     terminal: "Terminal",
-    session: "Sitzung",
+    session: "Schicht",
     order: "Bestellung",
     payment: "Zahlung",
     create: "Erstellen",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   endpointCategories: {
     pos: "Kassensystem",
     terminals: "Terminals",
-    sessions: "Sitzungen",
+    sessions: "Schichten",
     orders: "Bestellungen",
   },
   enums: {
@@ -44,8 +44,6 @@ export const translations: typeof enTranslations = {
   },
 
   workflow: {
-    backToSessionOrders: "Zurück zu den Kassenbestellungen",
-    receiptTitle: "Beleg",
     amountDue: "Offener Betrag",
     ledgerCurrencyMismatch:
       "Diese Bestellung verwendet eine andere Währung als die Buchhaltung. Verwenden Sie vor der Zahlung ein Terminal oder eine Bestellung in der Buchhaltungswährung.",
@@ -277,6 +275,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Kasse bearbeiten",
+    description:
+      "Name, Standort, Kassenkonto oder Lager ändern oder die Kasse stilllegen.",
+    active: "In Betrieb",
+    activeHint:
+      "Eine stillgelegte Kasse kann niemand mehr öffnen. Ihre Verkäufe und Schichten bleiben erhalten.",
+    save: "Kasse speichern",
+    saved: "Kasse gespeichert",
+    openShift: "Schließen Sie zuerst die offene Schicht dieser Kasse.",
+    switchedOff: "Diese Kasse ist stillgelegt.",
+    notSaved: "Kasse nicht gespeichert",
+    adminsOnly: "Nur Administratoren des Unternehmens können Kassen ändern.",
+  },
+
+  shiftList: {
+    title: "Schichten",
+    description:
+      "Jede Schicht einer Kasse: wer verkauft hat, wie viel und ob das Bargeld gestimmt hat.",
+    salesTotal: "Umsatz",
+    difference: "Kassendifferenz",
+    empty: "Noch keine Schichten",
+    emptyHint: "Öffnen Sie eine Kasse, dann erscheint die Schicht hier.",
+  },
+
   sessionOpen: {
     post: {
       title: "Kasse öffnen",
@@ -370,20 +393,20 @@ export const translations: typeof enTranslations = {
         "Die Kassendifferenz konnte nicht gebucht werden. Prüfe die offene Buchungsperiode, das Kassenkonto der Kasse und je ein Aufwands- und Ertragskonto für Kassendifferenzen.",
       mixedCash:
         "Barzahlungen in einer anderen Währung müssen vor dem Kassenabschluss abgestimmt werden.",
-      title: "Sitzung schließen",
-      titleShort: "Sitzung schließen",
-      description: "Kassensitzung schließen und Abschlussbestand erfassen.",
+      title: "Kasse schließen",
+      titleShort: "Kasse schließen",
+      description: "Kassenschicht schließen und Abschlussbestand erfassen.",
       widget: {
         openCashDifference: "Buchung der Kassendifferenz öffnen",
         backToTerminals: "Zurück",
-        sessionSummary: "Sitzungsübersicht",
+        sessionSummary: "Schichtübersicht",
         terminal: "Terminal",
         openedAt: "Geöffnet um",
         orderCount: "Bestellungen: {{count}}",
         sessionRevenue: "Umsatz",
         floatHint: "Zählen Sie alle Scheine und Münzen in der Kasse.",
         reconciliation: "Tagesabschluss",
-        sessionReady: "Sitzung",
+        sessionReady: "Schicht",
         active: "Aktiv",
         openingFloat: "Anfangsbestand",
         cashSales: "Barverkäufe",
@@ -403,8 +426,8 @@ export const translations: typeof enTranslations = {
         backToPos: "Zurück zur Kasse",
       },
       sessionId: {
-        label: "Sitzungs-ID",
-        description: "Zu schließende Sitzung",
+        label: "Schicht",
+        description: "Zu schließende Schicht",
       },
       closingFloat: {
         label: "Gezähltes Bargeld",
@@ -418,19 +441,19 @@ export const translations: typeof enTranslations = {
         },
         unauthorized: {
           title: "Nicht angemeldet",
-          description: "Melden Sie sich an, um eine Sitzung zu schließen",
+          description: "Melden Sie sich an, um eine Schicht zu schließen",
         },
         forbidden: {
           title: "Zugriff verweigert",
-          description: "Sie können nur Ihre eigene Sitzung schließen",
+          description: "Sie können nur Ihre eigene Schicht schließen",
         },
         conflict: {
-          title: "Sitzung bereits geschlossen",
-          description: "Diese Sitzung ist bereits geschlossen",
+          title: "Schicht bereits geschlossen",
+          description: "Diese Schicht ist bereits geschlossen",
         },
         server: {
           title: "Serverfehler",
-          description: "Sitzung konnte nicht geschlossen werden",
+          description: "Schicht konnte nicht geschlossen werden",
         },
         unknown: {
           title: "Unbekannter Fehler",
@@ -441,8 +464,8 @@ export const translations: typeof enTranslations = {
           description: "Verbindung prüfen und erneut versuchen",
         },
         notFound: {
-          title: "Sitzung nicht gefunden",
-          description: "Sitzung existiert nicht",
+          title: "Schicht nicht gefunden",
+          description: "Schicht existiert nicht",
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
@@ -450,12 +473,12 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Sitzung geschlossen",
-        description: "Sitzung erfolgreich geschlossen",
+        title: "Schicht geschlossen",
+        description: "Schicht erfolgreich geschlossen",
       },
       response: {
         cashDifferenceEntry: "Buchung Kassendifferenz",
-        id: "Sitzungs-ID",
+        id: "Schicht",
         status: "Status",
         closedAt: "Geschlossen am",
         closingFloat: "Abschlussbestand",
@@ -577,7 +600,7 @@ export const translations: typeof enTranslations = {
       },
       sessionId: {
         label: "Kasse",
-        description: "Sitzung, in der die Bestellung erstellt wird",
+        description: "Schicht, in der die Bestellung erstellt wird",
       },
       customerId: {
         label: "Kunde",
@@ -599,12 +622,12 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Zugriff verweigert",
-          description: "Kein Zugriff auf diese Sitzung",
+          description: "Kein Zugriff auf diese Schicht",
         },
         conflict: {
-          title: "Sitzung geschlossen",
+          title: "Schicht geschlossen",
           description:
-            "In geschlossener Sitzung können keine Bestellungen erstellt werden",
+            "In geschlossener Schicht können keine Bestellungen erstellt werden",
         },
         server: {
           title: "Serverfehler",
@@ -619,8 +642,8 @@ export const translations: typeof enTranslations = {
           description: "Verbindung prüfen und erneut versuchen",
         },
         notFound: {
-          title: "Sitzung nicht gefunden",
-          description: "Sitzung existiert nicht",
+          title: "Schicht nicht gefunden",
+          description: "Schicht existiert nicht",
         },
         unsavedChanges: {
           title: "Nicht gespeicherte Änderungen",
@@ -634,7 +657,7 @@ export const translations: typeof enTranslations = {
       response: {
         id: "Bestellungs-ID",
         orderNumber: "Bestellnummer",
-        sessionId: "Sitzungs-ID",
+        sessionId: "Schicht",
         status: "Status",
         currency: "Währung",
         total: "Gesamt",
@@ -1013,7 +1036,7 @@ export const translations: typeof enTranslations = {
       response: {
         id: "Auftrags-ID",
         orderNumber: "Auftragsnummer",
-        sessionId: "Sitzungs-ID",
+        sessionId: "Schicht",
         customerId: "Kunden-ID",
         status: "Status",
         currency: "Währung",
@@ -1072,9 +1095,9 @@ export const translations: typeof enTranslations = {
           "An der Kasse erfasste Verkäufe erscheinen hier mit ihrem Beleg.",
         back: "Zurück",
         backToTerminals: "Zurück zu Terminals",
-        selectSession: "Sitzung auswählen",
-        selectSessionHint: "Sitzungs-ID eingeben, um Bestellungen anzuzeigen.",
-        sessionTotal: "Sitzungsgesamtbetrag",
+        selectSession: "Schicht auswählen",
+        selectSessionHint: "Schicht eingeben, um Bestellungen anzuzeigen.",
+        sessionTotal: "Schichtsumme",
         filterAll: "Alle",
         loading: "Bestellungen werden geladen...",
         ordersTotal: "Bestellungen",
@@ -1085,8 +1108,8 @@ export const translations: typeof enTranslations = {
         description: "Unternehmen, dessen Kassenverkäufe angezeigt werden",
       },
       sessionId: {
-        label: "Sitzungs-ID",
-        description: "Sitzung, deren Aufträge aufgelistet werden",
+        label: "Schicht",
+        description: "Schicht, deren Aufträge aufgelistet werden",
       },
       status: {
         label: "Status",
@@ -1109,7 +1132,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Kein Zugriff",
-          description: "Kein Zugriff auf diese Sitzung",
+          description: "Kein Zugriff auf diese Schicht",
         },
         conflict: { title: "Konflikt", description: "Datenkonflikt" },
         server: {
@@ -1125,8 +1148,8 @@ export const translations: typeof enTranslations = {
           description: "Verbindung prüfen und erneut versuchen",
         },
         notFound: {
-          title: "Sitzung nicht gefunden",
-          description: "Sitzung existiert nicht",
+          title: "Schicht nicht gefunden",
+          description: "Schicht existiert nicht",
         },
         unsavedChanges: {
           title: "Ungespeicherte Änderungen",
@@ -1142,7 +1165,7 @@ export const translations: typeof enTranslations = {
         count: "Gesamt",
         id: "Auftrags-ID",
         orderNumber: "Beleg",
-        sessionId: "Sitzungs-ID",
+        sessionId: "Schicht",
         status: "Status",
         currency: "Währung",
         total: "Gesamtbetrag",

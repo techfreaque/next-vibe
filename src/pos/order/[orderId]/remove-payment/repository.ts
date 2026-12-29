@@ -16,8 +16,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { posOrderItems, posOrders, posPayments } from "../../../db";
-import { withOpenOrder } from "../../open-order";
-import { posSettlementAmounts } from "../../settlement-amounts";
+import { withOpenOrder } from "../../shared/open-order";
+import { posSettlementAmounts } from "../../shared/settlement-amounts";
 import type {
   PosOrderRemovePaymentPostRequestOutput,
   PosOrderRemovePaymentPostResponseOutput,

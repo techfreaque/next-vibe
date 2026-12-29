@@ -9,7 +9,7 @@ export async function refreshPosOrder(
   }
   const [{ apiClient }, { default: endpoint }] = await Promise.all([
     import("next-vibe/unified-ui/hooks/store"),
-    import("./[orderId]/get/definition"),
+    import("../[orderId]/get/definition"),
   ]);
   await apiClient.refetchEndpoint(endpoint.GET, logger, {
     urlPathParams: { orderId },
@@ -26,7 +26,7 @@ export async function refreshPosRegister(
   }
   const [{ apiClient }, { default: endpoint }] = await Promise.all([
     import("next-vibe/unified-ui/hooks/store"),
-    import("../session/[sessionId]/register/definition"),
+    import("../../session/[sessionId]/register/definition"),
   ]);
   await apiClient.refetchEndpoint(endpoint.GET, logger, {
     urlPathParams: { sessionId },

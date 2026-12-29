@@ -23,7 +23,7 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
-import { refreshPosTills } from "../../terminal/refresh";
+import { refreshPosTills } from "../../terminal/shared/refresh";
 import { POS_SESSION_OPEN_ALIAS } from "./constants";
 
 const PosSessionOpenWidget = lazyWidget(() =>

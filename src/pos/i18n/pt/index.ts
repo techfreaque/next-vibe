@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Voltar aos pedidos do turno",
-    receiptTitle: "Recibo",
     amountDue: "Valor a pagar",
     ledgerCurrencyMismatch:
       "Este pedido usa uma moeda diferente da contabilidade da empresa. Antes de receber o pagamento, use um terminal ou pedido na moeda da contabilidade.",
@@ -278,6 +276,31 @@ export const translations: typeof enTranslations = {
         createdAt: "Criado em",
       },
     },
+  },
+
+  terminalUpdate: {
+    title: "Editar caixa",
+    description:
+      "Mude o nome, o local, a conta de caixa ou o depósito, ou desative o caixa.",
+    active: "Em uso",
+    activeHint:
+      "Ninguém pode abrir um caixa desativado. As vendas e os turnos ficam guardados.",
+    save: "Salvar caixa",
+    saved: "Caixa salvo",
+    openShift: "Feche primeiro o turno aberto deste caixa.",
+    switchedOff: "Este caixa está desativado.",
+    notSaved: "Caixa não salvo",
+    adminsOnly: "Só administradores da empresa podem alterar os caixas.",
+  },
+
+  shiftList: {
+    title: "Turnos",
+    description:
+      "Cada turno de caixa: quem vendeu, quanto e se o dinheiro bateu.",
+    salesTotal: "Vendas",
+    difference: "Diferença de caixa",
+    empty: "Nenhum turno ainda",
+    emptyHint: "Abra um caixa e o turno aparece aqui.",
   },
 
   // Session open

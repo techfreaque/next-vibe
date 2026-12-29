@@ -39,7 +39,7 @@ import {
   LINE_SETTLEMENT_V1,
 } from "@/tax/line-settlement";
 
-import { formatPosSettlement } from "../../format-settlement";
+import { formatPosSettlement } from "../../shared/format-settlement";
 import { useOrderPreview } from "../get/use-order-preview";
 import type definition from "./definition";
 

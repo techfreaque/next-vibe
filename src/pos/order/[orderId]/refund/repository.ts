@@ -49,13 +49,13 @@ import {
   PosPaymentMethod,
   PosSessionStatus,
 } from "../../../enum";
-import { getPosSessionCash } from "../../../session/cash-totals";
-import { isPosMinorUnitAmount } from "../../settlement-amounts";
+import { getPosSessionCash } from "../../../session/shared/cash-totals";
+import { isPosMinorUnitAmount } from "../../shared/settlement-amounts";
 import {
   buildPosCogsLines,
   hasCogsAndInventoryAccounts,
   roundCogsAmount,
-} from "../../stock";
+} from "../../shared/stock";
 import { planPosRefund, type PosRefundSourceLine } from "./amounts";
 import type {
   PosOrderRefundPostRequestOutput,

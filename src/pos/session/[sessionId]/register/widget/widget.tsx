@@ -24,8 +24,8 @@ import { useDeferredValue, useRef, useState } from "react";
 
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
 import { PosOrderStatus, PosPaymentMethod, PosSessionStatus } from "@/pos/enum";
-import { formatPosSettlement } from "@/pos/order/format-settlement";
-import { refreshPosOrder } from "@/pos/order/refresh";
+import { formatPosSettlement } from "@/pos/order/shared/format-settlement";
+import { refreshPosOrder } from "@/pos/order/shared/refresh";
 
 import type definition from "../definition";
 import { type CustomItemInput, ProductPanel } from "./product-panel";

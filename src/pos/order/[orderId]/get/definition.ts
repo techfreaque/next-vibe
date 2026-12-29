@@ -45,6 +45,7 @@ const { GET } = createEndpoint({
   tags: ["tags.pos", "tags.order", "tags.get"],
   allowedRoles: posAllowedRoles,
   icon: "shopping-cart",
+  ui: { kind: "record", recordOf: "pos-order", scope: "company" },
 
   fields: customWidgetObject({
     render: PosOrderGetWidgetLazy,

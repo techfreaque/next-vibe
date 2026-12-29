@@ -35,8 +35,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { type JSX, useId } from "react";
 
 import { PosOrderStatus, PosOrderStatusDB } from "../../enum";
-import { orderTotalsByCurrency } from "../display-totals";
-import { formatPosSettlement } from "../format-settlement";
+import { orderTotalsByCurrency } from "../shared/display-totals";
+import { formatPosSettlement } from "../shared/format-settlement";
 import type definition from "./definition";
 import type {
   PosOrderListRequestOutput,
@@ -135,7 +135,6 @@ export function PosOrderListWidget(
       day: "2-digit",
       month: "short",
       year: "numeric",
-      timeZone: "UTC",
       hour: "2-digit",
       minute: "2-digit",
     });

@@ -43,8 +43,6 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
-    backToSessionOrders: "Späť na objednávky relácie",
-    receiptTitle: "Účtenka",
     amountDue: "Suma na úhradu",
     ledgerCurrencyMismatch:
       "Objednávka používa inú menu než účtovníctvo. Pred prijatím platby použite pokladňu alebo objednávku v účtovnej mene.",
@@ -270,6 +268,30 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  terminalUpdate: {
+    title: "Upraviť pokladňu",
+    description:
+      "Zmeňte názov, miesto, pokladničný účet alebo sklad, prípadne pokladňu vypnite.",
+    active: "V prevádzke",
+    activeHint: "Vypnutú pokladňu nikto neotvorí. Jej predaje a zmeny zostanú.",
+    save: "Uložiť pokladňu",
+    saved: "Pokladňa uložená",
+    openShift: "Najprv uzavrite otvorenú zmenu tejto pokladne.",
+    switchedOff: "Táto pokladňa je vypnutá.",
+    notSaved: "Pokladňa sa neuložila",
+    adminsOnly: "Pokladne môžu meniť iba správcovia firmy.",
+  },
+
+  shiftList: {
+    title: "Zmeny",
+    description:
+      "Každá zmena na pokladni: kto predával, za koľko a či sedela hotovosť.",
+    salesTotal: "Tržby",
+    difference: "Pokladničný rozdiel",
+    empty: "Zatiaľ žiadne zmeny",
+    emptyHint: "Otvorte pokladňu a jej zmena sa zobrazí tu.",
+  },
+
   sessionOpen: {
     post: {
       title: "Otvoriť zmenu",
@@ -361,8 +383,8 @@ export const translations: typeof enTranslations = {
         "Pokladničný rozdiel sa nepodarilo zaúčtovať. Skontroluj otvorené účtovné obdobie, pokladničný účet zásuvky a nákladový aj výnosový účet pre pokladničné rozdiely.",
       mixedCash:
         "Pred uzavretím pokladnice odsúhlaste hotovostné platby v cudzej mene.",
-      title: "Uzavrieť pokladničnú zmenu",
-      titleShort: "Uzavrieť pokladničnú zmenu",
+      title: "Uzavrieť pokladňu",
+      titleShort: "Uzavrieť pokladňu",
       description:
         "Uzavrieť pokladničnú zmenu a zaznamenať konečný stav hotovosti.",
       widget: {

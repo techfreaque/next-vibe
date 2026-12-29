@@ -1,4 +1,4 @@
-import { PosOrderStatus } from "../enum";
+import { PosOrderStatus } from "../../enum";
 
 export function outstandingSaleAmount(
   total: number,

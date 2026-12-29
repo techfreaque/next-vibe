@@ -17,7 +17,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { ProductType } from "@/products/enum";
 
 import { PosOrderStatus, PosPaymentMethod, PosSessionStatus } from "../enum";
-import { buildPosCogsLines } from "../order/stock";
+import { buildPosCogsLines } from "../order/shared/stock";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));

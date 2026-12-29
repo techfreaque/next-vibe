@@ -25,7 +25,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { posSessions, posTerminals } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { getPosSessionCash } from "../../cash-totals";
+import { getPosSessionCash } from "../../shared/cash-totals";
 export class PosSessionGetRepository {
   static async getSession(
     sessionId: string,

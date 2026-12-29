@@ -31,8 +31,11 @@ import {
   PosPaymentMethodOptions,
 } from "@/pos/enum";
 
-import { cashChangeDue, outstandingSaleAmount } from "../../display-totals";
-import { formatPosSettlement } from "../../format-settlement";
+import {
+  cashChangeDue,
+  outstandingSaleAmount,
+} from "../../shared/display-totals";
+import { formatPosSettlement } from "../../shared/format-settlement";
 import { useOrderPreview } from "../get/use-order-preview";
 import type definition from "./definition";
 

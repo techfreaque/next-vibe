@@ -24,7 +24,7 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../../i18n";
-import { refreshPosOrder } from "../../refresh";
+import { refreshPosOrder } from "../../shared/refresh";
 
 const PosOrderRemoveItemWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosOrderRemoveItemWidget })),

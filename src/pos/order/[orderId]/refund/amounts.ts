@@ -11,7 +11,7 @@
 import {
   isPosMinorUnitAmount,
   posSettlementAmounts,
-} from "../../settlement-amounts";
+} from "../../shared/settlement-amounts";
 
 export interface PosRefundSourceLine {
   orderItemId: string;

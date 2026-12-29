@@ -5,6 +5,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Monitor } from "next-vibe/ui/components/icons/Monitor";
+import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
@@ -71,6 +72,15 @@ export function PosTerminalListWidget(
   const createTill = (): void => {
     void import("../create/definition").then((def) =>
       navigation.push(def.default.POST, { popNavigationOnSuccess: 1 }),
+    );
+  };
+
+  const editTill = (terminalId: string): void => {
+    void import("../[terminalId]/update/definition").then((def) =>
+      navigation.push(def.default.PATCH, {
+        urlPathParams: { terminalId },
+        popNavigationOnSuccess: 1,
+      }),
     );
   };
 
@@ -157,6 +167,7 @@ export function PosTerminalListWidget(
               onPick={onPick}
               onOpenRegister={openRegister}
               onOpenTill={openTill}
+              onEdit={editTill}
             />
           ))}
         </Div>
@@ -172,6 +183,7 @@ function TerminalItem({
   onPick,
   onOpenRegister,
   onOpenTill,
+  onEdit,
 }: {
   terminal: TerminalRow;
   showCompany: boolean;
@@ -179,6 +191,7 @@ function TerminalItem({
   onPick?: (terminal: TerminalRow) => void;
   onOpenRegister: (sessionId: string) => void;
   onOpenTill: (terminal: TerminalRow) => void;
+  onEdit: (terminalId: string) => void;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const sessionId = terminal.openSessionId;
@@ -196,7 +209,7 @@ function TerminalItem({
         <Monitor className="h-5 w-5 text-muted-foreground" />
       </Div>
       <Div className="min-w-0 flex-1">
-        <Span className="block truncate text-sm font-semibold">
+        <Span className="block text-sm font-semibold [overflow-wrap:anywhere]">
           {terminal.name}
         </Span>
         <Span className="block truncate text-sm text-muted-foreground">
@@ -214,6 +227,19 @@ function TerminalItem({
               : t("terminalList.get.widget.inactive")
         }
       />
+      {interactive && !onPick && terminal.canEdit ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 shrink-0"
+          aria-label={`${t("terminalUpdate.title")}: ${terminal.name}`}
+          title={t("terminalUpdate.title")}
+          onClick={() => onEdit(terminal.id)}
+        >
+          <Pencil className="h-4 w-4" />
+        </Button>
+      ) : null}
     </Div>
   );
 

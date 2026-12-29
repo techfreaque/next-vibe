@@ -45,8 +45,6 @@ export const translations: typeof enTranslations = {
 
   // POS Dashboard
   workflow: {
-    backToSessionOrders: "Retour aux commandes de la session",
-    receiptTitle: "Reçu",
     amountDue: "Montant dû",
     ledgerCurrencyMismatch:
       "La devise de cette commande diffère de celle de la comptabilité. Utilisez une caisse ou une commande dans la devise comptable avant d’encaisser.",
@@ -281,6 +279,32 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  terminalUpdate: {
+    title: "Modifier la caisse",
+    description:
+      "Changez le nom, l'emplacement, le compte de caisse ou l'entrepôt, ou désactivez la caisse.",
+    active: "En service",
+    activeHint:
+      "Personne ne peut ouvrir une caisse désactivée. Ses ventes et ses services sont conservés.",
+    save: "Enregistrer la caisse",
+    saved: "Caisse enregistrée",
+    openShift: "Clôturez d'abord le service en cours sur cette caisse.",
+    switchedOff: "Cette caisse est désactivée.",
+    notSaved: "Caisse non enregistrée",
+    adminsOnly:
+      "Seuls les administrateurs de l'entreprise peuvent modifier les caisses.",
+  },
+
+  shiftList: {
+    title: "Services",
+    description:
+      "Chaque service de caisse : qui a vendu, combien, et si le compte était bon.",
+    salesTotal: "Ventes",
+    difference: "Écart de caisse",
+    empty: "Aucun service pour l'instant",
+    emptyHint: "Ouvrez une caisse et son service apparaîtra ici.",
+  },
+
   // Session open
   sessionOpen: {
     post: {
@@ -376,8 +400,8 @@ export const translations: typeof enTranslations = {
         "Impossible de comptabiliser l'écart de caisse. Vérifiez la période comptable ouverte, le compte de caisse du tiroir et un compte de charges et de produits pour les écarts de caisse.",
       mixedCash:
         "Rapprochez les encaissements en devises avant de clôturer cette caisse.",
-      title: "Clôturer la session",
-      titleShort: "Clôturer la session",
+      title: "Fermer la caisse",
+      titleShort: "Fermer la caisse",
       description:
         "Clôturer une session de caisse et enregistrer le fonds de caisse final.",
       widget: {

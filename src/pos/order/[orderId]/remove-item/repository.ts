@@ -22,8 +22,8 @@ import {
 
 import { posOrderItems, posOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
-import { withOpenOrder } from "../../open-order";
-import { posSettlementAmounts } from "../../settlement-amounts";
+import { withOpenOrder } from "../../shared/open-order";
+import { posSettlementAmounts } from "../../shared/settlement-amounts";
 import type { PosOrderRemoveItemPostRequestOutput } from "./definition";
 
 export class PosOrderRemoveItemRepository {

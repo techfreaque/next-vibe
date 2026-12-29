@@ -23,7 +23,7 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../../i18n";
-import { refreshPosOrder, refreshPosRegister } from "../../refresh";
+import { refreshPosOrder, refreshPosRegister } from "../../shared/refresh";
 
 const PosOrderCompleteWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosOrderCompleteWidget })),
