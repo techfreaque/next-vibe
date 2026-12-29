@@ -30,13 +30,11 @@ export const translations: typeof enTranslations = {
     fields: {
       experiment: {
         label: "Experiment",
-        description:
-          "Auf ein Experiment filtern oder beide zusammen auswerten.",
+        description: "Sieh dir alle Experimente an oder wähle eines aus.",
       },
       startedAt: {
-        label: "Startzeit (UTC)",
-        description:
-          "ISO-8601-Startzeitpunkt in UTC. Standard ist der Deploy am 28.11.2026 um 01:19 UTC.",
+        label: "Berichtsbeginn (UTC)",
+        description: "Gib Datum und Uhrzeit in UTC im ISO-8601-Format ein.",
       },
     },
     response: {
@@ -53,7 +51,7 @@ export const translations: typeof enTranslations = {
       validation: {
         title: "Ungültige Parameter",
         description:
-          "Gültigen Experimentfilter und ISO-8601-Startzeitpunkt angeben.",
+          "Gib ein gültiges Datum mit Uhrzeit im ISO-8601-Format ein, zum Beispiel 2026-11-28T01:19:00Z.",
       },
       server: {
         title: "Auswertung fehlgeschlagen",
@@ -91,27 +89,52 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loading: "Lade Experimentdaten...",
-    empty: "Keine Kontakte seit {{startedAt}} erfasst.",
-    summaryTitle: "Variantenvergleich",
     dailyTitle: "Tagesverlauf (UTC)",
     colExperiment: "Experiment",
     colArm: "Variante",
     colDay: "UTC-Tag",
-    colRaw: "Roh",
-    colHuman: "Mensch",
     colCrossovers: "Wechsler",
-    colClicks: "CTA-Klicks",
-    colMature24h: "24h reif",
     colModelUse24h: "Modellnutzung 24h",
     colChat24h: "Erstchat 24h",
-    colMature7d: "7T reif",
-    colSignups7d: "Anmeldungen (7T / ges.)",
-    colPaidObs: "Zahlend (ges.)",
-    colPackBuyers: "Paketkäufer (7T / ges.)",
-    colPackNetUsd: "Netto-Paket USD",
     colPackRefunds: "Paket-Erstattungen",
-    srmLabel: "SRM p={{p}}",
-    liftLabel: "Effekt {{lift}} (95-%-KI {{low}} bis {{high}})",
-    noLiftYet: "Noch kein ausgereifter Effekt",
+    metric: "Kennzahl",
+    sampleSize: "Auswertbare Stichprobe",
+    gate: "Auswertung",
+    liftLabel: "Testgruppe minus Kontrollgruppe",
+    intervalLabel: "95-%-Konfidenzintervall",
+    noInterval: "Zu wenige Daten",
+    unavailable: "Nicht verfügbar",
+    armDetails: "Gruppendetails",
+    srmLabel: "Verteilung menschlicher Zugriffe (p-Wert)",
+    dailySignups: "Beobachtete Anmeldungen innerhalb von 7 Tagen",
+    dailyPackBuyers: "Beobachtete Paketkäufer",
+    colRaw: "Alle Einblendungen",
+    colHuman: "Einblendungen für Menschen",
+    colClicks: "Klicks auf die Schaltfläche",
+    colMature24h: "Volle 24 Stunden beobachtet",
+    colMature7d: "Volle 7 Tage beobachtet",
+    colSignups7d: "Anmeldungen (volle 7 Tage / beobachtet)",
+    colPackBuyers: "Paketkäufer (volle 7 Tage / beobachtet)",
+    colPaidObs: "Beobachtete zahlende Nutzer",
+    colPackNetUsd: "Nettoerlös aus Paketen (USD)",
+    empty: "In diesem Zeitraum gab es keine täglichen Einblendungen.",
+    intervalRange: "{{low}} bis {{high}}",
+    percentagePoints: "{{value}} Pp.",
+    reportWindow: "{{start}} – {{end}} (UTC)",
+    arm: {
+      control: "Kontrolle",
+      treatment: "Testgruppe",
+    },
+    lifecycle: {
+      active: "Aktiv",
+      ended: "Abgeschlossen",
+      pending_approval: "Wartet auf Freigabe",
+    },
+    primaryMetric: {
+      usedModel24h: "Modellnutzung innerhalb von 24 Stunden",
+      signedUp7d: "Anmeldung innerhalb von 7 Tagen",
+      netPackRevenue7dUsd:
+        "Nettoerlös aus Paketen je Teilnehmer in 7 Tagen (USD)",
+    },
   },
 };

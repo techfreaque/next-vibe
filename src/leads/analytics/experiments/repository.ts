@@ -39,14 +39,12 @@ import {
   DEFAULT_EXPERIMENTS_STARTED_AT,
   GROWTH_EXPERIMENT_IDS,
   type GrowthExperimentId,
-  GUEST_CREDIT_WALL_EXPERIMENT,
-  LOW_CREDIT_PACK_NUDGE_EXPERIMENT,
 } from "./constants";
 import type {
   ExperimentsReportRequestOutput,
   ExperimentsReportResponseOutput,
 } from "./definition";
-import { ExperimentFilter } from "./enum";
+import { ExperimentFilterById } from "./enum";
 import type { ExperimentsReportT } from "./i18n";
 import {
   type ArmRevenueMoments,
@@ -70,24 +68,6 @@ function isVariant(value: string): value is "control" | "treatment" {
 
 function roundUsd(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-function resolveRequestedExperiments(
-  filter: (typeof ExperimentFilter)[keyof typeof ExperimentFilter] | undefined,
-): GrowthExperimentId[] {
-  if (filter === ExperimentFilter.MODEL_STARTER_V1) {
-    return ["model-starter-v1"];
-  }
-  if (filter === ExperimentFilter.PRICING_GUEST_SIGNUP_V1) {
-    return ["pricing-guest-signup-v1"];
-  }
-  if (filter === ExperimentFilter.LOW_CREDIT_PACK_NUDGE_V1) {
-    return [LOW_CREDIT_PACK_NUDGE_EXPERIMENT];
-  }
-  if (filter === ExperimentFilter.GUEST_CREDIT_WALL_V1) {
-    return [GUEST_CREDIT_WALL_EXPERIMENT];
-  }
-  return [...GROWTH_EXPERIMENT_IDS];
 }
 
 function outcomesCte(
@@ -374,8 +354,11 @@ export class ExperimentsReportRepository {
       }
       const startedIso = parsedStart.toISOString();
       const nowIso = now.toISOString();
-      const requested = resolveRequestedExperiments(data.experiment);
-      const filterId = requested.length === 1 ? requested[0] : "all";
+      const selected = GROWTH_EXPERIMENT_IDS.find(
+        (id) => ExperimentFilterById[id] === data.experiment,
+      );
+      const requested = selected ? [selected] : GROWTH_EXPERIMENT_IDS;
+      const filterId = selected ?? "all";
 
       const cte = outcomesCte(startedIso, nowIso, filterId);
       const [armResult, dailyResult] = await Promise.all([
