@@ -654,7 +654,8 @@ function buildRow(
   // copies only string keys. Otherwise refusals split by caller metadata.
   const httpFingerprint = httpRefusalFingerprint(collected);
   // Per-occurrence signals go to recent_evidence, never into the fingerprint.
-  const { meta: allMeta, evidence } = takeOccurrenceEvidence(collected);
+  const { meta: allMeta, evidence: loggedEvidence } =
+    takeOccurrenceEvidence(collected);
 
   // Fingerprint includes stable context from metadata so the same error
   // from different code paths (e.g. different endpoints) gets separate rows.
@@ -674,7 +675,7 @@ function buildRow(
       errorType,
       truncatedMessage,
       serializedMeta,
-      evidence,
+      loggedEvidence,
     );
   let fingerprint = sourceFingerprint;
   let collapsed = false;
@@ -713,6 +714,38 @@ function buildRow(
   // After fingerprinting: pool counts vary per occurrence.
   const checkout =
     error instanceof Error ? checkoutTimeoutEvidence(error) : undefined;
+  const checkoutState: Readonly<Record<string, LoggerMetadata>> | undefined =
+    checkout ??
+    allMeta
+      .map((item) =>
+        isMetadataRecord(item) && "checkoutFailure" in item
+          ? item.checkoutFailure
+          : undefined,
+      )
+      .find(isMetadataRecord);
+  let evidence = loggedEvidence;
+  if (checkoutState) {
+    const lastAttempt: Readonly<Record<string, LoggerMetadata>> | undefined =
+      isMetadataRecord(checkoutState.lastAttemptPool)
+        ? checkoutState.lastAttemptPool
+        : undefined;
+    const fields = {
+      pgCheckoutAttempts: checkoutState.attempts,
+      pgCheckoutWaitedMs: checkoutState.waitedMs,
+      pgCheckoutPoolMax: checkoutState.poolMax,
+      pgCheckoutPoolTotal: checkoutState.poolTotal,
+      pgCheckoutPoolIdle: checkoutState.poolIdle,
+      pgCheckoutPoolWaiting: checkoutState.poolWaiting,
+      pgCheckoutLastAttemptPoolTotal: lastAttempt?.total,
+      pgCheckoutLastAttemptPoolIdle: lastAttempt?.idle,
+    };
+    for (const [key, value] of Object.entries(fields)) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        evidence ??= {};
+        evidence[key] = value;
+      }
+    }
+  }
   if (checkout) {
     serializedMeta.push(serializeLogValue({ pgCheckoutTimeout: checkout }));
   }

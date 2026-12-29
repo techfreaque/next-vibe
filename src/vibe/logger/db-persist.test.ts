@@ -719,6 +719,10 @@ describe("persistErrorLog", () => {
         poolTotal: 10,
         poolIdle: 0,
         poolWaiting: waiting,
+        attempts: 2,
+        waitedMs: 1_000 + waiting,
+        lastAttemptPool: { total: waiting, idle: 0 },
+        oldestCheckouts: [{ endpoint: "private-checkout-label" }],
       });
       persistErrorLog(
         "error",
@@ -741,6 +745,27 @@ describe("persistErrorLog", () => {
         ),
       ),
     ).toBe(true);
+    const evidence = rows.flatMap((row) => row.recentEvidence ?? []);
+    expect(evidence).toContainEqual(
+      expect.objectContaining({
+        pgCheckoutPoolWaiting: 3,
+        pgCheckoutPoolMax: 10,
+        pgCheckoutPoolTotal: 10,
+        pgCheckoutPoolIdle: 0,
+        pgCheckoutAttempts: 2,
+        pgCheckoutWaitedMs: 1_003,
+        pgCheckoutLastAttemptPoolTotal: 3,
+        pgCheckoutLastAttemptPoolIdle: 0,
+      }),
+    );
+    expect(evidence).toContainEqual(
+      expect.objectContaining({
+        pgCheckoutPoolWaiting: 7,
+        pgCheckoutWaitedMs: 1_007,
+        pgCheckoutLastAttemptPoolTotal: 7,
+      }),
+    );
+    expect(JSON.stringify(evidence)).not.toContain("private-checkout-label");
   });
 
   it("keeps the database error code visible when SQL fills the error row", async () => {
