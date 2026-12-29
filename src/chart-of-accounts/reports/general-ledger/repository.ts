@@ -45,6 +45,7 @@ import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { templateAccountLabel } from "../../templates/labels";
 import {
   annualOpeningBoundary,
   excludeAnnualClosingJournals,
@@ -304,7 +305,12 @@ export class GeneralLedgerRepository {
           return {
             accountId: row.accountId,
             code: row.code,
-            name: row.name,
+            name: templateAccountLabel(
+              company.country,
+              row.code,
+              row.name,
+              locale,
+            ),
             type: row.type,
             openingBalance: units(opening),
             debitTotal: units(debitUnits),

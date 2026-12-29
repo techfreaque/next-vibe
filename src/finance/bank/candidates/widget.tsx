@@ -417,7 +417,10 @@ function ReconcileLine({
       return;
     }
     setError(undefined);
-    setSettled(undefined);
+    setSettled({
+      id: statementLine.id,
+      text: t("reconcile.undone", { line: lineName }),
+    });
     await queue?.refetch();
     void refreshBankLines(logger);
     onSubmit?.();
@@ -526,16 +529,18 @@ function ReconcileLine({
           />
         </Div>
       )}
-      {settled && settled.id !== statementLine.id && (
+      {settled && (settled.id !== statementLine.id || !matched) && (
         <ResultBanner variant="success" title={settled.text}>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => goTo(settled.id)}
-          >
-            {t("reconcile.show")}
-          </Button>
+          {settled.id !== statementLine.id && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => goTo(settled.id)}
+            >
+              {t("reconcile.show")}
+            </Button>
+          )}
         </ResultBanner>
       )}
       <AlertDialog open={releasing} onOpenChange={setReleasing}>
@@ -778,6 +783,12 @@ function ReconcileLine({
                         {t("adjustment.confirmHint")}
                       </P>
                     )}
+                    {selected?.confirm?.kind === "journal" &&
+                      !selected.adjustments?.length && (
+                        <P className="w-full text-sm text-muted-foreground">
+                          {t("reconcile.linksOnly")}
+                        </P>
+                      )}
                     {selected?.confirm && (
                       <Button
                         type="button"

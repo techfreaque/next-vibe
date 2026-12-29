@@ -434,6 +434,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "{{line}} volta a ficar pendente. O que foi lançado na conciliação é estornado com a data de hoje.",
     undoReason: "Conciliado por engano",
+    undone:
+      "{{line}} voltou a ficar pendente. Concilie de novo ou lance de outra forma.",
+    linksOnly:
+      "Este lançamento já existe. Ao confirmar, ele só é vinculado, nada é lançado duas vezes.",
     undoOtherDate: "Desfazer com outra data",
     nextLine: "Próxima movimentação",
     allDone: "Todas as movimentações desta conta estão conciliadas.",

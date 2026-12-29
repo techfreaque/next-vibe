@@ -117,6 +117,7 @@ export const translations: typeof enTranslations = {
     optional: "खाता चुनें (वैकल्पिक)",
     loading: "लोड हो रहा है",
     search: "नंबर या नाम",
+    financialExpenseHint: "बैंक शुल्क, खाता शुल्क, ब्याज",
   },
   accountGet: {
     title: "अकाउंट पाएँ",

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   supplierAdvanceUsed: "Zúčtovaná záloha dodávateľovi",
   writeOff: "Odpísané",
   reversalOf: "Storno k {{number}}",
-  bankSplit: "Rozdelený bankový pohyb",
+  bankSplit: "Zaúčtovaný bankový pohyb",
   expenseReport: "Vyúčtovanie výdavkov",
   expensePaidBack: "Preplatené výdavky",
   openingBalance: "Počiatočný stav",

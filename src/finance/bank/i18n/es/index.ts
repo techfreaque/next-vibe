@@ -433,6 +433,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "{{line}} vuelve a quedar pendiente. Lo que se contabilizó al conciliar se anula con la fecha de hoy.",
     undoReason: "Conciliado por error",
+    undone:
+      "{{line}} vuelve a estar pendiente. Concílialo de nuevo o contabilízalo de otra forma.",
+    linksOnly:
+      "Este asiento ya existe. Al confirmar solo se vincula, nada se contabiliza dos veces.",
     undoOtherDate: "Anular con otra fecha",
     nextLine: "Siguiente movimiento",
     allDone: "Todos los movimientos de esta cuenta están conciliados.",

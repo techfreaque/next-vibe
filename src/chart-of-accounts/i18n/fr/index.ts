@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
     optional: "Choisir un compte (facultatif)",
     loading: "Chargement",
     search: "Numéro ou nom",
+    financialExpenseHint: "Frais bancaires, tenue de compte, intérêts",
   },
   accountGet: {
     title: "Afficher le compte",

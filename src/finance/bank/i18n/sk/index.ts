@@ -429,6 +429,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "{{line}} bude potom znova nespárovaný pohyb. Čo sa pri párovaní zaúčtovalo, sa stornuje s dnešným dátumom.",
     undoReason: "Spárované omylom",
+    undone:
+      "{{line}} je znova nespárovaný. Spárujte ho znova alebo ho zaúčtujte inak.",
+    linksOnly:
+      "Tento zápis už existuje. Potvrdením sa iba prepojí, nič sa nezaúčtuje dvakrát.",
     undoOtherDate: "Zrušiť s iným dátumom",
     nextLine: "Ďalší pohyb",
     allDone: "Všetky pohyby na tomto účte sú priradené.",

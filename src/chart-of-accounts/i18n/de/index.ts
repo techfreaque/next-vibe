@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
     optional: "Konto wählen (optional)",
     loading: "Wird geladen",
     search: "Nummer oder Name",
+    financialExpenseHint: "Bankgebühren, Kontoführung, Zinsen",
   },
   accountGet: {
     widget: {

@@ -35,6 +35,7 @@ import {
   type LedgerReportCurrencyScope,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { labelTemplateAccounts } from "../../templates/labels";
 import {
   annualOpeningBoundary,
   carriedIntoPeriod,
@@ -223,6 +224,8 @@ export async function computeEquityChangesInTx(
   params: {
     companyId: string;
     companyCurrency: string | null;
+    country: string | null;
+    locale: CountryLanguage;
     fromDate: Date;
     toDate: Date;
     requestedCurrency?: string;
@@ -295,9 +298,9 @@ export async function computeEquityChangesInTx(
   );
 
   const mergedAccounts = mergeEquityAccountRows(
-    openingRows,
-    closingRows,
-    periodRows,
+    labelTemplateAccounts(params, openingRows, params.locale),
+    labelTemplateAccounts(params, closingRows, params.locale),
+    labelTemplateAccounts(params, periodRows, params.locale),
   );
 
   return {
@@ -371,6 +374,8 @@ export class EquityChangesRepository {
           computeEquityChangesInTx(tx, {
             companyId: company.id,
             companyCurrency: company.currency,
+            country: company.country,
+            locale,
             fromDate,
             toDate,
             requestedCurrency: data.currency,

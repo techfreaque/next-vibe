@@ -1,6 +1,5 @@
 /**
  * Shape of one node in a seeded chart of accounts template.
- * Structurally identical to the interface in ../seeds.ts.
  */
 
 import type { AccountSubtype, AccountType } from "../enum";

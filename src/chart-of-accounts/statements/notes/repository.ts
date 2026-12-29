@@ -320,6 +320,8 @@ export class StatementNotesRepository {
           const equityResult = await computeEquityChangesInTx(tx, {
             companyId: company.id,
             companyCurrency: company.currency,
+            country: company.country,
+            locale,
             fromDate,
             toDate,
             requestedCurrency: data.currency,

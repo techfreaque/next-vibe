@@ -33,6 +33,7 @@ import {
   ledgerProfitLossConditions,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { labelTemplateAccounts } from "../../templates/labels";
 import type { ProfitLossRequestOutput } from "./definition";
 
 interface AccountLine {
@@ -169,7 +170,7 @@ export class ProfitLossRepository {
       let expenseUnits = BigInt(0);
       let cogsUnits = BigInt(0);
       let operatingUnits = BigInt(0);
-      for (const row of rows) {
+      for (const row of labelTemplateAccounts(company, rows, locale)) {
         const debit = BigInt(row.debitUnits);
         const isRevenue = row.type === AccountType.REVENUE;
         const units = isRevenue ? -debit : debit;

@@ -17,6 +17,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
@@ -26,6 +27,7 @@ import { BillStatus } from "@/payment/enum";
 import { accountNodes, journalEntries, journalEntryLines } from "../../../db";
 import { JournalEntryStatus, JournalSourceType } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import { templateAccountLabel } from "../../../templates/labels";
 import { readableEntryText } from "../../shared/entry-text";
 import type { CoaJournalEntryGetResponseOutput } from "./definition";
 
@@ -174,6 +176,10 @@ export class CoaJournalEntryGetRepository {
         }
       }
 
+      const [company] = await db
+        .select({ country: companies.country })
+        .from(companies)
+        .where(eq(companies.id, entry.companyId));
       const lines = await db
         .select({
           lineId: journalEntryLines.id,
@@ -228,6 +234,15 @@ export class CoaJournalEntryGetRepository {
           linkedEntries,
           lines: lines.map((line) => ({
             ...line,
+            accountName:
+              line.accountCode && line.accountName
+                ? templateAccountLabel(
+                    company?.country,
+                    line.accountCode,
+                    line.accountName,
+                    locale,
+                  )
+                : line.accountName,
             lineDescription:
               line.lineDescription &&
               readableEntryText(line.lineDescription, locale),

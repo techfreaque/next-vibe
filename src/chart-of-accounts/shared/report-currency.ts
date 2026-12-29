@@ -13,13 +13,22 @@ import { AccountType, ledgerEntryStatuses, LineType } from "../enum";
 export async function findLedgerReportCompany(
   userId: string,
   companyId?: string,
-): Promise<{ id: string; name: string; currency: string | null } | undefined> {
+): Promise<
+  | {
+      id: string;
+      name: string;
+      currency: string | null;
+      country: string | null;
+    }
+  | undefined
+> {
   if (companyId) {
     const [company] = await db
       .select({
         id: companies.id,
         name: companies.name,
         currency: companies.currency,
+        country: companies.country,
       })
       .from(companies)
       .where(eq(companies.id, companyId));

@@ -132,6 +132,7 @@ export const translations: typeof enTranslations = {
     optional: "Vybrať účet (voliteľné)",
     loading: "Načítava sa",
     search: "Číslo alebo názov",
+    financialExpenseHint: "Bankové poplatky, vedenie účtu, úroky",
   },
   accountGet: {
     title: "Získať účet",

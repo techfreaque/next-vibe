@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   supplierAdvanceUsed: "सप्लायर एडवांस इस्तेमाल हुआ",
   writeOff: "बट्टे खाते में डाला",
   reversalOf: "{{number}} को रद्द करता है",
-  bankSplit: "बाँटी गई बैंक लाइन",
+  bankSplit: "बैंक लाइन दर्ज",
   expenseReport: "खर्च रिपोर्ट",
   expensePaidBack: "खर्च लौटाया गया",
   openingBalance: "शुरुआती शेष",

@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
     optional: "Elegir cuenta (opcional)",
     loading: "Cargando",
     search: "Número o nombre",
+    financialExpenseHint:
+      "Comisiones bancarias, mantenimiento de cuenta, intereses",
   },
   accountGet: {
     title: "Consultar cuenta",

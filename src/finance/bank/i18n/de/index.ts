@@ -390,7 +390,7 @@ export const translations: typeof enTranslations = {
       journal_line: "Buchungszeile",
       invoice: "Offene Rechnung",
       bill: "Offener Beleg",
-      account: "Sachkonto",
+      account: "Konto",
     },
   },
   import: {
@@ -428,6 +428,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "{{line}} ist danach wieder offen. Was beim Zuordnen gebucht wurde, wird mit dem heutigen Datum storniert.",
     undoReason: "Falsch zugeordnet",
+    undone:
+      "{{line}} ist wieder offen. Ordne den Umsatz neu zu oder buche ihn anders.",
+    linksOnly:
+      "Diese Buchung gibt es schon. Beim Bestätigen wird sie nur verknüpft, nichts wird doppelt gebucht.",
     undoOtherDate: "Mit anderem Datum aufheben",
     nextLine: "Nächster Umsatz",
     allDone: "Alle Umsätze dieses Kontos sind zugeordnet.",

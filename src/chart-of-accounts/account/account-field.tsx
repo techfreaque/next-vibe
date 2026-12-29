@@ -34,7 +34,7 @@ import {
   useWorkspaceCompany,
 } from "@/companies/_shared/workspace-company-context";
 
-import { type AccountSubtype, AccountType } from "../enum";
+import { AccountSubtype, AccountType } from "../enum";
 import { scopedTranslation } from "../i18n";
 import accountListDefinition from "./list/definition";
 
@@ -42,7 +42,13 @@ type AccountKind = keyof typeof AccountType;
 
 /** Accounts as searchable choices under their kind, the usual kinds first. */
 export function accountOptions(
-  accounts: readonly { id: string; code: string; name: string; type: string }[],
+  accounts: readonly {
+    id: string;
+    code: string;
+    name: string;
+    type: string;
+    subtype: string;
+  }[],
   first: readonly string[],
   t: ReturnType<typeof scopedTranslation.scopedT>["t"],
 ): AutocompleteOption[] {
@@ -58,6 +64,11 @@ export function accountOptions(
         name: account.name,
       }),
       category: type.success ? t(type.data) : undefined,
+      // Bank fees belong here, and nobody looks for them under this name.
+      description:
+        account.subtype === AccountSubtype.FINANCIAL_EXPENSE
+          ? t("accountField.financialExpenseHint")
+          : undefined,
     };
   });
 }

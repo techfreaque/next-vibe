@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
     optional: "Scegli un conto (facoltativo)",
     loading: "Caricamento",
     search: "Numero o nome",
+    financialExpenseHint: "Commissioni bancarie, spese del conto, interessi",
   },
   accountGet: {
     title: "Consulta conto",

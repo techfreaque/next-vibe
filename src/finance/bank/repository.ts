@@ -41,11 +41,13 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
 import {
   type LedgerTransaction,
   ledgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -1207,7 +1209,7 @@ export class BankReconciliationRepository {
           ),
         );
       const [company] = await db
-        .select({ currency: companies.currency })
+        .select({ currency: companies.currency, country: companies.country })
         .from(companies)
         .where(eq(companies.id, line.companyId));
       const withAdjustments =
@@ -1289,7 +1291,9 @@ export class BankReconciliationRepository {
             ? {
                 id: candidate.id,
                 entryNumber: candidate.entryNumber,
-                description: candidate.description,
+                description:
+                  candidate.description &&
+                  readableEntryText(candidate.description, locale),
                 journalDate: candidate.journalDate,
                 kind: plan.kind,
                 fee: Number(plan.fee) / 10_000,
@@ -1310,6 +1314,7 @@ export class BankReconciliationRepository {
       const splitsRows = await db
         .select({
           ...getTableColumns(bankStatementLineSplits),
+          accountCode: accountNodes.code,
           accountName: accountNodes.name,
         })
         .from(bankStatementLineSplits)
@@ -1330,7 +1335,15 @@ export class BankReconciliationRepository {
           row.id,
         amount: row.amount,
         description: row.description,
-        accountName: row.accountName,
+        accountName:
+          row.accountCode && row.accountName
+            ? templateAccountLabel(
+                company?.country,
+                row.accountCode,
+                row.accountName,
+                locale,
+              )
+            : null,
         createdJournalEntryId: row.createdJournalEntryId,
       }));
       const [linkedEntry] = line.matchedJournalLineId
@@ -1545,7 +1558,14 @@ export class BankReconciliationRepository {
         documentCandidates,
         accounts,
         splits,
-        linkedEntry: linkedEntry ?? null,
+        linkedEntry: linkedEntry
+          ? {
+              ...linkedEntry,
+              description:
+                linkedEntry.description &&
+                readableEntryText(linkedEntry.description, locale),
+            }
+          : null,
         selectedCompanyId: line.companyId,
         matchedJournalLineId: line.matchedJournalLineId,
         matchedAt: line.matchedAt?.toISOString() ?? null,

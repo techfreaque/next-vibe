@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   supplierAdvanceUsed: "Acompte fournisseur imputé",
   writeOff: "Passé en perte",
   reversalOf: "Annule {{number}}",
-  bankSplit: "Ligne bancaire répartie",
+  bankSplit: "Ligne bancaire comptabilisée",
   expenseReport: "Note de frais",
   expensePaidBack: "Frais remboursés",
   openingBalance: "Solde d'ouverture",

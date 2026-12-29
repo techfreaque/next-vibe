@@ -430,6 +430,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "{{line}} torna da abbinare. Ciò che è stato registrato con l’abbinamento viene stornato con la data di oggi.",
     undoReason: "Abbinato per errore",
+    undone:
+      "{{line}} è di nuovo da abbinare. Abbinalo di nuovo o registralo in altro modo.",
+    linksOnly:
+      "Questa registrazione esiste già. Confermando la colleghi soltanto, nulla viene registrato due volte.",
     undoOtherDate: "Annulla con un’altra data",
     nextLine: "Movimento successivo",
     allDone: "Tutti i movimenti di questo conto sono abbinati.",

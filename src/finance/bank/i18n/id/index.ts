@@ -435,6 +435,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "Setelah ini {{line}} kembali terbuka. Yang dibukukan saat pencocokan dibalik dengan tanggal hari ini.",
     undoReason: "Salah dicocokkan",
+    undone:
+      "{{line}} kembali terbuka. Cocokkan lagi atau bukukan dengan cara lain.",
+    linksOnly:
+      "Jurnal ini sudah ada. Konfirmasi hanya menautkannya, tidak ada yang dibukukan dua kali.",
     undoOtherDate: "Batalkan dengan tanggal lain",
     nextLine: "Transaksi berikutnya",
     allDone: "Semua transaksi di akun ini sudah cocok.",

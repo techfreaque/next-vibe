@@ -425,6 +425,9 @@ export const translations = {
     undoHint:
       "{{line}} is open again afterwards. Anything the match booked is reversed with today's date.",
     undoReason: "Matched by mistake",
+    undone: "{{line}} is open again. Match it again or book it differently.",
+    linksOnly:
+      "This entry already exists. Confirming only links it, nothing is booked twice.",
     undoOtherDate: "Undo with another date",
     nextLine: "Next transaction",
     allDone: "Every transaction on this account is matched.",

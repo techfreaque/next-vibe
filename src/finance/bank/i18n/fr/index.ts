@@ -431,6 +431,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "{{line}} sera de nouveau en attente. Ce que le rapprochement a comptabilisé est annulé à la date du jour.",
     undoReason: "Rapproché par erreur",
+    undone:
+      "{{line}} est de nouveau en attente. Rapprochez cette ligne ou comptabilisez-la autrement.",
+    linksOnly:
+      "Cette écriture existe déjà. La confirmation la relie seulement, rien n’est comptabilisé deux fois.",
     undoOtherDate: "Annuler à une autre date",
     nextLine: "Opération suivante",
     allDone: "Toutes les opérations de ce compte sont rapprochées.",

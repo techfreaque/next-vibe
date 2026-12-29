@@ -38,7 +38,8 @@ const CODES: readonly (readonly [RegExp, EntryTextKey])[] = [
   [/^Mutual offset (.+)$/u, "offset"],
 ];
 
-const RECORD_ID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
+const RECORD_ID =
+  /^(?:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}|hash:[\da-f]+)$/iu;
 
 /** What an entry is about, in the reader's language. A text a person typed stays as it is. */
 export function readableEntryText(
@@ -53,7 +54,7 @@ export function readableEntryText(
   for (const [code, key] of CODES) {
     const reference = code.exec(text)?.[1];
     if (reference) {
-      // Older entries name the record by its id, which tells a reader nothing.
+      // An id or the key of an imported line tells a reader nothing.
       return RECORD_ID.test(reference) ? t(key) : `${t(key)}: ${reference}`;
     }
   }

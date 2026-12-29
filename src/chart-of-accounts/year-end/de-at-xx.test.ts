@@ -31,6 +31,10 @@ import {
   PeriodStatus,
 } from "../enum";
 import { validateJournalLines } from "../shared/journal-validation";
+import { atNodes } from "../templates/at";
+import { deNodes } from "../templates/de";
+import { standardNodes } from "../templates/standard";
+import type { TemplateNodeDef } from "../templates/types";
 import { accountingYearClosings } from "./db";
 import { directProfileIds, fiscalYear, isPendingReviewProfile } from "./model";
 import { directYearEndProfiles, yearEndProfile } from "./profile";
@@ -348,30 +352,21 @@ const successSchema = <T extends z.ZodType>(
 ): z.ZodObject<{ success: z.ZodLiteral<true>; data: T }> =>
   z.object({ success: z.literal(true), data: schema });
 
-test("every direct profile names accounts that exist in our seeded template with the right type", async () => {
-  const seeds = await Bun.file(new URL("../seeds.ts", import.meta.url)).text();
-  const blocks: Record<string, string> = {
-    DE: "const deNodes",
-    AT: "const atNodes",
-    XX: "const xxNodes",
+test("every direct profile names accounts that exist in our seeded template with the right type", () => {
+  const templates: Record<string, readonly TemplateNodeDef[]> = {
+    DE: deNodes,
+    AT: atNodes,
+    XX: standardNodes,
   };
   for (const profile of directYearEndProfiles) {
-    const marker = blocks[profile.templateCountry];
-    expect(marker).toBeString();
-    if (!marker) {
-      continue;
-    }
-    const start = seeds.indexOf(marker);
-    const block = seeds.slice(start, seeds.indexOf("];", start));
     const typeOf = (code: string): string | undefined =>
-      new RegExp(
-        `code: "${code}",[^}]*?type: AccountType\\.(\\w+),[^}]*?isPostable: true`,
-        "su",
-      ).exec(block)?.[1];
-    expect(typeOf(profile.resultAccount)).toBe("EQUITY");
-    expect(typeOf(profile.carryForwardAccount)).toBe("EQUITY");
+      templates[profile.templateCountry]?.find(
+        (node) => node.code === code && node.isPostable,
+      )?.type;
+    expect(typeOf(profile.resultAccount)).toBe(AccountType.EQUITY);
+    expect(typeOf(profile.carryForwardAccount)).toBe(AccountType.EQUITY);
     for (const code of profile.incomeTaxExpenses) {
-      expect(typeOf(code)).toBe("EXPENSE");
+      expect(typeOf(code)).toBe(AccountType.EXPENSE);
     }
     expect(profile.review).toBe("pendingAccountantReview");
     expect(isPendingReviewProfile(profile.id)).toBe(true);

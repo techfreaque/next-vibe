@@ -423,6 +423,10 @@ export const translations: typeof enTranslations = {
     undoHint:
       "{{line}} znów będzie do dopasowania. To, co zaksięgowano przy dopasowaniu, zostanie wycofane z dzisiejszą datą.",
     undoReason: "Dopasowane przez pomyłkę",
+    undone:
+      "{{line}} znów czeka na dopasowanie. Dopasuj tę pozycję ponownie albo zaksięguj ją inaczej.",
+    linksOnly:
+      "Ten zapis już istnieje. Potwierdzenie tylko go połączy, nic nie zaksięguje się podwójnie.",
     undoOtherDate: "Cofnij z inną datą",
     nextLine: "Następna transakcja",
     allDone: "Wszystkie transakcje na tym koncie są dopasowane.",

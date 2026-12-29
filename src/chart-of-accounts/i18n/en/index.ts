@@ -115,6 +115,7 @@ export const translations = {
     optional: "Choose an account (optional)",
     loading: "Loading",
     search: "Number or name",
+    financialExpenseHint: "Bank fees, account fees, interest",
   },
   accountGet: {
     title: "Get Account",

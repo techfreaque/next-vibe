@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
     optional: "Pilih akun (opsional)",
     loading: "Memuat",
     search: "Nomor atau nama",
+    financialExpenseHint: "Biaya bank, biaya rekening, bunga",
   },
   accountGet: {
     title: "Ambil akun",

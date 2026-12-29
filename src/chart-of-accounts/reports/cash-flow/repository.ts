@@ -35,6 +35,7 @@ import {
   type LedgerReportCurrencyScope,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import { labelTemplateAccounts } from "../../templates/labels";
 import {
   annualOpeningBoundary,
   carriedIntoPeriod,
@@ -309,9 +310,9 @@ export class CashFlowRepository {
       }
 
       const mergedAccounts = mergeAccountRows(
-        report.openingRows,
-        report.closingRows,
-        report.periodRows,
+        labelTemplateAccounts(company, report.openingRows, locale),
+        labelTemplateAccounts(company, report.closingRows, locale),
+        labelTemplateAccounts(company, report.periodRows, locale),
       );
       const computed = computeIndirectCashFlow(mergedAccounts);
 
