@@ -108,10 +108,11 @@ export const translations: typeof enTranslations = {
     title: "Compensar facturas de clientes y proveedores",
     titleShort: "Compensación",
     description:
-      "Si un cliente también es tu proveedor, compensa lo que os debéis y paga solo la diferencia.",
+      "Si un cliente también es tu proveedor, compensa las facturas pendientes de ambas partes y paga solo la diferencia.",
     success: {
       title: "Compensaciones cargadas",
-      description: "Contrapartes elegibles y compensaciones obtenidas.",
+      description:
+        "Consulta las empresas con facturas que puedes compensar y las compensaciones registradas.",
     },
     fields: {
       search: {
@@ -167,12 +168,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       createOffset: "Nueva compensación",
-      eligibleHeading: "Se deben mutuamente",
+      eligibleHeading: "Facturas pendientes por ambas partes",
       eligibleSubtitle:
         "Tus facturas pendientes de cobro y las de la otra empresa pendientes de pago, en la misma moneda.",
       noEligibleTitle: "Nada que compensar",
       noEligibleMessage:
-        "Aquí ves las empresas que te deben una factura y a las que tú les debes otra en la misma moneda.",
+        "Aquí aparecen las empresas que tienen facturas pendientes de pagarte y a las que tú también debes en la misma moneda.",
       openReceivables: "Lo que te deben",
       openPayables: "Lo que debes",
       createFromCounterparty: "Compensar",
@@ -187,7 +188,8 @@ export const translations: typeof enTranslations = {
   },
   record: {
     title: "Compensación",
-    description: "Las facturas que salda y la carta a la otra empresa.",
+    description:
+      "Consulta las facturas que cubre esta compensación y la carta para la otra empresa.",
     loaded: "Compensación cargada",
     documents: "Facturas",
     copyLetter: "Copiar carta",
@@ -300,7 +302,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Listo",
       description:
-        "Asientos contables y saldos abiertos actualizados atómicamente.",
+        "Los asientos y los saldos pendientes se han actualizado en la misma operación.",
     },
     fields: {
       offsetId: {

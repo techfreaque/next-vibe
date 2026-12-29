@@ -112,7 +112,8 @@ export const translations: typeof enTranslations = {
       "Se un cliente è anche tuo fornitore, puoi compensare i due importi e pagare solo la differenza.",
     success: {
       title: "Compensazioni caricate",
-      description: "Controparti idonee e compensazioni recuperate.",
+      description:
+        "Qui trovi le aziende con fatture che puoi compensare e le compensazioni registrate.",
     },
     fields: {
       search: {
@@ -179,7 +180,7 @@ export const translations: typeof enTranslations = {
       createFromCounterparty: "Compensa",
       emptyTitle: "Ancora nessuna compensazione",
       emptyMessage:
-        "Se un'azienda ti deve dei soldi e tu ne devi a lei, qui puoi compensare i due importi.",
+        "Se un’azienda ti deve dei soldi e anche tu hai un debito verso quella stessa azienda, qui puoi compensare i due importi.",
       postAction: "Registra",
       reverseAction: "Annulla",
       downloadNotice: "Scarica lettera",
@@ -188,7 +189,8 @@ export const translations: typeof enTranslations = {
   },
   record: {
     title: "Compensazione",
-    description: "Le fatture che salda e la lettera all'altra azienda.",
+    description:
+      "Consulta le fatture coperte dalla compensazione e la lettera per l’altra azienda.",
     loaded: "Compensazione caricata",
     documents: "Fatture",
     copyLetter: "Copia lettera",
