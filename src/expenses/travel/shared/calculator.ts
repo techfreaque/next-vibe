@@ -3,7 +3,7 @@
  * Timestamps are wall-clock times stored without zone, read with UTC getters.
  */
 
-import type { FuelKey, MotorTaxRules, TravelRules } from "./profile";
+import type { FuelKey, MotorTaxRules, TravelRules } from "./country-rules";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;

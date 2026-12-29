@@ -12,12 +12,12 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { isoDay } from "@/expenses/shared/definition-shared";
+import { isoDay } from "@/expenses/shared/endpoint-basics";
 import { hrEmployees } from "@/hr/db";
 
 import { fleetVehicles, travelOrders, vehicleTrips } from "../../db";
 import { LogbookIssue } from "../../enum";
-import { loadTravelCompany, toCents, travelFail } from "../../shared";
+import { loadTravelCompany, toCents, travelFail } from "../../shared/company";
 import type {
   VehicleTripAddRequest,
   VehicleTripAddResponse,

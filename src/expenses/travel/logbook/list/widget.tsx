@@ -20,7 +20,7 @@ import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-f
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import type { JSX } from "react";
 
-import { money } from "../../widget-parts";
+import { money } from "../../shared/format";
 import type definition from "./definition";
 
 export function VehicleLogbookWidget({

@@ -14,15 +14,15 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
+import { LogbookIssueDB, TripPurposeDB } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   EXAMPLE_ASSET_ID,
   EXAMPLE_COMPANY_ID,
   travelAllowedRoles,
   travelErrorTypes,
   VEHICLE_LOGBOOK_ALIAS,
-} from "../../definition-shared";
-import { LogbookIssueDB, TripPurposeDB } from "../../enum";
-import { scopedTranslation } from "../../i18n";
+} from "../../shared/endpoint-basics";
 
 const VehicleLogbookWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VehicleLogbookWidget })),

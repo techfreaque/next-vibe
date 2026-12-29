@@ -1,6 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import {
+  countryName,
+  toIntlLocale,
+} from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -25,8 +28,6 @@ import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
-
-import { countryName } from "@/expenses/travel/use-travel-order";
 
 import type definition from "./definition";
 import {

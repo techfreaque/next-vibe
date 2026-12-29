@@ -1,30 +1,93 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import expenseReportGet from "@/expenses/report/[reportId]/get/definition";
+
+import {
+  TravelOrderStatus,
+  TravelOrderStatusDB,
+  TravelOrderStatusOptions,
+} from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   EXAMPLE_COMPANY_ID,
   TRAVEL_ORDERS_ALIAS,
   travelAllowedRoles,
   travelErrorTypes,
-} from "../../definition-shared";
-import { TravelOrderStatusDB, TravelOrderStatusOptions } from "../../enum";
-import { scopedTranslation } from "../../i18n";
-import { EXAMPLE_ORDER_VIEW, travelOrderViewSchema } from "../../order-fields";
+} from "../../shared/endpoint-basics";
+import travelOrderDecide from "../[orderId]/decide/definition";
+import travelOrderGet from "../[orderId]/get/definition";
+import travelOrderSettle from "../[orderId]/settle/definition";
+import {
+  EXAMPLE_ORDER_ROW,
+  travelOrderRowFields,
+} from "../shared/order-fields";
+
+/** Newest trips a list reads at once. */
+export const TRAVEL_ORDERS_LIMIT = 500;
 
 const TravelOrdersListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TravelOrdersListWidget })),
 );
+
+const TravelOrdersListControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.TravelOrdersListControls })),
+);
+
+const fields = customWidgetObject({
+  render: TravelOrdersListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      schema: z.uuid(),
+      includeInCacheKey: true,
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status" as const,
+      options: TravelOrderStatusOptions,
+      schema: z.enum(TravelOrderStatusDB).optional(),
+      includeInCacheKey: true,
+    }),
+
+    profileId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.profileId" as const,
+      schema: z.string(),
+    }),
+    orders: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: travelOrderRowFields,
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -39,42 +102,100 @@ const { GET } = createEndpoint({
   subCategory: "Expenses: Travel" as const,
   icon: "map" as const,
   tags: ["tags.travel" as const],
-  ui: { kind: "collection", scope: "company" },
-  fields: customWidgetObject({
-    render: TravelOrdersListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        schema: z.uuid(),
-        includeInCacheKey: true,
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
+  ui: {
+    kind: "collection",
+    recordOf: "travel-order",
+    scope: "company",
+    view: {
+      controls: TravelOrdersListControls,
+      rows: "orders",
+      identity: "id",
+      title: "orderNumber",
+      presentation: {
+        heading: "employeeName",
+        reference: "orderNumber",
+        priority: ["destination", "departAt", "status", "total"],
+      },
+      columns: [
+        "orderNumber",
+        "employeeName",
+        "destination",
+        "purpose",
+        "departAt",
+        "returnAt",
+        "total",
+        "status",
+      ],
+      money: [{ field: "total", currency: "currency" }],
+      filters: ["status"],
+      paging: { kind: "complete", max: TRAVEL_ORDERS_LIMIT },
+      company: { request: "companyId" },
+      group: { field: "status", filter: "status" },
+      calendar: { field: "departAt", basis: "date" },
+      savable: ["status"],
+      presets: [
+        {
+          id: "requested",
+          title: "enums.status.requested",
+          request: { status: TravelOrderStatus.REQUESTED },
+        },
+        {
+          id: "approved",
+          title: "enums.status.approved",
+          request: { status: TravelOrderStatus.APPROVED },
+        },
+        {
+          id: "settled",
+          title: "enums.status.settled",
+          request: { status: TravelOrderStatus.SETTLED },
+        },
+        {
+          id: "rejected",
+          title: "enums.status.rejected",
+          request: { status: TravelOrderStatus.REJECTED },
+        },
+      ],
+      empty: { title: "list.empty", hint: "create.description" },
+      open: resourceViewRef(fields, "orders", travelOrderGet.GET, {
+        urlPathParams: { orderId: "id" },
       }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.status" as const,
-        options: TravelOrderStatusOptions,
-        schema: z.enum(TravelOrderStatusDB).optional(),
-        includeInCacheKey: true,
-      }),
-
-      profileId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.profileId" as const,
-        schema: z.string(),
-      }),
-      orders: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.orders" as const,
-        schema: z.array(travelOrderViewSchema),
-      }),
+      related: [
+        resourceViewRef(fields, "orders", expenseReportGet.GET, {
+          urlPathParams: { reportId: { row: "expenseReportId" } },
+        }),
+      ],
+      actions: [
+        resourceViewRef(
+          fields,
+          "orders",
+          travelOrderDecide.POST,
+          { urlPathParams: { orderId: "id" } },
+          {
+            ask: ["decision"],
+            openForm: true,
+            placement: "button",
+            when: { field: "canDecide", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "orders",
+          travelOrderSettle.POST,
+          { urlPathParams: { orderId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canSettle", in: [true] },
+          },
+        ),
+      ],
     },
-  }),
+  },
+  options: {
+    autoFetchRequires: ["companyId"],
+    formOptions: { autoSubmit: true, debounceMs: 300, persistForm: false },
+  },
+  fields,
   errorTypes: travelErrorTypes,
   successTypes: {
     title: "list.success" as const,
@@ -85,7 +206,7 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         profileId: "SK_TRAVEL_DRAFT_2026",
-        orders: [EXAMPLE_ORDER_VIEW],
+        orders: [EXAMPLE_ORDER_ROW],
       },
     },
   },

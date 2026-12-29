@@ -14,8 +14,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { travelOrders } from "../../../db";
 import { TravelDecision, TravelOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { loadOrderAccess } from "../../../order-access";
-import { toOrderView, travelFail } from "../../../shared";
+import { travelFail } from "../../../shared/company";
+import { loadOrderAccess, toOrderView } from "../../shared/order";
 import type {
   TravelOrderDecideRequest,
   TravelOrderDecideResponse,

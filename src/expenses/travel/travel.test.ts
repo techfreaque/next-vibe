@@ -24,7 +24,7 @@ import {
   computeMotorTax,
   computePerDiem,
   summarizeLogbook,
-} from "./calculator";
+} from "./shared/calculator";
 import {
   TravelDecision,
   TravelOrderStatus,
@@ -32,7 +32,7 @@ import {
   TripPurpose,
   VehicleFuel,
 } from "./enum";
-import { getTravelProfile } from "./profile";
+import { getTravelProfile } from "./shared/country-rules";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -45,7 +45,9 @@ const companyUs = crypto.randomUUID();
 const ownerUser = crypto.randomUUID();
 const travellerUser = crypto.randomUUID();
 const outsiderUser = crypto.randomUUID();
+const managerUser = crypto.randomUUID();
 const travellerEmployee = crypto.randomUUID();
+const managerEmployee = crypto.randomUUID();
 const car = crypto.randomUUID();
 const travelAccount = crypto.randomUUID();
 
@@ -225,6 +227,7 @@ describe("logbook and motor tax math", () => {
 let TravelOrderCreateRepository: (typeof import("./orders/create/repository"))["TravelOrderCreateRepository"];
 let TravelOrderDecideRepository: (typeof import("./orders/[orderId]/decide/repository"))["TravelOrderDecideRepository"];
 let TravelOrderSettleRepository: (typeof import("./orders/[orderId]/settle/repository"))["TravelOrderSettleRepository"];
+let TravelOrderGetRepository: (typeof import("./orders/[orderId]/get/repository"))["TravelOrderGetRepository"];
 let TravelOrdersListRepository: (typeof import("./orders/list/repository"))["TravelOrdersListRepository"];
 let FleetVehicleRepository: (typeof import("./vehicles/repository"))["FleetVehicleRepository"];
 let VehicleTripAddRepository: (typeof import("./logbook/add/repository"))["VehicleTripAddRepository"];
@@ -313,10 +316,11 @@ beforeAll(async () => {
     );
   `);
   await pg.exec(travelMigrationSql());
-  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3)`, [
+  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3), ($4)`, [
     ownerUser,
     travellerUser,
     outsiderUser,
+    managerUser,
   ]);
   await pg.query(
     `INSERT INTO companies (id, name, currency, country) VALUES
@@ -325,7 +329,7 @@ beforeAll(async () => {
   );
   await pg.query(
     `INSERT INTO company_members (company_id, user_id, role) VALUES
-      ($1, $2, $3), ($1, $4, $5), ($6, $7, $3)`,
+      ($1, $2, $3), ($1, $4, $5), ($6, $7, $3), ($1, $8, $5)`,
     [
       companySk,
       ownerUser,
@@ -334,11 +338,19 @@ beforeAll(async () => {
       CompanyMemberRole.MEMBER,
       companyUs,
       outsiderUser,
+      managerUser,
     ],
   );
   await pg.query(
-    `INSERT INTO hr_employees (id, company_id, user_id, name) VALUES ($1, $2, $3, 'Jana Traveller')`,
-    [travellerEmployee, companySk, travellerUser],
+    `INSERT INTO hr_employees (id, company_id, user_id, name, manager_id) VALUES
+      ($1, $2, $3, 'Mira Manager', NULL), ($4, $2, $5, 'Jana Traveller', $1)`,
+    [
+      managerEmployee,
+      companySk,
+      managerUser,
+      travellerEmployee,
+      travellerUser,
+    ],
   );
   await pg.query(
     `INSERT INTO fixed_assets (id, company_id, name) VALUES ($1, $2, 'Octavia')`,
@@ -355,6 +367,8 @@ beforeAll(async () => {
     await import("./orders/[orderId]/decide/repository"));
   ({ TravelOrderSettleRepository } =
     await import("./orders/[orderId]/settle/repository"));
+  ({ TravelOrderGetRepository } =
+    await import("./orders/[orderId]/get/repository"));
   ({ TravelOrdersListRepository } = await import("./orders/list/repository"));
   ({ FleetVehicleRepository } = await import("./vehicles/repository"));
   ({ VehicleTripAddRepository } = await import("./logbook/add/repository"));
@@ -421,6 +435,39 @@ describe("travel order workflow", () => {
       defaultLocale,
     );
     expect(created.success).toBe(false);
+  });
+
+  it("the manager sees the team's trip and may decide, the traveller only looks", async () => {
+    for (const [userId, canDecide] of [
+      [managerUser, true],
+      [travellerUser, false],
+      [ownerUser, true],
+    ] as const) {
+      const list = await TravelOrdersListRepository.list(
+        { companyId: companySk },
+        userId,
+        logger,
+        defaultLocale,
+      );
+      expect(list.success && list.data.orders.map((row) => row.canDecide)).toEqual([
+        canDecide,
+      ]);
+      const trip = await TravelOrderGetRepository.get(
+        { orderId },
+        userId,
+        logger,
+        defaultLocale,
+      );
+      expect(trip.success && trip.data.canDecide).toBe(canDecide);
+      expect(trip.success && trip.data.total).toBe(119.6);
+    }
+    const outsider = await TravelOrderGetRepository.get(
+      { orderId },
+      outsiderUser,
+      logger,
+      defaultLocale,
+    );
+    expect(outsider.success).toBe(false);
   });
 
   it("the traveller cannot approve the own trip; the owner can", async () => {

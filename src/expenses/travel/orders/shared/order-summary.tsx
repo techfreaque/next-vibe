@@ -1,8 +1,7 @@
 "use client";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
-  getLanguageFromLocale,
+  countryName,
   toIntlLocale,
 } from "next-vibe/core/i18n/core/language-utils";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -15,50 +14,31 @@ import {
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX } from "react";
 
-import {
-  useToolCompanyId,
-  useWorkspaceCompany,
-} from "@/companies/_shared/workspace-company-context";
-
-import { scopedTranslation } from "./i18n";
-import type { TravelOrdersListResponse } from "./orders/list/definition";
-import ordersList from "./orders/list/definition";
-import { money, wallClock } from "./widget-parts";
-
-type TravelOrder = TravelOrdersListResponse["orders"][number];
+import { scopedTranslation } from "../../i18n";
+import { money, wallClock } from "../../shared/format";
+import travelOrderGet from "../[orderId]/get/definition";
+import type { TravelOrderRow, TravelOrderView } from "./order-fields";
 
 /** The trip a form is about, so the form can name it and start from it. */
 export function useTravelOrder(orderId: string | undefined): {
-  order: TravelOrder | undefined;
+  order: TravelOrderRow | undefined;
 } {
-  const workspaceId = useWorkspaceCompany()?.active?.id;
-  const companyId = useToolCompanyId() ?? workspaceId;
   const interactive = useWidgetIsInteractive();
-  const orders = useApiQuery({
-    endpoint: ordersList.GET,
-    requestData: { companyId: companyId ?? "" },
-    options: { enabled: interactive && Boolean(companyId && orderId) },
+  const order = useApiQuery({
+    endpoint: travelOrderGet.GET,
+    urlPathParams: { orderId: orderId ?? "" },
+    options: { enabled: interactive && Boolean(orderId) },
     logger: useWidgetLogger(),
     user: useWidgetUser(),
-  }).data?.orders;
-  return { order: orders?.find(({ id }) => id === orderId) };
-}
-
-/** "DE" as "Germany" in the reader's language. */
-export function countryName(code: string, locale: CountryLanguage): string {
-  return (
-    new Intl.DisplayNames([getLanguageFromLocale(locale)], {
-      type: "region",
-      fallback: "code",
-    }).of(code) ?? code
-  );
+  }).data;
+  return { order };
 }
 
 /** Who travels, where, when and what it costs. */
 export function TravelOrderSummary({
   order,
 }: {
-  order: TravelOrder;
+  order: TravelOrderView;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);

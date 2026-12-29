@@ -13,11 +13,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { fixedAssets } from "@/assets/db";
 
-import { computeMotorTax, type MotorTaxVehicleInput } from "../calculator";
 import { fleetVehicles } from "../db";
 import { VehicleFuel } from "../enum";
-import type { FuelKey } from "../profile";
-import { loadTravelCompany, toCents, travelFail } from "../shared";
+import {
+  computeMotorTax,
+  type MotorTaxVehicleInput,
+} from "../shared/calculator";
+import { loadTravelCompany, toCents, travelFail } from "../shared/company";
+import type { FuelKey } from "../shared/country-rules";
 import type { MotorTaxRequest, MotorTaxResponse } from "./definition";
 
 const FUEL_KEYS: Record<

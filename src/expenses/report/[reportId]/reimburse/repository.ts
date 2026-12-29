@@ -45,7 +45,7 @@ import {
   withReportForWrite,
   wrongStatus,
 } from "../../../shared/actions";
-import { isoDay } from "../../../shared/definition-shared";
+import { isoDay } from "../../../shared/endpoint-basics";
 import { isCompanyAccount, REIMBURSE_SUBTYPES } from "../../../shared/posting";
 import { toCents } from "../../../shared/report";
 import type {

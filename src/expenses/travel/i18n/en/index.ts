@@ -140,12 +140,18 @@ export const translations = {
     description:
       "Every business trip with its approval, daily allowance, mileage and settlement.",
     success: "Trips loaded",
-    show: "Show trips",
     empty: "No business trips yet.",
-    all: "All",
-    decide: "Approve or reject",
-    noMatch: "No trips with this status.",
-    next: "Next step",
+  },
+  get: {
+    title: "Business trip",
+    titleShort: "Trip",
+    description:
+      "One business trip with its approval, daily allowance, mileage and expense report.",
+    success: "Trip loaded",
+    trip: "The trip",
+    money: "What it costs",
+    openTraveller: "Open the traveller",
+    back: "Back",
   },
   create: {
     title: "Request a business trip",
@@ -158,7 +164,7 @@ export const translations = {
   },
   decide: {
     title: "Approve or reject a trip",
-    titleShort: "Decide",
+    titleShort: "Approve or reject",
     description:
       "The traveller's manager, an owner or an admin decides before the trip. Nobody approves their own trip.",
     success: "Decision saved",

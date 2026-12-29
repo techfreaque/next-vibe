@@ -142,12 +142,18 @@ export const translations: typeof enTranslations = {
     description:
       "Každá pracovná cesta so schválením, stravným, náhradou za auto a vyúčtovaním.",
     success: "Cesty načítané",
-    show: "Zobraziť cesty",
     empty: "Zatiaľ žiadne pracovné cesty.",
-    all: "Všetky",
-    decide: "Schváliť alebo zamietnuť",
-    noMatch: "Žiadne cesty s týmto stavom.",
-    next: "Ďalší krok",
+  },
+  get: {
+    title: "Pracovná cesta",
+    titleShort: "Cesta",
+    description:
+      "Jedna pracovná cesta so schválením, stravným, náhradou za auto a výkazom výdavkov.",
+    success: "Cesta načítaná",
+    trip: "Cesta",
+    money: "Koľko stojí",
+    openTraveller: "Otvoriť zamestnanca",
+    back: "Späť",
   },
   create: {
     title: "Žiadosť o pracovnú cestu",
@@ -160,7 +166,7 @@ export const translations: typeof enTranslations = {
   },
   decide: {
     title: "Schválenie pracovnej cesty",
-    titleShort: "Rozhodnúť",
+    titleShort: "Schváliť alebo zamietnuť",
     description:
       "Pred cestou rozhoduje nadriadený zamestnanca, vlastník alebo administrátor. Vlastnú cestu si nikto neschvaľuje sám.",
     success: "Rozhodnutie uložené",

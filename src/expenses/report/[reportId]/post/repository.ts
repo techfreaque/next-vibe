@@ -32,7 +32,7 @@ import {
   withReportForWrite,
   wrongStatus,
 } from "../../../shared/actions";
-import { isoDay } from "../../../shared/definition-shared";
+import { isoDay } from "../../../shared/endpoint-basics";
 import {
   buildExpensePosting,
   COMPANY_PAID_SUBTYPES,

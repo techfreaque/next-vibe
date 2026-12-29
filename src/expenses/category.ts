@@ -13,7 +13,7 @@ import { EXPENSE_REPORTS_ALIAS } from "./report/list/constants";
 import {
   TRAVEL_ORDERS_ALIAS,
   VEHICLE_LOGBOOK_ALIAS,
-} from "./travel/definition-shared";
+} from "./travel/shared/endpoint-basics";
 
 export const category: CategoryDefinition = {
   key: "expenses",

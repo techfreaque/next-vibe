@@ -32,7 +32,7 @@ import {
   EXPENSES_EXAMPLE_IDS,
   expensesAllowedRoles,
   expensesErrorTypes,
-} from "../../../shared/definition-shared";
+} from "../../../shared/endpoint-basics";
 
 const GetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ExpenseReportGetWidget })),

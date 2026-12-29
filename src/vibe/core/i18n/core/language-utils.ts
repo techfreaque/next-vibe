@@ -346,3 +346,13 @@ export function formatRelativeDate(
   }
   return relative.format(Math.round(diffMs / (365 * day)), "year");
 }
+
+/** "DE" as "Germany" in the reader's language. */
+export function countryName(code: string, locale: CountryLanguage): string {
+  return (
+    new Intl.DisplayNames([getLanguageFromLocale(locale)], {
+      type: "region",
+      fallback: "code",
+    }).of(code) ?? code
+  );
+}

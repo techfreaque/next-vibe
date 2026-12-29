@@ -4,7 +4,7 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import type { JSX } from "react";
 
-import { money } from "./widget-parts";
+import { money } from "../../shared/format";
 
 interface Day {
   day: string;

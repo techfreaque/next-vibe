@@ -17,7 +17,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { TravelDecision, type TravelDecisionDB } from "../../../enum";
-import { TravelOrderSummary, useTravelOrder } from "../../../use-travel-order";
+import { TravelOrderSummary, useTravelOrder } from "../../shared/order-summary";
 import type definition from "./definition";
 
 export function TravelOrderDecideWidget({

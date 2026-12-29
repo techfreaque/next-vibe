@@ -29,9 +29,9 @@ import { type JSX, useEffect } from "react";
 
 import companyDefinition from "@/companies/[companyId]/get/definition";
 
-import { PerDiemDayTable } from "../../day-table";
 import { TravelTransport } from "../../enum";
-import { money } from "../../widget-parts";
+import { money } from "../../shared/format";
+import { PerDiemDayTable } from "../shared/day-table";
 import type definition from "./definition";
 
 export function TravelOrderCreateWidget({

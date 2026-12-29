@@ -25,9 +25,9 @@ import { type JSX, useEffect, useRef } from "react";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 
-import { PerDiemDayTable } from "../../../day-table";
-import { TravelOrderSummary, useTravelOrder } from "../../../use-travel-order";
-import { money } from "../../../widget-parts";
+import { money } from "../../../shared/format";
+import { PerDiemDayTable } from "../../shared/day-table";
+import { TravelOrderSummary, useTravelOrder } from "../../shared/order-summary";
 import type definition from "./definition";
 
 export function TravelOrderSettleWidget({

@@ -15,17 +15,17 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../../../i18n";
 import {
   EXAMPLE_ORDER_ID,
   travelAllowedRoles,
   travelErrorTypes,
-} from "../../../definition-shared";
-import { scopedTranslation } from "../../../i18n";
+} from "../../../shared/endpoint-basics";
 import {
   EXAMPLE_ORDER_VIEW,
   perDiemDaySchema,
   travelOrderViewSchema,
-} from "../../../order-fields";
+} from "../../shared/order-fields";
 
 const TravelOrderSettleWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TravelOrderSettleWidget })),
@@ -46,8 +46,19 @@ const { POST } = createEndpoint({
   subCategory: "Expenses: Travel" as const,
   icon: "wallet" as const,
   tags: ["tags.travel" as const],
-  ui: { kind: "action", scope: "company" },
-  options: { formOptions: { persistForm: false } },
+  ui: { kind: "action", recordOf: "travel-order", scope: "company" },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async (data) => {
+        const { refreshTravelOrders } = await import("../../shared/refresh");
+        await refreshTravelOrders(data.logger, data.responseData.order.id);
+        const { refreshExpenseReports } =
+          await import("@/expenses/shared/refresh");
+        await refreshExpenseReports(data.logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     render: TravelOrderSettleWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },

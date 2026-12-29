@@ -143,12 +143,18 @@ export const translations: typeof enTranslations = {
     description:
       "Alle Dienstreisen mit Genehmigung, Verpflegungspauschale, Kilometerpauschale und Abrechnung.",
     success: "Reisen geladen",
-    show: "Reisen anzeigen",
     empty: "Noch keine Dienstreisen.",
-    all: "Alle",
-    decide: "Entscheiden",
-    noMatch: "Keine Reisen mit diesem Status.",
-    next: "Nächster Schritt",
+  },
+  get: {
+    title: "Dienstreise",
+    titleShort: "Reise",
+    description:
+      "Eine Dienstreise mit Genehmigung, Verpflegungspauschale, Kilometerpauschale und Spesenabrechnung.",
+    success: "Reise geladen",
+    trip: "Die Reise",
+    money: "Kosten",
+    openTraveller: "Mitarbeiter öffnen",
+    back: "Zurück",
   },
   create: {
     title: "Dienstreise beantragen",

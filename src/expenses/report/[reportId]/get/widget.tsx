@@ -2,6 +2,8 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -36,6 +38,12 @@ import { AttachmentRecordType } from "@/documents/enum";
 import { ExpenseReportStatus } from "../../../enum";
 import { ExpenseStatusPill } from "../../../shared/widget-parts";
 import type definition from "./definition";
+import type { ExpenseReportGetResponseOutput } from "./definition";
+
+type Line = ExpenseReportGetResponseOutput["lines"][number];
+
+const lineNote = (line: Line): string =>
+  [line.merchant, line.dimensionName].filter(Boolean).join(" · ");
 
 const STAGES = [
   ExpenseReportStatus.DRAFT,
@@ -235,80 +243,83 @@ export function ExpenseReportGetWidget({
     />
   );
 
-  const lineTable = (
-    <Div className="overflow-x-auto rounded-sm border">
-      {report.lines.length === 0 ? (
-        <Span className="block p-4 text-sm text-muted-foreground">
-          {t("widget.noLines")}
-        </Span>
-      ) : (
-        <Div className="min-w-[44rem] text-sm">
-          <Div className="grid grid-cols-[6rem_minmax(0,3fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
-            <Span>{t("widget.colDate")}</Span>
-            <Span>{t("widget.colDescription")}</Span>
-            <Span>{t("widget.colAccount")}</Span>
-            <Span>{t("widget.colPaidBy")}</Span>
-            <Span className="text-right">{t("widget.colTax")}</Span>
-            <Span className="text-right">{t("widget.colAmount")}</Span>
-          </Div>
-          {report.lines.map((line) => (
-            <Div
-              key={line.id}
-              className="grid grid-cols-[6rem_minmax(0,3fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 border-b px-3 py-2 last:border-b-0"
-            >
-              <Span className="tabular-nums">
-                {formatDocDate(line.expenseDate, locale)}
-              </Span>
+  const removeButton = (line: Line): JSX.Element | null =>
+    interactive && report.canEdit ? (
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        className="h-auto self-start p-0 text-destructive"
+        onClick={() => removeLine(line.id)}
+      >
+        {t("widget.removeLine")}
+      </Button>
+    ) : null;
+  const lineTable =
+    report.lines.length === 0 ? (
+      <EmptyBlock title={t("widget.noLines")} />
+    ) : (
+      <RecordTable
+        label={t("widget.colDescription")}
+        columns={[
+          { id: "date", label: t("widget.colDate") },
+          { id: "description", label: t("widget.colDescription") },
+          { id: "account", label: t("widget.colAccount") },
+          { id: "paidBy", label: t("widget.colPaidBy") },
+          { id: "tax", label: t("widget.colTax"), numeric: true },
+          { id: "amount", label: t("widget.colAmount"), numeric: true },
+        ]}
+        rows={report.lines.map((line) => ({
+          id: line.id,
+          cells: {
+            date: formatDocDate(line.expenseDate, locale),
+            description: (
               <Div className="flex min-w-0 flex-col gap-0.5">
-                <Span className="[overflow-wrap:anywhere]">
-                  {line.description}
-                </Span>
-                {line.merchant || line.dimensionName ? (
+                <Span className="wrap-anywhere">{line.description}</Span>
+                {lineNote(line) ? (
                   <Span className="text-xs text-muted-foreground">
-                    {[line.merchant, line.dimensionName]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    {lineNote(line)}
                   </Span>
                 ) : null}
-                {interactive && report.canEdit && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto self-start p-0 text-destructive"
-                    onClick={() => removeLine(line.id)}
-                  >
-                    {t("widget.removeLine")}
-                  </Button>
-                )}
+                {removeButton(line)}
               </Div>
-              <Span className="text-muted-foreground [overflow-wrap:anywhere]">
-                {line.accountName ?? t("widget.noValue")}
-              </Span>
-              <Span>{t(line.paidBy)}</Span>
-              <Span className="text-right tabular-nums">
-                {`${money(line.taxAmount)} (${line.taxRate} %)`}
-              </Span>
-              <Span className="text-right font-medium tabular-nums">
-                {money(line.amount)}
-              </Span>
-            </Div>
-          ))}
-          <Div className="flex flex-col items-end gap-1 border-t bg-muted/20 px-3 py-2">
-            <Span className="tabular-nums">
-              {t("response.netAmount")}: {money(report.netAmount)}
-            </Span>
-            <Span className="tabular-nums">
-              {t("response.taxAmount")}: {money(report.taxAmount)}
-            </Span>
-            <Span className="font-semibold tabular-nums">
-              {t("response.total")}: {money(report.total)}
-            </Span>
+            ),
+            account: line.accountName ?? t("widget.noValue"),
+            paidBy: t(line.paidBy),
+            tax: `${money(line.taxAmount)} (${line.taxRate} %)`,
+            amount: money(line.amount),
+          },
+        }))}
+        compact={
+          <Div className="divide-y rounded-lg border">
+            {report.lines.map((line) => (
+              <Div key={line.id} className="flex flex-col gap-1 p-3 text-sm">
+                <Div className="flex items-start justify-between gap-3">
+                  <Span className="min-w-0 font-medium wrap-anywhere">
+                    {line.description}
+                  </Span>
+                  <Span className="shrink-0 font-medium tabular-nums">
+                    {money(line.amount)}
+                  </Span>
+                </Div>
+                <Span className="text-xs text-muted-foreground">
+                  {[
+                    formatDocDate(line.expenseDate, locale),
+                    lineNote(line),
+                    t(line.paidBy),
+                    line.accountName,
+                    `${t("widget.colTax")} ${money(line.taxAmount)} (${line.taxRate} %)`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Span>
+                {removeButton(line)}
+              </Div>
+            ))}
           </Div>
-        </Div>
-      )}
-    </Div>
-  );
+        }
+      />
+    );
 
   const sheet = (
     <RecordSheet>
@@ -375,6 +386,11 @@ export function ExpenseReportGetWidget({
               id: "total",
               label: t("response.total"),
               value: money(report.total),
+            },
+            {
+              id: "net",
+              label: t("response.netAmount"),
+              value: money(report.netAmount),
             },
             {
               id: "tax",
