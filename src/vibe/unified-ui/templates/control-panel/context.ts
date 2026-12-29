@@ -28,6 +28,7 @@ export interface ToolTrail {
   actions?: readonly ControlPanelPageAction[];
   /** The open page names itself; the host shows it once it is an ancestor. */
   onPageTitle?: (title: string) => void;
+  onPageDescription?: (description: string) => void;
 }
 
 declare global {

@@ -1051,19 +1051,15 @@ export function ResourceWorkspace({
     action();
   };
 
-  /** The right side of a phone row. Two figures only make sense with a name. */
-  const phoneAmounts = (row: ResourceRowView): ResourceColumnView[] => {
-    const shown = compactColumns
+  /** Keep the column label with each figure when the table header is hidden. */
+  const phoneAmounts = (row: ResourceRowView): ResourceColumnView[] =>
+    compactColumns
       .filter(
         ({ tag, align, id }) =>
           (tag || align === "end") && !row.empty?.includes(id),
       )
-      .slice(0, 2);
-    const figures = shown.filter(({ tag }) => !tag);
-    return figures.length < 2
-      ? shown
-      : shown.map((column) => ({ ...column, labelled: !column.tag }));
-  };
+      .slice(0, 2)
+      .map((column) => ({ ...column, labelled: !column.tag }));
 
   const previewBody = (row: ResourceRowView): ReactNode => {
     // The next step of the record is the one main button. Its other actions

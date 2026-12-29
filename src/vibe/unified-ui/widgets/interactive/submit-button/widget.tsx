@@ -38,6 +38,7 @@ export function SubmitButtonWidget<
   label: labelOverride,
   variant: variantOverride,
   isSubmitting: isSubmittingOverride,
+  disabled = false,
 }: ReactStaticWidgetProps<
   TEndpoint,
   TUsage,
@@ -58,6 +59,7 @@ export function SubmitButtonWidget<
   variant?: SubmitButtonWidgetConfig<string, TUsage, TSchemaType>["variant"];
   /** Keep the button disabled in loading state (e.g. during post-submit redirect). */
   isSubmitting?: boolean;
+  disabled?: boolean;
 }): JSX.Element | null {
   const locale = useWidgetLocale();
   const { t: tField, endpoint } = useWidgetContext();
@@ -124,7 +126,7 @@ export function SubmitButtonWidget<
     <Button
       type="submit"
       data-testid="endpoint-submit"
-      disabled={isSubmitting}
+      disabled={disabled || isSubmitting}
       variant={variant === "primary" ? "default" : variant}
       size={size}
       className={className}

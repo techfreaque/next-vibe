@@ -44,7 +44,7 @@ const glyphs = [
  */
 const assigned: Partial<Record<string, number>> = {
   // Money
-  businessDocuments: 11,
+  businessDocuments: 0,
   bills: 4,
   bank: 1,
   accounting: 2,

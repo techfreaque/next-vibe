@@ -6,6 +6,7 @@ import {
   type ToolPageFrame,
   useToolPageFrame,
   useToolPageNested,
+  useToolTrail,
 } from "../../../unified-ui/templates/control-panel/context";
 import type { StyleType } from "../utils/style-type";
 import { SlotPortal } from "./slot-portal";
@@ -15,6 +16,7 @@ export type WidgetHeaderProps = {
   /** The record this page acts on ("Archive contact" about "Alex Example"). */
   about?: string;
   titleAccessory?: React.ReactNode;
+  overrideTitle?: boolean;
   size?: "section" | "page";
   subtitle?: string;
   breadcrumb?: React.ReactNode;
@@ -26,6 +28,7 @@ export type WidgetHeaderProps = {
 export function WidgetHeader({
   title,
   about,
+  overrideTitle,
   titleAccessory,
   size = "section",
   subtitle,
@@ -45,6 +48,7 @@ export function WidgetHeader({
         frame={frame}
         title={title}
         about={about}
+        overrideTitle={overrideTitle}
         titleAccessory={titleAccessory}
         subtitle={subtitle}
         actions={actions}
@@ -144,6 +148,7 @@ function FramedPageHeader({
   frame,
   title,
   about,
+  overrideTitle,
   titleAccessory,
   subtitle,
   actions,
@@ -151,18 +156,25 @@ function FramedPageHeader({
   frame: ToolPageFrame;
   title: string;
   about?: string;
+  overrideTitle?: boolean;
   titleAccessory?: React.ReactNode;
   subtitle?: string;
   actions?: React.ReactNode;
 }): React.JSX.Element {
   const { record, setTitle, slots } = frame;
+  const onPageDescription = useToolTrail()?.onPageDescription;
   React.useEffect(() => {
-    if (!record) {
+    if (!record && !overrideTitle) {
       return undefined;
     }
     setTitle(title);
     return (): void => setTitle(undefined);
-  }, [record, setTitle, title]);
+  }, [overrideTitle, record, setTitle, title]);
+  React.useEffect(() => {
+    if (overrideTitle && subtitle) {
+      onPageDescription?.(subtitle);
+    }
+  }, [onPageDescription, overrideTitle, subtitle]);
   return (
     <>
       {actions && <SlotPortal target={slots.actions}>{actions}</SlotPortal>}

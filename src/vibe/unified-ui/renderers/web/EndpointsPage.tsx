@@ -201,8 +201,6 @@ function formatPickerText(value: WidgetData): string {
   return JSON.stringify(value);
 }
 
-const DIALOG_TRAIL = { items: [] };
-
 function EndpointPageContent({
   template,
   children,
@@ -1478,6 +1476,16 @@ function StackEntryRenderer({
   finalNavigation: ReturnType<typeof useNavigationStack>;
 }): React.JSX.Element {
   const modalIsOpen = modalOpenState[entry.timestamp] ?? true;
+  const [dialogTitle, setDialogTitle] = useState<string>();
+  const [dialogDescription, setDialogDescription] = useState<string>();
+  const dialogTrail = useMemo(
+    () => ({
+      items: [],
+      onPageTitle: setDialogTitle,
+      onPageDescription: setDialogDescription,
+    }),
+    [],
+  );
 
   if (!isModal) {
     return (
@@ -1511,19 +1519,19 @@ function StackEntryRenderer({
           selector popover covers it, and a select opened inside the modal
           covers the modal. Only the dialog scrolls: a second scroller inside
           it would keep a sticky submit button out of view. */}
-      <DialogContent className="sm:max-w-[600px] max-w-[90vw] max-h-[min(80dvh,calc(100dvh-80px))] overflow-y-auto [&_[data-tool-page-content]]:overflow-visible [&_[data-form-footer]]:-bottom-6">
+      <DialogContent className="sm:max-w-[600px] max-w-[90vw] max-h-[min(80dvh,calc(100dvh-80px))] min-w-0 overflow-y-auto scroll-pb-28 [&_[data-tool-page-content]]:overflow-visible [&_[data-form-footer]]:sticky [&_[data-form-footer]]:-bottom-6 [&_[data-form-footer]]:z-10 [&_[data-form-footer]]:border-t [&_[data-form-footer]]:bg-card [&_[data-form-footer]]:py-3">
         {!isCliPlatform(platform) && (
           <>
             <DialogTitle className="sr-only">
-              {endpointTranslator.t(endpoint.title)}
+              {dialogTitle ?? endpointTranslator.t(endpoint.title)}
             </DialogTitle>
             <DialogDescription className="sr-only">
-              {endpointTranslator.t(endpoint.description)}
+              {dialogDescription ?? endpointTranslator.t(endpoint.description)}
             </DialogDescription>
           </>
         )}
         {/* A dialog is closed, not left: no way back in it. */}
-        <ToolTrailContext.Provider value={DIALOG_TRAIL}>
+        <ToolTrailContext.Provider value={dialogTrail}>
           {children}
         </ToolTrailContext.Provider>
       </DialogContent>

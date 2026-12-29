@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   searchShortcut: "Ctrl K",
   you: "Menu akun",
   youDestination: "Anda",
-  searchPlaceholder: "Cari alat, tindakan, atau data",
+  searchPlaceholder: "Cari tindakan atau data",
   customerSearchPlaceholder: "Cari kunci, media, dan faktur Anda",
   profileSettings: "Pengaturan profil",
   preferences: "Preferensi",

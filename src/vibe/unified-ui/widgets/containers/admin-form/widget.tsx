@@ -7,7 +7,10 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX, ReactNode } from "react";
 
 import { cn } from "../../../_shared/cn";
-import { useWidgetIsInteractive } from "../../../_shared/use-widget-context";
+import {
+  useWidgetIsInteractive,
+  useWidgetNavigation,
+} from "../../../_shared/use-widget-context";
 import { useActionPage } from "../../../templates/action/preview-context";
 import { CompactFieldHelpContext } from "../../form-fields/_shared/description-style";
 import { FormAlertWidget } from "../../interactive/form-alert/widget";
@@ -57,6 +60,7 @@ export function AdminForm({
   children: ReactNode;
 }): JSX.Element {
   const inTools = useActionPage();
+  const inDialog = useWidgetNavigation().current?.renderInModal === true;
   const done = useWidgetIsInteractive() && saved;
   const fields = (
     <CompactFieldHelpContext.Provider value="informative">
@@ -81,6 +85,7 @@ export function AdminForm({
   return (
     <WidgetShell
       layout="page"
+      scroll={!inDialog}
       className={cn(
         // In /tools the page frame sets the one sheet width for every form.
         !inTools && width === "form" && "mx-auto max-w-3xl",
@@ -90,6 +95,7 @@ export function AdminForm({
       <WidgetHeader
         size="page"
         title={title}
+        overrideTitle={inDialog}
         about={about}
         subtitle={description}
         backButton={backButton}

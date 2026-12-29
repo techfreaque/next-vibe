@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   searchShortcut: "Strg K",
   you: "Kontomenü",
   youDestination: "Du",
-  searchPlaceholder: "Tool, Aktion oder Eintrag finden",
+  searchPlaceholder: "Aktion oder Eintrag finden",
   customerSearchPlaceholder: "Schlüssel, Medien und Rechnungen durchsuchen",
   profileSettings: "Profileinstellungen",
   preferences: "Einstellungen",

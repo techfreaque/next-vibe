@@ -96,14 +96,14 @@ export const translations: typeof enTranslations = {
       placeholder: "https://example.com",
     },
     vatNumber: {
-      label: "USt-IdNr.",
+      label: "EU-Umsatzsteuernummer",
       description:
-        "Umsatzsteuer-Identifikationsnummer mit Länderkürzel. Pflicht für Rechnungen im Reverse-Charge-Verfahren.",
+        "Die Nummer für die Umsatzsteuer in der EU (USt-IdNr.). Sie beginnt mit einem Länderkürzel.",
       placeholder: "DE123456789",
     },
     taxId: {
       label: "Steuernummer",
-      description: "Nationale Steuernummer, falls abweichend von der USt-IdNr.",
+      description: "Die Nummer, die dir dein Finanzamt gegeben hat.",
       placeholder: "30/123/45678",
     },
     registrationNumber: {
@@ -490,6 +490,6 @@ export const translations: typeof enTranslations = {
     pageOf: "Seite {{page}} von {{pages}}",
     previous: "Zurück",
     next: "Weiter",
-    vatLabel: "USt-IdNr.",
+    vatLabel: "EU-Umsatzsteuernummer",
   },
 };
