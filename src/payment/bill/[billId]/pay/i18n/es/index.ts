@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Factura pagada",
-      description: "Pago contabilizado",
+      description: "Ya no queda nada pendiente en esta factura.",
     },
     response: {
       amountPaid: "Pagado hasta ahora",
@@ -90,6 +90,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Fecha de pago",
     },
     widget: {
+      openBill: "Abrir esta factura",
       pickAccount: "Elige una cuenta",
       special: "¿Pagaste otro importe o en otra moneda?",
       reviewPayment: "Registrar pago",

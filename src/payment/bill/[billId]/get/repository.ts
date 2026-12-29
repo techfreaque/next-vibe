@@ -19,10 +19,16 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { accountNodes, journalEntries } from "@/chart-of-accounts/db";
 import {
+  accountNodes,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
+import {
+  AccountSubtype,
   JournalEntryStatus,
   JournalSourceType,
+  LineType,
 } from "@/chart-of-accounts/enum";
 import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -343,6 +349,34 @@ export class BillGetRepository {
               .orderBy(journalEntries.date, journalEntries.entryNumber)
           : [];
 
+      const paymentLines = paymentJournals.length
+        ? await db
+            .select({
+              entryId: journalEntryLines.journalEntryId,
+              amount: journalEntryLines.amount,
+              currency: journalEntryLines.currency,
+              type: journalEntryLines.type,
+              subtype: accountNodes.subtype,
+              accountName: accountNodes.name,
+              accountCode: accountNodes.code,
+            })
+            .from(journalEntryLines)
+            .innerJoin(
+              accountNodes,
+              and(
+                eq(accountNodes.id, journalEntryLines.accountId),
+                eq(accountNodes.companyId, bill.companyId),
+              ),
+            )
+            .where(
+              inArray(
+                journalEntryLines.journalEntryId,
+                paymentJournals.map(({ id }) => id),
+              ),
+            )
+        : [];
+      const linesByPayment = Map.groupBy(paymentLines, (line) => line.entryId);
+
       // Partial payments, write-offs and bank splits all count here.
       const settles =
         bill.status === BillStatus.APPROVED || bill.status === BillStatus.PAID;
@@ -552,12 +586,46 @@ export class BillGetRepository {
           id: payment.id,
           number: payment.number,
         },
-        paymentJournals: paymentJournals.map((entry) => ({
-          id: entry.id,
-          number: entry.number,
-          date: entry.date,
-          reversed: entry.reversedById !== null,
-        })),
+        paymentJournals: paymentJournals.map((entry) => {
+          const entryLines = linesByPayment.get(entry.id) ?? [];
+          const amount = unitsToAmount(
+            entryLines.reduce(
+              (units, line) =>
+                line.subtype === AccountSubtype.ACCOUNTS_PAYABLE &&
+                line.type === LineType.DEBIT &&
+                line.currency === bill.currency
+                  ? units + decimalToUnits(line.amount)
+                  : units,
+              0,
+            ),
+          );
+          const accounts = [
+            ...new Set(
+              entryLines.flatMap((line) =>
+                line.type === LineType.CREDIT &&
+                (line.subtype === AccountSubtype.BANK ||
+                  line.subtype === AccountSubtype.CASH)
+                  ? [
+                      templateAccountLabel(
+                        company.country,
+                        line.accountCode,
+                        line.accountName,
+                        locale,
+                      ),
+                    ]
+                  : [],
+              ),
+            ),
+          ];
+          return {
+            id: entry.id,
+            number: entry.number,
+            date: entry.date,
+            reversed: entry.reversedById !== null,
+            amount: amount > 0 ? amount : undefined,
+            accounts,
+          };
+        }),
         paidAt: bill.paidAt,
         amountPaid: unitsToAmount(paidUnits - creditedUnits),
         openAmount: settles

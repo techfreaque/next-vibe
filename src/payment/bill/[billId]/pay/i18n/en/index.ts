@@ -71,7 +71,7 @@ export const translations = {
     },
     success: {
       title: "Bill paid",
-      description: "Payment posted to the ledger",
+      description: "This bill is paid in full.",
     },
     response: {
       amountPaid: "Paid so far",
@@ -82,6 +82,7 @@ export const translations = {
       paidAt: "Paid at",
     },
     widget: {
+      openBill: "Open this bill",
       pickAccount: "Choose an account",
       special: "Paid a different amount or in another currency?",
       reviewPayment: "Record payment",

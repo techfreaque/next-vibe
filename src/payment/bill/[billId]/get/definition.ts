@@ -312,6 +312,8 @@ const { GET } = createEndpoint({
               number: z.string(),
               date: z.coerce.date(),
               reversed: z.boolean(),
+              amount: z.number().optional(),
+              accounts: z.array(z.string()).optional(),
             }),
           )
           .optional(),

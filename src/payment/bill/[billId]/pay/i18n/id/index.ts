@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Tagihan lunas",
-      description: "Pembayaran tercatat di buku besar",
+      description: "Tidak ada lagi yang perlu dibayar untuk tagihan ini.",
     },
     response: {
       amountPaid: "Sudah dibayar",
@@ -92,6 +92,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Dibayar pada",
     },
     widget: {
+      openBill: "Buka tagihan ini",
       pickAccount: "Pilih rekening",
       special: "Membayar jumlah atau mata uang lain?",
       reviewPayment: "Catat pembayaran",

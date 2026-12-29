@@ -23,7 +23,6 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { P } from "next-vibe/ui/components/typography";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -148,6 +147,17 @@ export function BillPayWidget({
       }),
     );
   };
+
+  const openBill = interactive && billId && (
+    <Button
+      type="button"
+      onClick={() =>
+        navigation.replace(billDefinition.GET, { urlPathParams: { billId } })
+      }
+    >
+      {t("post.widget.openBill")}
+    </Button>
+  );
 
   const readError = response?.success === false ? response : undefined;
   const canPay =
@@ -340,24 +350,18 @@ export function BillPayWidget({
               : t("post.success.description")
           }
         >
-          {bill?.status === data.status && Boolean(bill.supplierOpen) && (
-            <Div className="flex flex-col items-start gap-3">
-              <P>
-                {billT("widget.supplierOwedTotal", {
-                  amount: formatMoney(
-                    bill.supplierOpen ?? 0,
-                    bill.currency,
-                    locale,
-                  ),
-                })}
-              </P>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => showSupplierOpen(bill)}
-              >
-                {billT("widget.showSupplierOpen")}
-              </Button>
+          {openBill && (
+            <Div className="flex flex-wrap gap-2">
+              {openBill}
+              {bill?.status === data.status && Boolean(bill.supplierOpen) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => showSupplierOpen(bill)}
+                >
+                  {billT("widget.showSupplierOpen")}
+                </Button>
+              )}
             </Div>
           )}
         </ResultBanner>
@@ -501,10 +505,20 @@ export function BillPayWidget({
         </>
       ) : bill ? (
         <ResultBanner
-          variant="warning"
-          title={t("post.errors.conflict.title")}
-          message={t("post.errors.conflict.description")}
-        />
+          variant={bill.status === BillStatus.PAID ? "success" : "warning"}
+          title={t(
+            bill.status === BillStatus.PAID
+              ? "post.success.title"
+              : "post.errors.conflict.title",
+          )}
+          message={t(
+            bill.status === BillStatus.PAID
+              ? "post.success.description"
+              : "post.errors.conflict.description",
+          )}
+        >
+          {openBill}
+        </ResultBanner>
       ) : !billId ? (
         <AdminFormSection title={t("post.widget.details")}>
           <EntityPickerFieldWidget

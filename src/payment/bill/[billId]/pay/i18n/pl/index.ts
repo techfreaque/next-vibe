@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Faktura opłacona",
-      description: "Płatność zaksięgowana",
+      description: "Na tej fakturze nie ma już nic do zapłaty.",
     },
     response: {
       amountPaid: "Zapłacono dotąd",
@@ -94,6 +94,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Opłacono",
     },
     widget: {
+      openBill: "Otwórz tę fakturę",
       pickAccount: "Wybierz konto",
       special: "Inna kwota albo inna waluta?",
       reviewPayment: "Zapisz płatność",

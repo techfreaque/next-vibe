@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Facture payée",
-      description: "Paiement comptabilisé",
+      description: "Il ne reste rien à payer sur cette facture.",
     },
     response: {
       amountPaid: "Déjà payé",
@@ -97,6 +97,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Payée le",
     },
     widget: {
+      openBill: "Ouvrir cette facture",
       pickAccount: "Choisir un compte",
       special: "Autre montant ou autre devise ?",
       reviewPayment: "Enregistrer le paiement",

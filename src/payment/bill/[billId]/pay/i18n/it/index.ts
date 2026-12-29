@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Fattura pagata",
-      description: "Pagamento registrato in contabilità",
+      description: "Non c’è più nulla da pagare per questa fattura.",
     },
     response: {
       amountPaid: "Pagato finora",
@@ -97,6 +97,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Data di pagamento",
     },
     widget: {
+      openBill: "Apri questa fattura",
       pickAccount: "Scegli un conto",
       special: "Hai pagato un altro importo o in un'altra valuta?",
       reviewPayment: "Registra pagamento",

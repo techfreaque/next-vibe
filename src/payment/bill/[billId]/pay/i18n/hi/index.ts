@@ -66,7 +66,10 @@ export const translations: typeof enTranslations = {
         description: "आपके बदलाव सेव नहीं हुए हैं",
       },
     },
-    success: { title: "बिल चुकाया गया", description: "भुगतान बहीखाते में दर्ज हुआ" },
+    success: {
+      title: "बिल चुकाया गया",
+      description: "इस बिल की पूरी रकम चुक गई है।",
+    },
     response: {
       amountPaid: "अब तक चुकाया",
       openAmount: "बकाया",
@@ -76,6 +79,7 @@ export const translations: typeof enTranslations = {
       paidAt: "चुकाने का समय",
     },
     widget: {
+      openBill: "यह बिल खोलें",
       pickAccount: "खाता चुनें",
       special: "अलग राशि या दूसरी मुद्रा में भुगतान किया?",
       reviewPayment: "भुगतान दर्ज करें",

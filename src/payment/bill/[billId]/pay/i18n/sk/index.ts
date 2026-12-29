@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Faktúra je uhradená",
-      description: "Úhrada zaúčtovaná",
+      description: "Na tejto faktúre už nie je čo doplatiť.",
     },
     response: {
       amountPaid: "Doteraz uhradené",
@@ -91,6 +91,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Dátum úhrady",
     },
     widget: {
+      openBill: "Otvoriť túto faktúru",
       pickAccount: "Vyberte účet",
       special: "Iná suma alebo iná mena?",
       reviewPayment: "Zaznamenať úhradu",

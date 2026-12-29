@@ -377,7 +377,7 @@ export function BillGetWidget({
           {
             key: "paid",
             label: t("get.response.amountPaid"),
-            value: money(-paid),
+            value: money(paid),
           },
         ]
       : []),
@@ -910,23 +910,29 @@ export function BillGetWidget({
                         ? ` · ${t("widget.paymentReversed")}`
                         : ""}
                     </Span>
-                    {isInteractive ? (
+                    <Span className="text-sm tabular-nums">
+                      {[
+                        entry.amount === undefined
+                          ? undefined
+                          : money(entry.amount),
+                        ...(entry.accounts ?? []),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Span>
+                    {isInteractive && (
                       <Button
                         type="button"
                         variant="link"
-                        className="h-auto max-w-full justify-start gap-1.5 p-0 text-left text-xs tabular-nums text-muted-foreground"
+                        className="h-auto max-w-full justify-start gap-1.5 p-0 text-left text-xs text-muted-foreground"
                         onClick={() => handleViewJournalEntry(entry.id)}
                       >
-                        {entry.number}
+                        {t("widget.settlementJournal")}
                         <ExternalLink
                           className="size-3.5 shrink-0"
                           aria-hidden="true"
                         />
                       </Button>
-                    ) : (
-                      <Span className="text-sm tabular-nums">
-                        {entry.number}
-                      </Span>
                     )}
                   </Div>
                   {isInteractive && data.canManage && !entry.reversed && (

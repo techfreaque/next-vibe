@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Conta paga",
-      description: "Pagamento lançado na contabilidade",
+      description: "Não há mais nada a pagar nesta fatura.",
     },
     response: {
       amountPaid: "Pago até agora",
@@ -90,6 +90,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Pago em",
     },
     widget: {
+      openBill: "Abrir esta fatura",
       pickAccount: "Escolha uma conta",
       special: "Pagou outro valor ou em outra moeda?",
       reviewPayment: "Registrar pagamento",

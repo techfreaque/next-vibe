@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Rechnung bezahlt",
-      description: "Zahlung im Hauptbuch gebucht",
+      description: "Für diese Rechnung ist nichts mehr offen.",
     },
     response: {
       amountPaid: "Bisher bezahlt",
@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
       paidAt: "Bezahlt am",
     },
     widget: {
+      openBill: "Diese Rechnung öffnen",
       pickAccount: "Konto auswählen",
       special: "Anderer Betrag oder andere Währung bezahlt?",
       reviewPayment: "Zahlung erfassen",
