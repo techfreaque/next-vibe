@@ -54,6 +54,72 @@ afterAll(async () => {
   await pg.close();
 });
 
+it("keeps bounded caller hints for an unknown skill on a page-build request", async () => {
+  const { setupAiStream } = await import("./setup");
+  const requestLogger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(requestLogger, "warn").mockImplementation(() => undefined);
+  const leadId = crypto.randomUUID();
+  const request = new NextRequest(
+    "https://example.test/api/en-GLOBAL/vibe/agent/ai-stream/stream",
+    {
+      method: "POST",
+      headers: {
+        "x-vibe-page-build": "fixture-build",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "cors",
+        "user-agent": "Firefox/140.0",
+      },
+    },
+  );
+  try {
+    const result = await setupAiStream({
+      data: streamDefinition.POST.requestSchema.parse({
+        ...streamDefinition.POST.examples.requests.default,
+        skill: "chat",
+        userMessageId: null,
+        messageHistory: [],
+      }),
+      locale: defaultLocale,
+      logger: requestLogger,
+      aiStreamT: scopedTranslation.scopedT(defaultLocale).t,
+      leadId,
+      user: { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+      userId: undefined,
+      ipAddress: undefined,
+      request,
+      onCreditRefusal: () => undefined,
+      extraInstructions: undefined,
+      excludeMemories: undefined,
+      headless: undefined,
+      allowGuestBackgroundCreation: false,
+      subAgentDepth: 0,
+      isRevival: undefined,
+      favoriteIdOverride: undefined,
+      timing: new TurnTiming(performance.now()),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(warn.mock.calls[0]).toMatchObject([
+      "[Setup] Unknown skill id - running with the default skill",
+      {
+        skillId: "chat",
+        refusalDetail: {
+          fallbackSkillId: NO_SKILL_ID,
+          reportedPageBuildId: "fixture-build",
+          caller: {
+            userAgentFamily: "firefox",
+            requestContext: { fetchSite: "same-origin", fetchMode: "cors" },
+          },
+        },
+      },
+    ]);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
 it.each([
   { signal: undefined, denialCode: "chat-setup-claim-lost" },
   { signal: AbortSignal.abort(), denialCode: "chat-setup-aborted" },

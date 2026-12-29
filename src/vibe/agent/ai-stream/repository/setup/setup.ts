@@ -17,6 +17,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { describeHttpCaller } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -33,10 +34,6 @@ import {
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
 import { personalMediaModel } from "../../../../execute-tool/repository/picked-media-model";
-import {
-  PAGE_BUILD_HEADER_NAME,
-  readPageBuildId,
-} from "../../../../logger/page-build-header";
 import { getEnvAvailability } from "../../../availability/env-availability";
 import { chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
@@ -279,14 +276,9 @@ async function withResolvableSkill(
   if (resolvable.has(skill)) {
     return data;
   }
-  const reportedPageBuildId = readPageBuildId(
-    request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
-  );
-  // Our web app stamps its build id and only sends skills it listed, so a
-  // miss there is ours to explain (warn). A caller without it (an API
-  // script; prod 2026-12-11 03:54: guest, skill "general", a made-up
-  // 3333... thread id) named a skill we never had; the run uses the default
-  // skill and that is the answer, counted.
+  const caller = request ? describeHttpCaller(request) : null;
+  const reportedPageBuildId = caller?.reportedPageBuildId ?? null;
+  // Keep the caller hints because a page build ID alone cannot attribute a stale selection.
   logger[reportedPageBuildId === null ? "info" : "warn"](
     reportedPageBuildId === null
       ? OperationalOutcome.AI_STREAM_UNKNOWN_SKILL_DEFAULTED
@@ -299,6 +291,12 @@ async function withResolvableSkill(
         fallbackSkillId: NO_SKILL_ID,
         reportedPageBuildId,
         matchesNoSkillPlaceholder: false,
+        caller: caller
+          ? {
+              userAgentFamily: caller.userAgentFamily,
+              requestContext: caller.requestContext,
+            }
+          : null,
       },
     },
   );
