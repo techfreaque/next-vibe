@@ -8270,11 +8270,12 @@ const chunk0: EndpointMeta[] = [
         rows: "fields",
         identity: "id",
         title: "label",
+        presentation: { priority: ["entity", "fieldType", "usage"] },
         columns: [
           "label",
           "entity",
           "fieldType",
-          "optionsText",
+          "optionsLabel",
           "required",
           "showInList",
           "usage",
@@ -8301,6 +8302,7 @@ const chunk0: EndpointMeta[] = [
               urlPathParams: { fieldId: "id" },
             },
             placement: "button",
+            when: { field: "canManage", in: [true] },
           },
         ],
       },
@@ -8327,6 +8329,7 @@ const chunk0: EndpointMeta[] = [
         default: {
           selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           canManage: true,
+          canCreate: true,
           total: 1,
           fields: [
             {
@@ -8335,6 +8338,8 @@ const chunk0: EndpointMeta[] = [
               entity: "enums.entity.contactPartner",
               fieldType: "enums.fieldType.choice",
               optionsText: "North\nSouth",
+              optionsLabel: "North, South",
+              canManage: true,
               required: false,
               showInList: true,
               isActive: true,
@@ -66582,7 +66587,6 @@ const chunk6: EndpointMeta[] = [
             title: "Weekend plans",
             description: "Comparing train routes for a weekend trip.",
           },
-          callbackMode: "endLoop",
         },
         remoteBackground: {
           toolName: "bash",
