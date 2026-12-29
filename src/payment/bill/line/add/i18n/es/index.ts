@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa los campos",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para añadir líneas a la factura",
       },
       forbidden: {

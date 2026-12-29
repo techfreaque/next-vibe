@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
         description: "Controlla tutti i campi",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accedi per continuare",
         description: "Accedi per aggiungere righe alla fattura",
       },
       forbidden: {
