@@ -458,6 +458,10 @@ DNS_HEALTH_PROBE_FAIL = re.compile(r"ha-dns-health:\s+node\s+(s[12])\s+probe fai
 DNS_HEALTH_ZONE_WRITE = re.compile(
     r"ha-dns-health: apex A changed: \[([^\]]*)\] -> \[([^\]]*)\] — zone rewritten \(serial ([0-9]+)\);"
 )
+DNS_HEALTH_DRAIN_TRANSITION = re.compile(
+    r"ha-dns-health: node (s[12]) \([^)]*\) "
+    r"(DRAINED \(manual drain file\)|RESTORED to rotation)$"
+)
 DNS_HEALTH_SHED_TRANSITION = re.compile(
     r"ha-dns-health: node (s[12]) \([^)]*\) "
     r"(SHED from rotation at its edge's request \([^)]*\); rendered zone excludes it"
@@ -1280,6 +1284,18 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                     "dnsZoneSerial": int(serial),
                     "dnsPreviousAddressCount": len(previous.split()),
                     "dnsAddressCount": len(current.split()),
+                },
+                None,
+            )
+        drain_transition = DNS_HEALTH_DRAIN_TRANSITION.search(line)
+        if drain_transition:
+            target, action = drain_transition.groups()
+            return (
+                "info",
+                "HA DNS health changed probe-set membership",
+                {
+                    "targetNode": target,
+                    "dnsHealthEvent": "manual-drain" if action.startswith("DRAINED") else "probe-set-restored",
                 },
                 None,
             )
