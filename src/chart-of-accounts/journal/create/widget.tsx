@@ -81,6 +81,7 @@ export function CoaJournalCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const widgetLocale = useWidgetLocale();
   const locale = toIntlLocale(widgetLocale);
+  const { t: journalT } = journalText.scopedT(widgetLocale);
   const { t: templateT } = templatesTranslation.scopedT(widgetLocale);
   const { t: correctionT } = correctionText.scopedT(widgetLocale);
   const form = useWidgetForm<typeof definition.POST>();
@@ -800,12 +801,9 @@ export function CoaJournalCreateWidget({
       </SectionGroup>
       <SectionGroup title={t("journalCreate.widget.entryTotals")}>
         <DetailGrid columns={3} className="grid-cols-3 gap-x-2">
+          <DetailField label={journalT("leftSide")} value={money(debitUnits)} />
           <DetailField
-            label={t("journalCreate.widget.totalDebits")}
-            value={money(debitUnits)}
-          />
-          <DetailField
-            label={t("journalCreate.widget.totalCredits")}
+            label={journalT("rightSide")}
             value={money(creditUnits)}
           />
           <DetailField
@@ -820,8 +818,8 @@ export function CoaJournalCreateWidget({
           >
             <Div className="grid grid-cols-[minmax(0,1fr)_5.25rem_5.25rem] gap-2 text-xs font-medium text-muted-foreground">
               <Span>{t("journalCreate.widget.account")}</Span>
-              <Span className="text-right">{t(LineType.DEBIT)}</Span>
-              <Span className="text-right">{t(LineType.CREDIT)}</Span>
+              <SideHeading side={LineType.DEBIT} />
+              <SideHeading side={LineType.CREDIT} />
             </Div>
             {previewLines.map(({ id, account, side, amount }) => (
               <Div

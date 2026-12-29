@@ -386,8 +386,6 @@ export const translations: typeof enTranslations = {
       viewEntryButton: "Apri registrazione",
       postNowButton: "Contabilizza ora",
       savedAsDraft: "Salvata come bozza",
-      totalDebits: "Totale dare",
-      totalCredits: "Totale avere",
       balanced: "Quadra",
       difference: "Differenza",
     },

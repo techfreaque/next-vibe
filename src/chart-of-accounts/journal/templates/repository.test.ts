@@ -112,7 +112,7 @@ beforeAll(async () => {
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, code text NOT NULL, name text NOT NULL,
       sort_order integer NOT NULL DEFAULT 0, is_active boolean NOT NULL DEFAULT true,
-      is_postable boolean NOT NULL DEFAULT true
+      is_postable boolean NOT NULL DEFAULT true, type text, subtype text
     );
     ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (

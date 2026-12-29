@@ -367,8 +367,6 @@ export const translations = {
       viewEntryButton: "View Entry",
       postNowButton: "Post Now",
       savedAsDraft: "Saved as draft",
-      totalDebits: "Total Debits",
-      totalCredits: "Total Credits",
       balanced: "Balanced",
       difference: "Difference",
     },

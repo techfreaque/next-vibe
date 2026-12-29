@@ -364,8 +364,6 @@ export const translations: typeof enTranslations = {
       viewEntryButton: "एंट्री देखें",
       postNowButton: "अभी पोस्ट करें",
       savedAsDraft: "ड्राफ़्ट के रूप में सेव हुआ",
-      totalDebits: "कुल डेबिट",
-      totalCredits: "कुल क्रेडिट",
       balanced: "संतुलित",
       difference: "अंतर",
     },

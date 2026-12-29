@@ -377,8 +377,6 @@ export const translations: typeof enTranslations = {
       viewEntryButton: "Pokaż wpis",
       postNowButton: "Zaksięguj teraz",
       savedAsDraft: "Zapisano jako szkic",
-      totalDebits: "Suma debetów",
-      totalCredits: "Suma kredytów",
       balanced: "Zbilansowany",
       difference: "Różnica",
     },

@@ -390,8 +390,6 @@ export const translations: typeof enTranslations = {
       viewEntryButton: "Zobraziť zápis",
       postNowButton: "Zaúčtovať",
       savedAsDraft: "Uložené ako koncept",
-      totalDebits: "Spolu Má dať",
-      totalCredits: "Spolu Dal",
       balanced: "Vyrovnané",
       difference: "Rozdiel",
     },

@@ -380,8 +380,6 @@ export const translations: typeof enTranslations = {
       viewEntryButton: "Lihat entri",
       postNowButton: "Posting sekarang",
       savedAsDraft: "Tersimpan sebagai draf",
-      totalDebits: "Total debit",
-      totalCredits: "Total kredit",
       balanced: "Seimbang",
       difference: "Selisih",
     },
