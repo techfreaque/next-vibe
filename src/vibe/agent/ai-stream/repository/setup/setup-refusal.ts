@@ -161,6 +161,13 @@ export async function settleSetupRefusal({
     operation: data.operation,
     userKind: user.isPublic ? "public" : "user",
     isCron: Boolean(cronTaskId),
+    occurrenceEvidence: {
+      errorKey: refusal.errorType.errorKey,
+      causeErrorKey: occurrence.setupFailureDetail.causeErrorKey,
+      stage: failureSource?.stage ?? null,
+      denialCode: failureSource?.denialCode ?? null,
+      creditGate: creditRefusal?.gate ?? null,
+    },
     refusalDetail: {
       ...(isCreditRefusal ? occurrence : {}),
       setupPhases: timing.snapshot().phases,

@@ -33,6 +33,7 @@ import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table"
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import * as modelCredit from "./model-credit-phase";
+import { settleSetupRefusal } from "./setup-refusal";
 
 const pg = new PGlite();
 void mock.module("next-vibe/database", () => ({
@@ -127,22 +128,29 @@ it.each([
   const { setupAiStream } = await import("./setup");
   const leadId = crypto.randomUUID();
   const t = scopedTranslation.scopedT(defaultLocale).t;
+  const data = streamDefinition.POST.requestSchema.parse({
+    ...streamDefinition.POST.examples?.requests?.default,
+    skill: NO_SKILL_ID,
+    rootFolderId: DefaultFolderId.PRIVATE,
+    threadId: crypto.randomUUID(),
+    userMessageId: crypto.randomUUID(),
+    messageHistory: [],
+  });
+  const user = {
+    isPublic: true as const,
+    leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  const timing = new TurnTiming(performance.now());
   const result = await setupAiStream({
-    data: streamDefinition.POST.requestSchema.parse({
-      ...streamDefinition.POST.examples?.requests?.default,
-      skill: NO_SKILL_ID,
-      rootFolderId: DefaultFolderId.PRIVATE,
-      threadId: crypto.randomUUID(),
-      userMessageId: crypto.randomUUID(),
-      messageHistory: [],
-    }),
+    data,
     claimedRunId: crypto.randomUUID(),
     parentAbortSignal: signal,
     locale: defaultLocale,
     logger,
     aiStreamT: t,
     leadId,
-    user: { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+    user,
     userId: undefined,
     ipAddress: undefined,
     request: undefined,
@@ -154,7 +162,7 @@ it.each([
     subAgentDepth: 0,
     isRevival: undefined,
     favoriteIdOverride: undefined,
-    timing: new TurnTiming(performance.now()),
+    timing,
   });
 
   expect(result).toMatchObject({
@@ -164,6 +172,34 @@ it.each([
     expected: true,
   });
   expect(httpFailureSource(result)).toMatchObject({ denialCode });
+  if (result.success) {
+    return;
+  }
+  const warn = mock();
+  await settleSetupRefusal({
+    refusal: result,
+    creditRefusal: undefined,
+    timing,
+    data,
+    user,
+    leadId,
+    request: undefined,
+    resolvedRelayContext: undefined,
+    threadUncreated: true,
+    answeredBeforeSetup: false,
+    isPersonTurn: false,
+    params: { awaitResult: true, subAgentDepth: 0 },
+    logger: { ...logger, warn },
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "[AiStream] Setup failed",
+    expect.objectContaining({
+      occurrenceEvidence: expect.objectContaining({
+        denialCode,
+        errorKey: ErrorResponseTypes.CONFLICT.errorKey,
+      }),
+    }),
+  );
 });
 
 it("refuses client history and missing message ids before processing the turn", async () => {
