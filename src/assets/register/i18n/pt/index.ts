@@ -100,7 +100,6 @@ export const translations: typeof enTranslations = {
       description:
         "Bens abaixo do seu limite: despesa na hora e controle contínuo para inventário e responsáveis.",
       success: "Bens de pequeno valor carregados",
-      show: "Mostrar",
       empty: "Nenhum bem de pequeno valor",
       emptyMessage:
         "Nenhum bem nesta moeda fica abaixo do limite. Cadastre um bem novo ou aumente o limite.",
@@ -139,7 +138,6 @@ export const translations: typeof enTranslations = {
       description:
         "Quem estava com cada bem, onde e desde quando: cada mudança entre locais, pessoas e departamentos.",
       success: "Transferências carregadas",
-      show: "Mostrar",
       empty: "Nenhuma transferência ainda",
       emptyMessage: "Transfira um bem para começar o histórico dele.",
       newTransfer: "Transferir um bem",
@@ -160,7 +158,6 @@ export const translations: typeof enTranslations = {
       description:
         "Contagem física do ativo imobilizado: o que foi encontrado, o que mudou de lugar, o que falta.",
       success: "Inventários carregados",
-      show: "Mostrar",
       empty: "Nenhum inventário ainda",
       emptyMessage:
         "Comece um inventário para conferir o cadastro com o que existe.",

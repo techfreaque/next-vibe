@@ -32,7 +32,7 @@ beforeAll(async () => {
   mock.module("next-vibe/database", () => ({ db }));
   ({ AssetLifecyclePostRepository } = await import("./post/repository"));
   ({ AssetLifecycleListRepository } = await import("./list/repository"));
-});
+}, 60_000);
 
 const logger = createEndpointLogger(false, defaultLocale);
 const accountantId = crypto.randomUUID();
@@ -44,7 +44,7 @@ beforeAll(async () => {
     "INSERT INTO users (id, email, password, private_name, public_name, locale) SELECT id, id::text || '@example.invalid', 'x', 'Fixture', 'Fixture', 'en-GLOBAL' FROM unnest($1::uuid[]) AS u(id)",
     [[accountantId, viewerId, outsiderId]],
   );
-});
+}, 60_000);
 
 afterAll(async () => {
   await pg.close();

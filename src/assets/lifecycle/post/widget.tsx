@@ -306,7 +306,7 @@ export function AssetLifecyclePostWidget({
               onClick={() => navigation.pop()}
             >
               <ChevronLeft className="h-4 w-4" />
-              {t("list.back")}
+              {t("post.back")}
             </Button>
           ) : undefined
         }

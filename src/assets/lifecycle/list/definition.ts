@@ -3,16 +3,22 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import {
   EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import journalEntry from "@/chart-of-accounts/journal/[entryId]/get/definition";
 
 import {
   assetRoles,
@@ -88,41 +94,148 @@ const eventTypeOptions = [
   },
 ] as const;
 
-export const lifecycleJournalLineSchema = z.object({
-  accountId: z.uuid(),
-  accountCode: z.string(),
-  accountName: z.string(),
-  side: z.enum(["DEBIT", "CREDIT"]),
-  amountCents: z.number().int().positive(),
-  currency: z.string(),
-});
-
-export const lifecycleEventItemSchema = z.object({
-  id: z.uuid(),
-  companyId: z.uuid(),
-  assetId: z.uuid(),
-  inventoryNumber: z.string(),
-  assetName: z.string(),
-  eventType: z.enum(ASSET_LIFECYCLE_EVENT_TYPES),
-  eventDate: z.string(),
-  currency: z.string(),
-  amountCents: z.number().int().positive(),
-  accumulatedDepreciationCents: z.number().int().nonnegative(),
-  proceedsCents: z.number().int().nonnegative(),
-  netBookValueCents: z.number().int().nonnegative(),
-  gainOrLossCents: z.number().int(),
-  journalEntryId: z.uuid(),
-  journalEntryNumber: z.string(),
-  notes: z.string().nullable(),
-  idempotencyKey: z.string(),
-  lines: z.array(lifecycleJournalLineSchema),
-  createdAt: z.string(),
-});
+const LifecycleControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.LifecycleControls })),
+);
 
 const EXAMPLE_EVENT_ID = "00000000-0000-4000-8000-000000000070";
 const EXAMPLE_ENTRY_ID = "00000000-0000-4000-8000-000000000071";
-const EXAMPLE_ASSET_ACCOUNT_ID = "00000000-0000-4000-8000-000000000072";
-const EXAMPLE_CLEARING_ACCOUNT_ID = "00000000-0000-4000-8000-000000000073";
+
+const fields = customWidgetObject({
+  render: AssetLifecycleListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    assetId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.assetId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+      listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+        (await import("../../list/definition")).default.GET,
+      labelField: "name",
+    }),
+    eventType: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.eventType" as const,
+      includeInCacheKey: true,
+      options: [...eventTypeOptions],
+      schema: z.enum(ASSET_LIFECYCLE_EVENT_TYPES).optional(),
+    }),
+    scopeCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      hidden: true,
+      schema: z.uuid(),
+    }),
+    currency: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.currency" as const,
+      schema: z.string(),
+    }),
+    canWrite: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.total" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    events: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.journalEntry" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          assetId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.assetId" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          journalEntryId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.journalEntry" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          assetName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.assetId" as const,
+            schema: z.string(),
+          }),
+          inventoryNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.inventoryNumber" as const,
+            schema: z.string(),
+          }),
+          eventType: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.eventType" as const,
+            options: [...eventTypeOptions],
+            schema: z.enum(ASSET_LIFECYCLE_EVENT_TYPES),
+          }),
+          eventDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.eventDate" as const,
+            schema: z.string(),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency" as const,
+            hidden: true,
+            schema: z.string(),
+          }),
+          amount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.amount" as const,
+            schema: z.number(),
+          }),
+          netBookValue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.netBookValueCents" as const,
+            schema: z.number(),
+          }),
+          gainOrLoss: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.gainOrLossCents" as const,
+            schema: z.number(),
+          }),
+          journalEntryNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.journalEntry" as const,
+            schema: z.string(),
+          }),
+          notes: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.notes" as const,
+            schema: z.string().nullable(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -140,72 +253,46 @@ const { GET } = createEndpoint({
     kind: "collection",
     recordOf: "fixed-asset-lifecycle-event",
     scope: "company",
+    view: {
+      rows: "events",
+      identity: "id",
+      title: "assetName",
+      presentation: {
+        reference: "inventoryNumber",
+        priority: ["eventDate", "eventType", "journalEntryNumber", "amount"],
+      },
+      columns: [
+        "eventDate",
+        "assetName",
+        "inventoryNumber",
+        "eventType",
+        "journalEntryNumber",
+        "amount",
+        "netBookValue",
+        "gainOrLoss",
+      ],
+      money: [{ field: "netBookValue", currency: "currency" }],
+      sums: [
+        { field: "amount", currency: "currency" },
+        { field: "gainOrLoss", currency: "currency" },
+      ],
+      filters: ["eventType", "assetId"],
+      paging: { kind: "complete", max: 5000 },
+      company: { request: "companyId", response: "scopeCompanyId" },
+      savable: ["eventType", "assetId"],
+      empty: { title: "list.emptyTitle", hint: "list.emptyDescription" },
+      controls: LifecycleControls,
+      open: resourceViewRef(fields, "events", journalEntry.GET, {
+        urlPathParams: { entryId: "journalEntryId" },
+      }),
+    },
   },
   options: {
     autoFetchRequires: ["companyId"],
     formOptions: { autoSubmit: true, persistForm: false },
     queryOptions: { staleTime: 0 },
   },
-  fields: customWidgetObject({
-    render: AssetLifecycleListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      assetId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.assetId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
-          (await import("../../list/definition")).default.GET,
-        labelField: "name",
-      }),
-      eventType: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.eventType" as const,
-        includeInCacheKey: true,
-        options: [...eventTypeOptions],
-        schema: z.enum(ASSET_LIFECYCLE_EVENT_TYPES).optional(),
-      }),
-      scopeCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        hidden: true,
-        schema: z.uuid(),
-      }),
-      currency: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.currency" as const,
-        schema: z.string(),
-      }),
-      canWrite: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.total" as const,
-        schema: z.number().int().nonnegative(),
-      }),
-      events: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.events" as const,
-        schema: z.array(lifecycleEventItemSchema),
-      }),
-    },
-  }),
+  fields,
   errorTypes,
   successTypes: {
     title: "list.success" as const,
@@ -224,41 +311,18 @@ const { GET } = createEndpoint({
         events: [
           {
             id: EXAMPLE_EVENT_ID,
-            companyId: exampleCompanyId,
             assetId: exampleAssetId,
-            inventoryNumber: "FA-001",
+            journalEntryId: EXAMPLE_ENTRY_ID,
             assetName: "CNC Milling Machine",
+            inventoryNumber: "FA-001",
             eventType: "ACQUISITION_POST",
             eventDate: "2026-01-15",
             currency: "EUR",
-            amountCents: 1_200_000,
-            accumulatedDepreciationCents: 0,
-            proceedsCents: 0,
-            netBookValueCents: 1_200_000,
-            gainOrLossCents: 0,
-            journalEntryId: EXAMPLE_ENTRY_ID,
+            amount: 12_000,
+            netBookValue: 12_000,
+            gainOrLoss: 0,
             journalEntryNumber: "JE-2026-0001",
             notes: "Initial capitalization",
-            idempotencyKey: "asset-acq-2026-001",
-            lines: [
-              {
-                accountId: EXAMPLE_ASSET_ACCOUNT_ID,
-                accountCode: "022",
-                accountName: "Machinery and equipment",
-                side: "DEBIT",
-                amountCents: 1_200_000,
-                currency: "EUR",
-              },
-              {
-                accountId: EXAMPLE_CLEARING_ACCOUNT_ID,
-                accountCode: "042",
-                accountName: "Fixed asset acquisition clearing",
-                side: "CREDIT",
-                amountCents: 1_200_000,
-                currency: "EUR",
-              },
-            ],
-            createdAt: "2026-01-15T10:00:00.000Z",
           },
         ],
       },

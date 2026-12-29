@@ -100,7 +100,6 @@ export const translations: typeof enTranslations = {
       description:
         "Aset di bawah batas Anda: langsung dibebankan, tetap tercatat untuk stock opname dan penanggung jawab.",
       success: "Aset bernilai rendah dimuat",
-      show: "Tampilkan",
       empty: "Tidak ada aset bernilai rendah",
       emptyMessage:
         "Tidak ada aset dalam mata uang ini di bawah batas. Daftarkan aset baru atau naikkan batasnya.",
@@ -139,7 +138,6 @@ export const translations: typeof enTranslations = {
       description:
         "Siapa memegang aset apa, di mana, dan sejak kapan: setiap perpindahan antar lokasi, orang, dan departemen.",
       success: "Mutasi dimuat",
-      show: "Tampilkan",
       empty: "Belum ada mutasi",
       emptyMessage: "Mutasikan aset untuk memulai riwayatnya.",
       newTransfer: "Mutasikan aset",
@@ -160,7 +158,6 @@ export const translations: typeof enTranslations = {
       description:
         "Penghitungan fisik aset tetap: apa yang ditemukan, apa yang pindah, apa yang hilang.",
       success: "Stock opname dimuat",
-      show: "Tampilkan",
       empty: "Belum ada stock opname",
       emptyMessage:
         "Mulai stock opname untuk mencocokkan catatan dengan kondisi di lapangan.",

@@ -100,7 +100,6 @@ export const translations: typeof enTranslations = {
       description:
         "I beni sotto la tua soglia: subito a costo, ma sempre tracciati per inventario e responsabilità.",
       success: "Beni di modico valore caricati",
-      show: "Mostra",
       empty: "Nessun bene di modico valore",
       emptyMessage:
         "Nessun cespite in questa valuta rientra nella soglia. Registra un nuovo cespite o alza la soglia.",
@@ -140,7 +139,6 @@ export const translations: typeof enTranslations = {
       description:
         "Chi aveva quale cespite, dove e da quando: ogni passaggio tra ubicazioni, persone e reparti.",
       success: "Trasferimenti caricati",
-      show: "Mostra",
       empty: "Ancora nessun trasferimento",
       emptyMessage: "Trasferisci un cespite per avviarne lo storico.",
       newTransfer: "Trasferisci un cespite",
@@ -161,7 +159,6 @@ export const translations: typeof enTranslations = {
       description:
         "Inventario fisico dei cespiti: cosa è stato trovato, cosa si è spostato, cosa manca.",
       success: "Inventari caricati",
-      show: "Mostra",
       empty: "Ancora nessun inventario",
       emptyMessage:
         "Avvia un inventario per confrontare il registro con ciò che c'è davvero.",

@@ -25,7 +25,15 @@ import {
   POSTABLE_ASSET_LIFECYCLE_EVENT_TYPES,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { lifecycleJournalLineSchema } from "../list/definition";
+
+const lifecycleJournalLineSchema = z.object({
+  accountId: z.uuid(),
+  accountCode: z.string(),
+  accountName: z.string(),
+  side: z.enum(["DEBIT", "CREDIT"]),
+  amountCents: z.number().int().positive(),
+  currency: z.string(),
+});
 
 const AssetLifecyclePostWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AssetLifecyclePostWidget })),

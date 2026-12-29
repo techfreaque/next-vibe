@@ -154,7 +154,7 @@ beforeAll(async () => {
   ({ AssetRepository } = await import("../repository"));
   ({ AssetLifecyclePostRepository } =
     await import("../lifecycle/post/repository"));
-});
+}, 60_000);
 
 afterAll(async () => {
   await pg.close();
@@ -740,15 +740,13 @@ describe("physical asset count", () => {
     expect(list.success && list.data.counts[0]).toMatchObject({
       countNumber: "AC-2026-001",
       status: AssetCountStatus.APPROVED,
-      tallies: {
-        expected: 4,
-        pending: 0,
-        found: 1,
-        moved: 1,
-        damaged: 1,
-        missing: 1,
-        unregistered: 1,
-      },
+      expected: 4,
+      pending: 0,
+      found: 1,
+      moved: 1,
+      damaged: 1,
+      missing: 1,
+      unregistered: 1,
     });
   });
 

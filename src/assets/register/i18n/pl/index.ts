@@ -101,7 +101,6 @@ export const translations: typeof enTranslations = {
       description:
         "Środki do Twojego limitu: od razu w koszty, a w ewidencji dalej na potrzeby spisu i odpowiedzialności.",
       success: "Środki niskocenne wczytane",
-      show: "Pokaż",
       empty: "Brak środków niskocennych",
       emptyMessage:
         "Żaden środek w tej walucie nie mieści się w limicie. Dodaj nowy środek albo podnieś limit.",
@@ -140,7 +139,6 @@ export const translations: typeof enTranslations = {
       description:
         "Kto miał który środek, gdzie i od kiedy: każde przeniesienie między miejscami, osobami i działami.",
       success: "Przeniesienia wczytane",
-      show: "Pokaż",
       empty: "Brak przeniesień",
       emptyMessage: "Przenieś środek, a zacznie się jego historia.",
       newTransfer: "Przenieś środek",
@@ -161,7 +159,6 @@ export const translations: typeof enTranslations = {
       description:
         "Spis z natury środków trwałych: co znaleziono, co się przeniosło, czego brakuje.",
       success: "Inwentaryzacje wczytane",
-      show: "Pokaż",
       empty: "Brak inwentaryzacji",
       emptyMessage:
         "Rozpocznij spis i porównaj ewidencję ze stanem na miejscu.",

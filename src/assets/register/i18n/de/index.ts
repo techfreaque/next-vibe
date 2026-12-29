@@ -97,11 +97,10 @@ export const translations: typeof enTranslations = {
   lowValue: {
     list: {
       title: "Geringwertige Wirtschaftsgüter",
-      titleShort: "GWG",
+      titleShort: "Geringwertige Güter",
       description:
         "Anlagen bis zur GWG-Grenze: sofort als Aufwand buchen und für Inventur und Verantwortung im Verzeichnis halten.",
-      success: "GWG geladen",
-      show: "Anzeigen",
+      success: "Geringwertige Wirtschaftsgüter geladen",
       empty: "Keine geringwertigen Anlagen",
       emptyMessage:
         "Keine Anlage in dieser Währung liegt unter der Grenze. Erfassen Sie eine neue Anlage oder heben Sie die Grenze an.",
@@ -141,7 +140,6 @@ export const translations: typeof enTranslations = {
       description:
         "Wer hatte welche Anlage wo und seit wann: jede Umsetzung zwischen Standorten, Personen und Abteilungen.",
       success: "Umsetzungen geladen",
-      show: "Anzeigen",
       empty: "Noch keine Umsetzungen",
       emptyMessage: "Setzen Sie eine Anlage um, damit ihre Historie beginnt.",
       newTransfer: "Anlage umsetzen",
@@ -162,7 +160,6 @@ export const translations: typeof enTranslations = {
       description:
         "Körperliche Bestandsaufnahme des Anlagevermögens: was gefunden wurde, was umgezogen ist, was fehlt.",
       success: "Inventuren geladen",
-      show: "Anzeigen",
       empty: "Noch keine Inventur",
       emptyMessage:
         "Starten Sie eine Inventur, um das Verzeichnis mit dem Bestand vor Ort abzugleichen.",

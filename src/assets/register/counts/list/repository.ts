@@ -39,7 +39,9 @@ export class AssetCountsRepository {
       }
       return success({
         canManage: company.data.canManage,
-        counts: await loadCountHeaders(db, data.companyId),
+        counts: (await loadCountHeaders(db, data.companyId)).map(
+          ({ tallies, ...count }) => ({ ...count, ...tallies }),
+        ),
       });
     } catch (error) {
       logger.error("Failed to list asset counts", parseError(error));
