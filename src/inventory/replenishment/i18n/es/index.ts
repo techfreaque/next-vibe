@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       created: "Borradores de pedido creados: {{count}}",
       none: "Nada que pedir. Todos los productos con regla están cubiertos.",
       open: "Abrir",
-      skipped: "Omitidos, añada antes un precio de proveedor:",
+      skipped: "Productos omitidos. Añade primero un precio de proveedor:",
       submit: "Crear borradores de pedido",
     },
   },

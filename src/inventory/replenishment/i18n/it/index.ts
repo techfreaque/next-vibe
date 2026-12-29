@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       created: "Bozze d'ordine create: {{count}}",
       none: "Niente da ordinare. Ogni prodotto con una regola è coperto.",
       open: "Apri",
-      skipped: "Saltati, aggiunga prima un prezzo fornitore:",
+      skipped: "Prodotti saltati. Aggiungi prima un prezzo del fornitore:",
       submit: "Crea bozze d'ordine",
     },
   },
