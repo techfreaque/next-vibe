@@ -66,7 +66,8 @@ export const translations: typeof enTranslations = {
       trustTools: "भरोसा और टूल",
       title: "कनेक्शन",
       subtitle: "पहले समस्याएँ, फिर सबसे हाल का संपर्क।",
-      empty: "किसी कनेक्शन का यह स्टेटस नहीं है।",
+      empty: "इन फ़िल्टर से कोई कनेक्शन मेल नहीं खाता।",
+      clearFilters: "फ़िल्टर हटाएँ",
       emptyAll: "इस सर्वर से कोई इंस्टेंस लिंक नहीं है।",
       count: "{{total}} में से {{shown}}",
     },
@@ -134,10 +135,10 @@ export const translations: typeof enTranslations = {
       no: "नहीं",
       none: "कुछ नहीं",
       unknown: "अज्ञात",
-      openOwner: "मालिक खोलें",
-      openDetail: "आपकी कनेक्शन सेटिंग",
-      showDetails: "ब्योरा",
-      hideDetails: "छिपाएँ",
+      openOwner: "मालिक का खाता देखें",
+      openDetail: "कनेक्शन सेटिंग",
+      showDetails: "निदान देखें",
+      hideDetails: "निदान छिपाएँ",
     },
     scope: {
       memories: "मेमोरी",
@@ -164,7 +165,7 @@ export const translations: typeof enTranslations = {
       count: "इवेंट",
       recent: "ताज़ा इवेंट",
       empty: "इस विंडो में कोई ऑडिट इवेंट नहीं।",
-      openRecent: "ऑडिट देखें",
+      openRecent: "कनेक्शन की गतिविधि देखें",
     },
     action: {
       registered: "रजिस्टर हुआ",
@@ -190,6 +191,10 @@ export const translations: typeof enTranslations = {
     description:
       "आपके लिंक किए इंस्टेंस। एडमिन को इस सर्वर के हर कनेक्शन की हेल्थ भी दिखती है।",
     fields: {
+      fleetSearch: {
+        label: "कनेक्शन खोजें",
+        description: "इंस्टेंस आईडी या मालिक से खोजें",
+      },
       activeOnly: {
         label: "सिर्फ़ एक्टिव",
         description: "सिर्फ़ सक्रिय कनेक्शन दिखाएँ",

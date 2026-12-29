@@ -71,7 +71,8 @@ export const translations: typeof enTranslations = {
       title: "Pripojenia",
       subtitle:
         "Najprv problémové pripojenia, potom podľa času posledného kontaktu.",
-      empty: "Žiadne spojenie nemá tento stav.",
+      empty: "Žiadne pripojenie nezodpovedá týmto filtrom.",
+      clearFilters: "Vymazať filtre",
       emptyAll: "K tomuto serveru nie je pripojená žiadna inštancia.",
       count: "{{shown}} z {{total}}",
     },
@@ -139,10 +140,10 @@ export const translations: typeof enTranslations = {
       no: "Nie",
       none: "Nič",
       unknown: "Neznáme",
-      openOwner: "Zobraziť vlastníka",
-      openDetail: "Nastavenia tvojho pripojenia",
-      showDetails: "Podrobnosti",
-      hideDetails: "Skryť",
+      openOwner: "Zobraziť účet vlastníka",
+      openDetail: "Nastavenia pripojenia",
+      showDetails: "Zobraziť diagnostiku",
+      hideDetails: "Skryť diagnostiku",
     },
     scope: {
       memories: "Spomienky",
@@ -169,7 +170,7 @@ export const translations: typeof enTranslations = {
       count: "Udalosti",
       recent: "Najnovšie udalosti",
       empty: "V tomto období nie sú žiadne udalosti auditu.",
-      openRecent: "Zobraziť audit",
+      openRecent: "Zobraziť aktivitu pripojenia",
     },
     action: {
       registered: "Zaregistrované",
@@ -195,6 +196,10 @@ export const translations: typeof enTranslations = {
     description:
       "Tvoje prepojené inštancie. Správcovia tu vidia aj stav všetkých pripojení na serveri.",
     fields: {
+      fleetSearch: {
+        label: "Hľadať pripojenia",
+        description: "Hľadajte podľa ID inštancie alebo vlastníka",
+      },
       activeOnly: {
         label: "Iba aktívne",
         description: "Zobraziť iba aktívne pripojenia",

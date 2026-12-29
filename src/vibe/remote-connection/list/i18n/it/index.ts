@@ -68,7 +68,8 @@ export const translations: typeof enTranslations = {
       trustTools: "Permessi e strumenti",
       title: "Connessioni",
       subtitle: "Prima i problemi, poi il contatto più recente.",
-      empty: "Nessuna connessione in questo stato.",
+      empty: "Nessuna connessione corrisponde ai filtri.",
+      clearFilters: "Azzera filtri",
       emptyAll: "Nessuna istanza è collegata a questo server.",
       count: "{{shown}} di {{total}}",
     },
@@ -136,10 +137,10 @@ export const translations: typeof enTranslations = {
       no: "No",
       none: "Niente",
       unknown: "Sconosciuto",
-      openOwner: "Apri proprietario",
-      openDetail: "Impostazioni della tua connessione",
-      showDetails: "Dettagli",
-      hideDetails: "Nascondi",
+      openOwner: "Vedi account del proprietario",
+      openDetail: "Impostazioni connessione",
+      showDetails: "Mostra diagnostica",
+      hideDetails: "Nascondi diagnostica",
     },
     scope: {
       memories: "Memorie",
@@ -166,7 +167,7 @@ export const translations: typeof enTranslations = {
       count: "Eventi",
       recent: "Ultimi eventi",
       empty: "Nessun evento di audit in questo periodo.",
-      openRecent: "Apri registro",
+      openRecent: "Vedi attività della connessione",
     },
     action: {
       registered: "Registrata",
@@ -192,6 +193,10 @@ export const translations: typeof enTranslations = {
     description:
       "Le tue istanze collegate. Gli admin vedono anche lo stato di ogni connessione su questo server.",
     fields: {
+      fleetSearch: {
+        label: "Cerca connessioni",
+        description: "Cerca per ID istanza o proprietario",
+      },
       activeOnly: {
         label: "Solo attivo",
         description: "Solo restituire connessioni attive",

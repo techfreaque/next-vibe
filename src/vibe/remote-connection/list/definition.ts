@@ -38,7 +38,7 @@ import {
   TransportModeSchema,
 } from "../db";
 import { CONNECTION_ISSUES, LOOP_LOCATIONS } from "../health-types";
-import { REMOTE_CONNECTIONS_ALIAS } from "./constants";
+import { FLEET_SEARCH_MAX_LENGTH, REMOTE_CONNECTIONS_ALIAS } from "./constants";
 import { FleetStatusFilter, FleetStatusFilterOptions } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -158,7 +158,7 @@ export const { GET } = createEndpoint({
   options: {
     formOptions: {
       autoSubmit: true,
-      debounceMs: 0,
+      debounceMs: 250,
     },
   },
 
@@ -193,6 +193,14 @@ export const { GET } = createEndpoint({
         options: FleetStatusFilterOptions,
         hidden: true,
         schema: z.enum(FleetStatusFilter).optional(),
+      }),
+      fleetSearch: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.fields.fleetSearch.label",
+        description: "get.fields.fleetSearch.description",
+        hidden: true,
+        schema: z.string().max(FLEET_SEARCH_MAX_LENGTH).optional(),
       }),
       auditConnection: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

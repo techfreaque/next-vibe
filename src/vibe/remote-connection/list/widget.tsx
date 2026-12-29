@@ -76,7 +76,7 @@ import { FormAlertWidget } from "../../unified-ui/widgets/interactive/form-alert
 import { getSyncHealthIssue } from "../health-types";
 import type endpoints from "./definition";
 import type { RemoteConnection } from "./definition";
-import { FleetHealthReport } from "./fleet-health";
+import { FleetHealthReport } from "./widget/fleet-health";
 
 function useIsToolsPage(): boolean {
   const [, firstSegment, secondSegment] = usePathname().split("/");

@@ -65,7 +65,8 @@ export const translations = {
       trustTools: "Trust and tools",
       title: "Connections",
       subtitle: "Problems first, then most recent contact.",
-      empty: "No connection has this status.",
+      empty: "No connections match these filters.",
+      clearFilters: "Clear filters",
       emptyAll: "No instance is linked to this server.",
       count: "{{shown}} of {{total}}",
     },
@@ -133,10 +134,10 @@ export const translations = {
       no: "No",
       none: "Nothing",
       unknown: "Unknown",
-      openOwner: "Open owner",
-      openDetail: "Your connection settings",
-      showDetails: "Details",
-      hideDetails: "Hide",
+      openOwner: "View owner account",
+      openDetail: "Connection settings",
+      showDetails: "View diagnostics",
+      hideDetails: "Hide diagnostics",
     },
     scope: {
       memories: "Memories",
@@ -163,7 +164,7 @@ export const translations = {
       count: "Events",
       recent: "Latest events",
       empty: "No audit events in this window.",
-      openRecent: "View audit",
+      openRecent: "View connection activity",
     },
     action: {
       registered: "Registered",
@@ -189,6 +190,10 @@ export const translations = {
     description:
       "Your linked instances. Admins also see the health of every connection on this server.",
     fields: {
+      fleetSearch: {
+        label: "Search connections",
+        description: "Search by instance ID or owner",
+      },
       activeOnly: {
         label: "Active only",
         description: "Only return active connections",

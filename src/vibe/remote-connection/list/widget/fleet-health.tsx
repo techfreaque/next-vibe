@@ -19,7 +19,10 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
+import { Search } from "next-vibe/ui/components/icons/Search";
+import { Input } from "next-vibe/ui/components/input";
 import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -30,8 +33,8 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 import { useRef, useState } from "react";
 
-import type { CountryLanguage } from "../../core/i18n/core/config";
-import { useRelatedEntityNavigation } from "../../unified-ui/_shared/related-entities";
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { useRelatedEntityNavigation } from "../../../unified-ui/_shared/related-entities";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -40,13 +43,13 @@ import {
   useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
-} from "../../unified-ui/_shared/use-widget-context";
-import { formatPeriod } from "../../unified-ui/analytics/format";
-import type { ConnectionIssue } from "../health-types";
-import { FLEET_AUDIT_PAGE_SIZE } from "./constants";
-import type endpoints from "./definition";
-import type { RemoteConnectionsListResponseOutput } from "./definition";
-import { FleetStatusFilter, type FleetStatusFilterValue } from "./enum";
+} from "../../../unified-ui/_shared/use-widget-context";
+import { formatPeriod } from "../../../unified-ui/analytics/format";
+import type { ConnectionIssue } from "../../health-types";
+import { FLEET_AUDIT_PAGE_SIZE, FLEET_SEARCH_MAX_LENGTH } from "../constants";
+import type endpoints from "../definition";
+import type { RemoteConnectionsListResponseOutput } from "../definition";
+import { FleetStatusFilter, type FleetStatusFilterValue } from "../enum";
 
 type FleetStatusValue = typeof FleetStatusFilterValue;
 
@@ -542,27 +545,46 @@ function ConnectionActions({
 }): JSX.Element {
   const navigate = useRelatedEntityNavigation();
   const buttonClass =
-    "min-h-10 whitespace-normal px-2 text-start text-xs @4xl:min-h-7";
+    "h-auto min-h-11 max-w-full whitespace-normal px-2 py-1 text-start text-xs @4xl:min-h-8";
   return (
     <Div className="flex min-w-0 flex-wrap gap-1">
+      {row.isMine && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={buttonClass}
+          onClick={() =>
+            navigate(
+              async () =>
+                (await import("../../[instanceId]/definition")).default.GET,
+              {
+                urlPathParams: { instanceId: row.instanceId },
+              },
+            )
+          }
+        >
+          {t("fleet.detail.openDetail")}
+        </Button>
+      )}
       <Button
         type="button"
-        variant="outline"
-        size="sm"
-        className={buttonClass}
-        onClick={onAudit}
-      >
-        {t("fleet.audit.openRecent")}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
+        variant={row.isMine ? "ghost" : "outline"}
         size="sm"
         className={buttonClass}
         aria-expanded={open}
         onClick={onToggle}
       >
         {t(open ? "fleet.detail.hideDetails" : "fleet.detail.showDetails")}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className={buttonClass}
+        onClick={onAudit}
+      >
+        {t("fleet.audit.openRecent")}
       </Button>
       <Button
         type="button"
@@ -580,25 +602,6 @@ function ConnectionActions({
       >
         {t("fleet.detail.openOwner")}
       </Button>
-      {row.isMine && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={buttonClass}
-          onClick={() =>
-            navigate(
-              async () =>
-                (await import("../[instanceId]/definition")).default.GET,
-              {
-                urlPathParams: { instanceId: row.instanceId },
-              },
-            )
-          }
-        >
-          {t("fleet.detail.openDetail")}
-        </Button>
-      )}
     </Div>
   );
 }
@@ -634,13 +637,13 @@ function ConnectionHealthRow({
         className={`absolute inset-y-2 left-0 w-1 rounded-full ${STATUS_BAR[row.status]}`}
       />
       <Div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <Span className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]">
+          {row.instanceId}
+        </Span>
         <StatusPill
           status={t(`fleet.status.${row.status}`)}
           variant={STATUS_VARIANT[row.status]}
         />
-        <Span className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]">
-          {row.instanceId}
-        </Span>
         <Badge variant="outline" className={chip}>
           {row.isReverseEntry
             ? t("fleet.direction.incoming")
@@ -900,13 +903,13 @@ function FleetTableRow({
       <Div className={TABLE_COLS}>
         <Div className="flex min-w-0 flex-col gap-0.5">
           <Div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <Span className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]">
+              {row.instanceId}
+            </Span>
             <StatusPill
               status={t(`fleet.status.${row.status}`)}
               variant={STATUS_VARIANT[row.status]}
             />
-            <Span className="min-w-0 truncate font-mono text-sm font-semibold">
-              {row.instanceId}
-            </Span>
           </Div>
           <Span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
             {row.isReverseEntry
@@ -1037,6 +1040,7 @@ export function FleetHealthReport({
   }
 
   const activeFilter = form?.watch("fleetStatus");
+  const search = form?.watch("fleetSearch") ?? "";
   const setFilter = (value: FleetStatusValue | undefined): void => {
     if (!form) {
       return;
@@ -1051,8 +1055,16 @@ export function FleetHealthReport({
     onSubmit?.();
   };
   const c = fleet.counts;
+  const formatCount = new Intl.NumberFormat(stableIntlLocale(locale));
   const a = fleet.audit;
   const clickable = interactive && form !== undefined;
+  const hasFilters =
+    search.trim().length > 0 ||
+    (activeFilter !== undefined && activeFilter !== FleetStatusFilter.ALL);
+  const clearFilters = (): void => {
+    form?.setValue("fleetSearch", undefined, { shouldDirty: true });
+    setFilter(undefined);
+  };
   const showAudit = auditOpen || auditConnection !== undefined;
   const offset = a.offset ?? 0;
   const setAuditOffset = (next: number): void => {
@@ -1134,8 +1146,7 @@ export function FleetHealthReport({
             aria-pressed={!showAudit}
             onClick={showConnections}
           >
-            {t("fleet.table.title")} (
-            {new Intl.NumberFormat(stableIntlLocale(locale)).format(c.total)})
+            {t("fleet.table.title")} ({formatCount.format(c.total)})
           </Button>
           <Button
             type="button"
@@ -1150,14 +1161,39 @@ export function FleetHealthReport({
       )}
       {!showAudit && (
         <Div className="flex min-w-0 flex-col gap-2">
+          {clickable && (
+            <Div className="relative min-w-0 @lg:max-w-md">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                aria-label={t("get.fields.fleetSearch.label")}
+                placeholder={t("get.fields.fleetSearch.description")}
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={FLEET_SEARCH_MAX_LENGTH}
+                className="min-h-11 ps-9"
+                value={search}
+                onChangeText={(value) =>
+                  form.setValue("fleetSearch", value || undefined, {
+                    shouldDirty: true,
+                  })
+                }
+              />
+            </Div>
+          )}
           <Div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Span className="text-xs text-muted-foreground">
               {t("fleet.table.subtitle")}
             </Span>
-            <Span className="ml-auto text-xs tabular-nums text-muted-foreground">
+            <Span
+              aria-live="polite"
+              className="ml-auto text-xs tabular-nums text-muted-foreground"
+            >
               {t("fleet.table.count", {
-                shown: fleet.rows.length,
-                total: c.total,
+                shown: formatCount.format(fleet.rows.length),
+                total: formatCount.format(c.total),
               })}
             </Span>
           </Div>
@@ -1182,12 +1218,12 @@ export function FleetHealthReport({
                     aria-pressed={selected}
                     variant={selected ? "secondary" : "ghost"}
                     size="sm"
-                    className="h-7 gap-1.5 px-2.5 text-xs"
+                    className="h-auto min-h-11 gap-1.5 px-2.5 text-xs @lg:min-h-8"
                     onClick={() => setFilter(value)}
                   >
                     {t(FILTER_LABEL[value])}
                     <Span className="tabular-nums text-muted-foreground">
-                      {n}
+                      {formatCount.format(n)}
                     </Span>
                   </Button>
                 );
@@ -1195,11 +1231,21 @@ export function FleetHealthReport({
             </Div>
           )}
           {fleet.rows.length === 0 ? (
-            <Div className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-              {c.total === 0
-                ? t("fleet.table.emptyAll")
-                : t("fleet.table.empty")}
-            </Div>
+            <EmptyBlock
+              className="rounded-lg border border-dashed px-4"
+              title={t(
+                c.total === 0 ? "fleet.table.emptyAll" : "fleet.table.empty",
+              )}
+              action={
+                clickable && hasFilters && c.total > 0
+                  ? {
+                      label: t("fleet.table.clearFilters"),
+                      onClick: clearFilters,
+                      variant: "outline",
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <Div className="overflow-hidden rounded-lg border bg-card">
               {/* Wide: one aligned line per connection. Narrow: cards. */}
