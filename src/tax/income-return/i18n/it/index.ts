@@ -75,13 +75,13 @@ export const translations: typeof enTranslations = {
     businessLoss: "Perdita fiscale dell’attività",
     businessRate: "Aliquote per i redditi da attività autonoma",
     businessBracketCeiling:
-      "Limite della base per lo scaglione del 19% dell’attività",
+      "Limite dell’imponibile dell’attività per lo scaglione del 19%",
   },
   blockers: {
     ledgerPeriods:
-      "Controlla la data di ogni registrazione rispetto al periodo contabile e alla società assegnati.",
+      "Verifica che la data di ogni registrazione contabile rientri nel periodo assegnato alla società.",
     ledgerBalance:
-      "Riconcilia dare e avere di ogni registrazione contabilizzata nella valuta funzionale.",
+      "Verifica che Dare e Avere quadrino in valuta funzionale per ogni registrazione contabile.",
     ledgerTaxAccounts:
       "Verifica i conti delle imposte sul reddito e i trasferimenti di utili o perdite ai soci.",
     corporatePeriod:

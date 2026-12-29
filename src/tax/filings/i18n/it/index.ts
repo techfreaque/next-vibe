@@ -40,15 +40,15 @@ export const translations: typeof enTranslations = {
     saved: "Invio aggiornato",
     save: "Applica",
     exportHelp:
-      "Usa il file salvato sul portale autorizzato. Conserva la ricevuta positiva dell’ente per registrarla qui.",
+      "Presenta il file salvato sul portale autorizzato. Conserva la ricevuta di accettazione dell’ente per registrarla qui.",
     simulationHelp:
       "La simulazione si svolge in locale e produce un riferimento di prova.",
     confirmedHelp:
-      "Un operatore ha registrato una ricevuta positiva dell’ente indicato.",
+      "Una persona autorizzata ha registrato la ricevuta di accettazione dell’ente indicato.",
     receiptHelp:
-      "Allega la ricevuta positiva originale in PDF o XML, fino a 2 MiB.",
+      "Allega la ricevuta di accettazione originale in PDF o XML, fino a 2 MiB.",
     attest:
-      "Ho verificato che la ricevuta positiva corrisponde a questa azienda, a questo periodo e al file esatto inviato.",
+      "Ho verificato che la ricevuta di accettazione corrisponde a questa azienda, a questo periodo e al file effettivamente inviato.",
     saveOriginal: "Salva il file originale",
     portal: "Portale di invio",
     guide: "Guida ufficiale eDane",
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     issuer: "Ente emittente",
     submitted: "Data di invio",
     acknowledged: "Data della ricevuta",
-    receipt: "Ricevuta positiva ufficiale",
+    receipt: "Ricevuta di accettazione dell’ente",
     page: "Pagina",
   },
   kinds: {
@@ -134,6 +134,6 @@ export const translations: typeof enTranslations = {
     control:
       "Il prospetto deve corrispondere al modulo ufficiale, all’azienda, al periodo e alla variante, e superare la convalida XSD.",
     receipt:
-      "Allega la ricevuta positiva dell’ente e verifica riferimento, date e impronta del file inviato.",
+      "Allega la ricevuta di accettazione dell’ente e verifica il riferimento, le date e l’impronta del file inviato.",
   },
 };

@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     description:
       "Un pago con el impuesto retenido, su vencimiento y si ya está liquidado.",
     success: "Registro cargado",
-    markPaid: "Marcar como pagado",
+    markPaid: "Marcar como ingresada",
     markCredited: "Marcar como deducido",
     markOffset: "Marcar como compensado",
     correct: "Corregir",
@@ -161,14 +161,14 @@ export const translations: typeof enTranslations = {
   withholdingCorrect: {
     title: "Corregir el registro",
     description:
-      "Cambia lo que estaba mal y guarda. El registro anterior sigue visible como anulado. Si su impuesto ya se ingresó o dedujo, un contraasiento lo revierte y solo queda pendiente la diferencia.",
+      "Corrige los datos y guarda. El registro anterior sigue visible como anulado. Si ya ingresaste o dedujiste la retención, un asiento de reversión compensa el importe y solo queda pendiente la diferencia.",
     submit: "Guardar corrección",
   },
   withholdingReverse: {
     title: "Anular este registro",
     titleShort: "Anular",
     description:
-      "Si el impuesto sigue pendiente, el registro queda anulado. Si ya se ingresó o dedujo, el registro se conserva y un contraasiento revierte el importe. No se borra nada.",
+      "Si la retención sigue pendiente, se anula el registro. Si ya se ingresó o dedujo, el registro se conserva y un asiento de reversión compensa el importe. No se borra nada.",
     success: "Registro anulado",
     submit: "Anular registro",
   },

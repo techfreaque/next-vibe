@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     vatTreatment: {
       domestic: "Vendita nazionale con IVA",
       reverseChargeDomestic: "Inversione contabile nazionale",
-      euServices: "Servizi a impresa UE (reverse charge)",
+      euServices: "Servizi a imprese dell’UE (inversione contabile)",
       euGoods: "Cessione intracomunitaria di beni (non imponibile)",
       euTriangular: "Operazione triangolare intra-UE (operatore intermedio)",
       export: "Esportazione fuori UE (non imponibile)",

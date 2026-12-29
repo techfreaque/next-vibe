@@ -161,14 +161,14 @@ export const translations: typeof enTranslations = {
   withholdingCorrect: {
     title: "Correggi la voce",
     description:
-      "Cambia ciò che era sbagliato e salva. La vecchia voce resta visibile come annullata. Se l’imposta era già versata o scomputata, uno storno la riprende e resta aperta solo la differenza.",
+      "Correggi i dati e salva. La voce originale resta visibile come annullata. Se la ritenuta è già stata versata o scomputata, uno storno compensa l’importo e resta da regolare solo la differenza.",
     submit: "Salva correzione",
   },
   withholdingReverse: {
     title: "Annulla questa voce",
     titleShort: "Annulla",
     description:
-      "Se l’imposta è ancora aperta, la voce risulta annullata. Se era già versata o scomputata, la voce resta e uno storno riprende l’importo. Non viene cancellato nulla.",
+      "Se la ritenuta è ancora da regolare, la voce viene annullata. Se è già stata versata o scomputata, la voce viene conservata e uno storno compensa l’importo. Non viene cancellato nulla.",
     success: "Voce annullata",
     submit: "Annulla voce",
   },

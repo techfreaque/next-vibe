@@ -242,7 +242,7 @@ export const translations: typeof enTranslations = {
       posSales: "Penjualan kasir",
       creditNotes: "Nota kredit",
       purchases: "Tagihan pemasok",
-      reverseCharge: "Reverse charge",
+      reverseCharge: "PPN yang wajib disetor penerima",
       nonDeductible: "Tidak dapat dikreditkan",
     },
     noRate: "tanpa tarif PPN",

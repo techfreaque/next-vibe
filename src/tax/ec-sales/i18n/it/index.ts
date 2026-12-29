@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Elenco riepilogativo IVA",
+  title: "Elenco riepilogativo delle operazioni intracomunitarie",
   description:
     "Vendite a imprese di altri paesi UE, una riga per ogni partita IVA del cliente.",
   company: "Azienda",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Ci sono modifiche non salvate.",
     tooMany: "La selezione contiene troppe fatture.",
     review:
-      "Conferma la riconciliazione e indica il riferimento della documentazione.",
+      "Conferma la verifica e indica il riferimento della documentazione.",
     xml: "L’XML non ha superato la convalida dello schema ufficiale. Nessun file è stato generato.",
   },
 };

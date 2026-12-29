@@ -40,15 +40,15 @@ export const translations: typeof enTranslations = {
     saved: "Presentación actualizada",
     save: "Aplicar",
     exportHelp:
-      "Presenta el archivo guardado en el portal autorizado. Guarda el justificante positivo de la administración para registrarlo aquí.",
+      "Presenta el archivo guardado en el portal autorizado. Conserva el acuse de aceptación de la administración para registrarlo aquí.",
     simulationHelp:
       "La simulación se ejecuta de forma local y solo genera una referencia de prueba.",
     confirmedHelp:
-      "Una persona autorizada registró un justificante positivo de la administración indicada.",
+      "Una persona autorizada registró el acuse de aceptación de la administración indicada.",
     receiptHelp:
-      "Adjunta el justificante positivo original en PDF o XML, hasta 2 MiB.",
+      "Adjunta el acuse de aceptación original en PDF o XML, de hasta 2 MiB.",
     attest:
-      "He comprobado que el justificante positivo corresponde a esta empresa, este período y este archivo exacto.",
+      "He comprobado que el acuse de aceptación corresponde a esta empresa, a este periodo y al archivo enviado.",
     saveOriginal: "Guardar archivo original",
     portal: "Portal de presentación",
     guide: "Guía oficial de eDane",
@@ -93,12 +93,12 @@ export const translations: typeof enTranslations = {
     issuer: "Administración emisora",
     submitted: "Fecha de presentación",
     acknowledged: "Fecha del acuse",
-    receipt: "Justificante positivo oficial",
+    receipt: "Acuse de aceptación de la administración",
     page: "Página",
   },
   kinds: {
     vat: "Declaración de IVA",
-    control: "Estado de control del IVA",
+    control: "Declaración de control del IVA",
     statements: "Cuentas anuales",
   },
   modes: {
@@ -134,8 +134,8 @@ export const translations: typeof enTranslations = {
     artifact:
       "Adjunta el PDF o XML exacto y verifica el código del formulario.",
     control:
-      "El estado de control debe corresponder al formulario oficial, la empresa, el período y la modalidad, y superar la validación XSD.",
+      "La declaración de control debe corresponder al formulario oficial, la empresa, el periodo y la modalidad, y superar la validación XSD.",
     receipt:
-      "Adjunta el justificante positivo de la administración y comprueba su referencia, fechas y la huella del archivo presentado.",
+      "Adjunta el acuse de aceptación de la administración y comprueba su referencia, las fechas y la huella digital del archivo presentado.",
   },
 };

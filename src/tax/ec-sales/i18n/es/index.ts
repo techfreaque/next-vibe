@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Declaración recapitulativa de IVA",
+  title: "Declaración recapitulativa de operaciones intracomunitarias",
   description:
     "Ventas a empresas de otros países de la UE, una línea por NIF-IVA del cliente.",
   company: "Empresa",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Hay cambios sin guardar.",
     tooMany: "La selección incluye demasiadas facturas.",
     review:
-      "Confirma la revisión e indica la referencia de los papeles de trabajo.",
+      "Confirma la revisión e indica la referencia de la documentación de trabajo.",
     xml: "El XML no superó la validación del esquema oficial. No se generó ningún archivo.",
   },
 };

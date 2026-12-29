@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
         labelDefault: "Bawaan",
         labelActive: "Aktif",
         labelInactive: "Nonaktif",
-        labelEdit: "Edit",
+        labelEdit: "Ubah",
         labelDelete: "Nonaktifkan",
         anyCountry: "Semua negara",
         labelCompound: "Majemuk",
@@ -491,7 +491,7 @@ export const translations: typeof enTranslations = {
   enums: {
     reportDirection: {
       nonDeductible: "VAT pemasok yang tidak dapat dikreditkan",
-      reverseCharge: "VAT terutang dengan mekanisme reverse charge",
+      reverseCharge: "PPN yang wajib disetor penerima",
       posSales: "Penjualan kasir",
       sales: "Faktur penjualan",
       creditNotes: "Nota kredit penjualan",

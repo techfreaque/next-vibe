@@ -74,13 +74,13 @@ export const translations: typeof enTranslations = {
     businessLoss: "Pérdida fiscal de la actividad",
     businessRate: "Tipos para ingresos de actividad económica",
     businessBracketCeiling:
-      "Límite de base para el tramo del 19 % de actividad",
+      "Límite de la base imponible de la actividad para el tramo del 19 %",
   },
   blockers: {
     ledgerPeriods:
-      "Comprueba la fecha de cada asiento frente al período contable y la empresa asignados.",
+      "Comprueba que la fecha de cada asiento contable corresponde al periodo y a la empresa asignados.",
     ledgerBalance:
-      "Concilia el debe y el haber de cada asiento contabilizado en moneda funcional.",
+      "Comprueba que el debe y el haber de cada asiento contable cuadran en la moneda funcional.",
     ledgerTaxAccounts:
       "Revisa las cuentas del impuesto y los traspasos de beneficios o pérdidas a los socios.",
     corporatePeriod:

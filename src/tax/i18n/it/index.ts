@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   category: "Imposte",
   endpointCategories: {
     tax: "Imposte",
-    taxRates: "Aliquote fiscali",
-    taxReports: "Rapporti fiscali",
+    taxRates: "Aliquote",
+    taxReports: "Report fiscali",
   },
 
   rate: {
@@ -26,12 +26,12 @@ export const translations: typeof enTranslations = {
       name: {
         label: "Nome",
         description: "Nome descrittivo dell’aliquota",
-        placeholder: "ad esempio. VAT 20%",
+        placeholder: "Es. IVA 20%",
       },
       code: {
         label: "Codice",
         description: "Identificativo breve dell’aliquota",
-        placeholder: "ad esempio. AT - VAT20",
+        placeholder: "Es. AT-VAT20",
       },
       type: {
         label: "Tipo di imposta",
@@ -46,13 +46,13 @@ export const translations: typeof enTranslations = {
       country: {
         label: "Paese",
         description: "Paese in cui si applica l’aliquota (facoltativo)",
-        placeholder: "ad esempio. AT",
+        placeholder: "Es. AT",
       },
       region: {
         label: "Regione",
         description:
           "Regione o stato in cui si applica l’aliquota (facoltativo)",
-        placeholder: "ad esempio. Vienna",
+        placeholder: "Es. Vienna",
       },
       isDefault: {
         label: "Aliquota predefinita",
@@ -136,10 +136,10 @@ export const translations: typeof enTranslations = {
       country: {
         label: "Filtro Paese",
         description: "Filtra per codice paese (opzionale)",
-        placeholder: "ad esempio. AT",
+        placeholder: "Es. AT",
       },
       type: {
-        label: "Tipo di filtro",
+        label: "Filtro per tipo di imposta",
         description: "Filtra per tipo di imposta (opzionale)",
         placeholder: "Scegli il tipo di imposta",
       },
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
       name: {
         label: "Nome",
         description: "Nome aggiornato dell’aliquota",
-        placeholder: "ad esempio. VAT 20%",
+        placeholder: "Es. IVA 20%",
       },
       rate: {
         label: "Aliquota",
@@ -343,7 +343,7 @@ export const translations: typeof enTranslations = {
         },
         notFound: {
           title: "Non trovato",
-          description: "Tasso fiscale non trovato",
+          description: "Aliquota non trovata",
         },
         conflict: {
           title: "Conflitto",
@@ -372,7 +372,7 @@ export const translations: typeof enTranslations = {
   figures: {
     title: "Dati fiscali",
     description:
-      "IVA da versare, imposta su vendite e acquisti e imposte per aliquota, come numeri per le dashboard.",
+      "Dati per le dashboard: IVA da versare, imposte su vendite e acquisti e importi per aliquota.",
     only: "Solo questi dati",
     vatDue: {
       label: "IVA da versare",
@@ -384,7 +384,7 @@ export const translations: typeof enTranslations = {
     title: "Imposte per aliquota",
     titleShort: "Imposte per aliquota",
     description:
-      "Consulta le imposte registrate su fatture di vendita, note di credito, fatture di acquisto e vendite alla cassa.",
+      "Consulta le imposte registrate su fatture di vendita, note di credito, fatture fornitori e vendite alla cassa.",
     widget: {
       retry: "Ricarica il report",
       scope:
@@ -427,32 +427,32 @@ export const translations: typeof enTranslations = {
     },
     currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
-      label: "Società",
-      description: "Società di generare il rapporto fiscale per",
-      placeholder: "Società ID",
+      label: "Azienda",
+      description: "Azienda per cui vuoi generare il report fiscale",
+      placeholder: "ID azienda",
     },
     dateFrom: {
       label: "Da",
-      description: "Data di inizio per il periodo di relazione",
+      description: "Data di inizio del periodo del report",
       placeholder: "Inizio del mese corrente",
     },
     dateTo: {
       label: "A",
-      description: "Data di scadenza per il periodo di relazione",
+      description: "Data di fine del periodo del report",
       placeholder: "Oggi",
     },
     response: {
-      rows: "Resoconto righe",
+      rows: "Righe del report",
       row: {
         direction: "Tipo di documento",
         rate: "Aliquota",
-        taxableAmount: "Importo fiscale",
-        taxAmount: "Importo fiscale",
+        taxableAmount: "Imponibile",
+        taxAmount: "Imposta",
       },
     },
     success: {
-      title: "Rapporto fiscale generato",
-      description: "Rapporto fiscale recuperato con successo",
+      title: "Report fiscale generato",
+      description: "Il report fiscale è pronto da consultare",
     },
     errors: {
       validation: {
@@ -499,24 +499,24 @@ export const translations: typeof enTranslations = {
       posSales: "Vendite alla cassa",
       sales: "Fatture di vendita",
       creditNotes: "Note di credito a clienti",
-      purchases: "Fatture di acquisto",
+      purchases: "Fatture fornitori",
     },
     taxType: {
-      vat: "VAT",
+      vat: "IVA",
       gst: "GST",
-      sales: "Tassa di vendita",
-      withholding: "Ritenere l'imposta",
-      none: "Nessuna tassa / Esenzione",
+      sales: "Imposta sulle vendite",
+      withholding: "Ritenuta alla fonte",
+      none: "Senza imposta o esente",
     },
   },
 
   tags: {
-    tax: "Tassa fiscale",
-    rate: "tasso di cambio",
+    tax: "imposte",
+    rate: "aliquota",
     create: "creare",
     list: "elenco",
     update: "aggiornamento",
-    delete: "Cancella",
-    report: "relazione",
+    delete: "disattiva",
+    report: "report",
   },
 };

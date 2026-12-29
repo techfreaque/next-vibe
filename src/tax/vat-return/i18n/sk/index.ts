@@ -56,10 +56,10 @@ export const translations: typeof enTranslations = {
   xmlSection: {
     SK_DPH: "Kontrolný výkaz (KV DPH)",
     DE_USTVA: "ELSTER UStVA XML",
-    DE_EUR_SMALL_BUSINESS: "XML export",
+    DE_EUR_SMALL_BUSINESS: "Export do XML",
     AT_UVA: "FinanzOnline UVA XML (U30)",
-    AT_EA_SMALL_BUSINESS: "XML export",
-    GENERIC_VAT: "XML export",
+    AT_EA_SMALL_BUSINESS: "Export do XML",
+    GENERIC_VAT: "Export do XML",
   },
   enums: {
     vatXmlValidation: {
