@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
       skipDbSetup: {
         title: "Ignorer la config de la base",
         description:
-          "Ignorer les étapes de configuration de la base de données",
+          "Ignore la configuration de la base et n'ouvre pas les connexions aux instances",
       },
       skipNextCommand: {
         title: "Ignorer la commande Next",
@@ -61,7 +61,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Ignorer le task runner",
-        description: "Ne pas démarrer le système de task runner",
+        description:
+          "Sans tâches planifiées (les connexions aux instances s'ouvrent quand même : skipDbSetup)",
       },
       skipMigrations: {
         title: "Ignorer les migrations",

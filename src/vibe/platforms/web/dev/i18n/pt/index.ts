@@ -28,7 +28,8 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "Pular configuração do BD",
-        description: "Pula as etapas de configuração do banco de dados",
+        description:
+          "Pula a configuração do banco e não abre as conexões com instâncias",
       },
       skipNextCommand: {
         title: "Pular comando Next",
@@ -59,7 +60,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Pular executor de tarefas",
-        description: "Pula a inicialização do sistema de execução de tarefas",
+        description:
+          "Sem tarefas agendadas (as conexões com instâncias abrem mesmo assim: skipDbSetup)",
       },
       skipMigrations: {
         title: "Pular migrações",

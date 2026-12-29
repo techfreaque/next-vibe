@@ -28,7 +28,8 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "Skip DB Setup",
-        description: "Salta i passaggi di configurazione del database",
+        description:
+          "Salta la configurazione del database e non apre le connessioni alle istanze",
       },
       skipNextCommand: {
         title: "Salta il comando successivo",
@@ -59,7 +60,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Skip Task Runner",
-        description: "Salta l'avvio del sistema task runner",
+        description:
+          "Nessuna attività pianificata (le connessioni alle istanze si aprono: skipDbSetup)",
       },
       skipMigrations: {
         title: "Salta le migrazioni",

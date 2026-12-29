@@ -28,7 +28,8 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "Lewati penyiapan DB",
-        description: "Lewati langkah penyiapan database",
+        description:
+          "Lewati penyiapan database, koneksi ke instans tetap tertutup",
       },
       skipNextCommand: {
         title: "Lewati perintah Next",
@@ -59,7 +60,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Lewati pelaksana tugas",
-        description: "Lewati menyalakan sistem pelaksana tugas",
+        description:
+          "Tanpa tugas terjadwal (koneksi ke instans tetap terbuka: skipDbSetup)",
       },
       skipMigrations: {
         title: "Lewati migrasi",

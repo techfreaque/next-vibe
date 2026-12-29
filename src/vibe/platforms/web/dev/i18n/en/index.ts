@@ -26,7 +26,8 @@ export const translations = {
       },
       skipDbSetup: {
         title: "Skip DB Setup",
-        description: "Skip database setup steps",
+        description:
+          "Skip the database setup, and keep saved instance connections closed",
       },
       skipNextCommand: {
         title: "Skip Next Command",
@@ -57,7 +58,8 @@ export const translations = {
       },
       skipTaskRunner: {
         title: "Skip Task Runner",
-        description: "Skip starting the task runner system",
+        description:
+          "Run no scheduled tasks (saved instance connections still open: use skipDbSetup)",
       },
       skipMigrations: {
         title: "Skip Migrations",

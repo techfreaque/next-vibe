@@ -28,7 +28,8 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "Pomiń konfigurację bazy",
-        description: "Pomiń kroki konfiguracji bazy danych",
+        description:
+          "Pomija konfigurację bazy, połączenia z instancjami pozostają zamknięte",
       },
       skipNextCommand: {
         title: "Pomiń polecenie Next",
@@ -59,7 +60,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Pomiń runner zadań",
-        description: "Pomiń uruchamianie systemu runnera zadań",
+        description:
+          "Bez zaplanowanych zadań (połączenia z instancjami i tak się otworzą: skipDbSetup)",
       },
       skipMigrations: {
         title: "Pomiń migracje",

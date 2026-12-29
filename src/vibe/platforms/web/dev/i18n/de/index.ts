@@ -28,7 +28,8 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "DB-Setup überspringen",
-        description: "Datenbankeinrichtungsschritte überspringen",
+        description:
+          "Datenbankeinrichtung überspringen, Verbindungen zu Instanzen bleiben zu",
       },
       skipNextCommand: {
         title: "Next-Befehl überspringen",
@@ -59,7 +60,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Task-Runner überspringen",
-        description: "Task-Runner-System nicht starten",
+        description:
+          "Keine geplanten Aufgaben (Verbindungen zu Instanzen öffnen trotzdem: skipDbSetup)",
       },
       skipMigrations: {
         title: "Migrationen überspringen",

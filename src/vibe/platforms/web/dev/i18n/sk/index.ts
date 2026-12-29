@@ -28,7 +28,8 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "Preskočiť nastavenie databázy",
-        description: "Preskočiť kroky nastavenia databázy",
+        description:
+          "Preskočí nastavenie databázy a neotvorí pripojenia k inštanciám",
       },
       skipNextCommand: {
         title: "Preskočiť príkaz Next.js",
@@ -59,7 +60,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Nespúšťať spúšťač úloh",
-        description: "Nespúšťať systém na vykonávanie úloh",
+        description:
+          "Bez naplánovaných úloh (pripojenia k inštanciám sa aj tak otvoria: skipDbSetup)",
       },
       skipMigrations: {
         title: "Preskočiť migrácie",

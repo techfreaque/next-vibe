@@ -28,7 +28,8 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "Saltar DB Configuración",
-        description: "Pasos de configuración de la base de datos",
+        description:
+          "Omite la configuración de la base y no abre las conexiones a instancias",
       },
       skipNextCommand: {
         title: "Skip Next Command",
@@ -59,7 +60,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "Skip Task Runner",
-        description: "Saltar a iniciar el sistema de corredores de tareas",
+        description:
+          "Sin tareas programadas (las conexiones a instancias se abren igual: skipDbSetup)",
       },
       skipMigrations: {
         title: "Skip Migrations",

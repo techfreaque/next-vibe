@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       },
       skipDbSetup: {
         title: "DB सेटअप छोड़ें",
-        description: "डेटाबेस सेटअप स्टेप छोड़ें",
+        description: "डेटाबेस सेटअप छोड़ें, इंस्टेंस कनेक्शन भी बंद रहते हैं",
       },
       skipNextCommand: {
         title: "Next कमांड छोड़ें",
@@ -59,7 +59,8 @@ export const translations: typeof enTranslations = {
       },
       skipTaskRunner: {
         title: "टास्क रनर छोड़ें",
-        description: "टास्क रनर सिस्टम शुरू करना छोड़ें",
+        description:
+          "तय समय वाले टास्क नहीं चलते (इंस्टेंस कनेक्शन फिर भी खुलते हैं: skipDbSetup)",
       },
       skipMigrations: {
         title: "माइग्रेशन छोड़ें",
