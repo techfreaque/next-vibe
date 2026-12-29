@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -80,6 +81,64 @@ export const topSpenderSchema = z.object({
   lastActivity: z.string(),
 });
 
+export const creditUsageFilterFields = {
+  actor: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.actor.label" as const,
+    description: "get.fields.actor.description" as const,
+    options: UsageActorOptions,
+    columns: 3,
+    schema: z.enum(UsageActor).default(UsageActor.ALL),
+  }),
+  creditKind: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.creditKind.label" as const,
+    description: "get.fields.creditKind.description" as const,
+    options: UsageCreditKindOptions,
+    columns: 3,
+    schema: z.enum(UsageCreditKind).default(UsageCreditKind.ALL),
+  }),
+  model: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.model.label" as const,
+    description: "get.fields.model.description" as const,
+    columns: 3,
+    schema: filterText,
+  }),
+  feature: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.feature.label" as const,
+    description: "get.fields.feature.description" as const,
+    columns: 3,
+    schema: filterText,
+  }),
+  provider: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.provider.label" as const,
+    description: "get.fields.provider.description" as const,
+    columns: 3,
+    schema: filterText,
+  }),
+  includeInternal: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.BOOLEAN,
+    label: "get.fields.includeInternal.label" as const,
+    description: "get.fields.includeInternal.description" as const,
+    columns: 3,
+    schema: z.boolean().default(false),
+  }),
+};
+
+const { view: dashboardView, ...dashboardRequest } = dashboardFields(
+  scopedTranslation,
+  { period: "analytics.range.label" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -104,57 +163,9 @@ const { GET } = createEndpoint({
         usage: { response: true },
       }),
       ...reportAnalyticsWindowFields,
-      actor: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.actor.label" as const,
-        description: "get.fields.actor.description" as const,
-        options: UsageActorOptions,
-        columns: 3,
-        schema: z.enum(UsageActor).default(UsageActor.ALL),
-      }),
-      creditKind: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.creditKind.label" as const,
-        description: "get.fields.creditKind.description" as const,
-        options: UsageCreditKindOptions,
-        columns: 3,
-        schema: z.enum(UsageCreditKind).default(UsageCreditKind.ALL),
-      }),
-      model: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.model.label" as const,
-        description: "get.fields.model.description" as const,
-        columns: 3,
-        schema: filterText,
-      }),
-      feature: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.feature.label" as const,
-        description: "get.fields.feature.description" as const,
-        columns: 3,
-        schema: filterText,
-      }),
-      provider: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.provider.label" as const,
-        description: "get.fields.provider.description" as const,
-        columns: 3,
-        schema: filterText,
-      }),
-      includeInternal: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "get.fields.includeInternal.label" as const,
-        description: "get.fields.includeInternal.description" as const,
-        columns: 3,
-        schema: z.boolean().default(false),
-      }),
-
+      ...creditUsageFilterFields,
+      ...dashboardRequest,
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
       window: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.window" as const,
@@ -283,6 +294,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: CREDIT_USAGE_REPORT_ALIAS,
+          title: "Credit Usage",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         window: {
           from: "2026-10-23",
           to: "2026-11-21",

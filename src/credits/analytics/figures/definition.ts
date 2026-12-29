@@ -2,10 +2,10 @@
  * Credits spent on the whole platform, what they cost and who paid. Dashboards
  * pick from these figures; the credit usage report shows the details.
  */
-
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -13,8 +13,13 @@ import {
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  objectField,
+  requestField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
 
+import { creditUsageFilterFields } from "../usage/definition";
 import { scopedTranslation } from "../usage/i18n";
 import { CREDIT_FIGURES_ALIAS } from "./constants";
 
@@ -39,6 +44,14 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      ...creditUsageFilterFields,
+      onReport: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.title",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       creditsPurchased: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.extra.creditsPurchased",
       }),
@@ -81,6 +94,18 @@ const { GET } = createEndpoint({
       marginPct: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.extra.markupPct",
         description: "widget.hint.marginPct",
+      }),
+      costedSpendUsd: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.extra.costedSpend",
+      }),
+      originMissingShare: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.extra.unknownPct",
+      }),
+      costCoverage: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.extra.costedPct",
+      }),
+      topSpenders: senseFigureField(scopedTranslation, "records", {
+        label: "widget.breakdown.topSpenders",
       }),
       spendByActor: senseFigureField(scopedTranslation, "series", {
         label: "widget.chart.actor",

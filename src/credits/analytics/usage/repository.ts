@@ -32,9 +32,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import { VibeMode } from "next-vibe/env/env-util";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import type { BreakdownRow, Kpi } from "next-vibe/unified-ui/analytics/schema";
 import {
   type AnalyticsWindow,
@@ -65,6 +68,7 @@ import type {
 } from "./definition";
 import { UsageActor, UsageCreditKind } from "./enum";
 import type { CreditUsageReportT } from "./i18n";
+import { creditUsageDashboard } from "./layout";
 
 type NumLike = string | number | null;
 
@@ -369,12 +373,80 @@ export class CreditUsageReportRepository {
     };
   }
 
+  static async openDashboard(
+    data: CreditUsageReportRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    t: CreditUsageReportT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CreditUsageReportResponseOutput>> {
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const report = await this.getReport(
+      preset
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: preset.from.toISOString().slice(0, 10),
+            to: new Date(preset.to.getTime() - 1).toISOString().slice(0, 10),
+          }
+        : data,
+      logger,
+      t,
+      locale,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const reportRange = report.data.window;
+    const {
+      actor,
+      creditKind,
+      model,
+      feature,
+      provider,
+      includeInternal,
+      granularity,
+    } = data;
+    const { SenseDashboardRepository } =
+      await import("next-vibe/dataflow/dashboard/repository");
+    const opened = await SenseDashboardRepository.open({
+      shipped: creditUsageDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(reportRange.from),
+        to: new Date(Date.parse(reportRange.to) + 86_400_000),
+      },
+      defaultSourceParams: reportRange.previousFrom
+        ? undefined
+        : { compare: false },
+      sourceParams: {
+        onReport: true,
+        actor,
+        creditKind,
+        includeInternal,
+        granularity,
+        ...(model ? { model } : {}),
+        ...(feature ? { feature } : {}),
+        ...(provider ? { provider } : {}),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async getReport(
     data: CreditUsageReportRequestOutput,
     logger: EndpointLogger,
     t: CreditUsageReportT,
     locale: CountryLanguage,
-  ): Promise<ResponseType<CreditUsageReportResponseOutput>> {
+  ): Promise<ResponseType<Omit<CreditUsageReportResponseOutput, "view">>> {
     try {
       const floor = await db.execute<QueryResultRow & { first: string | null }>(
         sql`SELECT min(created_at)::text AS first FROM credit_transactions WHERE type = ${CreditTransactionType.USAGE}`,
@@ -668,7 +740,7 @@ export class CreditUsageReportRepository {
     win: AnalyticsWindow,
     filters: CreditUsageFilters,
   ): Promise<{
-    report: Omit<CreditUsageReportResponseOutput, "featureLabels">;
+    report: Omit<CreditUsageReportResponseOutput, "featureLabels" | "view">;
     guestSpendUsd: Kpi;
   }> {
     const cte = creditUsageCte(win.from, win.to, filters);
@@ -775,7 +847,10 @@ export class CreditUsageReportRepository {
         };
       });
 
-    const report: Omit<CreditUsageReportResponseOutput, "featureLabels"> = {
+    const report: Omit<
+      CreditUsageReportResponseOutput,
+      "featureLabels" | "view"
+    > = {
       window: serializeWindow(win),
       appliedFilters: {
         actor: filters.actor,

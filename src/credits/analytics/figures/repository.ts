@@ -3,6 +3,7 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   type ResponseType,
   success,
@@ -22,19 +23,26 @@ import {
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
 import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
-import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
+import type {
+  SenseLink,
+  SenseUnit,
+} from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import type {
   BreakdownRow,
   TimeSeries,
 } from "next-vibe/unified-ui/analytics/schema";
 
+import { CREDIT_VALUE_USD } from "@/products/constants";
 import { SUBSCRIPTION_ADMIN_PURCHASES_ALIAS } from "@/subscription/admin/purchases/constants";
+import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 
 import { getCreditTotals } from "../totals";
 import { CREDIT_USAGE_REPORT_ALIAS } from "../usage/constants";
 import usageDefinition from "../usage/definition";
+import { UsageActor, UsageCreditKind } from "../usage/enum";
 import type { CreditUsageReportT } from "../usage/i18n";
 import { CreditUsageReportRepository } from "../usage/repository";
 import type {
@@ -54,7 +62,10 @@ const NUMBERS = {
   activeSpenders: [COUNT, "higher"],
   guestShare: [SHARE, undefined],
   freeShare: [SHARE, undefined],
-  paidShare: [SHARE, "higher"],
+  paidShare: [SHARE, undefined],
+  costedSpendUsd: [DOLLARS, undefined],
+  originMissingShare: [SHARE, "lower"],
+  costCoverage: [SHARE, "higher"],
   upstreamCostUsd: [DOLLARS, "lower"],
   freeCostUsd: [DOLLARS, "lower"],
   marginUsd: [DOLLARS, "higher"],
@@ -91,12 +102,23 @@ export class CreditFiguresRepository {
   ): Promise<ResponseType<Figures>> {
     const win = analyticsSourceWindow(data);
     const open = analyticsLink(win, data.granularity);
-    const link = open(CREDIT_USAGE_REPORT_ALIAS, undefined, t("get.title"));
+    const filterData = {
+      actor: data.actor,
+      creditKind: data.creditKind,
+      includeInternal: data.includeInternal,
+      ...(data.model ? { model: data.model } : {}),
+      ...(data.feature ? { feature: data.feature } : {}),
+      ...(data.provider ? { provider: data.provider } : {}),
+    };
+    const drill = (filters?: SenseLink["data"], label?: string): SenseLink =>
+      open(CREDIT_USAGE_REPORT_ALIAS, { ...filterData, ...filters }, label);
+    const reportLink = drill(undefined, t("get.title"));
+    const link = data.onReport ? undefined : reportLink;
     const wants = (name: keyof Figures): boolean =>
       wantsFigure(data.figures, name);
     const [answer, totals] = await Promise.all([
       CreditUsageReportRepository.getReport(
-        usageDefinition.GET.requestSchema.parse(link.data),
+        usageDefinition.GET.requestSchema.parse(reportLink.data),
         logger,
         t,
         locale,
@@ -110,16 +132,37 @@ export class CreditFiguresRepository {
     }
     const report = answer.data;
     const { kpis } = report;
-    const costed = t("widget.extra.marginHint2", {
-      value: formatAnalyticsValue(kpis.costCoverage.value, {
-        format: "percent",
-        locale,
-      }),
+    const coverage = formatAnalyticsValue(kpis.costCoverage.value, {
+      format: "percent",
+      locale,
     });
-    const number = (name: NumberName, note?: string): Figures[NumberName] => {
+    const creditValue = formatAnalyticsValue(CREDIT_VALUE_USD, {
+      format: "currency",
+      locale,
+    });
+    const costed = formatAnalyticsValue(kpis.costedSpendUsd.value, {
+      format: "currency",
+      locale,
+    });
+    const usageTrend = report.spendByKind.series.reduce<number[]>(
+      (sums, series) =>
+        series.values.map((value, index) => value + (sums[index] ?? 0)),
+      [],
+    );
+    const number = (
+      name: NumberName,
+      note?: string,
+      target?: SenseLink,
+    ): Figures[NumberName] => {
       const [unit, better] = NUMBERS[name];
       return wants(name)
-        ? comparedFigure(kpis[name], unit, { range: win, better, note, link })
+        ? comparedFigure(kpis[name], unit, {
+            range: win,
+            better,
+            note,
+            link: target ?? link,
+            ...(name === "creditsSpent" ? { trend: usageTrend } : {}),
+          })
         : undefined;
     };
     const lines = (
@@ -135,7 +178,17 @@ export class CreditFiguresRepository {
             series.flatMap(({ key, values }) =>
               labels[key] ? [{ key, values, unit, label: labels[key] }] : [],
             ),
-            { range: win, link, note },
+            {
+              range: win,
+              link,
+              note,
+              pointLink: {
+                tool: CREDIT_USAGE_REPORT_ALIAS,
+                data: { ...filterData, range: AnalyticsRange.CUSTOM },
+                from: "from",
+                to: "to",
+              },
+            },
           )
         : undefined;
     const featureName = (id: string): string =>
@@ -158,11 +211,14 @@ export class CreditFiguresRepository {
         columns: [
           textColumn("name", t(`widget.breakdown.${filter}`)),
           numberColumn("credits", t("widget.column.credits")),
+          numberColumn("change", t("widget.extra.change"), SHARE),
           numberColumn("usd", t("widget.column.usd"), DOLLARS),
           numberColumn("costUsd", t("widget.column.costUsd"), DOLLARS),
           numberColumn("costCoverage", t("widget.extra.costedPct"), SHARE),
           numberColumn("marginPct", t("widget.column.marginPct"), SHARE),
           numberColumn("spenders", t("widget.column.spenders")),
+          numberColumn("guestShare", t("widget.extra.guestPct"), SHARE),
+          textColumn("source", t("widget.filter.feature")),
         ],
         rows: rows.map(({ key, metrics }) => {
           const feature = key?.startsWith(FEATURE_PREFIX)
@@ -175,24 +231,91 @@ export class CreditFiguresRepository {
             cells: {
               name: feature ? featureName(feature) : (key ?? unknown),
               credits: metrics.credits ?? 0,
+              change: metrics.change ?? null,
               usd: metrics.usd ?? 0,
               costUsd: metrics.costUsd ?? null,
               costCoverage: metrics.costCoverage ?? null,
               marginPct: metrics.marginPct ?? null,
               spenders: metrics.spenders ?? 0,
+              guestShare: metrics.guestShare ?? null,
+              source: key?.startsWith(FEATURE_PREFIX)
+                ? t("widget.extra.modelNotRecorded")
+                : null,
             },
             link:
               key === null
-                ? link
-                : open(
-                    CREDIT_USAGE_REPORT_ALIAS,
-                    feature ? { feature } : { [filter]: key },
-                    t("get.title"),
-                  ),
+                ? undefined
+                : drill(feature ? { feature } : { [filter]: key }),
           };
         }),
       };
     };
+    const topSpenders: Figures["topSpenders"] = wants("topSpenders")
+      ? {
+          kind: "records",
+          range: coveredDays(win),
+          note: t("widget.breakdown.topSpendersHint"),
+          columns: [
+            textColumn("spender", t("widget.breakdown.spender")),
+            numberColumn("credits", t("widget.column.credits")),
+            numberColumn("usd", t("widget.column.usd"), DOLLARS),
+            numberColumn("costUsd", t("widget.column.costUsd"), DOLLARS),
+            numberColumn("marginPct", t("widget.column.marginPct"), SHARE),
+            numberColumn("freeShare", t("widget.extra.freePct"), SHARE),
+            numberColumn("purchasedShare", t("widget.extra.boughtPct"), SHARE),
+            numberColumn("subscriptionShare", t("widget.extra.subPct"), SHARE),
+            numberColumn("grantsShare", t("widget.extra.grantsPct"), SHARE),
+            numberColumn("unknownShare", t("widget.extra.unknownPct"), SHARE),
+          ],
+          rows: report.topSpenders.map((row) => {
+            const { userId, leadId } = row;
+            const last = new Date(row.lastActivity).toLocaleDateString(
+              stableIntlLocale(locale),
+              {
+                month: "short",
+                day: "numeric",
+              },
+            );
+            const label =
+              row.email ??
+              userId ??
+              t("widget.label.guest", { id: (leadId ?? "").slice(0, 8) });
+            const details = [
+              userId
+                ? t("widget.extra.accountTag")
+                : t("widget.label.guestTag"),
+              row.topModel
+                ? t("widget.extra.topModel", {
+                    model: report.featureLabels[row.topModel] ?? row.topModel,
+                  })
+                : t("widget.extra.modelNotRecorded"),
+              t("widget.label.lastActivity", { date: last }),
+            ].join(" · ");
+            return {
+              key: userId ?? leadId ?? "unknown",
+              cells: {
+                spender: `${label} · ${details}`,
+                credits: row.credits,
+                usd: row.usd,
+                costUsd: row.costUsd,
+                marginPct: row.marginPct,
+                freeShare: row.freeShare,
+                purchasedShare: row.purchasedShare,
+                subscriptionShare: row.subscriptionShare,
+                grantsShare: row.grantsShare,
+                unknownShare: row.unknownShare,
+              },
+              link: userId
+                ? { tool: USERS_VIEW_ALIAS, data: { userId } }
+                : leadId
+                  ? { tool: "leads_id_GET", urlPathParams: { id: leadId } }
+                  : undefined,
+            };
+          }),
+          filteredTotal: report.topSpenders.length,
+          nextCursor: null,
+        }
+      : undefined;
     return success({
       creditsPurchased:
         totals && wants("creditsPurchased")
@@ -209,16 +332,67 @@ export class CreditFiguresRepository {
               link: { tool: "finance-credit-liabilities" },
             })
           : undefined,
-      creditsSpent: number("creditsSpent"),
-      spendUsd: number("spendUsd"),
-      activeSpenders: number("activeSpenders"),
-      guestShare: number("guestShare", t("widget.hint.guestShare")),
-      freeShare: number("freeShare", t("widget.hint.freeShare")),
-      paidShare: number("paidShare"),
-      upstreamCostUsd: number("upstreamCostUsd", costed),
-      freeCostUsd: number("freeCostUsd", costed),
-      marginUsd: number("marginUsd", costed),
-      marginPct: number("marginPct", costed),
+      creditsSpent: number(
+        "creditsSpent",
+        t("widget.extra.spendersHint", {
+          count: String(kpis.activeSpenders.value),
+        }),
+      ),
+      spendUsd: number("spendUsd", t("widget.hint.spendUsd", { creditValue })),
+      activeSpenders: number("activeSpenders", t("widget.hint.activeSpenders")),
+      guestShare: number(
+        "guestShare",
+        t("widget.hint.guestShare"),
+        drill({ actor: UsageActor.GUESTS }),
+      ),
+      freeShare: number(
+        "freeShare",
+        t("widget.hint.freeShare"),
+        drill({ creditKind: UsageCreditKind.FREE }),
+      ),
+      paidShare: number(
+        "paidShare",
+        t("widget.extra.paidShareHint2", {
+          missing: formatAnalyticsValue(kpis.originMissingShare.value, {
+            format: "percent",
+            locale,
+          }),
+        }),
+        drill({ creditKind: UsageCreditKind.PURCHASED }),
+      ),
+      originMissingShare: number("originMissingShare"),
+      costCoverage: number("costCoverage"),
+      costedSpendUsd: number(
+        "costedSpendUsd",
+        t("widget.hint.upstreamCostUsd", { coverage }),
+      ),
+      upstreamCostUsd: number(
+        "upstreamCostUsd",
+        t("widget.hint.upstreamCostUsd", { coverage }),
+      ),
+      freeCostUsd: number(
+        "freeCostUsd",
+        t("widget.extra.freeCostHint3", {
+          credits: formatAnalyticsValue(kpis.freeCredits.value, {
+            format: "credits",
+            locale,
+          }),
+          coverage: formatAnalyticsValue(kpis.freeCostCoverage.value, {
+            format: "percent",
+            locale,
+          }),
+        }),
+        drill({ creditKind: UsageCreditKind.FREE }),
+      ),
+      marginUsd: number(
+        "marginUsd",
+        t("widget.extra.marginHint2", { value: costed }),
+      ),
+      marginPct: number(
+        "marginPct",
+        t("widget.extra.markupPctHint", { creditValue }),
+      ),
+      topSpenders,
       spendByActor: lines("spendByActor", report.spendByActor, COUNT, {
         users: t("widget.series.users"),
         guests: t("widget.series.guests"),

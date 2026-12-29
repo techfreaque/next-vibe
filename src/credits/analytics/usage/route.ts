@@ -14,7 +14,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, logger, t, locale }) =>
-      CreditUsageReportRepository.getReport(data, logger, t, locale),
+    handler: ({ data, user, logger, t, locale }) =>
+      CreditUsageReportRepository.openDashboard(data, user, logger, t, locale),
   },
 });
