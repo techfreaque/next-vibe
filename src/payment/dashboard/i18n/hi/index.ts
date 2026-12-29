@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "पेमेंट डैशबोर्ड",
     titleShort: "डैशबोर्ड",
-    description: "इनवॉइस, बिल और पेमेंट गतिविधि का सार",
+    description: "बिक्री के चालान, आपूर्तिकर्ताओं के बिल और भुगतानों का सार",
     companyId: {
       label: "कंपनी",
       description: "जिस कंपनी का डैशबोर्ड डेटा दिखाना है",
@@ -17,12 +17,12 @@ export const translations: typeof enTranslations = {
     period: "अवधि",
     noCompany: "आप अभी किसी कंपनी से नहीं जुड़े हैं। नई कंपनी बनाएं या न्योता मांगें।",
     actions: {
-      newQuote: "नया एस्टिमेट",
+      newQuote: "नया मूल्य प्रस्ताव",
       newInvoice: "नया इनवॉइस",
     },
     links: {
       invoices: "सभी इनवॉइस",
-      quotes: "एस्टिमेट",
+      quotes: "मूल्य प्रस्ताव",
       bills: "सप्लायर बिल",
     },
     errors: {

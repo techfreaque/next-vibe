@@ -3,26 +3,27 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     payment: "pago",
-    dashboard: "dashboard",
+    dashboard: "resumen",
   },
   title: "Documentos comerciales",
   get: {
-    title: "Pago Dashboard",
-    titleShort: "Dashboard",
-    description: "Reseña de facturas, facturas y actividad de pago",
+    title: "Resumen de pagos",
+    titleShort: "Resumen",
+    description:
+      "Consulta las facturas emitidas, las facturas de proveedores y los pagos",
     companyId: {
       label: "Empresa",
-      description: "La empresa para mostrar datos de panel de control",
+      description: "Empresa que quieres consultar",
     },
     period: "Periodo",
     noCompany:
-      "Todavía no pertenece a ninguna empresa. Cree una o pida una invitación.",
+      "Todavía no perteneces a ninguna empresa. Crea una o pide que te inviten.",
     actions: {
       newQuote: "Nuevo presupuesto",
       newInvoice: "Nueva factura",
     },
     links: {
-      invoices: "Todas las facturas",
+      invoices: "Facturas emitidas",
       quotes: "Presupuestos",
       bills: "Facturas de proveedores",
     },
@@ -41,11 +42,11 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser miembro de esta empresa",
+        description: "Debes pertenecer a esta empresa",
       },
       notFound: {
         title: "No encontrado",
-        description: "Compañía no encontrada",
+        description: "Empresa no encontrada",
       },
       server: {
         title: "Error del servidor",
@@ -57,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
       conflict: {
         title: "Conflicto",
@@ -66,7 +67,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operación completada",
-      description: "Datos de panel cargados",
+      description: "Resumen de pagos cargado",
     },
   },
 };

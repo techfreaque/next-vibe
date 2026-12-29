@@ -7,23 +7,23 @@ export const translations: typeof enTranslations = {
   },
   title: "Documenti commerciali",
   get: {
-    title: "Dashboard di pagamento",
+    title: "Riepilogo pagamenti",
     titleShort: "Dashboard",
     description:
-      "Panoramica delle fatture, delle fatture e dell'attività di pagamento",
+      "Consulta le fatture emesse, le fatture fornitori e i pagamenti",
     companyId: {
       label: "Azienda",
-      description: "La società per mostrare i dati del cruscotto per",
+      description: "Azienda che vuoi consultare",
     },
     period: "Periodo",
     noCompany:
-      "Non fa ancora parte di nessuna azienda. Ne crei una o chieda un invito.",
+      "Non fai ancora parte di alcuna azienda. Creane una o chiedi un invito.",
     actions: {
       newQuote: "Nuovo preventivo",
       newInvoice: "Nuova fattura",
     },
     links: {
-      invoices: "Tutte le fatture",
+      invoices: "Fatture emesse",
       quotes: "Preventivi",
       bills: "Fatture fornitori",
     },
@@ -42,11 +42,11 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Deve essere un membro di questa azienda",
+        description: "Devi far parte di questa azienda",
       },
       notFound: {
         title: "Non trovato",
-        description: "Società non trovata",
+        description: "Azienda non trovata",
       },
       server: {
         title: "Errore del server",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
-        description: "Ci sono cambiamenti non rilevati",
+        description: "Ci sono modifiche non salvate",
       },
       conflict: {
         title: "Conflitto",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operazione riuscita",
-      description: "Dati di Dashboard caricato",
+      description: "Riepilogo pagamenti caricato",
     },
   },
 };

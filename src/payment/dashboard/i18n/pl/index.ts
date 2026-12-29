@@ -9,10 +9,10 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Pulpit płatności",
     titleShort: "Pulpit płatności",
-    description: "Przegląd faktur, rachunków i aktywności płatniczej",
+    description: "Przegląd faktur sprzedaży, faktur od dostawców i płatności",
     companyId: {
       label: "Firma",
-      description: "Firma do wyświetlenia danych pulpitu",
+      description: "Firma, której dane chcesz wyświetlić",
     },
     period: "Okres",
     noCompany:

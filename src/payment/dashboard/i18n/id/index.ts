@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Dasbor pembayaran",
     titleShort: "Dasbor",
-    description: "Ringkasan faktur, tagihan, dan aktivitas pembayaran",
+    description: "Ringkasan faktur penjualan, tagihan pemasok, dan pembayaran",
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan yang data pembayarannya ingin ditampilkan",
