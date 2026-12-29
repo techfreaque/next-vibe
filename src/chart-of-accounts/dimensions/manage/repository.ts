@@ -46,6 +46,7 @@ export class DimensionsManageRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    record?: { id: string; kind: "dimension" | "rule" },
   ): Promise<ResponseType<DimensionsListResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -84,6 +85,9 @@ export class DimensionsManageRepository {
 
       const includeInactive = data.includeInactive ?? true;
       const dimConditions = [eq(accountingDimensions.companyId, company.id)];
+      if (record?.kind === "dimension") {
+        dimConditions.push(eq(accountingDimensions.id, record.id));
+      }
       if (data.dimensionType) {
         dimConditions.push(
           eq(accountingDimensions.dimensionType, data.dimensionType),
@@ -94,14 +98,16 @@ export class DimensionsManageRepository {
       }
 
       const [dimRows, allocCounts, ruleCounts, ruleRows] = await Promise.all([
-        db
-          .select()
-          .from(accountingDimensions)
-          .where(and(...dimConditions))
-          .orderBy(
-            asc(accountingDimensions.dimensionType),
-            asc(accountingDimensions.code),
-          ),
+        record?.kind === "rule"
+          ? []
+          : db
+              .select()
+              .from(accountingDimensions)
+              .where(and(...dimConditions))
+              .orderBy(
+                asc(accountingDimensions.dimensionType),
+                asc(accountingDimensions.code),
+              ),
         db
           .select({
             dimensionId: journalLineDimensions.dimensionId,
@@ -118,46 +124,59 @@ export class DimensionsManageRepository {
           .from(accountingDimensionRules)
           .where(eq(accountingDimensionRules.companyId, company.id))
           .groupBy(accountingDimensionRules.dimensionId),
-        db
-          .select({
-            id: accountingDimensionRules.id,
-            companyId: accountingDimensionRules.companyId,
-            dimensionId: accountingDimensionRules.dimensionId,
-            dimensionCode: accountingDimensions.code,
-            dimensionName: accountingDimensions.name,
-            dimensionType: accountingDimensions.dimensionType,
-            accountId: accountingDimensionRules.accountId,
-            accountCode: accountNodes.code,
-            accountName: accountNodes.name,
-            keywordPattern: accountingDimensionRules.keywordPattern,
-            priority: accountingDimensionRules.priority,
-            isActive: accountingDimensionRules.isActive,
-            createdAt: accountingDimensionRules.createdAt,
-          })
-          .from(accountingDimensionRules)
-          .innerJoin(
-            accountingDimensions,
-            eq(accountingDimensionRules.dimensionId, accountingDimensions.id),
-          )
-          .leftJoin(
-            accountNodes,
-            eq(accountingDimensionRules.accountId, accountNodes.id),
-          )
-          .where(
-            and(
-              eq(accountingDimensionRules.companyId, company.id),
-              ...(data.dimensionType
-                ? [eq(accountingDimensions.dimensionType, data.dimensionType)]
-                : []),
-              ...(!includeInactive
-                ? [eq(accountingDimensionRules.isActive, true)]
-                : []),
-            ),
-          )
-          .orderBy(
-            asc(accountingDimensionRules.priority),
-            asc(accountingDimensionRules.createdAt),
-          ),
+        record?.kind === "dimension"
+          ? []
+          : db
+              .select({
+                id: accountingDimensionRules.id,
+                companyId: accountingDimensionRules.companyId,
+                dimensionId: accountingDimensionRules.dimensionId,
+                dimensionCode: accountingDimensions.code,
+                dimensionName: accountingDimensions.name,
+                dimensionType: accountingDimensions.dimensionType,
+                accountId: accountingDimensionRules.accountId,
+                accountCode: accountNodes.code,
+                accountName: accountNodes.name,
+                keywordPattern: accountingDimensionRules.keywordPattern,
+                priority: accountingDimensionRules.priority,
+                isActive: accountingDimensionRules.isActive,
+                createdAt: accountingDimensionRules.createdAt,
+              })
+              .from(accountingDimensionRules)
+              .innerJoin(
+                accountingDimensions,
+                eq(
+                  accountingDimensionRules.dimensionId,
+                  accountingDimensions.id,
+                ),
+              )
+              .leftJoin(
+                accountNodes,
+                eq(accountingDimensionRules.accountId, accountNodes.id),
+              )
+              .where(
+                and(
+                  eq(accountingDimensionRules.companyId, company.id),
+                  record
+                    ? eq(accountingDimensionRules.id, record.id)
+                    : undefined,
+                  ...(data.dimensionType
+                    ? [
+                        eq(
+                          accountingDimensions.dimensionType,
+                          data.dimensionType,
+                        ),
+                      ]
+                    : []),
+                  ...(!includeInactive
+                    ? [eq(accountingDimensionRules.isActive, true)]
+                    : []),
+                ),
+              )
+              .orderBy(
+                asc(accountingDimensionRules.priority),
+                asc(accountingDimensionRules.createdAt),
+              ),
       ]);
 
       const allocMap = new Map<string, number>();
@@ -169,38 +188,67 @@ export class DimensionsManageRepository {
         ruleCountMap.set(item.dimensionId, item.total);
       }
 
+      const dimensions = dimRows.map((row) => ({
+        id: row.id,
+        companyId: row.companyId,
+        dimensionType: row.dimensionType,
+        code: row.code,
+        name: row.name,
+        description: row.description,
+        isActive: row.isActive,
+        allocationCount: allocMap.get(row.id) ?? 0,
+        ruleCount: ruleCountMap.get(row.id) ?? 0,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      }));
+      const rules = ruleRows.map((row) => ({
+        id: row.id,
+        companyId: row.companyId,
+        dimensionId: row.dimensionId,
+        dimensionCode: row.dimensionCode,
+        dimensionName: row.dimensionName,
+        dimensionType: row.dimensionType,
+        accountId: row.accountId,
+        accountCode: row.accountCode,
+        accountName: row.accountName,
+        keywordPattern: row.keywordPattern,
+        priority: row.priority,
+        isActive: row.isActive,
+        createdAt: row.createdAt.toISOString(),
+      }));
+      const entries: DimensionsListResponse["entries"] = [
+        ...dimensions.map((row): DimensionsListResponse["entries"][number] => ({
+          kind: "dimension",
+          id: row.id,
+          companyId: row.companyId,
+          name: row.name,
+          code: row.code,
+          dimensionType: row.dimensionType,
+          isActive: row.isActive ? "active" : "inactive",
+          allocationCount: row.allocationCount,
+        })),
+        ...rules.map((row): DimensionsListResponse["entries"][number] => ({
+          kind: "rule",
+          id: row.id,
+          companyId: row.companyId,
+          name: row.keywordPattern ?? row.accountName ?? row.dimensionName,
+          centre: row.dimensionName,
+          code: row.dimensionCode,
+          dimensionType: row.dimensionType,
+          isActive: row.isActive ? "active" : "inactive",
+          account: row.accountCode
+            ? `${row.accountCode} ${row.accountName ?? ""}`
+            : undefined,
+          priority: row.priority,
+        })),
+      ];
       return success({
         reportCompanyId: company.id,
         reportCompanyName: company.name,
         canWrite: WRITE_ROLES.has(memberResult.data.role),
-        dimensions: dimRows.map((row) => ({
-          id: row.id,
-          companyId: row.companyId,
-          dimensionType: row.dimensionType,
-          code: row.code,
-          name: row.name,
-          description: row.description,
-          isActive: row.isActive,
-          allocationCount: allocMap.get(row.id) ?? 0,
-          ruleCount: ruleCountMap.get(row.id) ?? 0,
-          createdAt: row.createdAt.toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-        })),
-        rules: ruleRows.map((row) => ({
-          id: row.id,
-          companyId: row.companyId,
-          dimensionId: row.dimensionId,
-          dimensionCode: row.dimensionCode,
-          dimensionName: row.dimensionName,
-          dimensionType: row.dimensionType,
-          accountId: row.accountId,
-          accountCode: row.accountCode,
-          accountName: row.accountName,
-          keywordPattern: row.keywordPattern,
-          priority: row.priority,
-          isActive: row.isActive,
-          createdAt: row.createdAt.toISOString(),
-        })),
+        dimensions,
+        rules,
+        entries,
       });
     } catch (error) {
       logger.error("Error listing accounting dimensions", parseError(error));

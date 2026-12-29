@@ -1,21 +1,31 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { DIMENSION_MANAGE_ACTIONS, DIMENSION_TYPES } from "../enum";
 import { scopedTranslation } from "../i18n";
+import detail from "./[id]/definition";
+import { refreshDimensions } from "./shared/refresh";
+import {
+  allowedRoles,
+  dimensionItemSchema,
+  dimensionRuleItemSchema,
+  errorTypes,
+} from "./shared/schema";
 
 const DimensionsManageWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DimensionsManageWidget })),
@@ -24,52 +34,6 @@ const DimensionsManageWidgetLazy = lazyWidget(() =>
 const DimensionsSaveWidgetLazy = lazyWidget(() =>
   import("./save-widget").then((m) => ({ default: m.DimensionsSaveWidget })),
 );
-
-const allowedRoles = [
-  UserRole.ADMIN,
-  UserRole.CUSTOMER,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
-
-const errorTypes = {
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-} as const;
 
 const dimensionTypeOptions = [
   { value: "COST_CENTRE", label: "dimensionType.COST_CENTRE" as const },
@@ -95,40 +59,154 @@ const manageActionOptions = [
   { value: "DELETE_RULE", label: "manageActions.DELETE_RULE" as const },
 ] as const;
 
-const dimensionItemSchema = z.object({
-  id: z.uuid(),
-  companyId: z.uuid(),
-  dimensionType: z.enum(DIMENSION_TYPES),
-  code: z.string(),
-  name: z.string(),
-  description: z.string().nullable(),
-  isActive: z.boolean(),
-  allocationCount: z.number().int().nonnegative(),
-  ruleCount: z.number().int().nonnegative(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-
-const dimensionRuleItemSchema = z.object({
-  id: z.uuid(),
-  companyId: z.uuid(),
-  dimensionId: z.uuid(),
-  dimensionCode: z.string(),
-  dimensionName: z.string(),
-  dimensionType: z.enum(DIMENSION_TYPES),
-  accountId: z.uuid().nullable(),
-  accountCode: z.string().nullable(),
-  accountName: z.string().nullable(),
-  keywordPattern: z.string().nullable(),
-  priority: z.number().int(),
-  isActive: z.boolean(),
-  createdAt: z.string(),
-});
-
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_DIMENSION_ID = "00000000-0000-4000-8000-000000000101";
 const EXAMPLE_RULE_ID = "00000000-0000-4000-8000-000000000102";
 const EXAMPLE_ACCOUNT_ID = "00000000-0000-4000-8000-000000000103";
+
+const CollectionControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.DimensionsManageControls })),
+);
+
+const fields = customWidgetObject({
+  render: DimensionsManageWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      includeInCacheKey: true,
+      label: "fields.companyId" as const,
+      placeholder: "placeholders.companyId" as const,
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+      schema: z.uuid().optional(),
+    }),
+    dimensionType: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      includeInCacheKey: true,
+      label: "fields.dimensionType" as const,
+      options: [...dimensionTypeOptions],
+      schema: z.enum(DIMENSION_TYPES).optional(),
+    }),
+    includeInactive: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      includeInCacheKey: true,
+      label: "fields.includeInactive" as const,
+      schema: z
+        .union([
+          z.boolean(),
+          z.enum(["true", "false"]).transform((value) => value === "true"),
+        ])
+        .optional(),
+    }),
+
+    reportCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      hidden: true,
+      schema: z.uuid(),
+    }),
+    reportCompanyName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      schema: z.string(),
+    }),
+    canWrite: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.canWrite" as const,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    entries: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.dimensionId",
+            schema: z.uuid(),
+          }),
+          kind: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "widget.colEntry",
+            schema: z.enum(["dimension", "rule"]),
+            options: [
+              { value: "dimension", label: "fields.dimensions" },
+              { value: "rule", label: "fields.ruleId" },
+            ],
+          }),
+          companyId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.companyId",
+            schema: z.uuid(),
+          }),
+          name: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.colName",
+            schema: z.string(),
+          }),
+          code: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.colCode",
+            schema: z.string().optional(),
+          }),
+          centre: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.dimensionId",
+            schema: z.string().optional(),
+          }),
+          dimensionType: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "widget.colType",
+            schema: z.enum(DIMENSION_TYPES),
+            options: [...dimensionTypeOptions],
+          }),
+          isActive: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "widget.colStatus",
+            schema: z.enum(["active", "inactive"]),
+            options: [
+              { value: "active", label: "widget.active" },
+              { value: "inactive", label: "widget.inactive" },
+            ],
+          }),
+          allocationCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.colAllocations",
+            schema: z.number().optional(),
+          }),
+          account: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.colAccount",
+            schema: z.string().optional(),
+          }),
+          priority: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.colPriority",
+            schema: z.number().optional(),
+          }),
+        },
+      }),
+    }),
+    dimensions: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.dimensions" as const,
+      schema: z.array(dimensionItemSchema),
+    }),
+    rules: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.rules" as const,
+      schema: z.array(dimensionRuleItemSchema),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -151,76 +229,40 @@ const { GET } = createEndpoint({
     kind: "collection",
     recordOf: "accounting-dimension",
     scope: "company",
+    view: {
+      rows: "entries",
+      identity: "id",
+      title: "name",
+      columns: [
+        "name",
+        "code",
+        "kind",
+        "centre",
+        "dimensionType",
+        "isActive",
+        "allocationCount",
+        "account",
+        "priority",
+      ],
+      create: false,
+      controls: CollectionControlsLazy,
+      presentation: { priority: ["kind", "isActive", "centre"] },
+      filters: ["dimensionType", "includeInactive"],
+      paging: { kind: "complete", max: 100000 },
+      company: { request: "companyId", response: "reportCompanyId" },
+      group: { field: "kind" },
+      empty: { title: "widget.noDimensions", hint: "widget.noDimensionsHint" },
+      open: resourceViewRef(fields, "entries", detail.GET, {
+        urlPathParams: { id: "id" },
+        data: { companyId: "companyId", kind: "kind" },
+      }),
+    },
   },
   options: {
     formOptions: { autoSubmit: true, debounceMs: 250, persistForm: false },
     queryOptions: { staleTime: 0 },
   },
-  fields: customWidgetObject({
-    render: DimensionsManageWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        includeInCacheKey: true,
-        label: "fields.companyId" as const,
-        placeholder: "placeholders.companyId" as const,
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-        schema: z.uuid().optional(),
-      }),
-      dimensionType: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        includeInCacheKey: true,
-        label: "fields.dimensionType" as const,
-        options: [...dimensionTypeOptions],
-        schema: z.enum(DIMENSION_TYPES).optional(),
-      }),
-      includeInactive: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        includeInCacheKey: true,
-        label: "fields.includeInactive" as const,
-        schema: z
-          .union([
-            z.boolean(),
-            z.enum(["true", "false"]).transform((value) => value === "true"),
-          ])
-          .optional(),
-      }),
-
-      reportCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        hidden: true,
-        schema: z.uuid(),
-      }),
-      reportCompanyName: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        schema: z.string(),
-      }),
-      canWrite: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.canWrite" as const,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      dimensions: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.dimensions" as const,
-        schema: z.array(dimensionItemSchema),
-      }),
-      rules: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.rules" as const,
-        schema: z.array(dimensionRuleItemSchema),
-      }),
-    },
-  }),
+  fields,
   errorTypes,
   successTypes: {
     title: "manage.success" as const,
@@ -235,6 +277,7 @@ const { GET } = createEndpoint({
         reportCompanyId: EXAMPLE_COMPANY_ID,
         reportCompanyName: "Example company",
         canWrite: true,
+        entries: [],
         dimensions: [
           {
             id: EXAMPLE_DIMENSION_ID,
@@ -293,10 +336,7 @@ const { POST } = createEndpoint({
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpointVariants(GET, logger);
-      },
+      onSuccess: async ({ logger }) => refreshDimensions(logger),
     },
   },
   fields: customWidgetObject({
