@@ -2326,13 +2326,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         providerModel: "openai/gpt-5.4-mini",
         creditCost: calculateCreditCost,
         // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
-        // pricing page 2026-12-15, row "GPT-5.4 Mini":
-        // $1.587 in / $9.522 out, cache $0.1587 per 1M tokens.
+        // pricing page 2026-12-29, row "GPT-5.4 Mini":
+        // $0.75 in / $4.5 out, cache $0.075 per 1M tokens.
         // Billing uses the reported meta.usage.usd_spent; this price
         // only when a step reports none.
-        inputTokenCost: 1.587,
-        outputTokenCost: 9.522,
-        cacheReadTokenCost: 0.1587,
+        inputTokenCost: 0.75,
+        outputTokenCost: 4.5,
+        cacheReadTokenCost: 0.075,
         maxOutputTokens: 128000,
       },
       {
@@ -2388,13 +2388,13 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         providerModel: "openai/gpt-5.4-nano",
         creditCost: calculateCreditCost,
         // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
-        // pricing page 2026-12-15, row "GPT-5.4 Nano":
-        // $0.2116 in / $1.3225 out, cache $0.0212 per 1M tokens.
+        // pricing page 2026-12-29, row "GPT-5.4 Nano":
+        // $0.2 in / $1.25 out, cache $0.02 per 1M tokens.
         // Billing uses the reported meta.usage.usd_spent; this price
         // only when a step reports none.
-        inputTokenCost: 0.2116,
-        outputTokenCost: 1.3225,
-        cacheReadTokenCost: 0.0212,
+        inputTokenCost: 0.2,
+        outputTokenCost: 1.25,
+        cacheReadTokenCost: 0.02,
         maxOutputTokens: 128000,
       },
       {
