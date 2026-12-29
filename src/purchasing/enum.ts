@@ -42,10 +42,14 @@ export const PURCHASE_ORDER_BILLABLE_STATUSES = [
   PurchaseOrderStatus.RECEIVED,
 ] as const;
 
-/** Orders still waiting for goods: they count as open commitments. */
-export const PURCHASE_ORDER_OPEN_STATUSES = [
-  PurchaseOrderStatus.DRAFT,
+export const PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES = [
   PurchaseOrderStatus.SENT,
   PurchaseOrderStatus.CONFIRMED,
   PurchaseOrderStatus.PARTIALLY_RECEIVED,
+] as const;
+
+/** Orders still waiting for goods: they count as open commitments. */
+export const PURCHASE_ORDER_OPEN_STATUSES = [
+  PurchaseOrderStatus.DRAFT,
+  ...PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
 ] as const;

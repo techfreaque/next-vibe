@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         label: "Aktive Lieferanten",
       },
       openOrderValue: {
-        label: "Offener Bestellwert",
+        label: "Noch zu liefern (mit Steuer)",
         description:
           "Was aus gesendeten und bestätigten Bestellungen noch geliefert werden muss",
       },
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       billed: "Berechnet",
       order: "Bestellung",
       expected: "Erwartet",
-      total: "Bestellsumme",
+      total: "Noch zu liefern (mit Steuer)",
     },
     late: "Überfällig",
     links: {

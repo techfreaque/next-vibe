@@ -15,12 +15,36 @@ const billing = (figure: string): { tool: string; figure: string } => ({
 });
 const anyWaiting = { kind: "limit", when: "above", value: 0 } as const;
 
-/** The purchasing overview until somebody changes it: money first, then orders.
- * The other billing figures can be added. */
+/** Start with deliveries, then keep the payment and supplier figures available. */
 export const purchasingDashboard: DashboardDefault = {
   dashboard: PURCHASING_DASHBOARD_ALIAS,
   sources: [PURCHASING_FIGURES_ALIAS, PAYMENT_FIGURES_ALIAS],
   blocks: [
+    {
+      id: "to-receive",
+      source: purchasing("ordersToReceive"),
+      display: "tile",
+      width: 4,
+    },
+    {
+      id: "late",
+      source: purchasing("lateDeliveries"),
+      display: "tile",
+      width: 4,
+      steps: [anyWaiting],
+    },
+    {
+      id: "open-value",
+      source: purchasing("openOrderValue"),
+      display: "tile",
+      width: 4,
+    },
+    {
+      id: "deliveries",
+      source: purchasing("upcomingDeliveries"),
+      display: "table",
+      width: 12,
+    },
     {
       id: "paid-month",
       source: purchasing("paidToSuppliers"),
@@ -77,25 +101,6 @@ export const purchasingDashboard: DashboardDefault = {
       width: 3,
     },
     {
-      id: "to-receive",
-      source: purchasing("ordersToReceive"),
-      display: "tile",
-      width: 3,
-    },
-    {
-      id: "late",
-      source: purchasing("lateDeliveries"),
-      display: "tile",
-      width: 3,
-      steps: [anyWaiting],
-    },
-    {
-      id: "open-value",
-      source: purchasing("openOrderValue"),
-      display: "tile",
-      width: 4,
-    },
-    {
       id: "settled",
       source: billing("billsSettled"),
       display: "tile",
@@ -107,12 +112,6 @@ export const purchasingDashboard: DashboardDefault = {
       source: purchasing("activeSuppliers"),
       display: "tile",
       width: 4,
-    },
-    {
-      id: "deliveries",
-      source: purchasing("upcomingDeliveries"),
-      display: "table",
-      width: 12,
     },
   ],
 };

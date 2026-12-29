@@ -673,6 +673,26 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  deliveryProgress: {
+    draftSaved:
+      "Koncept je uložený. Objednaj tovar u dodávateľa a potom tu objednávku označ ako odoslanú.",
+    supplierAccepted:
+      "Potvrdenie od dodávateľa je uložené. Zapíš dodávku, keď tovar príde.",
+    arrived: "Dorazilo: {{quantity}}",
+    stillComing: "Ešte má prísť {{quantity}} · {{amount}} s daňou",
+    allArrived: "Všetko už prišlo.",
+    openAmount: "Tovar na ceste, cena s daňou",
+    saveReceipt: "Uložiť dodávku",
+    quantityTooHigh: "Zadaj množstvo od 0 do {{maximum}}.",
+    quantityPrecision: "Použi najviac štyri desatinné miesta.",
+    details: "Dodávka, mena a poznámky",
+    sentRecorded:
+      "Objednávka je označená ako odoslaná. Zapíš dodávku, hneď ako tovar príde.",
+    saveDraft: "Uložiť koncept",
+    receiptQuantity: "Dnes doručené množstvo",
+    openDeliveries: "Očakávané dodávky",
+  },
+
   orderCreate: {
     post: {
       title: "Nová nákupná objednávka",

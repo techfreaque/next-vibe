@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
         label: "सक्रिय सप्लायर",
       },
       openOrderValue: {
-        label: "खुले ऑर्डर का मूल्य",
+        label: "आना बाकी, कर समेत",
         description: "भेजे और कन्फ़र्म हुए ऑर्डर में जो माल आना बाक़ी है",
       },
       upcomingDeliveries: {
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       billed: "बिल की राशि",
       order: "ऑर्डर",
       expected: "अपेक्षित तारीख़",
-      total: "ऑर्डर का कुल",
+      total: "आना बाकी, कर समेत",
     },
     late: "देर हो चुकी",
     links: {

@@ -92,6 +92,13 @@ const fields = customWidgetObject({
       includeInCacheKey: true,
       schema: z.boolean().optional(),
     }),
+    outstanding: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "deliveryProgress.openDeliveries",
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+    }),
     overdue: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.BOOLEAN,
@@ -169,6 +176,12 @@ const fields = customWidgetObject({
             fieldType: FieldDataType.NUMBER,
             schema: z.number(),
           }),
+          outstandingValue: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "deliveryProgress.openAmount",
+            fieldType: FieldDataType.NUMBER,
+            schema: z.number().optional(),
+          }),
           expectedDeliveryDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "orderList.get.response.expectedDeliveryDate" as const,
@@ -218,7 +231,12 @@ const { GET } = createEndpoint({
       presentation: {
         heading: "vendorName",
         reference: "poNumber",
-        priority: ["expectedDeliveryDate", "status", "total"],
+        priority: [
+          "outstandingValue",
+          "expectedDeliveryDate",
+          "status",
+          "total",
+        ],
       },
       // Kanban cards show the first three facts after the title: supplier,
       // delivery date and amount; the created date only matters in the table.
@@ -226,19 +244,26 @@ const { GET } = createEndpoint({
         "poNumber",
         "vendorName",
         "expectedDeliveryDate",
+        "outstandingValue",
         "total",
         "status",
         "createdAt",
       ],
-      filters: ["search", "status", "overdue", "readyToBill"],
+      filters: ["search", "status", "outstanding", "overdue", "readyToBill"],
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status", counts: "statusCounts" },
       // Cancelled orders stay out of the totals unless that status is picked.
       sums: [{ field: "total", currency: "currency", total: "totals" }],
+      money: [{ field: "outstandingValue", currency: "currency" }],
       calendar: { field: "expectedDeliveryDate", basis: "date" },
-      savable: ["status", "overdue", "readyToBill"],
+      savable: ["status", "outstanding", "overdue", "readyToBill"],
       presets: [
+        {
+          id: "outstanding",
+          title: "deliveryProgress.openDeliveries",
+          request: { outstanding: true },
+        },
         {
           id: "late",
           title: "orderList.get.lateDeliveries",

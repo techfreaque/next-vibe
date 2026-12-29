@@ -44,18 +44,19 @@ import {
   purchaseReceiptLines,
   purchaseReceipts,
 } from "../../../db";
-import { PurchaseOrderStatus } from "../../../enum";
+import {
+  PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
+  PurchaseOrderStatus,
+} from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import type {
   OrderReceiveRequestOutput,
   OrderReceiveResponseOutput,
 } from "./definition";
 
-const RECEIVABLE_STATUSES = new Set<string>([
-  PurchaseOrderStatus.CONFIRMED,
-  PurchaseOrderStatus.SENT,
-  PurchaseOrderStatus.PARTIALLY_RECEIVED,
-]);
+const RECEIVABLE_STATUSES = new Set<string>(
+  PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
+);
 
 export class OrderReceiveRepository {
   static async receiveOrder(

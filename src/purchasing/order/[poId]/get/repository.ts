@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -30,6 +30,7 @@ import {
 } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { reviewVendorTierPrices } from "../../../vendor-price/shared";
+import { outstandingLineValue } from "../../delivery-value";
 import type { OrderGetResponseOutput } from "./definition";
 
 export class OrderGetRepository {
@@ -71,7 +72,10 @@ export class OrderGetRepository {
 
       // Fetch lines
       const lines = await db
-        .select()
+        .select({
+          ...getTableColumns(purchaseOrderLines),
+          outstandingValue: outstandingLineValue,
+        })
         .from(purchaseOrderLines)
         .where(eq(purchaseOrderLines.poId, poId))
         .orderBy(purchaseOrderLines.sortOrder);
@@ -172,6 +176,7 @@ export class OrderGetRepository {
             taxRate: line.taxRate,
             taxAmount: line.taxAmount,
             lineTotal: line.lineTotal,
+            outstandingValue: line.outstandingValue,
             quantityReceived: line.quantityReceived,
             quantityBilled: line.quantityBilled,
             sortOrder: line.sortOrder,

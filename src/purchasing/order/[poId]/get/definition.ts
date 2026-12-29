@@ -44,6 +44,7 @@ const poLineSchema = z.object({
   taxRate: z.number(),
   taxAmount: z.number(),
   lineTotal: z.number(),
+  outstandingValue: z.number().optional(),
   quantityReceived: z.number(),
   quantityBilled: z.number(),
   sortOrder: z.number().nullable(),

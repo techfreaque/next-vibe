@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
         label: "Proveedores activos",
       },
       openOrderValue: {
-        label: "Valor de pedidos abiertos",
+        label: "Pendiente, con impuestos",
         description:
           "Lo que falta por recibir de los pedidos enviados y confirmados",
       },
@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       billed: "Facturado",
       order: "Pedido",
       expected: "Prevista",
-      total: "Total del pedido",
+      total: "Pendiente, con impuestos",
     },
     late: "Con retraso",
     links: {

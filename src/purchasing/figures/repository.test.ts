@@ -102,8 +102,8 @@ test("open value, spend and delivery dates stay within company, currency and per
       upcomingDeliveries: {
         filteredTotal: 2,
         rows: [
-          { cells: { order: "PO-1", supplier: "Mill" } },
-          { cells: { order: "PO-2" } },
+          { cells: { order: "PO-1", supplier: "Mill", total: 24.6 } },
+          { cells: { order: "PO-2", total: 46 } },
         ],
       },
       // The payment named in the booking text counts for the supplier too; the

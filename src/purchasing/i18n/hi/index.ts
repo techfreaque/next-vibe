@@ -647,6 +647,26 @@ export const translations: typeof enTranslations = {
   },
 
   // PO create
+  deliveryProgress: {
+    draftSaved:
+      "मसौदा सहेज दिया है। आपूर्तिकर्ता को ऑर्डर भेजें, फिर यहाँ दर्ज करें कि ऑर्डर भेज दिया है।",
+    supplierAccepted:
+      "आपूर्तिकर्ता की पुष्टि दर्ज हो गई है। सामान पहुँचने पर उसकी जानकारी दर्ज करें।",
+    arrived: "{{quantity}} मिले",
+    stillComing: "{{quantity}} अभी आने बाकी हैं · कर समेत {{amount}}",
+    allArrived: "सारा सामान आ गया है।",
+    openAmount: "आने वाले सामान की कीमत, कर समेत",
+    saveReceipt: "डिलीवरी सहेजें",
+    quantityTooHigh: "0 से {{maximum}} तक की मात्रा भरें।",
+    quantityPrecision: "दशमलव के बाद ज़्यादा से ज़्यादा चार अंक भरें।",
+    details: "डिलीवरी, मुद्रा और नोट",
+    sentRecorded:
+      "दर्ज कर लिया है कि ऑर्डर भेजा गया। सामान पहुँचते ही उसकी जानकारी दर्ज करें।",
+    saveDraft: "मसौदा सहेजें",
+    receiptQuantity: "आज पहुँची मात्रा",
+    openDeliveries: "आने वाली डिलीवरी",
+  },
+
   orderCreate: {
     post: {
       title: "नया खरीद ऑर्डर",

@@ -4,7 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -22,7 +22,6 @@ import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fie
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -103,20 +102,24 @@ export function OrderCreateWidget({
         <ResultBanner
           variant="success"
           title={t("orderCreate.post.success.title")}
-          message={t("orderCreate.post.widget.nextStep")}
+          message={t("deliveryProgress.draftSaved")}
         />
       </AdminForm>
     );
   }
 
   return (
-    <AdminRecordDetail
-      wideBody
+    <AdminForm
+      width="wide"
       title={t("orderCreate.post.title")}
-      subtitle={t("orderCreate.post.widget.subtitle")}
       backButton={backButton}
+      stickyPrimaryAction
+      primaryAction={
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{ text: "deliveryProgress.saveDraft" }}
+        />
+      }
     >
-      <FormAlertWidget field={{}} />
       <Div className="flex w-full min-w-0 flex-col gap-6">
         <EntityPickerFieldWidget
           fieldName="companyId"
@@ -147,28 +150,6 @@ export function OrderCreateWidget({
             field={field.children.vendorId}
           />
         )}
-        <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
-          <DateFieldWidget
-            fieldName="expectedDeliveryDate"
-            utcCalendarDay
-            field={withValue(
-              field.children.expectedDeliveryDate,
-              undefined,
-              null,
-            )}
-          />
-          <EntityPickerFieldWidget
-            showPrefilled
-            selectedLabel={warehouseName}
-            fieldName="deliveryWarehouseId"
-            field={field.children.deliveryWarehouseId}
-            listData={companyId ? { companyId } : undefined}
-          />
-          <CurrencySelectFieldWidget
-            fieldName="currency"
-            field={withValue(field.children.currency, undefined, null)}
-          />
-        </Div>
         <ProductDocumentLines
           lines={lines}
           errors={Array.isArray(errors?.lines) ? errors.lines : undefined}
@@ -183,27 +164,44 @@ export function OrderCreateWidget({
             })
           }
         />
-        <TextareaFieldWidget
-          fieldName="notes"
-          field={withValue(field.children.notes, undefined, null)}
-        />
         <PurchaseLinesTotalBar lines={lines} money={money}>
-          <Div className="flex flex-wrap gap-2">
-            {navigation.canGoBack && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigation.pop()}
-              >
-                {t("orderCreate.post.widget.cancel")}
-              </Button>
-            )}
-            <SubmitButtonWidget<typeof definition.POST>
-              field={{ text: "orderCreate.post.widget.submit" }}
+          {null}
+        </PurchaseLinesTotalBar>
+        <SectionGroup
+          title={t("deliveryProgress.details")}
+          collapsible
+          defaultOpen={false}
+        >
+          <Div className="flex flex-col gap-4">
+            <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
+              <DateFieldWidget
+                fieldName="expectedDeliveryDate"
+                utcCalendarDay
+                field={withValue(
+                  field.children.expectedDeliveryDate,
+                  undefined,
+                  null,
+                )}
+              />
+              <EntityPickerFieldWidget
+                showPrefilled
+                selectedLabel={warehouseName}
+                fieldName="deliveryWarehouseId"
+                field={field.children.deliveryWarehouseId}
+                listData={companyId ? { companyId } : undefined}
+              />
+              <CurrencySelectFieldWidget
+                fieldName="currency"
+                field={withValue(field.children.currency, undefined, null)}
+              />
+            </Div>
+            <TextareaFieldWidget
+              fieldName="notes"
+              field={withValue(field.children.notes, undefined, null)}
             />
           </Div>
-        </PurchaseLinesTotalBar>
+        </SectionGroup>
       </Div>
-    </AdminRecordDetail>
+    </AdminForm>
   );
 }

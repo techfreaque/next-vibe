@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     confirm: "Bestätigen",
     receive: "Annehmen",
     cancel: "Stornieren",
-    convertToBill: "In Rechnung umwandeln",
+    convertToBill: "Lieferantenrechnung vorbereiten",
     addLine: "Position hinzufügen",
     removeLine: "Position entfernen",
   },
@@ -94,9 +94,9 @@ export const translations: typeof enTranslations = {
       draft: "Entwurf",
       sent: "Gesendet",
       confirmed: "Bestätigt",
-      partiallyReceived: "Teilweise eingegangen",
-      received: "Vollständig eingegangen",
-      billed: "Abgerechnet",
+      partiallyReceived: "Teilweise geliefert",
+      received: "Alles geliefert",
+      billed: "Rechnung vorbereitet",
       cancelled: "Storniert",
     },
   },
@@ -663,6 +663,26 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  deliveryProgress: {
+    draftSaved:
+      "Dein Entwurf ist gespeichert. Bestell beim Lieferanten und halte dann hier fest, dass du bestellt hast.",
+    supplierAccepted:
+      "Die Zusage des Lieferanten ist gespeichert. Trag die Lieferung ein, sobald die Ware da ist.",
+    arrived: "{{quantity}} angekommen",
+    stillComing: "Noch zu liefern: {{quantity}} · {{amount}} mit Steuer",
+    allArrived: "Alles ist angekommen.",
+    openAmount: "Noch zu liefern (mit Steuer)",
+    saveReceipt: "Lieferung speichern",
+    quantityTooHigh: "Gib eine Menge von 0 bis {{maximum}} ein.",
+    quantityPrecision: "Gib höchstens vier Nachkommastellen ein.",
+    details: "Lieferung, Währung und Notizen",
+    sentRecorded:
+      "Du hast die Bestellung als verschickt erfasst. Trag die Lieferung ein, sobald die Ware da ist.",
+    saveDraft: "Entwurf speichern",
+    receiptQuantity: "Heute angekommene Menge",
+    openDeliveries: "Offene Lieferungen",
+  },
+
   orderCreate: {
     post: {
       title: "Neue Bestellung",
@@ -729,7 +749,7 @@ export const translations: typeof enTranslations = {
       response: {
         id: "Bestell-ID",
         poNumber: "Bestellnummer",
-        status: "Status",
+        status: "Stand",
         subtotal: "Zwischensumme",
         taxAmount: "MwSt.",
         total: "Gesamt",
@@ -757,9 +777,9 @@ export const translations: typeof enTranslations = {
       placeholder: "Datum wählen",
     },
     deliveryWarehouseId: {
-      label: "Ziellager",
-      description: "Lager für den Wareneingang (optional)",
-      placeholder: "Lager-UUID",
+      label: "Lager für die Lieferung",
+      description: "Wohin soll der Lieferant liefern?",
+      placeholder: "Lager auswählen",
     },
     notes: {
       label: "Notizen",
@@ -818,7 +838,7 @@ export const translations: typeof enTranslations = {
         colStatus: "Status",
         deliveryArrow: "→",
         overdue: "überfällig",
-        readyToBill: "Eingegangen, bereit zur Rechnungsstellung",
+        readyToBill: "Geliefert, Lieferantenrechnung fehlt",
         openAttentionOrder: "Bestellung {{reference}} öffnen",
         attentionCount: "Bestellungen mit Handlungsbedarf: {{count}}",
         actionNeeded: "Bestellungen benötigen Aufmerksamkeit",
@@ -882,7 +902,7 @@ export const translations: typeof enTranslations = {
         poNumber: "Bestellnummer",
         vendorId: "Lieferant",
         vendorName: "Lieferant",
-        status: "Status",
+        status: "Stand",
         currency: "Währung",
         total: "Gesamt",
         expectedDeliveryDate: "Geplante Lieferung",
@@ -905,24 +925,24 @@ export const translations: typeof enTranslations = {
         back: "Zurück",
         send: "Als gesendet markieren",
         confirm: "Als bestätigt markieren",
-        receive: "Waren annehmen",
-        convertToBill: "In Rechnung umwandeln",
+        receive: "Lieferung eintragen",
+        convertToBill: "Lieferantenrechnung vorbereiten",
         viewBill: "Rechnung anzeigen",
-        addLine: "+ Position hinzufügen",
+        addLine: "Artikel hinzufügen",
         cancel: "Bestellung stornieren",
         edit: "Bearbeiten",
         select: "Bestellung auswählen",
         linesHeader: "Positionen",
-        receiptsHeader: "Wareneingangshistorie",
+        receiptsHeader: "Bisherige Lieferungen",
         noLines: "Keine Positionen vorhanden.",
         noReceipts: "Noch keine Wareneingänge.",
-        colDescription: "Beschreibung",
+        colDescription: "Artikel",
         colQtyPrice: "Menge × Preis",
         colLineTotal: "Gesamt",
         delivery: "Geplante Lieferung:",
         overdue: "(überfällig)",
         received: "eingegangen",
-        billCreated: "Eingangsrechnung aus dieser Bestellung erstellt.",
+        billCreated: "Die Lieferantenrechnung ist vorbereitet.",
         vendorLabel: "Lieferanten-ID:",
       },
       poId: { label: "Bestell-ID", description: "Abzurufende Bestellung" },
@@ -970,7 +990,7 @@ export const translations: typeof enTranslations = {
         companyId: "Unternehmens-ID",
         vendorId: "Lieferanten-ID",
         poNumber: "Bestellnummer",
-        status: "Status",
+        status: "Stand",
         currency: "Währung",
         expectedDeliveryDate: "Geplante Lieferung",
         deliveryWarehouseId: "Ziellager",
@@ -992,7 +1012,7 @@ export const translations: typeof enTranslations = {
         lineTaxRate: "Steuersatz",
         lineTaxAmount: "MwSt.",
         lineTotal: "Gesamt",
-        lineQuantityReceived: "Eingegangen",
+        lineQuantityReceived: "Angekommen",
         receipts: "Wareneingänge",
         receiptId: "Eingangs-ID",
         receiptReceivedAt: "Eingegangen am",
@@ -1032,9 +1052,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Datum wählen",
       },
       deliveryWarehouseId: {
-        label: "Ziellager",
+        label: "Lager für die Lieferung",
         description: "Lager für den Wareneingang",
-        placeholder: "Lager-UUID",
+        placeholder: "Lager auswählen",
       },
       notes: {
         label: "Notizen",
@@ -1119,7 +1139,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "Bestell-ID",
-        status: "Status",
+        status: "Stand",
         subtotal: "Zwischensumme",
         taxAmount: "MwSt.",
         total: "Gesamt",
@@ -1137,7 +1157,7 @@ export const translations: typeof enTranslations = {
       widget: {
         back: "Zurück",
         consequence:
-          "Die Bestellung gilt dann als versendet. Bestätige sie, sobald der Lieferant antwortet, und buche danach den Wareneingang.",
+          "Hast du beim Lieferanten bestellt? Halte es hier fest. Die App verschickt dabei keine Nachricht.",
         blocked: "Nur Entwürfe können als versendet markiert werden.",
         noLines: "Füge vor dem Versand mindestens eine Position hinzu.",
         backToPO: "Zur Bestellung",
@@ -1184,11 +1204,11 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Versand der Bestellung erfasst",
-        description: "Die Bestellung hat jetzt den Status Gesendet.",
+        description: "Trag die Lieferung ein, sobald die Ware da ist.",
       },
       response: {
         id: "Bestell-ID",
-        status: "Status",
+        status: "Stand",
       },
     },
   },
@@ -1203,7 +1223,7 @@ export const translations: typeof enTranslations = {
       widget: {
         back: "Zurück",
         consequence:
-          "Der Lieferant hat die Bestellung angenommen. Sie bleibt für den Wareneingang offen, bis alles geliefert ist.",
+          "Halte fest, dass dein Lieferant zugesagt hat. Sobald die Ware da ist, kannst du die Lieferung eintragen.",
         blocked: "Nur versendete Bestellungen können bestätigt werden.",
         backToPO: "Zur Bestellung",
       },
@@ -1247,11 +1267,12 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Bestellung bestätigt",
-        description: "Bestellung als Bestätigt markiert",
+        description:
+          "Die Zusage ist gespeichert. Trag die Lieferung ein, sobald die Ware da ist.",
       },
       response: {
         id: "Bestell-ID",
-        status: "Status",
+        status: "Stand",
         confirmedAt: "Bestätigt am",
       },
     },
@@ -1259,14 +1280,14 @@ export const translations: typeof enTranslations = {
 
   orderReceive: {
     post: {
-      title: "Waren annehmen",
-      titleShort: "Waren empfangen",
+      title: "Lieferung eintragen",
+      titleShort: "Lieferung eintragen",
       description:
         "Wareneingang für eine Bestellung erfassen. Erstellt Lagerbuchungen.",
       widget: {
         retry: "Erneut versuchen",
         loading: "Bestellung wird geladen…",
-        remaining: "Noch offen: {{quantity}}",
+        remaining: "Noch zu liefern: {{quantity}}",
         noOpenLines: "Alle bestellten Mengen wurden erfasst.",
         backToPO: "Zurück zur Bestellung",
       },
@@ -1277,7 +1298,7 @@ export const translations: typeof enTranslations = {
       warehouseId: {
         label: "Lager",
         description: "Empfangendes Lager (optional)",
-        placeholder: "Lager-UUID",
+        placeholder: "Lager auswählen",
       },
       notes: {
         label: "Notizen",
@@ -1332,7 +1353,7 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Waren eingegangen",
+        title: "Lieferung gespeichert",
         description: "Wareneingang gebucht und Lager aktualisiert",
       },
       response: {
@@ -1346,8 +1367,8 @@ export const translations: typeof enTranslations = {
 
   orderConvertToBill: {
     post: {
-      title: "In Rechnung umwandeln",
-      titleShort: "In Rechnung umwandeln",
+      title: "Lieferantenrechnung vorbereiten",
+      titleShort: "Lieferantenrechnung vorbereiten",
       description:
         "Erstellt eine Eingangsrechnung für alles, was eingegangen und noch nicht berechnet ist. Erst die Freigabe bucht die Verbindlichkeit.",
       widget: {
@@ -1633,7 +1654,7 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "Bestell-ID",
-        status: "Status",
+        status: "Stand",
       },
     },
   },

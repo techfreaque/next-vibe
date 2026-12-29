@@ -11,6 +11,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { PartnerRoleFilter } from "@/contacts/enum";
 import { CONTACTS_PARTNER_LIST_ALIAS } from "@/contacts/partner/list/constants";
 
+import { scopedTranslation as purchasingTranslation } from "../i18n";
 import { PURCHASING_ORDERS_ALIAS } from "../order/list/constants";
 import type {
   PurchasingDashboardRequestOutput,
@@ -39,6 +40,12 @@ export class PurchasingDashboardRepository {
     }
     const member = access.data;
     const data = member ? { companyId: member.companyId } : undefined;
+    const { t: purchase } = purchasingTranslation.scopedT(locale);
+    const openDeliveries = {
+      tool: PURCHASING_ORDERS_ALIAS,
+      label: purchase("deliveryProgress.openDeliveries"),
+      data: { ...data, outstanding: true },
+    };
     return SenseDashboardRepository.open({
       shipped: purchasingDashboard,
       title: t("get.title"),
@@ -51,8 +58,9 @@ export class PurchasingDashboardRepository {
       editing,
       logger,
       notice: member ? undefined : { title: t("get.noCompany") },
-      actions:
-        member && member.role !== CompanyMemberRole.VIEWER
+      actions: [
+        ...(member ? [openDeliveries] : []),
+        ...(member && member.role !== CompanyMemberRole.VIEWER
           ? [
               {
                 tool: "purchasing_vendor_create_POST",
@@ -75,7 +83,8 @@ export class PurchasingDashboardRepository {
                 },
               },
             ]
-          : [],
+          : []),
+      ],
       links: [
         {
           tool: PURCHASING_ORDERS_ALIAS,

@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
         label: "Aktívni dodávatelia",
       },
       openOrderValue: {
-        label: "Hodnota otvorených objednávok",
+        label: "Tovar na ceste, s daňou",
         description:
           "Čo ešte treba dodať z odoslaných a potvrdených objednávok",
       },
@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       billed: "Fakturované",
       order: "Objednávka",
       expected: "Očakávaná",
-      total: "Suma objednávky",
+      total: "Tovar na ceste, s daňou",
     },
     late: "Po termíne",
     links: {

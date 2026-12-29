@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
         label: "Pemasok aktif",
       },
       openOrderValue: {
-        label: "Nilai pesanan terbuka",
+        label: "Belum diterima, termasuk pajak",
         description:
           "Yang masih harus dikirim dari pesanan terkirim dan dikonfirmasi",
       },
@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       billed: "Ditagih",
       order: "Pesanan",
       expected: "Perkiraan tiba",
-      total: "Total pesanan",
+      total: "Belum diterima, termasuk pajak",
     },
     late: "Terlambat",
     links: {

@@ -667,6 +667,26 @@ export const translations: typeof enTranslations = {
   },
 
   // PO create
+  deliveryProgress: {
+    draftSaved:
+      "Draf tersimpan. Pesan barang ke pemasok, lalu tandai pesanan sebagai terkirim di sini.",
+    supplierAccepted:
+      "Persetujuan pemasok sudah dicatat. Catat pengiriman saat barang tiba.",
+    arrived: "{{quantity}} diterima",
+    stillComing: "Masih menunggu {{quantity}} · {{amount}} termasuk pajak",
+    allArrived: "Semua barang sudah tiba.",
+    openAmount: "Belum diterima, termasuk pajak",
+    saveReceipt: "Simpan penerimaan",
+    quantityTooHigh: "Masukkan jumlah dari 0 sampai {{maximum}}.",
+    quantityPrecision: "Gunakan maksimal empat angka desimal.",
+    details: "Pengiriman, mata uang, dan catatan",
+    sentRecorded:
+      "Pesanan ditandai sebagai terkirim. Catat penerimaan saat barang tiba.",
+    saveDraft: "Simpan draf",
+    receiptQuantity: "Jumlah yang tiba hari ini",
+    openDeliveries: "Kiriman yang belum tiba",
+  },
+
   orderCreate: {
     post: {
       title: "Pesanan pembelian baru",

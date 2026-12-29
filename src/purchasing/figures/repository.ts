@@ -48,8 +48,15 @@ import { PartnerRoleFilter } from "@/contacts/enum";
 import { CONTACTS_PARTNER_LIST_ALIAS } from "@/contacts/partner/list/constants";
 
 import { purchaseOrderLines, purchaseOrders } from "../db";
-import { PurchaseOrderStatus } from "../enum";
+import {
+  PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
+  PurchaseOrderStatus,
+} from "../enum";
 import { scopedTranslation as purchasingTranslation } from "../i18n";
+import {
+  outstandingLineValue,
+  outstandingOrderValue,
+} from "../order/delivery-value";
 import { PURCHASING_ORDERS_ALIAS } from "../order/list/constants";
 import { VendorRating } from "../sourcing/enum";
 import { scopedTranslation as sourcingTranslation } from "../sourcing/i18n";
@@ -170,7 +177,7 @@ export class PurchasingFiguresRepository {
 
 function ordersLink(
   { companyId, t }: Scope,
-  filter?: { status: string } | { overdue: true },
+  filter?: { status: string } | { overdue: true } | { outstanding: true },
 ): SenseLink {
   return {
     tool: PURCHASING_ORDERS_ALIAS,
@@ -352,11 +359,7 @@ async function readActiveSuppliers({
 function toReceive(companyId: string): SQL | undefined {
   return and(
     eq(purchaseOrders.companyId, companyId),
-    inArray(purchaseOrders.status, [
-      PurchaseOrderStatus.SENT,
-      PurchaseOrderStatus.CONFIRMED,
-      PurchaseOrderStatus.PARTIALLY_RECEIVED,
-    ]),
+    inArray(purchaseOrders.status, PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES),
   );
 }
 
@@ -407,7 +410,7 @@ async function readOrderCounts(
                 : t("get.dueSoon.many", { count: dueSoon }),
           }
         : {}),
-      link: ordersLink(scope),
+      link: ordersLink(scope, { outstanding: true }),
     }),
     lateDeliveries: countFigure(row?.late ?? 0, {
       link: ordersLink(scope, { overdue: true }),
@@ -421,10 +424,7 @@ async function readOpenOrderValue(
   const rows = await db
     .select({
       currency: purchaseOrders.currency,
-      amount:
-        sql`coalesce(sum(round(${purchaseOrderLines.lineTotal} * greatest(0, ${purchaseOrderLines.quantity} - ${purchaseOrderLines.quantityReceived}) / nullif(${purchaseOrderLines.quantity}, 0), 4)), 0)`.mapWith(
-          Number,
-        ),
+      amount: sql`coalesce(sum(${outstandingLineValue}), 0)`.mapWith(Number),
     })
     .from(purchaseOrders)
     .innerJoin(
@@ -433,7 +433,9 @@ async function readOpenOrderValue(
     )
     .where(toReceive(scope.companyId))
     .groupBy(purchaseOrders.currency);
-  return moneyFigure(rows, scope.currency, { link: ordersLink(scope) });
+  return moneyFigure(rows, scope.currency, {
+    link: ordersLink(scope, { outstanding: true }),
+  });
 }
 
 async function readUpcomingDeliveries(
@@ -451,7 +453,7 @@ async function readUpcomingDeliveries(
         expected: purchaseOrders.expectedDeliveryDate,
         status: purchaseOrders.status,
         currency: purchaseOrders.currency,
-        total: purchaseOrders.total,
+        total: outstandingOrderValue,
       })
       .from(purchaseOrders)
       .leftJoin(
@@ -481,7 +483,7 @@ async function readUpcomingDeliveries(
     ],
     filteredTotal: total?.value ?? 0,
     nextCursor: null,
-    link: ordersLink(scope),
+    link: ordersLink(scope, { outstanding: true }),
     rows: rows.map((row) => {
       const late = row.expected !== null && row.expected < today;
       return {

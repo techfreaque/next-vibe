@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
         label: "Aktywni dostawcy",
       },
       openOrderValue: {
-        label: "Wartość otwartych zamówień",
+        label: "Towar w drodze, z podatkiem",
         description:
           "To, co ma jeszcze dotrzeć z wysłanych i potwierdzonych zamówień",
       },
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       billed: "Zafakturowano",
       order: "Zamówienie",
       expected: "Oczekiwana",
-      total: "Wartość zamówienia",
+      total: "Towar w drodze, z podatkiem",
     },
     late: "Po terminie",
     links: {

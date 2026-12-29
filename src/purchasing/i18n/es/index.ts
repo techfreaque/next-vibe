@@ -668,6 +668,26 @@ export const translations: typeof enTranslations = {
   },
 
   // PO create
+  deliveryProgress: {
+    draftSaved:
+      "Borrador guardado. Haz el pedido al proveedor y márcalo como enviado aquí.",
+    supplierAccepted:
+      "Se ha guardado la confirmación del proveedor. Anota la entrega cuando llegue la mercancía.",
+    arrived: "{{quantity}} recibidas",
+    stillComing: "Faltan {{quantity}} · {{amount}} con impuestos",
+    allArrived: "Ya ha llegado todo.",
+    openAmount: "Pendiente de entrega, con impuestos",
+    saveReceipt: "Guardar entrega",
+    quantityTooHigh: "Introduce una cantidad de 0 a {{maximum}}.",
+    quantityPrecision: "Usa hasta cuatro decimales.",
+    details: "Entrega, moneda y notas",
+    sentRecorded:
+      "Pedido marcado como enviado. Anota la entrega en cuanto llegue la mercancía.",
+    saveDraft: "Guardar borrador",
+    receiptQuantity: "Cantidad recibida hoy",
+    openDeliveries: "Entregas pendientes",
+  },
+
   orderCreate: {
     post: {
       title: "Nuevo pedido de compra",

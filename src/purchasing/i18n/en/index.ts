@@ -643,6 +643,26 @@ export const translations = {
   },
 
   // PO create
+  deliveryProgress: {
+    draftSaved:
+      "Draft saved. Place the order with your supplier, then mark it as sent.",
+    supplierAccepted:
+      "Supplier confirmation recorded. Record the delivery when the goods arrive.",
+    arrived: "{{quantity}} received",
+    stillComing: "{{quantity}} still to arrive · {{amount}} including tax",
+    allArrived: "Everything has arrived.",
+    openAmount: "Still to arrive, including tax",
+    saveReceipt: "Save delivery",
+    quantityTooHigh: "Enter a quantity from 0 to {{maximum}}.",
+    quantityPrecision: "Use up to four decimal places.",
+    details: "Delivery, currency and notes",
+    sentRecorded:
+      "Marked as sent. Record the delivery as soon as the goods arrive.",
+    saveDraft: "Save draft",
+    receiptQuantity: "Quantity delivered today",
+    openDeliveries: "Outstanding deliveries",
+  },
+
   orderCreate: {
     post: {
       title: "New purchase order",

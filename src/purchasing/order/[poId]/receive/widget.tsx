@@ -1,6 +1,5 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -11,6 +10,11 @@ import { NumberInput } from "next-vibe/ui/components/number-input";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import {
+  formatDocDate,
+  formatMoney,
+  formatQuantity,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -35,7 +39,10 @@ import { type JSX, useEffect, useId, useMemo } from "react";
 
 import { ValuationNotice } from "@/inventory/stock/valuation-notice";
 
-import { PurchaseOrderStatus } from "../../../enum";
+import {
+  PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
+  PurchaseOrderStatus,
+} from "../../../enum";
 import detailDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -70,18 +77,29 @@ export function OrderReceiveWidget({
     () => ({
       read: {
         urlPathParams: { poId: poId ?? "" },
-        queryOptions: { enabled: interactive && !!poId && !result },
+        queryOptions: { enabled: interactive && Boolean(poId) },
       },
     }),
-    [interactive, poId, result],
+    [interactive, poId],
   );
   const read = useEndpoint(detailDefinition, options, logger, user).read;
   const loaded = read?.data?.result;
   const order = loaded?.id === poId ? loaded : undefined;
   const openLines =
     order?.lines.filter((line) => line.quantityReceived < line.quantity) ?? [];
-  const number = new Intl.NumberFormat(stableIntlLocale(locale), {
-    maximumFractionDigits: 4,
+  const number = (value: number): string => formatQuantity(value, locale);
+  const fields = openLines.map((line) => {
+    const remaining =
+      Math.round((line.quantity - line.quantityReceived) * 10_000) / 10_000;
+    const value =
+      lines.find(({ poLineId }) => poLineId === line.id)?.quantityReceived ?? 0;
+    const error =
+      value < 0 || value > remaining
+        ? t("deliveryProgress.quantityTooHigh", { maximum: number(remaining) })
+        : Math.round(value * 10_000) / 10_000 !== value
+          ? t("deliveryProgress.quantityPrecision")
+          : undefined;
+    return { line, remaining, value, error };
   });
 
   const setQuantity = (poLineId: string, quantityReceived: number): void => {
@@ -92,7 +110,7 @@ export function OrderReceiveWidget({
       return;
     }
     const next = values.filter((line) => line.poLineId !== poLineId);
-    if (quantityReceived > 0) {
+    if (quantityReceived !== 0) {
       next.push({ poLineId, quantityReceived });
     }
     form.setValue("lines", next, { shouldDirty: true });
@@ -100,10 +118,14 @@ export function OrderReceiveWidget({
 
   if (result !== undefined) {
     const partial = result.status === PurchaseOrderStatus.PARTIALLY_RECEIVED;
+    const savedReceipt = order?.receipts.find(
+      (receipt) => receipt.id === result.receiptId,
+    );
     return (
       <AdminForm
         title={t("orderReceive.post.success.title")}
-        description={order?.poNumber}
+        about={order?.poNumber}
+        description={order?.vendorName ?? undefined}
         className="max-w-3xl"
         primaryAction={
           <Button
@@ -129,15 +151,69 @@ export function OrderReceiveWidget({
               ? t("enums.poStatus.partiallyReceived")
               : t("enums.poStatus.received")
           }
-          message={new Date(result.receivedAt).toLocaleDateString(
-            stableIntlLocale(locale),
-            {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            },
-          )}
+          message={
+            partial
+              ? formatDocDate(result.receivedAt, locale)
+              : t("deliveryProgress.allArrived")
+          }
         />
+        {savedReceipt && order && (
+          <Div className="divide-y">
+            {order.lines.map((line) => {
+              const arrived = savedReceipt.lines.find(
+                ({ poLineId }) => poLineId === line.id,
+              );
+              const remaining =
+                Math.round((line.quantity - line.quantityReceived) * 10_000) /
+                10_000;
+              if (!arrived && remaining <= 0) {
+                return null;
+              }
+              return (
+                <Div key={line.id} className="flex min-w-0 flex-col gap-1 py-3">
+                  <Span className="font-medium wrap-anywhere">
+                    {line.description}
+                  </Span>
+                  {arrived && (
+                    <Span>
+                      {t("deliveryProgress.arrived", {
+                        quantity: number(arrived.quantityReceived),
+                      })}
+                    </Span>
+                  )}
+                  <Span className="text-sm text-muted-foreground">
+                    {remaining > 0
+                      ? line.outstandingValue !== undefined
+                        ? t("deliveryProgress.stillComing", {
+                            quantity: number(remaining),
+                            amount: formatMoney(
+                              line.outstandingValue,
+                              order.currency,
+                              locale,
+                            ),
+                          })
+                        : t("orderReceive.post.widget.remaining", {
+                            quantity: number(remaining),
+                          })
+                      : t("deliveryProgress.allArrived")}
+                  </Span>
+                </Div>
+              );
+            })}
+          </Div>
+        )}
+        {!savedReceipt && read?.isLoading && (
+          <LoadingBlock message={t("orderReceive.post.widget.loading")} />
+        )}
+        {!savedReceipt && read?.error && (
+          <EmptyBlock
+            title={read.error.message}
+            action={{
+              label: t("orderReceive.post.widget.retry"),
+              onClick: () => void read.refetch(),
+            }}
+          />
+        )}
         <ValuationNotice valuation={result.valuation} />
       </AdminForm>
     );
@@ -146,7 +222,10 @@ export function OrderReceiveWidget({
   return (
     <AdminForm
       title={t("orderReceive.post.title")}
-      description={order?.poNumber}
+      description={[order?.poNumber, order?.vendorName]
+        .filter(Boolean)
+        .join(" · ")}
+      stickyPrimaryAction
       className="max-w-3xl"
       backButton={
         navigation.canGoBack && (
@@ -169,12 +248,11 @@ export function OrderReceiveWidget({
           disabled={
             disabled ||
             isSubmitting ||
-            !openLines.some((line) =>
-              lines.some((quantity) => quantity.poLineId === line.id),
-            )
+            !fields.some(({ value }) => value > 0) ||
+            fields.some(({ error }) => Boolean(error))
           }
         >
-          {t("orderReceive.post.title")}
+          {t("deliveryProgress.saveReceipt")}
         </Button>
       }
     >
@@ -182,10 +260,7 @@ export function OrderReceiveWidget({
         fieldName="poId"
         field={field.children.poId}
         listData={{
-          eligibleStatuses: [
-            PurchaseOrderStatus.CONFIRMED,
-            PurchaseOrderStatus.PARTIALLY_RECEIVED,
-          ],
+          eligibleStatuses: [...PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES],
         }}
         onValueChange={() => {
           form.setValue("lines", [], { shouldDirty: true });
@@ -207,11 +282,8 @@ export function OrderReceiveWidget({
         ))}
       {order && (
         <AdminFormSection title={t("orderReceive.post.lines.label")}>
-          {openLines.length ? (
-            openLines.map((line) => {
-              const remaining =
-                Math.round((line.quantity - line.quantityReceived) * 10_000) /
-                10_000;
+          {fields.length ? (
+            fields.map(({ line, remaining, value, error }) => {
               const quantityId = `${id}-${line.id}`;
               return (
                 <Div
@@ -222,24 +294,36 @@ export function OrderReceiveWidget({
                     <Label htmlFor={quantityId}>{line.description}</Label>
                     <Span className="text-xs text-muted-foreground">
                       {t("orderReceive.post.widget.remaining", {
-                        quantity: number.format(remaining),
+                        quantity: number(remaining),
                       })}
                     </Span>
                   </Div>
-                  <NumberInput
-                    id={quantityId}
-                    min={0}
-                    max={remaining}
-                    allowDecimals
-                    locale={locale}
-                    value={
-                      lines.find((quantity) => quantity.poLineId === line.id)
-                        ?.quantityReceived ?? 0
-                    }
-                    onChange={(value) => setQuantity(line.id, value)}
-                    disabled={disabled || isSubmitting}
-                    className="w-40 max-w-full"
-                  />
+                  <Div className="flex w-40 max-w-full flex-col gap-1">
+                    <NumberInput
+                      id={quantityId}
+                      aria-label={`${t("deliveryProgress.receiptQuantity")}: ${line.description}`}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={
+                        error ? `${quantityId}-error` : undefined
+                      }
+                      min={0}
+                      max={remaining}
+                      allowDecimals
+                      locale={locale}
+                      value={value}
+                      onClear={() => setQuantity(line.id, 0)}
+                      onChange={(quantity) => setQuantity(line.id, quantity)}
+                      disabled={disabled || isSubmitting}
+                    />
+                    {error && (
+                      <Span
+                        id={`${quantityId}-error`}
+                        className="text-xs text-destructive"
+                      >
+                        {error}
+                      </Span>
+                    )}
+                  </Div>
                 </Div>
               );
             })

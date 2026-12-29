@@ -650,6 +650,26 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  deliveryProgress: {
+    draftSaved:
+      "Zapisano szkic. Złóż zamówienie u dostawcy i oznacz je tutaj jako wysłane.",
+    supplierAccepted:
+      "Zapisano potwierdzenie dostawcy. Zapisz dostawę, gdy towar dotrze.",
+    arrived: "Dotarło: {{quantity}}",
+    stillComing: "Do dostarczenia: {{quantity}} · {{amount}} z podatkiem",
+    allArrived: "Wszystko już dotarło.",
+    openAmount: "Wartość towaru w drodze, z podatkiem",
+    saveReceipt: "Zapisz dostawę",
+    quantityTooHigh: "Podaj ilość od 0 do {{maximum}}.",
+    quantityPrecision: "Wpisz najwyżej cztery cyfry po przecinku.",
+    details: "Dostawa, waluta i uwagi",
+    sentRecorded:
+      "Zamówienie oznaczono jako wysłane. Zapisz dostawę, gdy towar dotrze.",
+    saveDraft: "Zapisz szkic",
+    receiptQuantity: "Ilość dostarczona dzisiaj",
+    openDeliveries: "Oczekiwane dostawy",
+  },
+
   orderCreate: {
     post: {
       title: "Nowe zamówienie do dostawcy",

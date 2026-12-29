@@ -44,7 +44,7 @@ export const translations = {
         label: "Active suppliers",
       },
       openOrderValue: {
-        label: "Open order value",
+        label: "Still to arrive, including tax",
         description:
           "What is still to be delivered on sent and confirmed orders",
       },
@@ -73,7 +73,7 @@ export const translations = {
       billed: "Billed",
       order: "Order",
       expected: "Expected",
-      total: "Order total",
+      total: "Still to arrive, including tax",
     },
     late: "Late",
     links: {

@@ -4,6 +4,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -43,6 +44,7 @@ import warehouseGetDefinition from "@/inventory/warehouse/[warehouseId]/get/defi
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import {
+  PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
   PURCHASE_ORDER_BILLABLE_STATUSES,
   PurchaseOrderStatus,
 } from "../../../enum";
@@ -58,19 +60,9 @@ const CANCELLABLE_STATUSES = new Set<string>([
   PurchaseOrderStatus.DRAFT,
   PurchaseOrderStatus.SENT,
 ]);
-// Only DRAFT can be edited
-const EDITABLE_STATUSES = new Set<string>([PurchaseOrderStatus.DRAFT]);
-// Only DRAFT can be sent to vendor (and have lines added)
-const SENDABLE_STATUSES = new Set<string>([PurchaseOrderStatus.DRAFT]);
-// Only SENT can be confirmed
-const CONFIRMABLE_STATUSES = new Set<string>([PurchaseOrderStatus.SENT]);
-// CONFIRMED and PARTIALLY_RECEIVED can record receipt
-const RECEIVABLE_STATUSES = new Set<string>([
-  PurchaseOrderStatus.CONFIRMED,
-  PurchaseOrderStatus.PARTIALLY_RECEIVED,
-]);
-// Only DRAFT can have lines added
-const LINE_EDITABLE_STATUSES = new Set<string>([PurchaseOrderStatus.DRAFT]);
+const RECEIVABLE_STATUSES = new Set<string>(
+  PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
+);
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function OrderGetWidget({
@@ -154,7 +146,6 @@ export function OrderGetWidget({
       const def = await import("../receive/definition");
       navigation.push(def.default.POST, {
         urlPathParams: { poId: result.id },
-        popNavigationOnSuccess: 1,
       });
     })();
   };
@@ -243,6 +234,8 @@ export function OrderGetWidget({
 
   // A statusbar stage runs the same action as its button.
   const canAct = interactive && !responseOnly;
+  const draft = result.status === PurchaseOrderStatus.DRAFT;
+  const sent = result.status === PurchaseOrderStatus.SENT;
   const canBill = PURCHASE_ORDER_BILLABLE_STATUSES.some(
     (billableStatus) => billableStatus === result.status,
   );
@@ -280,15 +273,11 @@ export function OrderGetWidget({
       <RecordStageActions
         actions={{
           [PurchaseOrderStatus.SENT]:
-            canAct &&
-            SENDABLE_STATUSES.has(result.status) &&
-            result.lines.length > 0
+            canAct && draft && result.lines.length > 0
               ? () => handleSend()
               : undefined,
           [PurchaseOrderStatus.CONFIRMED]:
-            canAct && CONFIRMABLE_STATUSES.has(result.status)
-              ? () => handleConfirm()
-              : undefined,
+            canAct && sent ? () => handleConfirm() : undefined,
           [PurchaseOrderStatus.PARTIALLY_RECEIVED]: receive,
           [PurchaseOrderStatus.RECEIVED]: receive,
           [PurchaseOrderStatus.BILLED]:
@@ -305,9 +294,7 @@ export function OrderGetWidget({
             <StatusPill status={status.label} variant={status.variant} />
           )
         }
-        subtitle={[result.vendorName, result.currency]
-          .filter(Boolean)
-          .join(" · ")}
+        subtitle={result.vendorName ?? undefined}
         backButton={
           navigation.canGoBack ? (
             <Button
@@ -325,6 +312,16 @@ export function OrderGetWidget({
         actions={
           interactive && !responseOnly ? (
             <Div className="flex flex-wrap items-center gap-2 @md:justify-end">
+              {draft && result.lines.length > 0 && (
+                <Button type="button" onClick={handleSend}>
+                  {t("orderGet.get.widget.send")}
+                </Button>
+              )}
+              {receive && (
+                <Button type="button" onClick={handleReceive}>
+                  {t("orderGet.get.widget.receive")}
+                </Button>
+              )}
               {CANCELLABLE_STATUSES.has(result.status) && (
                 <Button
                   type="button"
@@ -335,12 +332,12 @@ export function OrderGetWidget({
                   {t("orderGet.get.widget.cancel")}
                 </Button>
               )}
-              {EDITABLE_STATUSES.has(result.status) && (
+              {draft && (
                 <Button type="button" variant="outline" onClick={handleEdit}>
                   {t("orderGet.get.widget.edit")}
                 </Button>
               )}
-              {LINE_EDITABLE_STATUSES.has(result.status) && (
+              {draft && (
                 <Button
                   type="button"
                   variant={result.lines.length === 0 ? "default" : "outline"}
@@ -349,29 +346,26 @@ export function OrderGetWidget({
                   {t("orderGet.get.widget.addLine")}
                 </Button>
               )}
-              {SENDABLE_STATUSES.has(result.status) &&
-                result.lines.length > 0 && (
-                  <Button type="button" onClick={handleSend}>
-                    {t("orderGet.get.widget.send")}
-                  </Button>
-                )}
-              {CONFIRMABLE_STATUSES.has(result.status) && (
-                <Button type="button" onClick={handleConfirm}>
+              {sent && (
+                <Button type="button" variant="outline" onClick={handleConfirm}>
                   {t("orderGet.get.widget.confirm")}
                 </Button>
               )}
-              {RECEIVABLE_STATUSES.has(result.status) && (
-                <Button type="button" onClick={handleReceive}>
-                  {t("orderGet.get.widget.receive")}
-                </Button>
-              )}
               {canBill && unbilled && (
-                <Button type="button" onClick={handleConvertToBill}>
+                <Button
+                  type="button"
+                  variant={receive ? "outline" : "default"}
+                  onClick={handleConvertToBill}
+                >
                   {t("orderGet.get.widget.convertToBill")}
                 </Button>
               )}
               {result.billId ? (
-                <Button type="button" onClick={handleViewBill}>
+                <Button
+                  type="button"
+                  variant={receive || unbilled ? "outline" : "default"}
+                  onClick={handleViewBill}
+                >
                   {t("orderGet.get.widget.viewBill")}
                 </Button>
               ) : null}
@@ -382,6 +376,24 @@ export function OrderGetWidget({
 
       <Div className="@container/rf grid min-w-0 items-start gap-4 @4xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <RecordSheet>
+          {(draft ||
+            sent ||
+            result.status === PurchaseOrderStatus.CONFIRMED) && (
+            <ResultBanner
+              variant="info"
+              title={t(
+                draft
+                  ? "deliveryProgress.draftSaved"
+                  : sent
+                    ? "deliveryProgress.sentRecorded"
+                    : "deliveryProgress.supplierAccepted",
+              )}
+            />
+          )}
+          <PurchaseLines
+            order={result}
+            onRemove={canAct && draft ? handleRemoveLine : undefined}
+          />
           <RecordFieldGroups>
             <RecordFieldGroup
               fields={[
@@ -412,14 +424,6 @@ export function OrderGetWidget({
               ]}
             />
           </RecordFieldGroups>
-          <PurchaseLines
-            order={result}
-            onRemove={
-              canAct && LINE_EDITABLE_STATUSES.has(result.status)
-                ? handleRemoveLine
-                : undefined
-            }
-          />
           {preciseCost && (
             <Span className="text-xs text-muted-foreground">
               {t("orderGet.get.widget.precision")}
@@ -527,6 +531,9 @@ export function PurchaseLines({
         const price = money(line.unitPrice);
         const tax = formatPercent(line.taxRate, locale);
         const received = `${formatQuantity(line.quantityReceived, locale)}/${amount}`;
+        const remaining =
+          Math.round((line.quantity - line.quantityReceived) * 10_000) / 10_000;
+        const open = RECEIVABLE_STATUSES.has(order.status) && remaining > 0;
         return {
           id: line.id,
           description: line.description,
@@ -548,19 +555,31 @@ export function PurchaseLines({
               ? [`${labels.received} ${received}`]
               : []),
           ].join(" · "),
-          remarks:
-            line.expectedVendorTierUnitPrice === undefined
-              ? undefined
+          remarks: [
+            ...(open && line.outstandingValue !== undefined
+              ? [
+                  {
+                    id: "delivery",
+                    text: t("deliveryProgress.stillComing", {
+                      quantity: formatQuantity(remaining, locale),
+                      amount: money(line.outstandingValue),
+                    }),
+                  },
+                ]
+              : []),
+            ...(line.expectedVendorTierUnitPrice === undefined
+              ? []
               : [
                   {
                     id: "tier",
                     warning: true,
                     text: t("orderGet.get.widget.vendorTierDifference", {
-                      order: `${formatQuantity(line.unitPrice, locale)} ${order.currency}`,
-                      tier: `${formatQuantity(line.expectedVendorTierUnitPrice, locale)} ${order.currency}`,
+                      order: money(line.unitPrice),
+                      tier: money(line.expectedVendorTierUnitPrice),
                     }),
                   },
-                ],
+                ]),
+          ],
         };
       })}
       totals={[

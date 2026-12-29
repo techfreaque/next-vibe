@@ -38,10 +38,12 @@ import { documentSearchPattern } from "@/finance/document-list";
 
 import { purchaseOrderLines, purchaseOrders } from "../../db";
 import {
+  PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
   PURCHASE_ORDER_BILLABLE_STATUSES,
   PurchaseOrderStatus,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { outstandingOrderValue } from "../delivery-value";
 import type {
   OrderListRequestOutput,
   OrderListResponseOutput,
@@ -105,6 +107,14 @@ export class OrderListRepository {
       if (data.eligibleStatuses) {
         conditions.push(inArray(purchaseOrders.status, data.eligibleStatuses));
       }
+      if (data.outstanding) {
+        conditions.push(
+          inArray(
+            purchaseOrders.status,
+            PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES,
+          ),
+        );
+      }
       const unbilledReceipt = db
         .select({ id: purchaseOrderLines.id })
         .from(purchaseOrderLines)
@@ -142,6 +152,17 @@ export class OrderListRepository {
         const match = or(
           ilike(purchaseOrders.poNumber, pattern),
           ilike(contactPartners.name, pattern),
+          exists(
+            db
+              .select({ id: purchaseOrderLines.id })
+              .from(purchaseOrderLines)
+              .where(
+                and(
+                  eq(purchaseOrderLines.poId, purchaseOrders.id),
+                  ilike(purchaseOrderLines.description, pattern),
+                ),
+              ),
+          ),
         );
         if (match) {
           conditions.push(match);
@@ -172,6 +193,7 @@ export class OrderListRepository {
           readyToBill,
           currency: purchaseOrders.currency,
           total: purchaseOrders.total,
+          outstandingValue: outstandingOrderValue,
           expectedDeliveryDate: purchaseOrders.expectedDeliveryDate,
           createdAt: purchaseOrders.createdAt,
         })
@@ -220,6 +242,11 @@ export class OrderListRepository {
           readyToBill: row.readyToBill,
           currency: row.currency,
           total: row.total,
+          outstandingValue: PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES.some(
+            (status) => status === row.status,
+          )
+            ? row.outstandingValue
+            : undefined,
           expectedDeliveryDate: row.expectedDeliveryDate,
           createdAt: row.createdAt,
         })),
