@@ -11,12 +11,14 @@ import { and, asc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies, type CompanyMember, companyMembers } from "@/companies/db";
@@ -84,7 +86,7 @@ export function projectsForbidden(
   });
 }
 
-export function projectsNotFound(locale: CountryLanguage): ResponseType<never> {
+export function projectsNotFound(locale: CountryLanguage): ErrorResponseType {
   const { t } = scopedTranslation.scopedT(locale);
   return fail({
     message: t("errors.notFound.description"),
@@ -180,7 +182,11 @@ async function authorizeRow<TRow extends { companyId: string }>(
   reader: ProjectsReader,
 ): Promise<ResponseType<{ row: TRow; member: CompanyMember }>> {
   if (!row) {
-    return projectsNotFound(locale);
+    return withRouteFailureSource(
+      projectsNotFound(locale),
+      "handler-result",
+      "projects-record-missing",
+    );
   }
   const member = await requireProjectsMember(
     userId,
@@ -192,7 +198,11 @@ async function authorizeRow<TRow extends { companyId: string }>(
   );
   if (!member.success) {
     return member.errorType === ErrorResponseTypes.FORBIDDEN
-      ? projectsNotFound(locale)
+      ? withRouteFailureSource(
+          projectsNotFound(locale),
+          "handler-result",
+          "projects-record-company-access-denied",
+        )
       : member;
   }
   return success({ row, member: member.data });
