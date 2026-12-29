@@ -15,6 +15,7 @@ import { scopedTranslation as exportTranslation } from "../reports/journal-expor
 import { prepareAtlasCompany } from "../tests/atlas-workflow-fixture";
 import postDefinition from "./[entryId]/post/definition";
 import reverseDefinition from "./[entryId]/reverse/definition";
+import { scopedTranslation as correctionTranslation } from "./correction/i18n";
 import createDefinition from "./create/definition";
 import { readableEntryText } from "./shared/entry-text";
 
@@ -219,7 +220,7 @@ describe("Manual journal operator journey", () => {
 
       await fixtures.goto(entryPath, locale);
       await assertPostedView();
-      await button(t("journalEntryGet.widget.reverseButton")).click();
+      await button(correctionTranslation.scopedT(locale).t("reverseOnly")).click();
       const reversed = await capture(reverseDefinition.POST, () =>
         submit.click(),
       );

@@ -844,7 +844,7 @@ export function CoaJournalCreateWidget({
         )}
         {!balanced && (
           <Div aria-live="polite">
-            {!invalidAmounts && difference !== BigInt(0) ? (
+            {!firstNeed && !invalidAmounts && difference !== BigInt(0) ? (
               <Span className="text-sm font-medium text-destructive">
                 {t(missingSide)}:{" "}
                 {subcentDifference
@@ -854,7 +854,13 @@ export function CoaJournalCreateWidget({
                   : t("journalCreate.widget.offBy", { amount: residual })}
               </Span>
             ) : (
-              <Span className="text-sm text-muted-foreground">
+              <Span
+                className={
+                  form.formState.submitCount > 0
+                    ? "text-sm font-medium text-destructive"
+                    : "text-sm text-muted-foreground"
+                }
+              >
                 {firstNeed ?? t("journalCreate.widget.incomplete")}
               </Span>
             )}

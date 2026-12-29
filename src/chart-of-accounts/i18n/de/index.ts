@@ -391,7 +391,8 @@ export const translations: typeof enTranslations = {
     },
     title: "Buchung erstellen",
     titleShort: "Neue Buchung",
-    description: "Manuelle doppelte Buchführung. Soll muss Haben entsprechen.",
+    description:
+      "Für Buchungen mit mehreren Konten. Beide Seiten müssen gleich hoch sein.",
     companyId: {
       label: "Unternehmen",
       description: "Das Unternehmen für diese Buchung",
@@ -465,7 +466,7 @@ export const translations: typeof enTranslations = {
     title: "Buchung stornieren",
     titleShort: "Stornieren",
     description:
-      "Erstellt eine Gegenbuchung mit gespiegelten Soll- und Haben-Beträgen.",
+      "Hebt die Buchung mit einer Gegenbuchung auf. Beide bleiben sichtbar und verknüpft.",
     entryId: {
       label: "Buchungs-ID",
       description: "Die zu stornierende Buchung",

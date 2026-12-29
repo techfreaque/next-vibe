@@ -392,7 +392,7 @@ export const translations: typeof enTranslations = {
     title: "Créer une écriture",
     titleShort: "Nouvelle écriture",
     description:
-      "Saisissez une écriture manuelle en partie double. Le total des débits doit égaler le total des crédits.",
+      "Pour les écritures à plusieurs comptes. Les deux côtés doivent être égaux.",
     companyId: {
       label: "Entreprise",
       description: "L'entreprise concernée par cette écriture",
@@ -472,7 +472,7 @@ export const translations: typeof enTranslations = {
     title: "Contre-passer l'écriture",
     titleShort: "Contre-passer",
     description:
-      "Crée une écriture de contre-passation qui inverse tous les débits et crédits. Liée à l'écriture d'origine via reversalOfId.",
+      "Annule l'écriture par une écriture inverse. Les deux restent visibles et liées.",
     entryId: {
       label: "ID de l'écriture",
       description: "L'écriture comptabilisée à contre-passer",

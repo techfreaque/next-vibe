@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
     title: "Crear asiento contable",
     titleShort: "Nuevo asiento contable",
     description:
-      "Crea un asiento manual de partida doble. Los totales del debe y del haber deben coincidir.",
+      "Para asientos con varias cuentas. Los dos lados deben sumar lo mismo.",
     companyId: {
       label: "Empresa",
       description: "Empresa a la que corresponde este asiento",
@@ -474,7 +474,7 @@ export const translations: typeof enTranslations = {
     title: "Anular asiento",
     titleShort: "Anular",
     description:
-      "Crea un asiento de anulación con el debe y el haber intercambiados y vincúlalo al asiento original.",
+      "Anula el asiento con otro contrario. Los dos siguen visibles y enlazados.",
     entryId: {
       label: "ID del asiento",
       description: "Asiento contabilizado que quieres anular",

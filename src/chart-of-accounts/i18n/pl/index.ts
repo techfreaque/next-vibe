@@ -385,7 +385,7 @@ export const translations: typeof enTranslations = {
     title: "Utwórz zapis dziennika",
     titleShort: "Nowy zapis",
     description:
-      "Ręczny zapis podwójnego zapisu. Suma debetów musi być równa sumie kredytów.",
+      "Dla zapisów na kilku kontach. Obie strony muszą się zgadzać co do kwoty.",
     companyId: {
       label: "Firma",
       description: "Firma dla tego zapisu",
@@ -458,7 +458,7 @@ export const translations: typeof enTranslations = {
     title: "Stornuj zapis",
     titleShort: "Stornuj",
     description:
-      "Utwórz zapis stornujący ze zwierciadlanymi debetami i kredytami.",
+      "Cofa zapis przeciwnym zapisem. Oba pozostają widoczne i połączone.",
     entryId: {
       label: "ID zapisu",
       description: "Zaksięgowany zapis do stornowania",

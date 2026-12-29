@@ -388,7 +388,7 @@ export const translations: typeof enTranslations = {
     title: "Buat entri jurnal",
     titleShort: "Entri baru",
     description:
-      "Buat entri jurnal berpasangan secara manual. Total debit dan kredit harus sama.",
+      "Untuk entri dengan beberapa akun. Kedua sisi harus sama besar.",
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan yang terkait dengan entri jurnal ini",
@@ -466,7 +466,7 @@ export const translations: typeof enTranslations = {
     title: "Balik entri jurnal",
     titleShort: "Balik entri",
     description:
-      "Buat entri pembalik dengan menukar posisi debit dan kredit di semua baris. Entri ini tertaut ke entri asal melalui reversalOfId.",
+      "Membatalkan entri dengan entri kebalikannya. Keduanya tetap terlihat dan tertaut.",
     entryId: {
       label: "ID entri",
       description: "Entri yang sudah diposting dan akan dibalik",

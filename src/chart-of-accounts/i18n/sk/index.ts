@@ -398,7 +398,7 @@ export const translations: typeof enTranslations = {
     title: "Vytvoriť účtovný zápis",
     titleShort: "Nový zápis",
     description:
-      "Vytvorte účtovný zápis. Súčet na strane Má dať sa musí rovnať súčtu na strane Dal.",
+      "Pre zápisy na viacerých účtoch. Obe strany musia byť rovnaké.",
     companyId: {
       label: "Firma",
       description: "Firma, v ktorej sa zápis zaúčtuje",
@@ -477,7 +477,7 @@ export const translations: typeof enTranslations = {
     title: "Stornovať účtovný zápis",
     titleShort: "Stornovať",
     description:
-      "Vytvorte stornovací zápis s opačnými stranami Má dať a Dal. Zachová sa väzba na pôvodný zápis.",
+      "Zruší zápis opačným zápisom. Oba zostanú viditeľné a prepojené.",
     entryId: {
       label: "ID zápisu",
       description: "Zaúčtovaný zápis, ktorý chcete stornovať",

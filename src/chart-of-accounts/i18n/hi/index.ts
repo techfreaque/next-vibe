@@ -371,8 +371,7 @@ export const translations: typeof enTranslations = {
     },
     title: "जर्नल एंट्री बनाएँ",
     titleShort: "नई एंट्री",
-    description:
-      "मैन्युअल डबल-एंट्री जर्नल बनाएँ। कुल डेबिट कुल क्रेडिट के बराबर होना चाहिए।",
+    description: "कई खातों वाली एंट्री के लिए। दोनों तरफ़ की रकम बराबर होनी चाहिए।",
     companyId: {
       label: "कंपनी",
       description: "इस जर्नल एंट्री की कंपनी",
@@ -445,7 +444,7 @@ export const translations: typeof enTranslations = {
     title: "जर्नल एंट्री रिवर्स करें",
     titleShort: "रिवर्स करें",
     description:
-      "एक रिवर्सल एंट्री बनाएँ जो सभी डेबिट और क्रेडिट का आईना हो। reversalOfId से वापस जुड़ती है।",
+      "उलटी एंट्री से यह एंट्री रद्द होती है। दोनों दिखती रहती हैं और आपस में जुड़ी रहती हैं।",
     entryId: {
       label: "एंट्री ID",
       description: "रिवर्स करने वाली पोस्ट की हुई एंट्री",

@@ -394,7 +394,7 @@ export const translations: typeof enTranslations = {
     title: "Crea registrazione contabile",
     titleShort: "Nuova registrazione contabile",
     description:
-      "Crea una scrittura manuale in partita doppia. I totali del dare e dell’avere devono coincidere.",
+      "Per scritture su più conti. I due lati devono avere lo stesso totale.",
     companyId: {
       label: "Azienda",
       description: "Azienda a cui appartiene questa scrittura",
@@ -473,7 +473,7 @@ export const translations: typeof enTranslations = {
     title: "Storna scrittura contabile",
     titleShort: "Storna",
     description:
-      "Crea una registrazione di storno con dare e avere invertiti e collegala alla registrazione originaria.",
+      "Annulla la scrittura con una contraria. Entrambe restano visibili e collegate.",
     entryId: {
       label: "ID della registrazione",
       description: "Registrazione contabilizzata da stornare",

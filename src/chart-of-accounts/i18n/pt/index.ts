@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
     title: "Criar lançamento contábil",
     titleShort: "Novo lançamento",
     description:
-      "Faça um lançamento manual pelo método das partidas dobradas. O total de débitos deve ser igual ao total de créditos.",
+      "Para lançamentos com várias contas. Os dois lados precisam ter o mesmo total.",
     companyId: {
       label: "Empresa",
       description: "Empresa deste lançamento contábil",
@@ -469,7 +469,7 @@ export const translations: typeof enTranslations = {
     title: "Estornar lançamento contábil",
     titleShort: "Estornar",
     description:
-      "Crie um estorno que inverte os débitos e créditos. O campo reversalOfId vincula o estorno ao lançamento original.",
+      "Anula o lançamento com outro inverso. Os dois continuam visíveis e ligados.",
     entryId: {
       label: "ID do lançamento",
       description: "Lançamento contabilizado que você quer estornar",

@@ -172,7 +172,7 @@ describe("category landing primary actions", () => {
             alias: "companies_companyId_onboard_POST",
           },
           { name: "Fixture no period", alias: "coa-period-create" },
-          { name: "Fixture ready books", alias: "coa-journal-create" },
+          { name: "Fixture ready books", alias: "coa-expense-record" },
         ] as const;
         const empty = await prepareAtlasCompany(fixture, states[0].name);
         const needsPeriod = await prepareAtlasCompany(fixture, states[1].name);
@@ -333,7 +333,7 @@ describe("category landing primary actions", () => {
               readyForShot,
             );
           }
-          if (alias === "coa-journal-create") {
+          if (alias === "coa-expense-record") {
             await action.click();
             await page.waitForURL((url) =>
               url.pathname.endsWith(`/tools/${alias}`),

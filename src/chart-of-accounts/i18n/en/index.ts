@@ -375,7 +375,7 @@ export const translations = {
     title: "Create journal entry",
     titleShort: "New Entry",
     description:
-      "Create a manual double-entry journal. Total debits must equal total credits.",
+      "For entries with several accounts. Both sides must add up to the same amount.",
     companyId: {
       label: "Company",
       description: "The company for this journal entry",
@@ -448,7 +448,7 @@ export const translations = {
     title: "Reverse Journal Entry",
     titleShort: "Reverse",
     description:
-      "Create a reversal entry that mirrors all debits and credits. Links back via reversalOfId.",
+      "Cancels the entry with an opposite one. Both stay visible and linked.",
     entryId: {
       label: "Entry ID",
       description: "The posted entry to reverse",
