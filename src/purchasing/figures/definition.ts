@@ -93,6 +93,10 @@ const { GET } = createEndpoint({
       upcomingDeliveries: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.upcomingDeliveries.label",
       }),
+      supplierReliability: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.supplierReliability.label",
+        description: "get.figures.supplierReliability.description",
+      }),
     },
   }),
 

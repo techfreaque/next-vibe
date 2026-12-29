@@ -55,6 +55,11 @@ export const translations: typeof enTranslations = {
       upcomingDeliveries: {
         label: "Anstehende Lieferungen",
       },
+      supplierReliability: {
+        label: "Zuverlässigkeit der Lieferanten",
+        description:
+          "Pünktliche und vollständige Lieferungen der letzten 12 Monate, die schwächsten zuerst",
+      },
     },
     payments: {
       one: "1 Zahlung",

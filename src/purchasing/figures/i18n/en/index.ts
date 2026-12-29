@@ -51,6 +51,11 @@ export const translations = {
       upcomingDeliveries: {
         label: "Upcoming deliveries",
       },
+      supplierReliability: {
+        label: "Supplier reliability",
+        description:
+          "On time and complete deliveries of the last 12 months, weakest first",
+      },
     },
     payments: {
       one: "1 payment",

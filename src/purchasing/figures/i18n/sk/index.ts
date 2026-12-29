@@ -54,6 +54,11 @@ export const translations: typeof enTranslations = {
       upcomingDeliveries: {
         label: "Najbližšie dodávky",
       },
+      supplierReliability: {
+        label: "Spoľahlivosť dodávateľov",
+        description:
+          "Dodávky načas a kompletné za posledných 12 mesiacov, najslabší ako prví",
+      },
     },
     payments: {
       one: "1 platba",

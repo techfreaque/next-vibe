@@ -35,7 +35,10 @@ import {
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
 import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
-import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
+import type {
+  SenseColumn,
+  SenseLink,
+} from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -48,6 +51,10 @@ import { purchaseOrderLines, purchaseOrders } from "../db";
 import { PurchaseOrderStatus } from "../enum";
 import { scopedTranslation as purchasingTranslation } from "../i18n";
 import { PURCHASING_ORDERS_ALIAS } from "../order/list/constants";
+import { VendorRating } from "../sourcing/enum";
+import { scopedTranslation as sourcingTranslation } from "../sourcing/i18n";
+import type { VendorPerformanceResponse } from "../sourcing/vendor-performance/definition";
+import { VendorPerformanceRepository } from "../sourcing/vendor-performance/repository";
 import { PURCHASING_VENDORS_ALIAS } from "../vendor/list/constants";
 import { loadVendorSpend, type VendorSpendSummary } from "../vendor/spend";
 import { moneySortValue } from "../vendor/spend-display";
@@ -120,6 +127,7 @@ export class PurchasingFiguresRepository {
         activeSuppliers,
         openOrderValue,
         upcomingDeliveries,
+        reliability,
       ] = await Promise.all([
         wants("paidToSuppliers", "paymentsWithoutBill", "topSuppliers")
           ? readSpend(scope, wants("topSuppliers"))
@@ -135,13 +143,20 @@ export class PurchasingFiguresRepository {
         wants("activeSuppliers") ? readActiveSuppliers(scope) : undefined,
         wants("openOrderValue") ? readOpenOrderValue(scope) : undefined,
         wants("upcomingDeliveries") ? readUpcomingDeliveries(scope) : undefined,
+        wants("supplierReliability")
+          ? readReliability(scope, userId, logger)
+          : success(undefined),
       ]);
+      if (!reliability.success) {
+        return reliability;
+      }
       return success({
         ...spend,
         ...orders,
         activeSuppliers,
         openOrderValue,
         upcomingDeliveries,
+        supplierReliability: reliability.data,
       });
     } catch (error) {
       logger.error("Failed to read purchasing figures", parseError(error));
@@ -487,4 +502,73 @@ async function readUpcomingDeliveries(
       };
     }),
   };
+}
+
+/** The supplier rating as a table, the least reliable first. */
+async function readReliability(
+  { companyId, locale, t }: Scope,
+  userId: string,
+  logger: EndpointLogger,
+): Promise<ResponseType<Figures["supplierReliability"]>> {
+  const report = await VendorPerformanceRepository.evaluate(
+    { companyId },
+    userId,
+    logger,
+    locale,
+  );
+  if (!report.success) {
+    return report;
+  }
+  const { t: sourcingT } = sourcingTranslation.scopedT(locale);
+  const rated = report.data.vendors
+    .filter(({ orders }) => orders > 0)
+    .toSorted((a, b) => (a.score ?? 0) - (b.score ?? 0));
+  const share = (id: "onTimeRate" | "fillRate"): SenseColumn => ({
+    id,
+    type: "number",
+    nullable: true,
+    label: sourcingT(`fields.${id}`),
+    unit: { kind: "ratio" },
+  });
+  return success({
+    kind: "groups",
+    columns: [
+      textColumn("supplier", t("get.columns.supplier")),
+      share("onTimeRate"),
+      share("fillRate"),
+      statusColumn("rating", sourcingT("fields.rating")),
+    ],
+    rows: rated.slice(0, TOP_LIMIT).map((row) => ({
+      key: row.vendorId,
+      cells: {
+        supplier: row.vendorName,
+        onTimeRate: row.onTimeRate,
+        fillRate: row.fillRate,
+        rating: sourcingT(row.rating),
+      },
+      tone: ratingTone(row.rating),
+    })),
+    filteredTotal: rated.length,
+    nextCursor: null,
+    link: {
+      tool: "purchasing-vendor-performance",
+      label: sourcingT("performance.title"),
+      data: { companyId },
+    },
+  });
+}
+
+function ratingTone(
+  rating: VendorPerformanceResponse["vendors"][number]["rating"],
+): SupplierRow["tone"] {
+  switch (rating) {
+    case VendorRating.GOOD:
+      return "good";
+    case VendorRating.WATCH:
+      return "warning";
+    case VendorRating.AT_RISK:
+      return "critical";
+    default:
+      return undefined;
+  }
 }

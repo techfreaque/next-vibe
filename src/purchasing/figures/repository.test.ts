@@ -63,7 +63,21 @@ const read = async (companyId: string) => {
   const { PurchasingFiguresRepository } = await import("./repository");
   return PurchasingFiguresRepository.read(
     viewer,
-    { companyId },
+    {
+      companyId,
+      figures: [
+        "paidToSuppliers",
+        "paymentsWithoutBill",
+        "topSuppliers",
+        "draftOrders",
+        "confirmedOrders",
+        "ordersToReceive",
+        "lateDeliveries",
+        "activeSuppliers",
+        "openOrderValue",
+        "upcomingDeliveries",
+      ],
+    },
     logger,
     defaultLocale,
   );

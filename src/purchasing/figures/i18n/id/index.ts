@@ -54,6 +54,11 @@ export const translations: typeof enTranslations = {
       upcomingDeliveries: {
         label: "Pengiriman mendatang",
       },
+      supplierReliability: {
+        label: "Keandalan pemasok",
+        description:
+          "Pengiriman tepat waktu dan lengkap 12 bulan terakhir, yang terlemah dulu",
+      },
     },
     payments: {
       one: "1 pembayaran",
