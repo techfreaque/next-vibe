@@ -192,5 +192,6 @@ EXPOSE 3000 4000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Start the application using vibe CLI (skipPre=true by default: migrations ran at build time)
+# Start checks migrations against the target database and records completed seeds
+# for this container so a reboot can reuse them.
 CMD ["bun", "src/vibe/platforms/cli/vibe-runtime.ts", "start"]

@@ -11,6 +11,7 @@ import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
@@ -89,8 +90,13 @@ import {
   stallTimerOccurrence,
 } from "../../../tasks/watchdog/phase-profiler";
 import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watchdog/registry";
-import { NEXT_PROFILE_DIR, TANSTACK_BUILD_DIR } from "../../../working-paths";
+import {
+  IS_IMAGE_LAYOUT,
+  NEXT_PROFILE_DIR,
+  TANSTACK_BUILD_DIR,
+} from "../../../working-paths";
 import { ServerFramework } from "../enum";
+import { healthRevisionSchema } from "../health/constants";
 import {
   buildSupervisedChildEnv,
   BUN_RAM_SIZE_ENV,
@@ -1612,7 +1618,16 @@ export class ServerStartRepository {
       if (runSeed) {
         const { SeedRepository } =
           await import("../../../database/seed/repository");
-        await SeedRepository.seed("prod", logger);
+        const revision = IS_IMAGE_LAYOUT
+          ? await readFile(".vibe-image-revision", "utf8").catch(
+              () => undefined,
+            )
+          : undefined;
+        await SeedRepository.seedAtStartup(
+          healthRevisionSchema.safeParse(revision?.trim()).data,
+          migrateResult.data.migrationsRun > 0,
+          logger,
+        );
       } else {
         logger.vibe(formatSkip("Database seeding skipped"));
       }

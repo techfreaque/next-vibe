@@ -32,7 +32,10 @@ const seedRegistry: Record<string, EnvironmentSeeds> = {};
 /**
  * Load all seed modules using the generated index
  */
-async function loadSeedModules(logger: EndpointLogger): Promise<void> {
+async function loadSeedModules(
+  logger: EndpointLogger,
+  incomplete?: () => void,
+): Promise<void> {
   const moduleNames = getAllSeedModuleNames();
 
   // Load each seed module dynamically
@@ -44,9 +47,11 @@ async function loadSeedModules(logger: EndpointLogger): Promise<void> {
         // Register the seed module
         seedRegistry[moduleName] = seedModule;
       } else {
+        incomplete?.();
         logger.warn(`⚠️  Seed module ${moduleName} returned null`);
       }
     } catch (error) {
+      incomplete?.();
       logger.warn(
         `⚠️  Seed module ${moduleName} skipped (missing config):`,
         parseError(error),
@@ -64,11 +69,12 @@ async function runSeeds(
   environment: SeedEnvironment,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  incomplete?: () => void,
 ): Promise<void> {
   const startTime = Date.now();
 
   // Load seed modules from generated index
-  await loadSeedModules(logger);
+  await loadSeedModules(logger, incomplete);
 
   // Sort modules by priority (higher priority runs first)
   const sortedModules = Object.entries(seedRegistry).toSorted(
@@ -95,6 +101,7 @@ async function runSeeds(
           throw error;
         }
       } else {
+        incomplete?.();
         logger.warn(`No seed function found for ${moduleId}`);
       }
     }
@@ -117,6 +124,7 @@ export async function seedDatabase(
   logger: EndpointLogger,
   locale: CountryLanguage,
   t?: SeedT,
+  incomplete?: () => void,
 ): Promise<ResponseType<void>> {
   if (coreEnv.NODE_ENV === Environment.PRODUCTION && environment !== "prod") {
     logger.warn("Development and test seeds are disabled in production", {
@@ -130,7 +138,7 @@ export async function seedDatabase(
   }
 
   try {
-    await runSeeds(environment, logger, locale);
+    await runSeeds(environment, logger, locale, incomplete);
     return success(undefined);
   } catch (error) {
     logger.error("❌ Error seeding database:", parseError(error));

@@ -3,6 +3,8 @@
  * Handles run database seeds operations
  */
 
+import { drizzle } from "drizzle-orm/node-postgres";
+
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
@@ -12,11 +14,15 @@ import {
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
+import { TEMP_DIR } from "../../working-paths";
+import { databaseEnv, usesPglite } from "../env";
+import { createStandardPool } from "../pool";
 import type { SeedRequestOutput, SeedResponseOutput } from "./definition";
 import type { SeedT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import type { SeedEnvironment } from "./seed-manager";
 import { seedDatabase } from "./seed-manager";
+import { runStartupSeeds } from "./startup-receipt";
 
 /**
  * Run database seeds Repository
@@ -26,13 +32,20 @@ export class SeedRepository {
     environment: SeedEnvironment,
     t: SeedT,
     logger: EndpointLogger,
+    incomplete?: () => void,
   ): Promise<ResponseType<SeedResponseOutput>> {
     const startTime = Date.now();
 
     try {
       logger.debug(`🌱 Starting database seeding (${environment})...`);
 
-      const seeded = await seedDatabase(environment, logger, defaultLocale, t);
+      const seeded = await seedDatabase(
+        environment,
+        logger,
+        defaultLocale,
+        t,
+        incomplete,
+      );
       if (!seeded.success) {
         return seeded;
       }
@@ -79,5 +92,39 @@ export class SeedRepository {
   ): Promise<ResponseType<SeedResponseOutput>> {
     const { t } = scopedTranslation.scopedT(defaultLocale);
     return SeedRepository.runSeed(environment, t, logger);
+  }
+
+  static async seedAtStartup(
+    revision: string | undefined,
+    migrationsApplied: boolean,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    if (!revision || usesPglite()) {
+      await SeedRepository.seed("prod", logger);
+      return;
+    }
+
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const receiptPool = createStandardPool({
+      connectionString: databaseEnv.DATABASE_URL,
+      max: 2,
+      applicationName: "vibe-startup-seeds",
+      statementTimeoutMs: 0,
+      queryTimeoutMs: 0,
+    });
+    try {
+      await runStartupSeeds(
+        drizzle(receiptPool),
+        `${TEMP_DIR}/production-seed-receipt`,
+        revision,
+        migrationsApplied,
+        logger,
+        async (seedLogger, incomplete) =>
+          (await SeedRepository.runSeed("prod", t, seedLogger, incomplete))
+            .success,
+      );
+    } finally {
+      await receiptPool.end();
+    }
   }
 }
