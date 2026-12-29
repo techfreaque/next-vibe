@@ -22,7 +22,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { History } from "next-vibe/ui/components/icons/History";
@@ -42,9 +41,6 @@ import { useCarriedRules } from "../use-carried-rules";
 import type { Place } from "../workspace-types";
 import { CorrectInPlace, type Correction } from "./correct-in-place";
 import { DREAM, NightBrief, openQuestions, reportOf } from "./night-details";
-
-/** Protected files in view before "Show all", in a single column. */
-const GUARDED_ON_PHONE = 3;
 
 /** Who may change a file, as its row says it. */
 const GUARD_LABELS = {
@@ -66,6 +62,7 @@ export function OverviewView({
   logger,
   onOpen,
   onNewFile,
+  onStarter,
   onEdit,
   correction,
   corrected,
@@ -78,6 +75,8 @@ export function OverviewView({
   onOpen: (place: Place) => void;
   /** Ask for a name and make a file in this folder. */
   onNewFile: (folder: string) => void;
+  /** Make a memory of this name and write it. */
+  onStarter: (name: string) => void;
   /** Correct a note right here. */
   onEdit: (path: string) => void;
   /** The note that is being corrected. */
@@ -99,7 +98,7 @@ export function OverviewView({
   const dream = useEndpoint(dreamDefinitions, DREAM, logger, user).read;
   const opener = useFileOpener();
   const [nightOpen, setNightOpen] = useState(false);
-  const [allGuarded, setAllGuarded] = useState(false);
+  const [guardedOpen, setGuardedOpen] = useState(false);
   const nameOf = (path: string): string =>
     opener?.nameOf(path) ?? readableFileName(path, locale);
   const lastRun = dream?.data?.last;
@@ -110,7 +109,7 @@ export function OverviewView({
   const number = new Intl.NumberFormat(stableIntlLocale(locale));
 
   // Without waiting for the receipt the sections below it would jump.
-  if (!data || !dream?.response) {
+  if (!data || (!dream?.response && connected)) {
     return response?.success === false || !connected ? (
       <EmptyBlock
         title={t("start.failed")}
@@ -220,8 +219,9 @@ export function OverviewView({
         </Div>
 
         {isNew ? null : (
-          // One column has no place beside the memories: it is one press away.
-          <Div className="flex flex-col divide-y rounded-lg border @4xl:hidden">
+          // One column has no place beside the memories: one line each, so that
+          // the first memory is in view too.
+          <Div className="flex flex-col divide-y rounded-lg border empty:hidden @4xl:hidden">
             {lastRun ? (
               <CardRow
                 label={night}
@@ -233,11 +233,6 @@ export function OverviewView({
                       )
                     : null
                 }
-                detail={
-                  report && typeof lastRun.text === "string"
-                    ? lastRun.text
-                    : undefined
-                }
                 open={report ? undefined : nightOpen}
                 onClick={() =>
                   report ? openFile(report) : setNightOpen(!nightOpen)
@@ -246,28 +241,21 @@ export function OverviewView({
                 {receipt}
               </CardRow>
             ) : null}
-            <Div className="flex flex-col px-3 py-2">
-              <H3 className="m-0 text-sm font-medium tracking-normal">
-                {t("start.guarded")}
-              </H3>
-              {guarded.slice(0, allGuarded ? undefined : GUARDED_ON_PHONE)}
-              {!allGuarded && guarded.length > GUARDED_ON_PHONE ? (
-                <Button
-                  type="button"
-                  variant="link"
-                  size="unset"
-                  onClick={() => setAllGuarded(true)}
-                  className="min-h-11 self-start text-sm"
-                >
-                  {t("start.all", { count: number.format(guarded.length) })}
-                </Button>
-              ) : null}
-            </Div>
-            <CardRow
-              label={t("start.changes")}
-              value={null}
-              onClick={() => onOpen({ view: "changes" })}
-            />
+            {data.guarded.length > 0 ? (
+              <CardRow
+                label={t("start.guarded")}
+                value={null}
+                detail={data.guarded
+                  .map(({ path, isFolder }) =>
+                    isFolder ? cortexFolderName(path, locale) : nameOf(path),
+                  )
+                  .join(", ")}
+                open={guardedOpen}
+                onClick={() => setGuardedOpen(!guardedOpen)}
+              >
+                {guarded}
+              </CardRow>
+            ) : null}
           </Div>
         )}
 
@@ -279,20 +267,41 @@ export function OverviewView({
         >
           <Div className="flex min-w-0 flex-col gap-8">
             {isNew ? (
-              <Div className="rounded-lg border">
-                <EmptyBlock
-                  icon={<Brain className="h-8 w-8" />}
-                  title={t("start.nothingTitle")}
-                  message={t("start.nothingText")}
-                  action={{
-                    label: t("start.add"),
-                    onClick: () => onNewFile(MEMORIES_PREFIX),
-                  }}
-                  className="pb-2"
-                />
-                <P className="m-0 px-6 pb-8 text-center text-xs text-muted-foreground">
-                  {t("start.nothingLater")}
-                </P>
+              <Div className="flex flex-col gap-5 rounded-lg border p-6">
+                <Div className="flex flex-col gap-1">
+                  <H3 className="m-0 text-lg font-semibold tracking-tight">
+                    {t("start.nothingTitle")}
+                  </H3>
+                  <P className="m-0 text-sm text-muted-foreground">
+                    {t("start.nothingText")}
+                  </P>
+                </Div>
+                <Div className="flex flex-col gap-2">
+                  <Span className="text-sm font-medium">
+                    {t("start.starters")}
+                  </Span>
+                  <Div className="flex flex-col divide-y rounded-lg border">
+                    {(["me", "answers", "work"] as const).map((starter) => (
+                      <CardRow
+                        key={starter}
+                        label={t(`start.starter.${starter}`)}
+                        value={null}
+                        detail={t(`start.starter.${starter}Hint`)}
+                        onClick={() => onStarter(t(`start.starter.${starter}`))}
+                      />
+                    ))}
+                  </Div>
+                </Div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => onNewFile(MEMORIES_PREFIX)}
+                >
+                  <Plus className="h-4 w-4" />
+                  {t("start.addOther")}
+                </Button>
               </Div>
             ) : (
               <Div className="flex flex-col gap-6">
@@ -407,6 +416,15 @@ export function OverviewView({
                   ))
                 )}
               </Section>
+            )}
+            {isNew ? null : (
+              <Div className="rounded-lg border @4xl:hidden">
+                <CardRow
+                  label={t("start.changes")}
+                  value={null}
+                  onClick={() => onOpen({ view: "changes" })}
+                />
+              </Div>
             )}
           </Div>
 
@@ -588,7 +606,7 @@ function LineButton({
       <Span className="min-w-0 flex-1 truncate">{label}</Span>
       <Span
         className={cn(
-          "shrink-0 text-xs",
+          "shrink-0 text-sm",
           warn ? "text-destructive" : "text-muted-foreground",
         )}
       >

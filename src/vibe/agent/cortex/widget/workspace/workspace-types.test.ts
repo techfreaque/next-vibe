@@ -4,6 +4,7 @@ import { typedFileName, typedFolderName } from "./entry/entry-name";
 import { canEditFormatted, splitHeader } from "./file/file-content";
 import { realHref } from "./entry/real-href";
 import {
+  findLoaded,
   type CortexEntry,
   type Place,
   placeFromSearch,
@@ -152,5 +153,33 @@ describe("a file that is not there", () => {
       similarPaths("/documents/projects/moving-plan.md", paths, "en-US"),
     ).toEqual([paths[1], paths[2]]);
     expect(similarPaths("/documents/recipes.md", paths, "en-US")).toEqual([]);
+  });
+});
+
+describe("what the search box offers while somebody types", () => {
+  const files = [
+    {
+      path: "/memories/a.md",
+      name: "Projects",
+      isFolder: false,
+      text: "The website goes live in February. Moving the flat to Graz in March",
+    },
+    { path: "/documents/graz.md", name: "Graz", isFolder: false },
+    { path: "/documents/b.md", name: "Recipes", isFolder: false, text: "Rice" },
+  ];
+
+  it("names first, then texts with the words around the hit", () => {
+    const found = findLoaded("graz", files, "en-US");
+    expect(found.map(({ path }) => path)).toEqual([
+      "/documents/graz.md",
+      "/memories/a.md",
+    ]);
+    expect(found[0]?.around).toBeUndefined();
+    expect(found[1]?.around).toStartWith("… ");
+    expect(found[1]?.around).toContain("to Graz in March");
+  });
+
+  it("nothing for an empty box", () => {
+    expect(findLoaded(" ", files, "en-US")).toEqual([]);
   });
 });

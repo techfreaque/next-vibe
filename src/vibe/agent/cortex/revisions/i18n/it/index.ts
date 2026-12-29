@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
     fileGone:
       "Questo file non esiste più. Ripristinando una versione viene ricreato.",
     current: "Attuale",
+    renamed: "Cambio di nome",
     byAi: "Modificato dall'IA",
     byUser: "Modificato da te",
     byBackground: "Modificato dalla tua IA di sua iniziativa",

@@ -73,7 +73,7 @@ export function FileRow({
       lastChange={file.lastChange}
       updatedAt={file.updatedAt}
       locale={locale}
-      className="text-xs text-muted-foreground"
+      className="text-sm text-muted-foreground"
     />
   );
   const excerpt =

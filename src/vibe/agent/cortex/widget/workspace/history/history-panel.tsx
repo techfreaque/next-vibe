@@ -4,6 +4,10 @@ import { RelativeDate } from "next-vibe/agent/cortex/_shared/relative-date";
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "next-vibe/agent/cortex/revisions/constants";
 import revisionsDefinitions from "next-vibe/agent/cortex/revisions/definition";
 import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";
+import {
+  FromTo,
+  operationLabel,
+} from "next-vibe/agent/cortex/revisions/from-to";
 import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
 import { RestoreVersionButton } from "next-vibe/agent/cortex/revisions/restore/widget";
 import { CORTEX_REVISION_SOURCE_LABELS } from "next-vibe/agent/cortex/revisions/source-labels";
@@ -148,11 +152,16 @@ export function HistoryPanel({
                         {revision.operation ? (
                           <StatusPill
                             status={revision.operation}
-                            label={tr(revision.operation)}
+                            label={operationLabel(
+                              revision.operation,
+                              revision,
+                              tr,
+                            )}
                             variant="muted"
                           />
                         ) : null}
                       </Div>
+                      <FromTo change={revision} locale={locale} />
                     </Button>
                     {isSelected && inline ? (
                       <Div className="border-t p-3">
@@ -274,6 +283,7 @@ export function VersionDetail({
         locale={locale}
         removedLabel={t("history.now")}
         addedLabel={tr("widget.versionTitle", { date })}
+        nothingAfter={tr("widget.emptyContent")}
         emptyLabel={t("history.noDiff")}
         truncatedLabel={t("history.diffTruncated")}
       />

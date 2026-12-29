@@ -268,6 +268,7 @@ export const translations: typeof enTranslations = {
     fileGone:
       "File ini sudah tidak ada. Memulihkan sebuah versi akan membuatnya lagi.",
     current: "Sekarang",
+    renamed: "Diganti nama",
     byAi: "Diubah oleh AI",
     byUser: "Diubah oleh kamu",
     byBackground: "Diubah AI Anda atas inisiatif sendiri",

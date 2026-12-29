@@ -6,6 +6,8 @@ export const translations = {
   openFullPage: "Open full page",
   offline:
     "You are offline. You can read what is loaded. Changing, uploading and searching inside files wait for the connection.",
+  notLoaded: "This did not load",
+  waits: "It appears as soon as you are back online.",
   offlineDraft:
     "You are offline. What you write stays here until you can save it.",
   signIn: {
@@ -242,8 +244,16 @@ export const translations = {
     nothingTitle: "Your AI does not know you yet",
     nothingText:
       "It notes what matters while you chat. Or tell it something right now.",
-    nothingLater:
-      "Rules, protected files and recent changes appear here as soon as there are some.",
+    starters: "Good things to start with",
+    starter: {
+      me: "About me",
+      meHint: "What you are called, what you do, where you live",
+      answers: "How I want answers",
+      answersHint: "Short or detailed, formal or relaxed, in which language",
+      work: "What I am working on",
+      workHint: "Your project, its goal and what comes next",
+    },
+    addOther: "Something else",
     more: "Other memories",
     all: "Show all {{count}}",
     topicEmpty: "Nothing noted yet",

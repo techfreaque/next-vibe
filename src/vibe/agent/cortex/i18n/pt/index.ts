@@ -25,6 +25,7 @@ export const translations: typeof enTranslations = {
   },
   dream: {
     receipt: {
+      numbers: "O que foi lido e quanto custou",
       doubts: "Isso ainda está certo?",
       doubtsWhy: "Ficou, porque nas suas mensagens não havia nada sobre isso.",
       documents: "Documentos que você pediu para mudar",

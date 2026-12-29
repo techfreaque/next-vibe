@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
   openFullPage: "Abrir em página inteira",
   offline:
     "Você está sem conexão. Dá para ler o que já foi carregado. Mudar, enviar e buscar dentro dos arquivos só com a conexão de volta.",
+  notLoaded: "Isto não carregou",
+  waits: "Aparece assim que você voltar a ficar online.",
   offlineDraft:
     "Você está sem conexão. O que você escrever fica aqui até dar para salvar.",
   signIn: {
@@ -246,8 +248,17 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Sua IA ainda não conhece você",
     nothingText:
       "Ela anota o que importa enquanto vocês conversam. Ou conte algo agora mesmo.",
-    nothingLater:
-      "Regras, arquivos protegidos e as últimas mudanças aparecem aqui assim que houver alguma.",
+    starters: "Para começar",
+    starter: {
+      me: "Sobre mim",
+      meHint: "Seu nome, o que você faz, onde mora",
+      answers: "Como quero as respostas",
+      answersHint:
+        "Curtas ou detalhadas, formais ou descontraídas, em qual idioma",
+      work: "No que estou trabalhando",
+      workHint: "Seu projeto, o objetivo e o próximo passo",
+    },
+    addOther: "Outra coisa",
     more: "Outras memórias",
     all: "Ver tudo ({{count}})",
     topicEmpty: "Nada anotado ainda",

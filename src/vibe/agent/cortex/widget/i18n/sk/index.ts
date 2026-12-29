@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
   openFullPage: "Otvoriť na celej stránke",
   offline:
     "Ste offline. Načítané si môžete čítať. Zmeny, nahrávanie a hľadanie v súboroch pôjdu až s pripojením.",
+  notLoaded: "Toto sa nenačítalo",
+  waits: "Zobrazí sa, hneď ako budete znova online.",
   offlineDraft: "Ste offline. Čo napíšete, zostane tu, kým sa to nedá uložiť.",
   signIn: {
     title: "Tvoja AI si ťa zapamätá, keď ťa spozná.",
@@ -244,8 +246,17 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Vaša AI vás ešte nepozná",
     nothingText:
       "Zapisuje si dôležité veci, kým chatujete. Alebo jej hneď niečo povedzte.",
-    nothingLater:
-      "Pravidlá, chránené súbory a posledné zmeny sa tu objavia, hneď ako nejaké budú.",
+    starters: "Dobré na začiatok",
+    starter: {
+      me: "O mne",
+      meHint: "Ako sa voláte, čo robíte, kde žijete",
+      answers: "Aké odpovede chcem",
+      answersHint:
+        "Krátke alebo podrobné, formálne alebo uvoľnené, v akom jazyku",
+      work: "Na čom pracujem",
+      workHint: "Váš projekt, jeho cieľ a čo bude ďalej",
+    },
+    addOther: "Niečo iné",
     more: "Ďalšie spomienky",
     all: "Zobraziť všetko ({{count}})",
     topicEmpty: "Zatiaľ bez poznámok",

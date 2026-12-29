@@ -139,6 +139,17 @@ const { GET } = createEndpoint({
               enumOptions: CortexRevisionOperationOptions,
               schema: z.enum(CortexRevisionOperationDB).nullable(),
             }),
+            // Where the file was after this change, and before it if it moved.
+            path: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "response.path.content" as const,
+              schema: z.string(),
+            }),
+            previousPath: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "response.previousPath.content" as const,
+              schema: z.string().nullable(),
+            }),
             // Null when the version is too big to count lines in a list.
             added: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
@@ -225,6 +236,8 @@ const { GET } = createEndpoint({
             createdAt: "2026-04-17T15:05:00Z",
             source: CortexRevisionSource.USER,
             operation: CortexRevisionOperation.RESTORE,
+            path: "/memories/identity/name.md",
+            previousPath: null,
             added: 1,
             removed: 1,
             size: 42,
@@ -235,6 +248,8 @@ const { GET } = createEndpoint({
             createdAt: "2026-04-17T14:58:00Z",
             source: CortexRevisionSource.AI,
             operation: CortexRevisionOperation.EDIT,
+            path: "/memories/identity/name.md",
+            previousPath: null,
             added: 1,
             removed: 1,
             size: 41,

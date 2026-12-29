@@ -18,6 +18,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { type JSX, type ReactNode, useState } from "react";
 
+import { NeedsConnection } from "../needs-connection";
 import { VersionDetail } from "./history-panel";
 
 /** One object: a new one would ask again on every render. */
@@ -52,14 +53,16 @@ export function ChangesView({
     files.find(({ revisionId }) => revisionId === chosen) ?? files.at(0);
   const gone = shown !== undefined && opener?.isGone(shown.path) === true;
   const list = (
-    <EndpointsPage
-      endpoint={changesDefinitions}
-      endpointOptions={CHANGES}
-      platform={platform}
-      locale={locale}
-      user={user}
-      logger={logger}
-    />
+    <NeedsConnection loaded={changes !== undefined} locale={locale}>
+      <EndpointsPage
+        endpoint={changesDefinitions}
+        endpointOptions={CHANGES}
+        platform={platform}
+        locale={locale}
+        user={user}
+        logger={logger}
+      />
+    </NeedsConnection>
   );
   if (!wide || !opener) {
     return (

@@ -40,6 +40,7 @@ const cellsOf = (line: string): string[] =>
     .split("|")
     .slice(1, -1)
     .map((cell) => cell.replaceAll("**", "").trim());
+const isRemoved = ({ kind }: ShownRow): boolean => kind === "remove";
 const HEADER_LINE = /^(?:---|(?:pinned|priority|tags): .*)$/;
 
 /**
@@ -51,6 +52,7 @@ export function DiffView({
   locale,
   removedLabel,
   addedLabel,
+  nothingAfter,
   emptyLabel,
   truncatedLabel,
 }: {
@@ -59,6 +61,8 @@ export function DiffView({
   /** What the lines that go are called, and those that come. */
   removedLabel: string;
   addedLabel: string;
+  /** What stands there when every line goes. Else nobody sees what comes. */
+  nothingAfter?: string;
   emptyLabel: string;
   truncatedLabel: string;
 }): JSX.Element {
@@ -107,6 +111,14 @@ export function DiffView({
       },
     ];
   });
+  if (nothingAfter && rows.length > 0 && rows.every(isRemoved)) {
+    rows.push({
+      kind: "add",
+      text: nothingAfter,
+      oldLine: null,
+      newLine: null,
+    });
+  }
   const words = wordParts(rows);
   const said = (
     [

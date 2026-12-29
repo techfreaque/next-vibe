@@ -15,7 +15,7 @@ import { type JSX, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { EntryIcon } from "../entry/entry-icon";
 import {
-  findByName,
+  findLoaded,
   folderOf,
   type Named,
   type Place,
@@ -67,7 +67,7 @@ export function SearchBox({
 
   const wanted = query.trim();
   const found = useMemo(
-    () => findByName(query, names, locale).slice(0, MAX_NAMES),
+    () => findLoaded(query, names, locale).slice(0, MAX_NAMES),
     [names, query, locale],
   );
   const shown = open && wanted !== "" && !isAbove;
@@ -169,7 +169,7 @@ export function SearchBox({
           onMouseDown={(event) => event.preventDefault()}
           className="absolute inset-x-0 top-full z-50 mt-1 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg"
         >
-          {found.map(({ path, name, isFolder }, index) => (
+          {found.map(({ path, name, isFolder, around }, index) => (
             <Div
               key={path}
               id={`${listId}${index}`}
@@ -180,7 +180,16 @@ export function SearchBox({
               className={optionClass(index)}
             >
               <EntryIcon path={path} isFolder={isFolder} />
-              <Span className="truncate">{name}</Span>
+              <Span
+                className={cn("truncate", around && "max-w-[50%] shrink-0")}
+              >
+                {name}
+              </Span>
+              {around ? (
+                <Span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                  {around}
+                </Span>
+              ) : null}
               <Span className="ml-auto shrink-0 text-xs text-muted-foreground">
                 {cortexFolderName(folderOf(path), locale)}
               </Span>

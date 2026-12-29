@@ -252,7 +252,7 @@ export async function readRevisionFile(
 /** A listed revision. Texts above the size limit stay in the database. */
 export interface ListedCortexRevision extends Pick<
   CortexNodeRevision,
-  "id" | "createdAt" | "source" | "operation" | "previousPath"
+  "id" | "createdAt" | "source" | "operation" | "path" | "previousPath"
 > {
   /** Null when before and after together are larger than `maxTextBytes`. */
   beforeContent: string | null;
@@ -294,6 +294,7 @@ export async function listCortexRevisions(
       createdAt: cortexNodeRevisions.createdAt,
       source: cortexNodeRevisions.source,
       operation: cortexNodeRevisions.operation,
+      path: cortexNodeRevisions.path,
       previousPath: cortexNodeRevisions.previousPath,
       beforeContent: sql<
         string | null

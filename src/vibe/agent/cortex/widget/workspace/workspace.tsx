@@ -9,12 +9,12 @@ import {
   isOwnCortexPath,
   MEMORIES_PREFIX,
 } from "next-vibe/agent/cortex/_shared/roots";
+import dreamDefinitions from "next-vibe/agent/cortex/dream/definition";
 import listDefinitions from "next-vibe/agent/cortex/list/definition";
 import overviewDefinitions from "next-vibe/agent/cortex/list/overview/definition";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
 import { scopedTranslation as revisionsTranslation } from "next-vibe/agent/cortex/revisions/i18n";
-import trashDefinitions from "next-vibe/agent/cortex/revisions/trash/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import writeDefinitions from "next-vibe/agent/cortex/write/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -43,6 +43,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "next-vibe/ui/components/dropdown-menu";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
 import { FolderPlus } from "next-vibe/ui/components/icons/FolderPlus";
@@ -68,7 +69,7 @@ import { WidgetIsland } from "next-vibe/unified-ui/_shared/widget-island";
 import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
+import { WidgetErrorBoundary } from "next-vibe/unified-ui/renderers/web/ErrorBoundary";
 import {
   type JSX,
   type ReactNode,
@@ -96,6 +97,8 @@ import { FileView } from "./file/file-view";
 import { MoveDialog, NameDialog } from "./file-dialogs";
 import { FolderView } from "./folder/folder-view";
 import { ChangesView } from "./history/changes-view";
+import { TrashView } from "./history/trash-view";
+import { DREAM } from "./overview/night-details";
 import { OVERVIEW, OverviewView } from "./overview/overview-view";
 import { PlaceTitle } from "./place-title";
 import { SearchBox } from "./search/search-box";
@@ -221,6 +224,18 @@ export function CortexWorkspace(props: CortexWorkspaceProps): JSX.Element {
   );
 }
 
+/**
+ * The code of what is opened later. Loaded ahead: once the connection is gone
+ * it could not come any more.
+ */
+async function loadLaterViews(): Promise<void> {
+  // What does not come now is asked for again when it is opened.
+  await Promise.allSettled([
+    import("next-vibe/agent/cortex/revisions/changes/widget"),
+    import("next-vibe/agent/cortex/revisions/trash/widget"),
+  ]);
+}
+
 function Workspace({
   place,
   onPlace,
@@ -246,6 +261,13 @@ function Workspace({
   const wide = width >= SIDE_PANEL_FROM;
 
   const overview = useEndpoint(overviewDefinitions, OVERVIEW, logger, user);
+  // Asked for here, so that the overview is whole when it is opened offline.
+  useEndpoint(dreamDefinitions, DREAM, logger, user);
+  useEffect(() => {
+    void loadLaterViews();
+  }, []);
+  /** How often a view that failed was asked for again. */
+  const [attempt, setAttempt] = useState(0);
   const showChanges = useCallback(
     (): void => onPlace({ view: "changes" }),
     [onPlace],
@@ -438,30 +460,38 @@ function Workspace({
   };
   const nameOf = (path: string): string =>
     names.get(path) ?? readableFileName(path, locale);
-  const named = useMemo(
-    (): Named[] =>
-      [
-        ...new Map([
-          ...(told?.paths ?? []).map(
-            ({ path }) => [path, { path, isFolder: false }] as const,
-          ),
-          ...known.map(
-            (entry) =>
-              [
-                entry.entryPath,
-                { path: entry.entryPath, isFolder: isDirEntry(entry) },
-              ] as const,
-          ),
-        ]).values(),
-      ].map(({ path, isFolder }) => ({
-        path,
-        isFolder,
-        name: isFolder
-          ? cortexFolderName(path, locale, names.get(path))
-          : (names.get(path) ?? readableFileName(path, locale)),
-      })),
-    [known, locale, names, told],
-  );
+  const named = useMemo((): Named[] => {
+    const texts = new Map(
+      told?.topics.flatMap(({ files: notes }) =>
+        notes.map(({ path, excerpt }) => [path, excerpt] as const),
+      ),
+    );
+    return [
+      ...new Map([
+        ...(told?.paths ?? []).map(
+          ({ path }) => [path, { path, isFolder: false, text: "" }] as const,
+        ),
+        ...known.map(
+          (entry) =>
+            [
+              entry.entryPath,
+              {
+                path: entry.entryPath,
+                isFolder: isDirEntry(entry),
+                text: entry.excerpt ?? "",
+              },
+            ] as const,
+        ),
+      ]).values(),
+    ].map(({ path, isFolder, text }) => ({
+      path,
+      isFolder,
+      text: text || texts.get(path),
+      name: isFolder
+        ? cortexFolderName(path, locale, names.get(path))
+        : (names.get(path) ?? readableFileName(path, locale)),
+    }));
+  }, [known, locale, names, told]);
   // Deleted or moved elsewhere, e.g. in a chat: its tab leads nowhere. Text
   // that was not saved keeps it.
   const existing = useMemo(
@@ -715,6 +745,16 @@ function Workspace({
       openFolder(first ? folderOf(first.entryPath) : ROOT_PATH);
     }
   };
+  const createNote = async (
+    folder: string,
+    name: string,
+  ): Promise<string | null> => {
+    const made = await actions.createFile(`${folder}/${typedFileName(name)}`);
+    if (made) {
+      go({ view: "file", path: made });
+    }
+    return made;
+  };
   const upload = async (
     folder: string,
     chosen: readonly File[],
@@ -881,6 +921,7 @@ function Workspace({
             logger={logger}
             onOpen={openPlace}
             onNewFile={(folder) => setQuestion({ kind: "newFile", folder })}
+            onStarter={(name) => void createNote(MEMORIES_PREFIX, name)}
             onEdit={correct}
             correction={
               correcting
@@ -1010,21 +1051,17 @@ function Workspace({
         );
       default:
         return (
-          <Div className="h-full overflow-y-auto">
-            <Div className="w-full max-w-4xl py-6 sm:px-4">
+          <TrashView
+            title={
               <PlaceTitle id={titleId} className="px-4">
                 {t("nav.trash")}
               </PlaceTitle>
-              <EndpointsPage
-                endpoint={{ GET: trashDefinitions.GET }}
-                endpointOptions={{ read: { initialState: { limit: 50 } } }}
-                platform={platform}
-                locale={locale}
-                user={user}
-                logger={logger}
-              />
-            </Div>
-          </Div>
+            }
+            locale={locale}
+            user={user}
+            logger={logger}
+            platform={platform}
+          />
         );
     }
   };
@@ -1280,7 +1317,23 @@ function Workspace({
           ) : null}
           <Div className="flex min-h-0 flex-1 flex-col">
             <FileOpenerProvider value={opener}>
-              {showPlace()}
+              {/* A view that breaks leaves the rest standing. */}
+              <WidgetErrorBoundary
+                key={`${place.view === "search" ? place.view : placeKey}:${attempt}`}
+                locale={locale}
+                fallback={
+                  <EmptyBlock
+                    title={t("notLoaded")}
+                    message={t(connected ? "search.failedText" : "waits")}
+                    action={{
+                      label: t("folder.retry"),
+                      onClick: () => setAttempt(attempt + 1),
+                    }}
+                  />
+                }
+              >
+                {showPlace()}
+              </WidgetErrorBoundary>
             </FileOpenerProvider>
           </Div>
         </Div>
@@ -1315,18 +1368,15 @@ function Workspace({
             void (async (): Promise<void> => {
               const made =
                 kind === "newFile"
-                  ? await actions.createFile(
-                      `${folder}/${typedFileName(typed)}`,
-                    )
+                  ? await createNote(folder, typed)
                   : await actions.createFolder(
                       `${folder}/${typedFolderName(typed)}`,
                     );
               if (made) {
                 setQuestion(null);
-                go({
-                  view: kind === "newFile" ? "file" : "folder",
-                  path: made,
-                });
+                if (kind === "newFolder") {
+                  go({ view: "folder", path: made });
+                }
               }
             })();
           }}

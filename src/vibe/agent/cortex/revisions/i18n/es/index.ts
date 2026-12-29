@@ -274,6 +274,7 @@ export const translations: typeof enTranslations = {
     fileGone:
       "Este archivo ya no existe. Al restaurar una versión se vuelve a crear.",
     current: "Actual",
+    renamed: "Cambio de nombre",
     byAi: "Cambiado por la IA",
     byUser: "Cambiado por ti",
     byBackground: "Cambiado por tu IA por su cuenta",

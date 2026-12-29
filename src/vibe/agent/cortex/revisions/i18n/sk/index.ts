@@ -269,6 +269,7 @@ export const translations: typeof enTranslations = {
       "Tu vidíš každú zmenu tohto súboru. Uchováva sa posledných {{perFile}} zmien na súbor.",
     fileGone: "Tento súbor už neexistuje. Obnovením verzie sa vytvorí znova.",
     current: "Aktuálna",
+    renamed: "Premenovanie",
     byAi: "Zmenila AI",
     byUser: "Zmenil si ty",
     byBackground: "Zmenila vaša AI sama od seba",

@@ -18,6 +18,7 @@ import type { JSX } from "react";
 
 import { useFileOpener } from "../../_shared/file-opener";
 import { readableFileName } from "../../_shared/readable-file-name";
+import { FromTo, operationLabel } from "../from-to";
 import { scopedTranslation } from "../i18n";
 import changesDefinitions, {
   type CortexChangesResponseOutput,
@@ -92,8 +93,14 @@ function ChangedFile({
         )}
       </Button>
       <Span className="shrink-0 text-xs text-muted-foreground">
-        {t(file.operation)}
+        {operationLabel(file.operation, file, t)}
       </Span>
+      <FromTo
+        change={file}
+        locale={locale}
+        // The two names stand in the button.
+        only="folders"
+      />
     </Div>
   );
 }

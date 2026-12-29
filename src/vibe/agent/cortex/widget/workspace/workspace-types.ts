@@ -190,6 +190,8 @@ export interface Named {
   path: string;
   name: string;
   isFolder: boolean;
+  /** How its text begins, where that is loaded. */
+  text?: string;
 }
 
 /** Whose name holds every word, in any order. The earlier, the better. */
@@ -215,6 +217,35 @@ export function findByName(
       (a, b) => a.at - b.at || a.named.name.length - b.named.name.length,
     )
     .map(({ named }) => named);
+}
+
+const BEFORE_HIT = 24;
+
+/**
+ * What is loaded and fits, while somebody types: names first, then texts, with
+ * the words around the hit.
+ */
+export function findLoaded(
+  query: string,
+  all: readonly Named[],
+  locale: CountryLanguage,
+): (Named & { around?: string })[] {
+  const byName = findByName(query, all, locale);
+  const named = new Set(byName.map(({ path }) => path));
+  const wanted = query.trim().toLocaleLowerCase(locale);
+  return [
+    ...byName,
+    ...all.flatMap((one) => {
+      const text = one.text ?? "";
+      const at = text.toLocaleLowerCase(locale).indexOf(wanted);
+      if (wanted === "" || at === -1 || named.has(one.path)) {
+        return [];
+      }
+      // From the start of a word.
+      const from = at > BEFORE_HIT ? text.indexOf(" ", at - BEFORE_HIT) + 1 : 0;
+      return [{ ...one, around: from > 0 ? `… ${text.slice(from)}` : text }];
+    }),
+  ];
 }
 
 const SHOWN_SIMILAR = 3;

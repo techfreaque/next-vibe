@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
   openFullPage: "Buka halaman penuh",
   offline:
     "Anda sedang offline. Yang sudah dimuat tetap bisa dibaca. Mengubah, mengunggah, dan mencari di dalam file menunggu koneksi kembali.",
+  notLoaded: "Ini tidak termuat",
+  waits: "Ini muncul begitu Anda kembali online.",
   offlineDraft:
     "Anda sedang offline. Tulisan Anda tetap di sini sampai bisa disimpan.",
   signIn: {
@@ -247,8 +249,16 @@ export const translations: typeof enTranslations = {
     nothingTitle: "AI Anda belum mengenal Anda",
     nothingText:
       "Hal penting dicatat selama Anda mengobrol. Atau ceritakan sesuatu sekarang.",
-    nothingLater:
-      "Aturan, file yang dilindungi, dan perubahan terakhir muncul di sini begitu ada.",
+    starters: "Untuk memulai",
+    starter: {
+      me: "Tentang saya",
+      meHint: "Nama Anda, pekerjaan Anda, tempat tinggal Anda",
+      answers: "Jawaban yang saya inginkan",
+      answersHint: "Singkat atau rinci, formal atau santai, dalam bahasa apa",
+      work: "Yang sedang saya kerjakan",
+      workHint: "Proyek Anda, tujuannya, dan langkah berikutnya",
+    },
+    addOther: "Hal lain",
     more: "Memori lainnya",
     all: "Tampilkan semua ({{count}})",
     topicEmpty: "Belum ada catatan",

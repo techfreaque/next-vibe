@@ -262,6 +262,7 @@ export const translations = {
       "Every change to this file shows up here. The last {{perFile}} per file are kept.",
     fileGone: "This file no longer exists. Restoring a version recreates it.",
     current: "Current",
+    renamed: "Renamed",
     byAi: "Changed by the AI",
     byUser: "Changed by you",
     byBackground: "Changed by your AI on its own",

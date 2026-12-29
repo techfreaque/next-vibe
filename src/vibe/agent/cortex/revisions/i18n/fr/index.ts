@@ -277,6 +277,7 @@ export const translations: typeof enTranslations = {
       "Chaque modification de ce fichier apparaît ici. Les {{perFile}} dernières par fichier sont conservées.",
     fileGone: "Ce fichier n'existe plus. Restaurer une version le recrée.",
     current: "Actuelle",
+    renamed: "Changement de nom",
     byAi: "Modifié par l'IA",
     byUser: "Modifié par vous",
     byBackground: "Modifié par votre IA de sa propre initiative",

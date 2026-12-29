@@ -2,11 +2,14 @@
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 import type { z } from "zod";
 
 import { FileNameLink } from "../_shared/file-name-link";
@@ -41,6 +44,7 @@ export function MemoryRunReceipt({
   framed?: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
+  const [showNumbers, setShowNumbers] = useState(false);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: tr } = revisionsTranslation.scopedT(locale);
   const intlLocale = stableIntlLocale(locale);
@@ -57,6 +61,7 @@ export function MemoryRunReceipt({
       ? []
       : [`${t("dream.receipt.changed")}: ${number.format(run.changedCount)}`]),
   ];
+  const Arrow = showNumbers ? ChevronDown : ChevronRight;
   const doubts = run.lines?.filter(({ doubt }) => doubt) ?? [];
   const others = run.lines?.filter(({ doubt }) => !doubt) ?? [];
   return (
@@ -159,9 +164,20 @@ export function MemoryRunReceipt({
           />
         </Div>
       )}
-      <Span className="text-xs text-muted-foreground">
-        {facts.join(FACTS_BETWEEN)}
-      </Span>
+      <Div className="flex flex-col items-start gap-1 text-xs text-muted-foreground">
+        <Button
+          type="button"
+          variant="link"
+          size="unset"
+          aria-expanded={showNumbers}
+          onClick={() => setShowNumbers(!showNumbers)}
+          className="gap-1 whitespace-normal text-left text-xs font-normal text-muted-foreground"
+        >
+          <Arrow className="h-3.5 w-3.5 shrink-0" />
+          {t("dream.receipt.numbers")}
+        </Button>
+        {showNumbers ? <Span>{facts.join(FACTS_BETWEEN)}</Span> : null}
+      </Div>
     </Div>
   );
 }

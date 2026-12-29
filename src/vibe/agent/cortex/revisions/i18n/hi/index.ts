@@ -259,6 +259,7 @@ export const translations: typeof enTranslations = {
     fileGone:
       "यह फ़ाइल अब मौजूद नहीं है। कोई वर्ज़न रीस्टोर करने पर यह फिर से बन जाएगी।",
     current: "मौजूदा",
+    renamed: "नाम बदला",
     byAi: "AI ने बदला",
     byUser: "आपने बदला",
     byBackground: "आपके AI ने खुद से बदला",

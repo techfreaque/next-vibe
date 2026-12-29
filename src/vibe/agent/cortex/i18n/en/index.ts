@@ -23,6 +23,7 @@ export const translations = {
   },
   dream: {
     receipt: {
+      numbers: "What was read and what it cost",
       doubts: "Is this still right?",
       doubtsWhy: "Kept, because you did not say anything about it yourself.",
       documents: "Documents you asked to change",

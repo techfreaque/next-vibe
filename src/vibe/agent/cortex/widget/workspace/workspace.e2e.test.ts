@@ -1,6 +1,6 @@
 /**
- * E2E: correcting a memory where it stands, and naming a file with the
- * keyboard only. The name field opens out of a
+ * E2E: correcting a memory where it stands, losing the connection, and naming
+ * a file with the keyboard only. The name field opens out of a
  * menu that hands the focus back when it closes, so the first letters were
  * lost while both asked for the focus.
  */
@@ -105,6 +105,31 @@ describe("E2E: the Cortex workspace", () => {
           (await getNode(owner.user.id, path))?.content ===
           file("Drinks black tea."),
       );
+    },
+  );
+
+  e2e.it(
+    "keeps everything loaded when a view is opened offline for the first time",
+    async ({ page, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("cortex-offline", 0);
+      cleanup(owner.remove);
+      await loginAs(owner.user);
+      const place = (name: string): ReturnType<typeof page.getByRole> =>
+        page.getByRole("treeitem", { name, exact: true });
+      await gotoReady("/cortex", () => page.getByText(t("start.starters")).waitFor());
+      // The code of the later views comes on its own, right after the start.
+      await page.waitForLoadState("networkidle");
+      await page.context().setOffline(true);
+      for (const view of [t("nav.changes"), t("nav.trash")]) {
+        await place(view).click();
+        await page.getByRole("heading", { name: view, exact: true }).waitFor();
+        await page.getByText(t("waits")).waitFor();
+      }
+      await place(t("nav.start")).click();
+      await page.getByText(t("start.starters")).waitFor();
+      await page.context().setOffline(false);
+      await place(t("nav.trash")).click();
+      await page.getByText(t("waits")).waitFor({ state: "detached" });
     },
   );
 });

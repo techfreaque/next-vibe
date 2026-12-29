@@ -147,70 +147,65 @@ export function FileDetails({
           className="text-sm text-muted-foreground"
         />
       </Section>
-      {file.mediaPreview ? null : (
-        <Section title={t("details.fields")}>
-          <Button
-            type="button"
-            variant="link"
-            size="unset"
-            aria-expanded={showFields}
-            onClick={() => setShowFields(!showFields)}
-            className="self-start text-xs font-normal"
-          >
-            {t(showFields ? "details.hide" : "details.show")}
-          </Button>
-          {showFields ? (
-            <Div className="flex flex-col gap-1">
-              {meta.map(({ key, value }) => (
-                <Span
-                  key={key}
-                  className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
-                >
-                  {`${key}: ${value}`}
+      <Section title={t("details.fields")}>
+        <Button
+          type="button"
+          variant="link"
+          size="unset"
+          aria-expanded={showFields}
+          onClick={() => setShowFields(!showFields)}
+          className="self-start text-xs font-normal"
+        >
+          {t(showFields ? "details.hide" : "details.show")}
+        </Button>
+        {showFields ? (
+          <Div className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {file.mediaPreview ? (
+              <Span>
+                {`${t("sort.size")}: ${formatBytes(file.mediaPreview.size)}`}
+              </Span>
+            ) : (
+              <>
+                {meta.map(({ key, value }) => (
+                  <Span key={key} className="[overflow-wrap:anywhere]">
+                    {`${key}: ${value}`}
+                  </Span>
+                ))}
+                <Span>
+                  {t("details.lines", {
+                    lines: number.format(
+                      text === "" ? 0 : text.split("\n").length,
+                    ),
+                    size: formatBytes(file.size),
+                  })}
                 </Span>
-              ))}
-              <Span className="text-xs text-muted-foreground">
-                {t("details.lines", {
-                  lines: number.format(
-                    text === "" ? 0 : text.split("\n").length,
-                  ),
-                  size: formatBytes(file.size),
-                })}
+              </>
+            )}
+            <Div className="flex items-start gap-1">
+              <Span className="min-w-0 flex-1 pt-1.5 font-mono [overflow-wrap:anywhere]">
+                {path.split(/(?=\/)/).map((part, at) => (
+                  // It breaks between folders, not inside a name.
+                  // oxlint-disable-next-line react/no-array-index-key -- the parts of one path
+                  <Span key={at} className="inline-block max-w-full">
+                    {part}
+                  </Span>
+                ))}
               </Span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="unset"
+                onClick={onCopyPath}
+                aria-label={t("actions.copyPath")}
+                title={t("actions.copyPath")}
+                className="h-7 w-7 shrink-0"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </Button>
             </Div>
-          ) : null}
-        </Section>
-      )}
-      {file.mediaPreview ? (
-        <Section title={t("sort.size")}>
-          <Span className="text-sm text-muted-foreground">
-            {formatBytes(file.mediaPreview.size)}
-          </Span>
-        </Section>
-      ) : null}
-      <Section title={t("details.path")} hint={t("details.pathHint")}>
-        <Div className="flex items-start gap-1">
-          <Span className="min-w-0 flex-1 pt-1.5 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
-            {path.split(/(?=\/)/).map((part, at) => (
-              // It breaks between folders, not inside a name.
-              // oxlint-disable-next-line react/no-array-index-key -- the parts of one path
-              <Span key={at} className="inline-block max-w-full">
-                {part}
-              </Span>
-            ))}
-          </Span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="unset"
-            onClick={onCopyPath}
-            aria-label={t("actions.copyPath")}
-            title={t("actions.copyPath")}
-            className="h-7 w-7 shrink-0"
-          >
-            <Copy className="h-3.5 w-3.5" />
-          </Button>
-        </Div>
+            <Span>{t("details.pathHint")}</Span>
+          </Div>
+        ) : null}
       </Section>
     </Div>
   );

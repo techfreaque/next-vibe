@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
   openFullPage: "Ouvrir en pleine page",
   offline:
     "Vous êtes hors ligne. Vous pouvez lire ce qui est chargé. Modifier, importer et chercher dans les fichiers attendront la connexion.",
+  notLoaded: "Le chargement n’a pas abouti",
+  waits: "Le contenu s’affichera dès que vous serez de nouveau en ligne.",
   offlineDraft:
     "Vous êtes hors ligne. Ce que vous écrivez reste ici jusqu’à ce que vous puissiez l’enregistrer.",
   signIn: {
@@ -249,8 +251,17 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Votre IA ne vous connaît pas encore",
     nothingText:
       "Elle note l’essentiel au fil de vos chats. Ou racontez-lui quelque chose tout de suite.",
-    nothingLater:
-      "Les règles, les fichiers protégés et les derniers changements apparaîtront ici dès qu’il y en aura.",
+    starters: "Pour bien commencer",
+    starter: {
+      me: "À propos de moi",
+      meHint: "Votre nom, votre métier, votre ville",
+      answers: "Comment me répondre",
+      answersHint:
+        "Court ou détaillé, formel ou décontracté, dans quelle langue",
+      work: "Ce sur quoi je travaille",
+      workHint: "Votre projet, son but et la prochaine étape",
+    },
+    addOther: "Autre chose",
     more: "Autres mémoires",
     all: "Tout afficher ({{count}})",
     topicEmpty: "Rien de noté pour l’instant",

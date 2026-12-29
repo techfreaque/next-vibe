@@ -268,6 +268,7 @@ export const translations: typeof enTranslations = {
       "Tu widać każdą zmianę tego pliku. Zachowujemy ostatnie {{perFile}} zmian na plik.",
     fileGone: "Tego pliku już nie ma. Przywrócenie wersji utworzy go na nowo.",
     current: "Aktualna",
+    renamed: "Zmiana nazwy",
     byAi: "Zmienione przez AI",
     byUser: "Zmienione przez Ciebie",
     byBackground: "Zmienione przez AI z własnej inicjatywy",
