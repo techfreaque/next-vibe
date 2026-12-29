@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Aktion für die Rechnung",
   statusChanged:
     "Der Rechnungsstatus hat sich geändert. Öffne die Rechnung erneut und prüfe den aktuellen Status.",
+  approveNow: "Gleich freigeben",
+  approveNowHelp:
+    "Bucht den Entwurf in einem Schritt, statt nur den Eingang festzuhalten.",
+  receiveOnly: "Nur als eingegangen markieren",
   receiveBill: "Als eingegangen markieren",
   supplierDocument: {
     confirmMissing: "Bestätigen, dass kein Lieferantenbeleg vorliegt",
@@ -82,7 +86,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
       VOIDED: "Storniert",
@@ -95,7 +99,7 @@ export const translations: typeof enTranslations = {
       "Ändert den Status einer Eingangsrechnung im Entwurf oder mit Status Erhalten.",
     billId: {
       label: "Rechnungs-ID",
-      description: "Die zu genehmigende Rechnung",
+      description: "Die freizugebende Rechnung",
     },
     errors: {
       existingPosting:
@@ -112,19 +116,19 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht angemeldet",
-        description: "Anmelden um Rechnungen zu genehmigen",
+        description: "Anmelden um Rechnungen freizugeben",
       },
       forbidden: {
         title: "Zugriff verweigert",
         description: "Buchhaltungs- oder Adminrolle erforderlich",
       },
       conflict: {
-        title: "Bereits genehmigt",
-        description: "Rechnung ist bereits genehmigt oder bezahlt",
+        title: "Bereits freigegeben",
+        description: "Rechnung ist bereits freigegeben oder bezahlt",
       },
       server: {
         title: "Serverfehler",
-        description: "Rechnung konnte nicht genehmigt werden",
+        description: "Rechnung konnte nicht freigegeben werden",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -141,7 +145,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Rechnung genehmigt",
+      title: "Rechnung freigegeben",
       description: "Rechnungsstatus erfolgreich aktualisiert",
     },
     response: {
@@ -149,14 +153,12 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Buchungssatz-ID",
     },
     widget: {
-      receiveDescription:
-        "Hält fest, dass die Rechnung da ist. Gebucht wird erst mit der Freigabe.",
       back: "Zurück",
       submit: "Rechnung freigeben",
       confirmTitle: "Rechnung freigeben?",
       confirmDescription:
         "Die Rechnung wird als Kosten gebucht und kann danach bezahlt werden. Es wird kein Geld überwiesen.",
-      confirmButton: "Ja, genehmigen",
+      confirmButton: "Ja, freigeben",
       cancelButton: "Abbrechen",
       approved: "Rechnungsstatus aktualisiert",
     },

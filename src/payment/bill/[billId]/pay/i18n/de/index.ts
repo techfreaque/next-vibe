@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
       VOIDED: "Storniert",
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Zahlung erfassen",
     titleShort: "Zahlung erfassen",
     description:
-      "Genehmigte Eingangsrechnung ganz oder teilweise bezahlen. Kleine Differenzen ausbuchen oder Überzahlungen als Anzahlung behalten.",
+      "Freigegebene Eingangsrechnung ganz oder teilweise bezahlen. Kleine Differenzen ausbuchen oder Überzahlungen als Anzahlung behalten.",
     billId: {
       label: "Rechnung",
       description: "Die zu bezahlende Rechnung",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Rechnung kann nicht bezahlt werden",
         description:
-          "Nur genehmigte Rechnungen mit offenem Betrag können bezahlt werden.",
+          "Nur freigegebene Rechnungen mit offenem Betrag können bezahlt werden.",
       },
       server: {
         title: "Serverfehler",

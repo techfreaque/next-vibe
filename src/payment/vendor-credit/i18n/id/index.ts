@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     billNotCreditable:
       "Nota kredit hanya bisa dibuat untuk tagihan pembelian yang sudah disetujui atau dibayar di perusahaan ini.",
     billLineMismatch: "Baris ini tidak ada di tagihan yang dikreditkan.",
+    billLimit: "Kreditnya akan melebihi total tagihan.",
     lineLimit:
       "Ini akan mengkreditkan lebih dari sisa di baris tagihan (kuantitas atau jumlah).",
     unitPriceTooHigh:
@@ -281,8 +282,8 @@ export const translations: typeof enTranslations = {
       submit: "Simpan draf",
       openNote: "Buka nota kredit",
       back: "Kembali",
-      emptyLinesHint:
-        "Isi berapa unit yang dikreditkan pemasok. Jika semua kosong, seluruh sisa tagihan dikreditkan.",
+      emptyLinesHint: "Isi berapa unit yang dikreditkan pemasok.",
+      amountQuestion: "Berapa yang dikreditkan pemasok?",
       more: "Mata uang dan nomor PPN",
       otherRate: "Tarif lain",
     },

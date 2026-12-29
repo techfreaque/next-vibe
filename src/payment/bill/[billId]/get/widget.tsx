@@ -485,11 +485,7 @@ export function BillGetWidget({
                   data.status === BillStatus.RECEIVED)
               ? {
                   key: "review",
-                  label: t(
-                    data.status === BillStatus.DRAFT
-                      ? "widget.markReceived"
-                      : "widget.approveBill",
-                  ),
+                  label: t("widget.approveBill"),
                   detail: t(
                     data.status === BillStatus.DRAFT
                       ? "widget.draftNext"

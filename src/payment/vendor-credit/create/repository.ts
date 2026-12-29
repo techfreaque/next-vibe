@@ -32,6 +32,7 @@ import {
   billVendorId,
   failWith,
   insertLines,
+  overBilledError,
   refreshNoteTotals,
   remainingBillLines,
   requireVendorCreditMember,
@@ -169,7 +170,8 @@ export class VendorCreditCreateRepository {
         const lineError =
           lines.length === 0
             ? "errors.noLines"
-            : await insertLines(tx, note, lines);
+            : ((await insertLines(tx, note, lines)) ??
+              (await overBilledError(tx, note)));
         if (lineError) {
           // Nothing of a refused draft stays (lines cascade).
           await tx

@@ -204,7 +204,7 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
       } else {
         await fixtures.open(billDefinition.GET, {
           query: { billId: targetId },
-          ready: () => button(t("widget.markReceived")).waitFor(),
+          ready: () => button(t("widget.approveBill")).waitFor(),
         });
         await number.waitFor();
         const clickConfirm = async (
@@ -227,11 +227,6 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
             .click();
           expect((await response).ok()).toBe(true);
         };
-        await clickConfirm(
-          t("widget.markReceived"),
-          tApprove("receiveBill"),
-          "approve",
-        );
         await clickConfirm(
           t("widget.approveBill"),
           tApprove("post.widget.submit"),
@@ -257,23 +252,17 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
           ready: () => button(t("widget.payBill")).waitFor(),
         });
         await button(t("widget.payBill")).click();
-        await page
-          .getByRole("button", { name: tPay("accountNodeId.label") })
-          .click();
-        const accountPicker = page.getByRole("dialog").last();
-        const bankAccount = accountPicker.getByRole("button", {
-          name: bankName,
-          exact: true,
+        const account = page.getByRole("combobox", {
+          name: tPay("accountNodeId.label"),
         });
-        await bankAccount.waitFor();
-        expect(
-          await accountPicker.getByText(expenseName, { exact: true }).count(),
-        ).toBe(0);
-        expect(
-          await accountPicker.getByText(payableName, { exact: true }).count(),
-        ).toBe(0);
-        await bankAccount.click();
-        await page.getByText(bankName, { exact: true }).waitFor();
+        await account.click();
+        await page
+          .getByRole("option", { name: bankName, exact: true })
+          .waitFor();
+        expect(await page.getByRole("option", { name: expenseName }).count()).toBe(0);
+        expect(await page.getByRole("option", { name: payableName }).count()).toBe(0);
+        await page.getByRole("option", { name: bankName, exact: true }).click();
+        await button(tPay("post.widget.reviewPayment")).click();
         const payResponse = page.waitForResponse(
           (event) =>
             event.request().method() === "POST" &&
@@ -282,6 +271,7 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
             ),
         );
         await page
+          .getByRole("alertdialog")
           .getByRole("button", {
             name: tPay("post.widget.submit"),
             exact: true,
@@ -499,7 +489,8 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
         expect(await getJournal(entry.id)).toMatchObject({
           id: entry.id,
           entryNumber: entry.entryNumber,
-          description: entry.description,
+          // Worded for the reader, so only the supplier is the same everywhere.
+          description: expect.stringContaining(supplier),
           supplierBill: {
             id: targetId,
             number: exampleReference,
@@ -528,9 +519,8 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
         const approvalLink = button(
           `${tBill("widget.approvalJournal")} ${approval.entryNumber}`,
         );
-        const paymentLink = button(
-          `${tBill("widget.settlementJournal")} ${payment.entryNumber}`,
-        );
+        // Its own row in the payments section names the entry.
+        const paymentLink = button(payment.entryNumber ?? "");
         const paidReady = async (): Promise<void> => {
           await number.waitFor();
           await page
@@ -548,10 +538,9 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
           ).toBe(0);
           if (locale === "sk-SK" && page.viewportSize()?.width === 390) {
             await page
-              .getByRole("heading", {
-                name: `Faktúra ${exampleReference}`,
-                exact: true,
-              })
+              .getByText(`Faktúra ${exampleReference}`, { exact: true })
+              .filter({ visible: true })
+              .first()
               .waitFor();
           }
         };

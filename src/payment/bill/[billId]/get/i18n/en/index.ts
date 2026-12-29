@@ -81,10 +81,11 @@ export const translations = {
   widget: {
     supplierOpen: "Owed to this supplier in total",
     supplierStillOwed: "You still owe this supplier {{amount}} on other bills.",
+    supplierOwedTotal: "You still owe this supplier {{amount}} in total.",
     showSupplierOpen: "Show open bills",
     paymentOn: "Payment on {{date}}",
     approveNext: "Once it is approved, it can be paid.",
-    draftNext: "Compare it with the original, then confirm that it came in.",
+    draftNext: "Compare it with the original, then approve it.",
     stillOpen: "{{amount}} is still to pay.",
     overdueSince: "{{amount}} has been overdue since {{date}}.",
     stillOpenDue: "{{amount}} is still to pay, due {{date}}.",
@@ -116,7 +117,6 @@ export const translations = {
     taxIncludedCost: "VAT included in cost",
     reverseCharge: "Reverse-charge VAT payable",
 
-    markReceived: "Mark received",
     back: "Back",
     submit: "Look up bill",
     billNumber: "Bill",

@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       "Gutschriften sind nur zu freigegebenen oder bezahlten Eingangsrechnungen dieses Unternehmens möglich.",
     billLineMismatch:
       "Diese Position steht nicht auf der gutgeschriebenen Rechnung.",
+    billLimit:
+      "Damit würde mehr gutgeschrieben, als die Rechnung insgesamt beträgt.",
     lineLimit:
       "Damit würde mehr gutgeschrieben, als auf der Rechnungsposition noch offen ist (Menge oder Betrag).",
     unitPriceTooHigh:
@@ -293,7 +295,8 @@ export const translations: typeof enTranslations = {
       openNote: "Gutschrift öffnen",
       back: "Zurück",
       emptyLinesHint:
-        "Trage ein, wie viele Einheiten der Lieferant gutschreibt. Lässt du alles leer, wird der noch offene Rechnungsbetrag vollständig gutgeschrieben.",
+        "Trage ein, wie viele Einheiten der Lieferant gutschreibt.",
+      amountQuestion: "Wie viel schreibt der Lieferant gut?",
       more: "Währung und USt-IdNr.",
       otherRate: "Anderer Satz",
     },

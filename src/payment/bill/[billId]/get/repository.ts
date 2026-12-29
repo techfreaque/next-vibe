@@ -459,9 +459,12 @@ export class BillGetRepository {
       const tierDifferences = tierVendorId
         ? await BillGetRepository.reviewTierPrices(bill, lines, tierVendorId)
         : undefined;
+      // A draft can be approved in one step, so it needs the same checks.
+      const awaitsApproval =
+        bill.status === BillStatus.DRAFT || bill.status === BillStatus.RECEIVED;
       const possibleBankDuplicate =
         canManage &&
-        bill.status === BillStatus.RECEIVED &&
+        awaitsApproval &&
         (bankSupplierDocument === "missing" ||
           (!bankOrigin && Boolean(bill.billNumber?.trim()))) &&
         (await hasSupplierBillCandidate(
@@ -482,7 +485,7 @@ export class BillGetRepository {
       const canRecordReverseCharge =
         canManage &&
         bankSupplierDocument !== "missing" &&
-        bill.status === BillStatus.RECEIVED &&
+        awaitsApproval &&
         (await getCompanyTaxRegime(db, bill.companyId, bill.billDate)).code ===
           CompanyTaxRegime.DE_SMALL_BUSINESS;
       const pendingTax = mailboxTaxPending(bill.metadata);

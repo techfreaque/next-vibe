@@ -38,6 +38,7 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { companyMembers, companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { scopedTranslation as contactCopy } from "@/contacts/i18n";
 import { scopedTranslation as financeCopy } from "@/finance/i18n";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import { SupplierEvidenceRepository } from "@/finance/supplier-evidence/repository";
@@ -182,6 +183,7 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
       const { t: tDetail } = detailCopy.scopedT(E2E_LOCALE);
       const { t: tApproval } = approvalCopy.scopedT(E2E_LOCALE);
       const { t: tCreate } = createCopy.scopedT(E2E_LOCALE);
+      const { t: tContact } = contactCopy.scopedT(E2E_LOCALE);
       await page.route(`${baseUrl}/**`, async (route) => {
         await route.continue({
           headers: { ...route.request().headers(), ...headers },
@@ -216,13 +218,11 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
           ready: () => button(tList("widget.newBill")).waitFor(),
         });
         await button(tList("widget.newBill")).click();
-        await page
-          .locator('[data-hydrated] [data-field="supplierName"] input')
-          .fill(supplier);
+        await button(tContact("widget.pickSupplier")).click();
+        await page.getByRole("option", { name: supplier }).click();
         await page
           .locator('[data-field="billNumber"] input')
           .fill(manualReference);
-        await button(tCreate("post.widget.addItem")).click();
         await page
           .getByLabel(tCreate("post.widget.item"), { exact: true })
           .fill("Synthetic maintenance materials");
@@ -387,7 +387,7 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
       } else {
         await fixtures.open(detail.GET, {
           query: { billId },
-          ready: () => button(tDetail("widget.markReceived")).waitFor(),
+          ready: () => button(tDetail("widget.approveBill")).waitFor(),
         });
         await page
           .getByText(tList("duplicates.sameReference"), { exact: true })
@@ -396,18 +396,11 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
         expect(
           await changeBillStatus(
             billId,
-            tDetail("widget.markReceived"),
-            tApproval("receiveBill"),
-          ),
-        ).toBe(200);
-        expect(
-          await changeBillStatus(
-            billId,
             tDetail("widget.approveBill"),
             tApproval("post.widget.submit"),
           ),
         ).toBe(200);
-        await button(tDetail("widget.markReceived")).waitFor({
+        await button(tDetail("widget.approveBill")).waitFor({
           state: "hidden",
         });
         await page
@@ -416,9 +409,24 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
 
         await fixtures.open(list.GET, {
           query: { companyId },
-          ready: () => button(tList("duplicates.report")).waitFor(),
+          ready: () =>
+            page
+              .locator("[data-control-panel-page-actions]")
+              .filter({ visible: true })
+              .first()
+              .waitFor(),
         });
-        await button(tList("duplicates.report")).click();
+        await page
+          .locator("[data-control-panel-page-actions]")
+          .filter({ visible: true })
+          .first()
+          .click();
+        await page
+          .getByRole("menuitem", {
+            name: tList("duplicates.report"),
+            exact: true,
+          })
+          .click();
         await page
           .getByText(tList("duplicates.matches"), { exact: true })
           .waitFor();
@@ -427,13 +435,6 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
           .waitFor();
         await button(manualReference).waitFor();
         await button(otherReference).click();
-        expect(
-          await changeBillStatus(
-            secondId,
-            tDetail("widget.markReceived"),
-            tApproval("receiveBill"),
-          ),
-        ).toBe(200);
         expect(
           await changeBillStatus(
             secondId,
@@ -487,7 +488,12 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
         .from(paymentBills)
         .where(eq(paymentBills.id, secondId));
       expect(blocked).toEqual({
-        status: BillStatus.RECEIVED,
+        // Over HTTP it was marked received first; the refused one-step
+        // approval leaves the draft untouched.
+        status:
+          process.env["BILL_DUPLICATE_HTTP_ONLY"] === "1"
+            ? BillStatus.RECEIVED
+            : BillStatus.DRAFT,
         journalEntryId: null,
       });
 

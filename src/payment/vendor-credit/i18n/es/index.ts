@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
       "Solo puedes abonar facturas de proveedor aprobadas o pagadas de esta empresa.",
     billLineMismatch:
       "La línea no figura en la factura de proveedor seleccionada.",
+    billLimit: "Así se abonaría más que el total de la factura.",
     lineLimit:
       "Se abonaría más de lo que queda en la línea de la factura (cantidad o importe).",
     unitPriceTooHigh:
@@ -290,8 +291,8 @@ export const translations: typeof enTranslations = {
       submit: "Guardar borrador",
       openNote: "Abrir nota de crédito",
       back: "Volver",
-      emptyLinesHint:
-        "Indica cuántas unidades abona el proveedor. Si dejas los campos vacíos, se abona todo el importe que aún admite abono.",
+      emptyLinesHint: "Indica cuántas unidades abona el proveedor.",
+      amountQuestion: "¿Cuánto te abona el proveedor?",
       more: "Moneda y NIF-IVA",
       otherRate: "Otro tipo",
     },

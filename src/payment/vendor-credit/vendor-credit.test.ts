@@ -419,6 +419,30 @@ describe("supplier credit notes", () => {
     });
   });
 
+  it("books a price reduction on the bill's own expense account and stops at the bill total", async () => {
+    const { billId } = await insertApprovedBill();
+    const reduce = (unitPrice: number) =>
+      create({
+        originalBillId: billId,
+        lines: [
+          { description: "Price correction", quantity: 1, unitPrice, taxRate: 0.19 },
+        ],
+      });
+    const first = await reduce(10);
+    expect(first).toMatchObject({ success: true, data: { note: { total: 11.9 } } });
+    const id = await noteId(first);
+    expect(await post(id)).toMatchObject({ success: true });
+    expect(await entryLines(id, JournalSourceType.AP_CREDIT_NOTE)).toEqual([
+      { account: payableId, type: LineType.DEBIT, amount: "11.90" },
+      { account: expenseId, type: LineType.CREDIT, amount: "10.00" },
+      { account: vatInId, type: LineType.CREDIT, amount: "1.90" },
+    ]);
+    expect(await reduce(95)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  });
+
   it("uses a free rebate on another bill, which is paid once nothing is open", async () => {
     ({ billId: rebateBill } = await insertApprovedBill({
       quantity: 1,

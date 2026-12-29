@@ -97,10 +97,11 @@ export const translations: typeof enTranslations = {
     supplierOpen: "Pendiente con este proveedor",
     supplierStillOwed:
       "Aún debes {{amount}} a este proveedor por otras facturas.",
+    supplierOwedTotal: "En total aún le debes {{amount}} a este proveedor.",
     showSupplierOpen: "Ver facturas pendientes",
     paymentOn: "Pago del {{date}}",
     approveNext: "Una vez aprobada, se puede pagar.",
-    draftNext: "Compárala con el original y confirma que llegó.",
+    draftNext: "Compárala con el original y luego apruébala.",
     stillOpen: "Quedan {{amount}} por pagar.",
     overdueSince: "{{amount}} vencidos desde el {{date}}.",
     stillOpenDue: "Quedan {{amount}} por pagar, con vencimiento el {{date}}.",
@@ -132,7 +133,6 @@ export const translations: typeof enTranslations = {
     taxIncludedCost: "IVA incluido en el coste",
     reverseCharge: "IVA a pagar por inversión del sujeto pasivo",
 
-    markReceived: "Marcar como recibida",
     back: "Atrás",
     submit: "Consultar factura",
     billNumber: "Factura",

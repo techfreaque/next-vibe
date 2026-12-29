@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Erhalten",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Angefochten",
       VOIDED: "Storniert",

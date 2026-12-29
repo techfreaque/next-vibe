@@ -84,10 +84,11 @@ export const translations: typeof enTranslations = {
   widget: {
     supplierOpen: "इस सप्लायर को कुल देना है",
     supplierStillOwed: "इस सप्लायर को दूसरे बिलों के {{amount}} अब भी देने हैं।",
+    supplierOwedTotal: "इस सप्लायर को कुल {{amount}} देना अभी बाकी है।",
     showSupplierOpen: "बाकी बिल देखें",
     paymentOn: "{{date}} का भुगतान",
     approveNext: "मंज़ूरी के बाद इसका भुगतान हो सकता है।",
-    draftNext: "मूल बिल से मिलाएं, फिर मिलने की पुष्टि करें।",
+    draftNext: "मूल बिल से मिलाएँ, फिर मंज़ूर करें।",
     stillOpen: "{{amount}} चुकाना बाकी है।",
     overdueSince: "{{amount}} {{date}} से बकाया है।",
     stillOpenDue: "{{amount}} चुकाना बाकी है, देय तिथि {{date}}।",
@@ -119,7 +120,6 @@ export const translations: typeof enTranslations = {
     taxIncludedCost: "लागत में शामिल VAT",
     reverseCharge: "रिवर्स-चार्ज VAT देय",
 
-    markReceived: "प्राप्त चिह्नित करें",
     back: "वापस",
     submit: "बिल खोजें",
     billNumber: "बिल",

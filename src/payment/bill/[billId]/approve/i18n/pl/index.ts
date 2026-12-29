@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Czynność dla faktury",
   statusChanged:
     "Status faktury się zmienił. Otwórz ją ponownie i sprawdź jej aktualny status.",
+  approveNow: "Zatwierdź od razu",
+  approveNowHelp:
+    "Księguje szkic w jednym kroku, zamiast tylko odnotować wpływ.",
+  receiveOnly: "Tylko oznacz jako otrzymaną",
   receiveBill: "Oznacz fakturę jako otrzymaną",
   supplierDocument: {
     confirmMissing: "Potwierdzam brak dokumentu od dostawcy",
@@ -145,8 +149,6 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID zapisu księgowego",
     },
     widget: {
-      receiveDescription:
-        "Odnotowuje, że faktura dotarła. Księgowanie następuje dopiero po zatwierdzeniu.",
       back: "Wróć",
       submit: "Zatwierdź fakturę",
       confirmTitle: "Zatwierdzić tę fakturę?",

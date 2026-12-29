@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
     billNotCreditable:
       "सिर्फ़ इस कंपनी के अप्रूव्ड या भुगतान हो चुके परचेज़ बिल पर ही क्रेडिट नोट बन सकता है।",
     billLineMismatch: "यह लाइन क्रेडिट किए गए बिल में नहीं है।",
+    billLimit: "इससे बिल की कुल रकम से ज़्यादा क्रेडिट हो जाएगा।",
     lineLimit: "इससे बिल लाइन पर बची मात्रा या राशि से ज़्यादा क्रेडिट हो जाएगा।",
     unitPriceTooHigh: "क्रेडिट की गई यूनिट कीमत बिल की कीमत से ज़्यादा नहीं हो सकती।",
     invalidLine:
@@ -273,8 +274,8 @@ export const translations: typeof enTranslations = {
       submit: "ड्राफ़्ट सेव करें",
       openNote: "क्रेडिट नोट खोलें",
       back: "वापस",
-      emptyLinesHint:
-        "लिखें कि सप्लायर कितनी इकाइयाँ क्रेडिट कर रहा है। सब खाली छोड़ने पर बिल की पूरी बची राशि क्रेडिट होगी।",
+      emptyLinesHint: "लिखें कि सप्लायर कितनी इकाइयाँ क्रेडिट कर रहा है।",
+      amountQuestion: "सप्लायर कितनी रकम क्रेडिट कर रहा है?",
       more: "मुद्रा और VAT नंबर",
       otherRate: "दूसरी दर",
     },

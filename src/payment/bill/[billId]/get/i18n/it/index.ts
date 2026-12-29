@@ -104,10 +104,11 @@ export const translations: typeof enTranslations = {
     supplierOpen: "Da pagare a questo fornitore",
     supplierStillOwed:
       "Devi ancora {{amount}} a questo fornitore per altre fatture.",
+    supplierOwedTotal: "In totale devi ancora {{amount}} a questo fornitore.",
     showSupplierOpen: "Mostra fatture aperte",
     paymentOn: "Pagamento del {{date}}",
     approveNext: "Una volta approvata, si può pagare.",
-    draftNext: "Confrontala con l'originale, poi conferma che è arrivata.",
+    draftNext: "Confrontala con l’originale, poi approvala.",
     stillOpen: "Restano {{amount}} da pagare.",
     overdueSince: "{{amount}} scaduti dal {{date}}.",
     stillOpenDue: "Restano {{amount}} da pagare, scadenza {{date}}.",
@@ -139,7 +140,6 @@ export const translations: typeof enTranslations = {
     taxIncludedCost: "IVA inclusa nel costo",
     reverseCharge: "IVA a debito per inversione contabile",
 
-    markReceived: "Segna come ricevuta",
     back: "Indietro",
     submit: "Cerca fattura",
     billNumber: "Fattura",

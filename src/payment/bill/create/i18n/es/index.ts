@@ -122,9 +122,9 @@ export const translations: typeof enTranslations = {
   enums: {
     billStatus: {
       DRAFT: "Borrador",
-      RECEIVED: "Recibidos",
-      APPROVED: "Aprobados",
-      PAID: "Pagado",
+      RECEIVED: "Recibida",
+      APPROVED: "Aprobada",
+      PAID: "Pagada",
       DISPUTED: "Controversias",
       VOIDED: "Anulada",
     },

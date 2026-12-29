@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
       DRAFT: "Koncept",
       RECEIVED: "Prijatá",
       APPROVED: "Schválená",
-      PAID: "Zaplatené",
+      PAID: "Zaplatená",
       DISPUTED: "Sporná",
       VOIDED: "Stornovaná",
     },

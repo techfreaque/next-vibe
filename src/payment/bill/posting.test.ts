@@ -511,6 +511,27 @@ it("restricts duplicate evidence and posting to active company accountants", asy
   ).toMatchObject(forbidden);
 });
 
+it("approves a draft in one step only when asked to", async () => {
+  const { BillApproveRepository } =
+    await import("./[billId]/approve/repository");
+  const id = await insertReceivedBill();
+  await pg.query("UPDATE payment_bills SET status = $1 WHERE id = $2", [
+    BillStatus.DRAFT,
+    id,
+  ]);
+  const approved = await BillApproveRepository.approveBill(
+    userId,
+    { billId: id },
+    logger,
+    defaultLocale,
+    { expectedStatus: BillStatus.DRAFT, approveNow: true },
+  );
+  expect(approved).toMatchObject({
+    success: true,
+    data: { status: BillStatus.APPROVED, journalEntryId: expect.any(String) },
+  });
+});
+
 it("requires a fresh approval intent after a sequential receive retry", async () => {
   const { BillApproveRepository } =
     await import("./[billId]/approve/repository");

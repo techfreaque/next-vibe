@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
     billNotCreditable:
       "Dobropis sa dá vystaviť len k schváleným alebo uhradeným prijatým faktúram tejto firmy.",
     billLineMismatch: "Táto položka nie je na dobropisovanej faktúre.",
+    billLimit: "Dobropis by presiahol celkovú sumu faktúry.",
     lineLimit:
       "Dobropis by prekročil to, čo na položke faktúry zostáva (množstvo alebo suma).",
     unitPriceTooHigh:
@@ -281,8 +282,8 @@ export const translations: typeof enTranslations = {
       submit: "Uložiť koncept",
       openNote: "Otvoriť dobropis",
       back: "Späť",
-      emptyLinesHint:
-        "Zadajte, koľko kusov dodávateľ dobropisuje. Ak necháte všetko prázdne, dobropisuje sa celý zvyšok faktúry.",
+      emptyLinesHint: "Zadajte, koľko kusov dodávateľ dobropisuje.",
+      amountQuestion: "Koľko dodávateľ dobropisuje?",
       more: "Mena a IČ DPH",
       otherRate: "Iná sadzba",
     },

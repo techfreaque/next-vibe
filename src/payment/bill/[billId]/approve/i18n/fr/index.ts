@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Action sur la facture",
   statusChanged:
     "Le statut de la facture a changé. Rouvrez la facture et vérifiez son statut.",
+  approveNow: "Valider tout de suite",
+  approveNowHelp:
+    "Comptabilise le brouillon en une étape au lieu de noter seulement son arrivée.",
+  receiveOnly: "Marquer seulement comme reçue",
   receiveBill: "Marquer la facture comme reçue",
   supplierDocument: {
     confirmMissing: "Confirmer l’absence de justificatif fournisseur",
@@ -155,8 +159,6 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID de l'écriture comptable",
     },
     widget: {
-      receiveDescription:
-        "Indique que la facture est arrivée. Rien n’est comptabilisé avant sa validation.",
       back: "Retour",
       submit: "Valider la facture",
       confirmTitle: "Valider cette facture ?",

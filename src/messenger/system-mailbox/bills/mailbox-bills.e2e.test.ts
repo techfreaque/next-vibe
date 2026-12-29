@@ -352,7 +352,7 @@ describe("E2E: email supplier bill review", () => {
         );
         expect(result.response.success).toBe(true);
       };
-      await approveStep(tBill("widget.markReceived"), tApproval("receiveBill"));
+      await approveStep(tBill("widget.approveBill"), tApproval("receiveOnly"));
       await approveStep(
         tBill("widget.approveBill"),
         tApproval("post.widget.submit"),

@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Acción sobre la factura",
   statusChanged:
     "El estado de la factura ha cambiado. Vuelve a abrirla y comprueba su estado.",
+  approveNow: "Aprobar ahora mismo",
+  approveNowHelp:
+    "Contabiliza el borrador en un solo paso en lugar de anotar solo que llegó.",
+  receiveOnly: "Solo marcar como recibida",
   receiveBill: "Marcar factura como recibida",
   supplierDocument: {
     confirmMissing: "Confirmar que no hay justificante del proveedor",
@@ -78,9 +82,9 @@ export const translations: typeof enTranslations = {
     },
     billStatus: {
       DRAFT: "Borrador",
-      RECEIVED: "Recibidos",
-      APPROVED: "Aprobados",
-      PAID: "Pagado",
+      RECEIVED: "Recibida",
+      APPROVED: "Aprobada",
+      PAID: "Pagada",
       DISPUTED: "Controversias",
       VOIDED: "Anulada",
     },
@@ -146,8 +150,6 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID del asiento contable",
     },
     widget: {
-      receiveDescription:
-        "Deja constancia de que la factura llegó. No se contabiliza nada hasta aprobarla.",
       back: "Atrás",
       submit: "Aprobar factura",
       confirmTitle: "¿Aprobar esta factura?",

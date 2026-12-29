@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
   approvalIntent: "Tindakan untuk tagihan",
   statusChanged:
     "Status tagihan berubah. Buka kembali tagihan dan periksa status terbarunya.",
+  approveNow: "Langsung setujui",
+  approveNowHelp:
+    "Membukukan draf dalam satu langkah, bukan hanya mencatat bahwa tagihan sudah tiba.",
+  receiveOnly: "Hanya tandai sudah diterima",
   receiveBill: "Tandai tagihan diterima",
   supplierDocument: {
     confirmMissing: "Konfirmasi tidak ada dokumen pemasok",
@@ -147,8 +151,6 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID entri jurnal",
     },
     widget: {
-      receiveDescription:
-        "Mencatat bahwa tagihan sudah tiba. Belum ada yang dibukukan sebelum Anda menyetujuinya.",
       back: "Kembali",
       submit: "Setujui tagihan",
       confirmTitle: "Setujui tagihan ini?",

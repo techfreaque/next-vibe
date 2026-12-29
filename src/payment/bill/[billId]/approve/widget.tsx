@@ -11,9 +11,11 @@ import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetIsSubmitting,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -52,6 +54,14 @@ export function BillApproveWidget({
   const billId = form.watch("billId");
   const expectedStatus = form.watch("expectedStatus");
   const reviewingVat = expectedStatus === BillStatus.PAID;
+  const draft = expectedStatus === BillStatus.DRAFT;
+  const approving = draft || expectedStatus === BillStatus.RECEIVED;
+  const submitting = useWidgetIsSubmitting();
+  const submit = useWidgetOnSubmit();
+  const submitDraft = (approveNow: boolean): void => {
+    form.setValue("approveNow", approveNow);
+    submit?.();
+  };
   const chosenLineId = form.watch("existingBankLineId");
   const locale = useWidgetLocale();
   const paymentLabel = (booking: {
@@ -106,13 +116,7 @@ export function BillApproveWidget({
 
   return (
     <AdminForm
-      title={t(
-        reviewingVat
-          ? "vatReview.action"
-          : expectedStatus === BillStatus.DRAFT
-            ? "receiveBill"
-            : "post.title",
-      )}
+      title={t(reviewingVat ? "vatReview.action" : "post.title")}
       description={
         bill
           ? `${bill.supplierName} · ${bill.billNumber}`
@@ -120,17 +124,34 @@ export function BillApproveWidget({
       }
       backButton={backButton}
       primaryAction={
-        data?.status !== undefined || !expectedStatus ? null : (
+        data?.status !== undefined || !expectedStatus ? null : draft ? (
+          <Button
+            type="button"
+            disabled={submitting}
+            onClick={() => submitDraft(true)}
+          >
+            {t("post.widget.submit")}
+          </Button>
+        ) : (
           <SubmitButtonWidget<typeof definition.POST>
             field={{
-              text: reviewingVat
-                ? "vatReview.save"
-                : expectedStatus === BillStatus.DRAFT
-                  ? "receiveBill"
-                  : "post.widget.submit",
+              text: reviewingVat ? "vatReview.save" : "post.widget.submit",
             }}
           />
         )
+      }
+      secondaryActions={
+        draft && data?.status === undefined ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto min-h-10 whitespace-normal"
+            disabled={submitting}
+            onClick={() => submitDraft(false)}
+          >
+            {t("receiveOnly")}
+          </Button>
+        ) : undefined
       }
     >
       {data?.status !== undefined ? (
@@ -196,149 +217,142 @@ export function BillApproveWidget({
             </>
           ) : (
             <P className="text-sm text-muted-foreground">
-              {t(
-                expectedStatus === BillStatus.DRAFT
-                  ? "post.widget.receiveDescription"
-                  : "post.widget.confirmDescription",
-              )}
+              {t("post.widget.confirmDescription")}
             </P>
           )}
 
-          {expectedStatus === BillStatus.RECEIVED &&
-            bill?.status === BillStatus.RECEIVED && (
-              <Div className="space-y-3">
-                {bill.bankSupplierDocument === "missing" && (
-                  <>
-                    <P className="text-sm text-muted-foreground">
-                      {t("supplierDocument.missingHelp")}
-                    </P>
-                    <BooleanFieldWidget
-                      fieldName="confirmNoSupplierDocument"
-                      field={field.children.confirmNoSupplierDocument}
-                    />
-                  </>
-                )}
-                {bill.possibleBankDuplicate && (
-                  <BooleanFieldWidget
-                    fieldName="confirmSeparateBankBill"
-                    field={field.children.confirmSeparateBankBill}
-                  />
-                )}
-                {bill.existingBooking?.state ===
-                  ExistingBookingState.ON_APPROVAL && (
-                  <Div className="rounded-lg border border-info/30 bg-info/10 px-4 py-3">
-                    <P className="text-sm">
-                      {t(
-                        "existingBooking.onApproval",
-                        paymentLabel(bill.existingBooking),
-                      )}
-                    </P>
-                  </Div>
-                )}
-                {bill.existingBooking?.state ===
-                  ExistingBookingState.CHOOSE && (
-                  <Div className="flex flex-col gap-2 rounded-lg border border-info/30 bg-info/10 px-4 py-3">
-                    <P className="text-sm">{t("existingBooking.choiceHelp")}</P>
-                    {bill.existingBooking.candidates.map((candidate) => (
-                      <Button
-                        key={candidate.lineId}
-                        type="button"
-                        aria-pressed={chosenLineId === candidate.lineId}
-                        variant={
-                          chosenLineId === candidate.lineId
-                            ? "default"
-                            : "outline"
-                        }
-                        size="sm"
-                        className="justify-start"
-                        onClick={() =>
-                          form.setValue("existingBankLineId", candidate.lineId)
-                        }
-                      >
-                        {t("existingBooking.pick", {
-                          ...paymentLabel(candidate),
-                          counterparty: candidate.counterparty ?? "",
-                        })}
-                      </Button>
-                    ))}
-                  </Div>
-                )}
-                {bill.purchaseOrderId && (
-                  <BooleanFieldWidget
-                    fieldName="acceptPriceDifference"
-                    field={field.children.acceptPriceDifference}
-                  />
-                )}
-              </Div>
-            )}
-
-          {expectedStatus === BillStatus.RECEIVED &&
-            bill?.canRecordReverseCharge && (
-              <Div className="space-y-2">
-                {!requiresEurBase && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={expanded}
-                    onClick={toggleCharge}
-                  >
-                    {t("reverseCharge.title")}
-                  </Button>
-                )}
-                {bill.automaticReverseCharge && (
+          {approving && bill?.status === expectedStatus && (
+            <Div className="space-y-3">
+              {bill.bankSupplierDocument === "missing" && (
+                <>
                   <P className="text-sm text-muted-foreground">
-                    {t("reverseCharge.automatic")}
+                    {t("supplierDocument.missingHelp")}
                   </P>
-                )}
-                {(expanded || requiresEurBase) && (
-                  <Div className="space-y-3 rounded-lg border p-3">
-                    <P className="text-sm text-muted-foreground">
-                      {t("reverseCharge.help")}
-                    </P>
-                    <NumberFieldWidget
-                      fieldName="reverseChargeBase"
-                      presentation="money"
-                      currency={bill.currency}
-                      field={withValue(
-                        field.children.reverseChargeBase,
-                        undefined,
-                        null,
-                      )}
-                    />
-                    {bill.currency !== "EUR" && (
-                      <NumberFieldWidget
-                        fieldName="reverseChargeEurBase"
-                        presentation="money"
-                        currency="EUR"
-                        field={withValue(
-                          field.children.reverseChargeEurBase,
-                          undefined,
-                          null,
-                        )}
-                      />
+                  <BooleanFieldWidget
+                    fieldName="confirmNoSupplierDocument"
+                    field={field.children.confirmNoSupplierDocument}
+                  />
+                </>
+              )}
+              {bill.possibleBankDuplicate && (
+                <BooleanFieldWidget
+                  fieldName="confirmSeparateBankBill"
+                  field={field.children.confirmSeparateBankBill}
+                />
+              )}
+              {bill.existingBooking?.state ===
+                ExistingBookingState.ON_APPROVAL && (
+                <Div className="rounded-lg border border-info/30 bg-info/10 px-4 py-3">
+                  <P className="text-sm">
+                    {t(
+                      "existingBooking.onApproval",
+                      paymentLabel(bill.existingBooking),
                     )}
-                    <DateFieldWidget
-                      fieldName="reverseChargeTaxDate"
-                      utcCalendarDay
-                      field={{
-                        ...field.children.reverseChargeTaxDate,
-                        description: undefined,
-                      }}
-                    />
+                  </P>
+                </Div>
+              )}
+              {bill.existingBooking?.state === ExistingBookingState.CHOOSE && (
+                <Div className="flex flex-col gap-2 rounded-lg border border-info/30 bg-info/10 px-4 py-3">
+                  <P className="text-sm">{t("existingBooking.choiceHelp")}</P>
+                  {bill.existingBooking.candidates.map((candidate) => (
+                    <Button
+                      key={candidate.lineId}
+                      type="button"
+                      aria-pressed={chosenLineId === candidate.lineId}
+                      variant={
+                        chosenLineId === candidate.lineId
+                          ? "default"
+                          : "outline"
+                      }
+                      size="sm"
+                      className="justify-start"
+                      onClick={() =>
+                        form.setValue("existingBankLineId", candidate.lineId)
+                      }
+                    >
+                      {t("existingBooking.pick", {
+                        ...paymentLabel(candidate),
+                        counterparty: candidate.counterparty ?? "",
+                      })}
+                    </Button>
+                  ))}
+                </Div>
+              )}
+              {bill.purchaseOrderId && (
+                <BooleanFieldWidget
+                  fieldName="acceptPriceDifference"
+                  field={field.children.acceptPriceDifference}
+                />
+              )}
+            </Div>
+          )}
+
+          {approving && bill?.canRecordReverseCharge && (
+            <Div className="space-y-2">
+              {!requiresEurBase && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={expanded}
+                  onClick={toggleCharge}
+                >
+                  {t("reverseCharge.title")}
+                </Button>
+              )}
+              {bill.automaticReverseCharge && (
+                <P className="text-sm text-muted-foreground">
+                  {t("reverseCharge.automatic")}
+                </P>
+              )}
+              {(expanded || requiresEurBase) && (
+                <Div className="space-y-3 rounded-lg border p-3">
+                  <P className="text-sm text-muted-foreground">
+                    {t("reverseCharge.help")}
+                  </P>
+                  <NumberFieldWidget
+                    fieldName="reverseChargeBase"
+                    presentation="money"
+                    currency={bill.currency}
+                    field={withValue(
+                      field.children.reverseChargeBase,
+                      undefined,
+                      null,
+                    )}
+                  />
+                  {bill.currency !== "EUR" && (
                     <NumberFieldWidget
-                      fieldName="reverseChargeRatePercent"
-                      presentation="quantity"
+                      fieldName="reverseChargeEurBase"
+                      presentation="money"
+                      currency="EUR"
                       field={withValue(
-                        field.children.reverseChargeRatePercent,
+                        field.children.reverseChargeEurBase,
                         undefined,
                         null,
                       )}
                     />
-                  </Div>
-                )}
-              </Div>
-            )}
+                  )}
+                  <DateFieldWidget
+                    fieldName="reverseChargeTaxDate"
+                    utcCalendarDay
+                    field={{
+                      ...field.children.reverseChargeTaxDate,
+                      description: undefined,
+                    }}
+                  />
+                  <NumberFieldWidget
+                    fieldName="reverseChargeRatePercent"
+                    presentation="quantity"
+                    field={withValue(
+                      field.children.reverseChargeRatePercent,
+                      undefined,
+                      null,
+                    )}
+                  />
+                </Div>
+              )}
+            </Div>
+          )}
         </Div>
       )}
     </AdminForm>

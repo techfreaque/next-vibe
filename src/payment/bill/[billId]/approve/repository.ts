@@ -258,7 +258,7 @@ export class BillApproveRepository {
         }
 
         const status =
-          bill.status === BillStatus.DRAFT
+          bill.status === BillStatus.DRAFT && !taxInputs.approveNow
             ? BillStatus.RECEIVED
             : BillStatus.APPROVED;
         if (

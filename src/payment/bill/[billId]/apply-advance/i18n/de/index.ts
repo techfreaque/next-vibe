@@ -87,12 +87,12 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Rechnung nicht ausgleichbar",
       description:
-        "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen",
+        "Nur freigegebene Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen",
     },
     amountPrecision:
       "Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
     notOpen:
-      "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen.",
+      "Nur freigegebene Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen.",
     noSupplier:
       "Auf dieser Rechnung fehlt der Lieferant. Trage ihn zuerst ein.",
     noAdvance:
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
-      APPROVED: "Genehmigt",
+      APPROVED: "Freigegeben",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
       VOIDED: "Storniert",

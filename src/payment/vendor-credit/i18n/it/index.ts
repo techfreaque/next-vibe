@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
       "Puoi stornare solo fatture fornitore approvate o già pagate di questa azienda.",
     billLineMismatch:
       "La riga non compare nella fattura fornitore selezionata.",
+    billLimit: "Così accrediteresti più del totale della fattura.",
     lineLimit:
       "Si stornerebbe più di quanto resta sulla riga della fattura (quantità o importo).",
     unitPriceTooHigh:
@@ -290,8 +291,8 @@ export const translations: typeof enTranslations = {
       submit: "Salva bozza",
       openNote: "Apri nota di credito",
       back: "Indietro",
-      emptyLinesHint:
-        "Indica quante unità accredita il fornitore. Se lasci i campi vuoti, viene stornato tutto l’importo ancora accreditabile.",
+      emptyLinesHint: "Indica quante unità accredita il fornitore.",
+      amountQuestion: "Quanto ti accredita il fornitore?",
       more: "Valuta e partita IVA",
       otherRate: "Altra aliquota",
     },
