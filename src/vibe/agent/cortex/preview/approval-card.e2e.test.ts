@@ -366,9 +366,10 @@ describe("E2E: approval card for a file change", () => {
 
       // The user's own file list shows the new folder and the text.
       await gotoReady("/cortex?folder=/documents", async () => {
-        await page.getByRole("treeitem", { name: "Receipts" }).waitFor();
+        await page.getByText("Receipts", { exact: true }).waitFor();
       });
-      await page.getByRole("treeitem", { name: "Travel", exact: true }).click();
+      await page.getByRole("option", { name: "Travel" }).click();
+      await page.getByRole("heading", { name: "Travel", exact: true }).waitFor();
       await page.getByText("Hotel up to 120 euros.").first().waitFor();
     },
     240_000,
