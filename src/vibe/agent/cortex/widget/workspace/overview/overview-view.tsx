@@ -542,7 +542,8 @@ function Section({
             variant="link"
             size="unset"
             onClick={action.run}
-            className="text-xs"
+            // Easier to hit with a finger than the line of text is high.
+            className="relative text-xs after:absolute after:-inset-x-2 after:-inset-y-3"
           >
             {action.label}
           </Button>

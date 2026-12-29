@@ -49,7 +49,7 @@ export function FileRow({
     <Span className="flex min-w-0 items-baseline gap-2">
       <Span
         className={cn(
-          "[overflow-wrap:anywhere]",
+          "line-clamp-2 [overflow-wrap:anywhere]",
           quiet ? "text-foreground/80" : "font-medium",
         )}
       >

@@ -59,7 +59,11 @@ export function NightBrief({
             {tc("dream.receipt.changed")}
           </Span>
           {changed.map((path) => (
-            <FileNameLink key={path} path={path} />
+            <FileNameLink
+              key={path}
+              path={path}
+              className="relative after:absolute after:-inset-x-1 after:-inset-y-2"
+            />
           ))}
         </Div>
       ) : null}

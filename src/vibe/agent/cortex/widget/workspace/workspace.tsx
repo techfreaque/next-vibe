@@ -1080,7 +1080,7 @@ function Workspace({
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Div needs the role to announce loading */}
         <Div role="status" className="flex min-h-0 flex-1">
           <Span className="sr-only">{t("start.loading")}</Span>
-          <Div className="hidden w-[260px] shrink-0 flex-col gap-4 border-r px-4 py-4 md:flex">
+          <Div className="hidden w-72 shrink-0 flex-col gap-4 border-r px-4 py-4 md:flex">
             {["w-24", "w-36", "w-32", "w-28", "w-36", "w-24"].map(
               (length, row) => (
                 <Skeleton key={row} className={cn("h-3", length)} />
