@@ -550,6 +550,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Saldo berada di bawah ambang isi ulang otomatis sebesar {{amount}}. Periksa apakah dana isi ulang sudah masuk.",
+      autoTopUpFailed:
+        "Isi ulang otomatis terakhir gagal. Periksa metode pembayaran untuk isi ulang yang terpicu saat saldo turun di bawah {{amount}}.",
       balance:
         "Dengan pengeluaran {{rate}} per jam, saldo {{provider}} sebesar {{balance}} akan bertahan sekitar {{hours}} jam.",
       assigned:

@@ -552,6 +552,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "El saldo está por debajo del umbral de recarga automática de {{amount}}. Comprueba si ya se ha abonado la recarga.",
+      autoTopUpFailed:
+        "La última recarga automática falló. Revisa el método de pago de las recargas que se activan al bajar de {{amount}}.",
       balance:
         "Al ritmo actual de {{rate}} por hora, el saldo de {{balance}} en {{provider}} durará unas {{hours}} horas.",
       assigned:

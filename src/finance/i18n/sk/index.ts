@@ -556,6 +556,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Zostatok klesol pod hranicu {{amount}} pre automatické dobitie. Skontrolujte, či už bolo dobitie pripísané.",
+      autoTopUpFailed:
+        "Posledné automatické dobitie zlyhalo. Skontrolujte spôsob platby za dobitia pri poklese zostatku pod {{amount}}.",
       balance:
         "Pri výdavkoch {{rate}} za hodinu vydrží zostatok {{balance}} u poskytovateľa {{provider}} ešte približne {{hours}} h.",
       assigned:

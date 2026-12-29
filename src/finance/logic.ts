@@ -479,6 +479,33 @@ export interface BalanceRunwayInput extends Pick<
   spendEvidence?: SpendEvidence;
 }
 
+export function balanceAlertAction(
+  metadata: AlertCandidate["metadata"],
+  formatUsd: (value: number) => string,
+  t: FinanceT,
+): string {
+  const {
+    liveBalanceUnavailable,
+    autoTopUpTriggerUsd,
+    autoTopUpFailed,
+    unassignedUsd,
+  } = metadata;
+  if (liveBalanceUnavailable === true) {
+    return t("ingest.runway.unverified");
+  }
+  if (typeof autoTopUpTriggerUsd === "number") {
+    return t(
+      autoTopUpFailed === true
+        ? "ingest.runway.autoTopUpFailed"
+        : "ingest.runway.autoTopUpDue",
+      { amount: formatUsd(autoTopUpTriggerUsd) },
+    );
+  }
+  return typeof unassignedUsd === "number" && unassignedUsd > 0
+    ? t("ingest.runway.assign", { amount: formatUsd(unassignedUsd) })
+    : t("ingest.runway.topUp");
+}
+
 /**
  * A steady burn can empty a prepaid wallet without hitting the spend cap or
  * drain multiplier. Warn when the runway is short and a refill is due,
@@ -518,11 +545,23 @@ export function detectBalanceRunway(
       hours: round2(runwayHours),
     },
   );
-  const action = input.liveBalanceUnavailable
-    ? t("ingest.runway.unverified")
-    : unassignedUsd !== undefined && unassignedUsd > 0
-      ? t("ingest.runway.assign", { amount: money(unassignedUsd) })
-      : t("ingest.runway.topUp");
+  const metadata = {
+    balanceUsd: round2(balanceUsd),
+    perHourUsd: round2(perHour),
+    runwayHours: round2(runwayHours),
+    ...input.spendEvidence,
+    ...(autoTopUp
+      ? {
+          autoTopUpTriggerUsd: autoTopUp.triggerUsd,
+          autoTopUpFailed: autoTopUp.failed,
+        }
+      : {}),
+    ...(unassignedUsd === undefined
+      ? {}
+      : { unassignedUsd: round2(unassignedUsd) }),
+    ...(input.liveBalanceUnavailable ? { liveBalanceUnavailable: true } : {}),
+  };
+  const action = balanceAlertAction(metadata, money, t);
   return {
     type: FinanceAlertType.LOW_BALANCE,
     severity: critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING,
@@ -530,22 +569,7 @@ export function detectBalanceRunway(
     // Separate keys: warning -> critical is a state change and must deliver.
     dedupKey: `low-balance:${input.provider}:runway${critical ? "-critical" : ""}`,
     message: `${runway} ${action}${input.spendEvidence ? ` ${spendEvidenceCopy(input.spendEvidence, money, t).detail}` : ""}`,
-    metadata: {
-      balanceUsd: round2(balanceUsd),
-      perHourUsd: round2(perHour),
-      runwayHours: round2(runwayHours),
-      ...input.spendEvidence,
-      ...(autoTopUp
-        ? {
-            autoTopUpTriggerUsd: autoTopUp.triggerUsd,
-            autoTopUpFailed: autoTopUp.failed,
-          }
-        : {}),
-      ...(unassignedUsd === undefined
-        ? {}
-        : { unassignedUsd: round2(unassignedUsd) }),
-      ...(input.liveBalanceUnavailable ? { liveBalanceUnavailable: true } : {}),
-    },
+    metadata,
   };
 }
 

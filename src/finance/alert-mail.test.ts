@@ -6,6 +6,8 @@ import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/provider-margi
 
 import { composeFinanceAlertMail } from "./alert-mail";
 import { AlertSeverity, FinanceAlertType, FinanceAlertTypeDB, FinanceSource } from "./enum";
+import { scopedTranslation } from "./i18n";
+import { detectBalanceRunway } from "./logic";
 import { evaluateMargins } from "./margin-guard/logic";
 import { buildMarginGuardMail } from "./margin-guard/mail";
 
@@ -85,6 +87,59 @@ it("renders the same debit split in the mail for every supported language", asyn
     expect(mail.text).not.toContain("{{");
     expect(await render(mail.jsx)).toContain(money.format(3));
   }
+});
+
+it.each([
+  {
+    balanceUsd: 30.50,
+    autoTopUp: { triggerUsd: 25, failed: false },
+    action: null,
+  },
+  {
+    balanceUsd: 24.50,
+    autoTopUp: { triggerUsd: 25, failed: false },
+    action: "The balance is below the $25.00 automatic top-up trigger.",
+  },
+  {
+    balanceUsd: 30.50,
+    autoTopUp: { triggerUsd: 25, failed: true },
+    action: "The last automatic top-up failed.",
+  },
+  {
+    balanceUsd: 30.50,
+    autoTopUp: undefined,
+    action: "Top up or identify the traffic that is using the balance.",
+  },
+])("renders the runway action for $autoTopUp at $balanceUsd", async ({
+  balanceUsd,
+  autoTopUp,
+  action,
+}) => {
+  const { t } = scopedTranslation.scopedT("en-US");
+  const alert = detectBalanceRunway(
+    {
+      provider: FinanceSource.OPEN_UNCENSORED,
+      providerLabel: "OpenUncensored",
+      balanceUsd,
+      autoTopUp,
+      spendUsd: 1.41,
+      elapsedHours: 0.25,
+      minSpikeUsd: 2,
+    },
+    t,
+  );
+  if (action === null) {
+    expect(alert).toBeNull();
+    return;
+  }
+  if (!alert) {
+    expect(alert).not.toBeNull();
+    return;
+  }
+  const mail = composeFinanceAlertMail(alert, "en-US");
+  expect(alert.message).toContain(action);
+  expect(mail.text).toContain(action);
+  expect(await render(mail.jsx)).toContain(action);
 });
 
 it("identifies which costs pushed the provider over the margin floor in the mail", async () => {

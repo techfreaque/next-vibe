@@ -555,6 +555,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Das Guthaben liegt unter der Schwelle von {{amount}} für die automatische Aufladung. Prüfen Sie, ob die Aufladung bereits gutgeschrieben wurde.",
+      autoTopUpFailed:
+        "Die letzte automatische Aufladung ist fehlgeschlagen. Prüfen Sie die Zahlungsmethode für Aufladungen bei einem Guthaben unter {{amount}}.",
       balance:
         "Bei Ausgaben von {{rate}} pro Stunde reicht das Guthaben von {{balance}} bei {{provider}} noch rund {{hours}} Stunden.",
       assigned:

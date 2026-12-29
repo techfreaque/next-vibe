@@ -553,6 +553,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Le solde est inférieur au seuil de recharge automatique de {{amount}}. Vérifiez si la recharge a été créditée.",
+      autoTopUpFailed:
+        "La dernière recharge automatique a échoué. Vérifiez le moyen de paiement utilisé pour les recharges déclenchées sous {{amount}}.",
       balance:
         "Au rythme actuel de {{rate}} par heure, le solde de {{balance}} chez {{provider}} couvrira environ {{hours}} heures.",
       assigned:

@@ -511,6 +511,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "शेष राशि अपने आप रिचार्ज होने की {{amount}} सीमा से नीचे है। देखें कि रिचार्ज की राशि खाते में जुड़ी है या नहीं।",
+      autoTopUpFailed:
+        "पिछला ऑटो रिचार्ज विफल रहा। {{amount}} से कम शेष राशि पर होने वाले रिचार्ज की भुगतान विधि जाँचें।",
       balance:
         "{{rate}} प्रति घंटे की मौजूदा खर्च दर पर {{provider}} का {{balance}} बैलेंस करीब {{hours}} घंटे चलेगा।",
       assigned:

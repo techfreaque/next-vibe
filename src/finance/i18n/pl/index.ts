@@ -543,6 +543,10 @@ export const translations: typeof enTranslations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "Saldo spadło poniżej progu automatycznego doładowania wynoszącego {{amount}}. Sprawdź, czy środki już wpłynęły.",
+      autoTopUpFailed:
+        "Ostatnie automatyczne doładowanie nie powiodło się. Sprawdź metodę płatności za doładowania uruchamiane poniżej {{amount}}.",
       balance:
         "Przy wydatkach rzędu {{rate}} na godzinę saldo {{provider}} wynoszące {{balance}} wystarczy na około {{hours}} godz.",
       assigned:

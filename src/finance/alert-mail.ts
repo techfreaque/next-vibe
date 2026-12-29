@@ -13,7 +13,11 @@ import { buildOverdueHoldMail } from "@/payment/risk/hold-review/sweep/mail";
 import { scopedTranslation as mailTranslation } from "./alert-mail/i18n";
 import { FinanceAlertType, FinanceSourceDB } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { type AlertCandidate, providerSpendEvidence } from "./logic";
+import {
+  type AlertCandidate,
+  balanceAlertAction,
+  providerSpendEvidence,
+} from "./logic";
 import { spendEvidenceCopy, spendEvidenceSchema } from "./spend-evidence";
 
 /** Render a stored alert's structured facts without changing its reporting text or dedup state. */
@@ -184,13 +188,6 @@ export function composeFinanceAlertMail(
     const [, label, formatter, divisor = 1] = field;
     return [{ label, value: formatter.format(value / divisor) }];
   });
-  const { unassignedUsd, liveBalanceUnavailable } = candidate.metadata;
-  const balanceAction =
-    liveBalanceUnavailable === true
-      ? t("ingest.runway.unverified")
-      : typeof unassignedUsd === "number" && unassignedUsd > 0
-        ? t("ingest.runway.assign", { amount: usd.format(unassignedUsd) })
-        : t("ingest.runway.topUp");
   const analysis = candidate.dedupKey.startsWith("stale-reading:")
     ? mailT("metric.unavailable")
     : candidate.dedupKey.includes(":credits-exhausted:")
@@ -204,7 +201,11 @@ export function composeFinanceAlertMail(
             })
           : ""));
   const action = {
-    [FinanceAlertType.LOW_BALANCE]: balanceAction,
+    [FinanceAlertType.LOW_BALANCE]: balanceAlertAction(
+      candidate.metadata,
+      (value) => usd.format(value),
+      t,
+    ),
     [FinanceAlertType.SPEND_SPIKE]: mailT("spend"),
     [FinanceAlertType.BALANCE_DRAIN]: mailT("spend"),
     [FinanceAlertType.NEGATIVE_MARGIN]: mailT("margins"),

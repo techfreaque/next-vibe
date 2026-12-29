@@ -529,6 +529,10 @@ export const translations = {
   },
   ingest: {
     runway: {
+      autoTopUpDue:
+        "The balance is below the {{amount}} automatic top-up trigger. Check whether the refill has posted.",
+      autoTopUpFailed:
+        "The last automatic top-up failed. Check the payment method for refills triggered below {{amount}}.",
       balance:
         "At the current rate of {{rate}} per hour, the {{provider}} balance of {{balance}} will last about {{hours}} hours.",
       assigned:
