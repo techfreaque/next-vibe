@@ -772,7 +772,7 @@ export async function persistOutputs(params: {
   const saved: SavedOutput[] = [];
   const failed: FailedOutput[] = [];
   for (const file of result.files) {
-    const bytes = Buffer.from(file.data, "base64");
+    const { bytes } = file;
     if (incognito) {
       const name = file.path.slice(RUN_CODE_INCOGNITO_OUTPUT_DIR.length + 1);
       const mimeType = mimeTypeForPath(name);

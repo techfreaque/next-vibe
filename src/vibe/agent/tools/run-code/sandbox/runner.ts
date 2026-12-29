@@ -76,13 +76,6 @@ interface RunRequest {
   fixedClockMs?: number;
 }
 
-interface OutputFile {
-  path: string;
-  data: string;
-  size: number;
-  created: boolean;
-}
-
 interface SkippedFile {
   path: string;
   size: number;
@@ -97,7 +90,6 @@ interface RunResult {
   stdoutTruncated: boolean;
   stderrTruncated: boolean;
   error: string | null;
-  files: OutputFile[];
   skipped: SkippedFile[];
   discarded: string[];
   packages: string[];
@@ -557,7 +549,6 @@ async function run(
     stdoutTruncated: stdout.truncated(),
     stderrTruncated: stderr.truncated(),
     error,
-    files: [],
     skipped,
     discarded: discarded.slice(0, 50),
     packages,

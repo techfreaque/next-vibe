@@ -42,7 +42,7 @@ import { enqueueBilledEmbedding } from "../../cortex/embeddings/auto-embed";
 import fetchDefinition from "../fetch-url-content/definition";
 import { scopedTranslation as fetchTranslation } from "../fetch-url-content/i18n";
 import { FetchUrlSaveRepository } from "../fetch-url-content/save-file";
-import { RUN_CODE_ALIAS, RUN_CODE_CAPACITY } from "./constants";
+import { RUN_CODE_ALIAS, RUN_CODE_CAPACITY, RUN_CODE_LIMITS } from "./constants";
 import { extractCortexPathLiterals } from "./cortex-mount";
 import runCodeDefinition from "./definition";
 import { runCodeOvertimeCredits } from "./repository";
@@ -252,7 +252,7 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
       expect(outcome.result.files).toMatchObject([
         {
           path: "/documents/done.txt",
-          data: Buffer.from("done").toString("base64"),
+          bytes: Buffer.from("done"),
         },
       ]);
     }
@@ -327,7 +327,7 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
       expect(outcome.result.stdout.trim()).toBe(`${fixedClockMs / 1000}.0`);
       const [file] = outcome.result.files;
       expect(file?.path).toBe("/documents/t.xlsx");
-      return file?.data ?? "";
+      return file?.bytes.toString("base64") ?? "";
     };
     const first = await writeXlsx();
     // Cross a second boundary: the core.xml stamp has second resolution.
@@ -612,6 +612,10 @@ print("system", os.waitstatus_to_exitcode(os.system("ls")))
 
   it("streams multi-chunk input and output files without stalling the event loop", async () => {
     const inputSize = 1_500_000;
+    const outputBlockBytes = 1024 * 1024;
+    const outputBlocks = RUN_CODE_LIMITS.outputFileBytes / outputBlockBytes - 1;
+    const outputTailBytes = outputBlockBytes - 1;
+    const outputSize = outputBlocks * outputBlockBytes + outputTailBytes;
     const inputBytes = new Uint8Array(inputSize);
     for (let i = 0; i < inputSize; i++) {
       inputBytes[i] = (i * 31 + 17) & 0xff;
@@ -641,14 +645,20 @@ import hashlib
 data = open("/documents/large.bin", "rb").read()
 empty = open("/documents/empty.bin", "rb").read()
 print(len(data), hashlib.sha256(data).hexdigest(), len(empty))
-out = bytes(((i * 13 + 7) & 0xff) for i in range(700_000))
-open("/documents/out.bin", "wb").write(out)
+block = bytes(range(256)) * ${outputBlockBytes / 256}
+for name in ("out.bin", "out-second.bin"):
+    with open("/documents/" + name, "wb") as file:
+        for _ in range(${outputBlocks}):
+            file.write(block)
+        file.write(block[:${outputTailBytes}])
 open("/documents/out-empty.bin", "wb").write(b"")
+open("/documents/overflow.bin", "wb").write(b"123")
 `,
           cwd: "/work",
           files: [
             { path: "/documents/large.bin", bytes: inputBytes },
             { path: "/documents/empty.bin", bytes: emptyBytes },
+            { path: "/documents/out-second.bin", bytes: emptyBytes },
           ],
           writableRoots: ["/documents"],
         },
@@ -668,27 +678,35 @@ open("/documents/out-empty.bin", "wb").write(b"")
     );
     expect(maxLagMs).toBeLessThan(250);
 
-    const outFile = outcome.result.files.find(
-      (f) => f.path === "/documents/out.bin",
-    );
+    const expectedBlock = Buffer.alloc(outputBlockBytes);
+    for (let i = 0; i < expectedBlock.length; i++) {
+      expectedBlock[i] = i & 0xff;
+    }
+    const expectedHash = createHash("sha256");
+    for (let i = 0; i < outputBlocks; i++) {
+      expectedHash.update(expectedBlock);
+    }
+    const expectedDigest = expectedHash
+      .update(expectedBlock.subarray(0, outputTailBytes))
+      .digest("hex");
+    for (const path of ["/documents/out.bin", "/documents/out-second.bin"]) {
+      const file = outcome.result.files.find((output) => output.path === path);
+      expect(file?.created).toBe(path === "/documents/out.bin");
+      expect(file?.bytes.byteLength).toBe(outputSize);
+      if (file) {
+        expect(createHash("sha256").update(file.bytes).digest("hex")).toBe(
+          expectedDigest,
+        );
+      }
+    }
     const outEmpty = outcome.result.files.find(
       (f) => f.path === "/documents/out-empty.bin",
     );
-    expect(outFile).toBeDefined();
-    expect(outEmpty).toBeDefined();
-    if (outFile) {
-      const decoded = Buffer.from(outFile.data, "base64");
-      expect(decoded.byteLength).toBe(700_000);
-      expect(outFile.size).toBe(700_000);
-      expect(outFile.created).toBe(true);
-      expect(decoded[0]).toBe(7);
-      expect(decoded[699_999]).toBe((699_999 * 13 + 7) & 0xff);
-    }
-    if (outEmpty) {
-      expect(Buffer.from(outEmpty.data, "base64").byteLength).toBe(0);
-      expect(outEmpty.size).toBe(0);
-      expect(outEmpty.created).toBe(true);
-    }
+    expect(outEmpty?.bytes.byteLength).toBe(0);
+    expect(outEmpty?.created).toBe(true);
+    expect(outcome.result.skipped).toEqual([
+      { path: "/documents/overflow.bin", size: 3, reason: "total-too-large" },
+    ]);
   }, 120_000);
 });
 
@@ -720,7 +738,7 @@ pd.DataFrame({"shop": ["Ade Mart", "Bola Stores"], "state": ["Lagos", "Oyo"]}).t
     expect(made.ok).toBe(true);
     const built = made.ok ? made.result.files[0] : undefined;
     expect(built).toBeDefined();
-    const xlsx = Buffer.from(built?.data ?? "", "base64");
+    const xlsx = built?.bytes ?? Buffer.alloc(0);
     const chatThreadId = crypto.randomUUID();
     const upload = await getStorageAdapter().uploadFile(xlsx, {
       filename: "shops.xlsx",

@@ -76,8 +76,8 @@ type SandboxRunPhase = z.infer<typeof phaseMessageSchema>["phase"];
 const outputFileChunkSchema = z.object({
   type: z.literal("output-file-chunk"),
   path: z.string(),
-  data: z.string(),
-  size: z.number(),
+  data: z.string().max((IPC_FILE_CHUNK_BYTES / 3) * 4),
+  size: z.number().int().min(0).max(RUN_CODE_LIMITS.outputFileBytes),
   created: z.boolean(),
   done: z.boolean(),
 });
@@ -90,14 +90,6 @@ const resultMessageSchema = z.object({
   stdoutTruncated: z.boolean(),
   stderrTruncated: z.boolean(),
   error: z.string().nullable(),
-  files: z.array(
-    z.object({
-      path: z.string(),
-      data: z.string(),
-      size: z.number(),
-      created: z.boolean(),
-    }),
-  ),
   skipped: z.array(
     z.object({
       path: z.string(),
@@ -110,7 +102,15 @@ const resultMessageSchema = z.object({
   runMs: z.number(),
 });
 
-export type SandboxResultMessage = z.output<typeof resultMessageSchema>;
+interface SandboxOutputFile {
+  path: string;
+  bytes: Buffer<ArrayBuffer>;
+  created: boolean;
+}
+
+export type SandboxResultMessage = z.output<typeof resultMessageSchema> & {
+  files: SandboxOutputFile[];
+};
 
 export interface SandboxInputFile {
   /** Absolute path inside the sandbox. */
@@ -719,11 +719,9 @@ function executeOnce(
     }
     signal?.addEventListener("abort", onAbort, { once: true });
 
-    const streamedFiles: SandboxResultMessage["files"] = [];
-    const pendingOutputChunks = new Map<
-      string,
-      { chunks: string[]; size: number; created: boolean }
-    >();
+    const streamedFiles: SandboxOutputFile[] = [];
+    let pendingOutput: (SandboxOutputFile & { offset: number }) | undefined;
+    let totalOutputBytes = 0;
     let totalReceivedProtocolBytes = 0;
 
     const tryParse = (): void => {
@@ -755,23 +753,51 @@ function executeOnce(
           }
           continue;
         }
-        // Output file chunks stream before the final result frame.
+        // Decode into the final buffer as each bounded frame arrives.
         const fileChunk = outputFileChunkSchema.safeParse(json);
         if (fileChunk.success) {
           const { path, data, size, created, done } = fileChunk.data;
-          const existing = pendingOutputChunks.get(path);
+          if (!pendingOutput) {
+            if (
+              streamedFiles.length >= RUN_CODE_LIMITS.outputFiles ||
+              totalOutputBytes + size > RUN_CODE_LIMITS.outputTotalBytes
+            ) {
+              fail("output-limit", "file output budget exceeded");
+              return;
+            }
+            totalOutputBytes += size;
+            pendingOutput = {
+              path,
+              bytes: Buffer.alloc(size),
+              created,
+              offset: 0,
+            };
+          }
+          const file = pendingOutput;
+          const remaining = file.bytes.length - file.offset;
+          const chunkBytes = Math.min(IPC_FILE_CHUNK_BYTES, remaining);
+          if (
+            file.path !== path ||
+            file.created !== created ||
+            file.bytes.length !== size ||
+            done !== remaining <= IPC_FILE_CHUNK_BYTES ||
+            data.length !== Math.ceil(chunkBytes / 3) * 4 ||
+            file.bytes.write(data, file.offset, chunkBytes, "base64") !==
+              chunkBytes
+          ) {
+            fail("crashed", "inconsistent output file chunk");
+            return;
+          }
+          file.offset += chunkBytes;
           if (done) {
-            const fullData = existing
-              ? `${existing.chunks.join("")}${data}`
-              : data;
-            pendingOutputChunks.delete(path);
-            streamedFiles.push({ path, data: fullData, size, created });
-          } else if (existing) {
-            existing.chunks.push(data);
-          } else {
-            pendingOutputChunks.set(path, { chunks: [data], size, created });
+            streamedFiles.push({ path, bytes: file.bytes, created });
+            pendingOutput = undefined;
           }
           continue;
+        }
+        if (pendingOutput) {
+          fail("crashed", "incomplete output file");
+          return;
         }
         const parsed = resultMessageSchema.safeParse(json);
         if (!parsed.success) {
@@ -787,16 +813,9 @@ function executeOnce(
           cpuSeconds = Math.max(0, final.cpuSeconds - baselineCpu);
           peakMemoryMb = Math.max(peakMemoryMb, final.rssMb);
         }
-        const resultData: SandboxResultMessage =
-          streamedFiles.length > 0
-            ? {
-                ...parsed.data,
-                files: [...streamedFiles, ...parsed.data.files],
-              }
-            : parsed.data;
         finish({
           ok: true,
-          result: resultData,
+          result: { ...parsed.data, files: streamedFiles },
           cpuSeconds,
           peakMemoryMb: Math.round(peakMemoryMb),
           wallMs: Date.now() - startedAt,
