@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
     },
     requestEmployee: {
       description:
-        "Chi si assenta. Senza diritti di amministratore: Lei stesso.",
+        "Chi si assenta. Senza i permessi di amministrazione, puoi scegliere solo te.",
     },
     requestStart: { description: "Primo giorno di assenza." },
     requestEnd: {
@@ -332,20 +332,20 @@ export const translations: typeof enTranslations = {
     workCalendarOverlap:
       "Una data non può essere sia un turno sia un giorno di riposo. Rimuovila da uno degli elenchi.",
     validation: {
-      title: "Controlli i dati",
+      title: "Controlla i dati",
       description: "Alcuni campi mancano o non sono validi.",
     },
     network: {
       title: "Nessuna connessione",
-      description: "Il server non è raggiungibile. Riprovi.",
+      description: "Il server non è raggiungibile. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire i dipendenti.",
+      description: "Accedi per gestire il personale.",
     },
     forbidden: {
       title: "Operazione non consentita",
-      description: "Il Suo ruolo in questa azienda non lo consente.",
+      description: "Il tuo ruolo in questa azienda non consente questa azione.",
     },
     notFound: {
       title: "Non trovato",
@@ -353,26 +353,26 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "Qualcosa non ha funzionato da parte nostra. Riprovi.",
+      description: "C’è stato un problema da parte nostra. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa non ha funzionato. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Prima salvi o scarti le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     conflict: {
       title: "Al momento non è possibile",
       description: "La scheda è cambiata o è in conflitto con un'altra.",
     },
-    nameRequired: "Inserisca un nome.",
+    nameRequired: "Inserisci un nome.",
     invalidIban: "{{value}} non è un IBAN valido.",
     invalidDates: "La data di fine è precedente alla data di inizio.",
-    unknownDepartment: "Scelga un reparto di questa azienda.",
-    unknownManager: "Scelga un dipendente di questa azienda.",
-    unknownType: "Scelga un tipo di assenza di questa azienda.",
+    unknownDepartment: "Scegli un reparto di questa azienda.",
+    unknownManager: "Scegli una persona di questa azienda.",
+    unknownType: "Scegli un tipo di assenza di questa azienda.",
     managerCycle:
       "Nessuno può essere responsabile di sé stesso o dipendere da un proprio collaboratore.",
     departmentCycle:
@@ -380,30 +380,30 @@ export const translations: typeof enTranslations = {
     duplicateNumber: "La matricola {{number}} è già assegnata a {{name}}.",
     duplicateCode: "Il codice {{code}} è già in uso.",
     notAMember:
-      "{{email}} non fa parte di questa azienda. Prima la inviti, poi colleghi l'accesso.",
+      "{{email}} non fa parte di questa azienda. Invita prima la persona, poi collega il suo accesso.",
     loginLinked: "Questo accesso è già collegato a {{name}}.",
     managesOthers:
-      "{{name}} è ancora responsabile di {{names}}. Prima assegni loro un nuovo responsabile.",
+      "{{name}} è ancora responsabile di {{names}}. Assegna prima un altro responsabile.",
     departmentInUse:
-      "{{name}} ha ancora {{employees}} dipendenti attivi e {{children}} sottoreparti attivi. Prima li sposti.",
+      "{{name}} ha ancora {{employees}} dipendenti attivi e {{children}} sottoreparti attivi. Spostali prima di procedere.",
     employeeInactive: "Questo dipendente è archiviato.",
     hoursExceedSpan:
       "{{hours}} ore non stanno in {{days}} giorni. Inserisci al massimo 24 ore al giorno.",
     crossYear:
-      "Divida questo congedo a fine anno: una richiesta fino al 31 dicembre {{year}} e una dal 1° gennaio. Ogni anno scala i propri giorni.",
+      "Dividi il congedo in due richieste: una fino al 31 dicembre {{year}} e una dal 1° gennaio. I giorni vengono scalati dal saldo dell’anno a cui appartengono.",
     unitInUse:
-      "Questo tipo ha già assegnazioni o richieste. L'unità non può cambiare: crei un nuovo tipo.",
+      "Ci sono già assegnazioni o richieste per questo tipo. Per usare un’altra unità, crea un nuovo tipo.",
     typeInactive: "Questo tipo di assenza è archiviato.",
-    hoursRequired: "Inserisca le ore: questo tipo si conteggia in ore.",
+    hoursRequired: "Indica le ore. Questo tipo di assenza si misura in ore.",
     noWorkingDays:
       "La persona non ha giorni di lavoro programmati in questo periodo.",
-    zeroAmount: "Inserisca una quantità diversa da 0.",
+    zeroAmount: "Inserisci una quantità diversa da 0.",
     overlap: "{{name}} è già assente dal {{start}} al {{end}}.",
     overBalance:
       "Per {{type}} {{year}} restano solo {{remaining}}. Questa richiesta ne usa {{amount}}.",
     notSelfService:
-      "Può richiedere e modificare solo le Sue assenze. Gli amministratori gestiscono quelle di tutti.",
-    selfApproval: "Non può approvare o rifiutare una Sua assenza.",
+      "Puoi richiedere e modificare solo le tue assenze. Gli amministratori le gestiscono per tutti.",
+    selfApproval: "Non puoi approvare o rifiutare le tue richieste di assenza.",
     notApprover:
       "Solo il responsabile del dipendente o un amministratore dell'azienda può decidere su questa richiesta.",
     wrongStatus:
@@ -413,7 +413,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovo dipendente",
     titleShort: "Nuovo dipendente",
     description:
-      "Aggiunga una persona che lavora per l'azienda. L'accesso è facoltativo.",
+      "Aggiungi una persona che lavora per l’azienda. L’accesso è facoltativo.",
     success: {
       title: "Dipendente aggiunto",
       description: "Il dipendente è in anagrafica.",
@@ -442,7 +442,7 @@ export const translations: typeof enTranslations = {
     title: "Modifica dipendente",
     titleShort: "Modifica",
     description:
-      "Cambi mansione, reparto, responsabile, accesso o dati riservati.",
+      "Modifica mansione, reparto, responsabile, accesso o dati riservati.",
     success: {
       title: "Dipendente salvato",
       description: "Le modifiche sono salvate.",
@@ -451,7 +451,8 @@ export const translations: typeof enTranslations = {
   employeeArchive: {
     title: "Archivia dipendente",
     titleShort: "Archivia",
-    description: "Segni chi ha lasciato l'azienda. Lo storico resta.",
+    description:
+      "Archivia chi ha lasciato l’azienda. Lo storico resta disponibile.",
     success: {
       title: "Dipendente archiviato",
       description: "Non compare più nell'anagrafica attiva.",
@@ -464,10 +465,10 @@ export const translations: typeof enTranslations = {
   departmentCreate: {
     title: "Nuovo reparto",
     titleShort: "Nuovo reparto",
-    description: "Aggiunga un reparto, anche all'interno di un altro.",
+    description: "Aggiungi un reparto, anche all’interno di un altro.",
     success: {
       title: "Reparto aggiunto",
-      description: "Ora può assegnarvi dei dipendenti.",
+      description: "Ora puoi assegnare dipendenti al reparto.",
     },
   },
   departmentList: {
@@ -482,7 +483,8 @@ export const translations: typeof enTranslations = {
   departmentUpdate: {
     title: "Modifica reparto",
     titleShort: "Modifica",
-    description: "Rinomini o sposti un reparto, o ne cambi il capo.",
+    description:
+      "Rinomina o sposta un reparto, oppure cambia chi ne è responsabile.",
     success: {
       title: "Reparto salvato",
       description: "Le modifiche sono salvate.",
@@ -491,7 +493,7 @@ export const translations: typeof enTranslations = {
   departmentArchive: {
     title: "Archivia reparto",
     titleShort: "Archivia",
-    description: "Chiuda un reparto in cui non lavora più nessuno.",
+    description: "Archivia un reparto in cui non lavora più nessuno.",
     success: {
       title: "Reparto archiviato",
       description: "Non compare più nella struttura attiva.",
@@ -505,7 +507,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovo tipo di assenza",
     titleShort: "Nuovo tipo",
     description:
-      "Aggiunga un tipo di assenza, ad esempio giorni di formazione o congedo parentale.",
+      "Aggiungi un tipo di assenza, per esempio giorni di formazione o congedo parentale.",
     success: {
       title: "Tipo di assenza aggiunto",
       description: "Ora i dipendenti possono richiederlo.",
@@ -514,7 +516,8 @@ export const translations: typeof enTranslations = {
   typeList: {
     title: "Tipi di assenza",
     titleShort: "Tipi di assenza",
-    description: "Le assenze previste dalla Sua azienda e le relative regole.",
+    description:
+      "I tipi di assenza previsti dalla tua azienda e le loro regole.",
     success: {
       title: "Tipi di assenza caricati",
       description: "L'elenco è aggiornato.",
@@ -523,7 +526,8 @@ export const translations: typeof enTranslations = {
   typeUpdate: {
     title: "Modifica tipo di assenza",
     titleShort: "Modifica",
-    description: "Rinomini un tipo, ne cambi le regole o lo archivi.",
+    description:
+      "Rinomina un tipo di assenza, cambiane le regole o archivialo.",
     success: {
       title: "Tipo di assenza salvato",
       description: "Le modifiche valgono per le nuove richieste.",
@@ -532,7 +536,8 @@ export const translations: typeof enTranslations = {
   allocationCreate: {
     title: "Assegna ferie e permessi",
     titleShort: "Assegna",
-    description: "Assegni a un dipendente giorni o ore di un tipo per un anno.",
+    description:
+      "Assegna a un dipendente giorni o ore per un tipo di assenza e un anno.",
     success: {
       title: "Assegnazione registrata",
       description: "Il saldo ora ne tiene conto.",
@@ -550,10 +555,11 @@ export const translations: typeof enTranslations = {
   requestCreate: {
     title: "Richiedi un'assenza",
     titleShort: "Richiedi un'assenza",
-    description: "Scelga tipo e date. L'invio avviene al passaggio successivo.",
+    description:
+      "Scegli il tipo di assenza e le date. Potrai inviare la richiesta al passaggio successivo.",
     success: {
       title: "Bozza salvata",
-      description: "La invii per inoltrarla al responsabile.",
+      description: "Invia la richiesta al responsabile.",
     },
   },
   requestList: {
@@ -568,7 +574,7 @@ export const translations: typeof enTranslations = {
   requestSubmit: {
     title: "Invia richiesta",
     titleShort: "Invia",
-    description: "Inoltri la bozza al responsabile.",
+    description: "Invia la bozza al responsabile.",
     success: {
       title: "Richiesta inviata",
       description:
@@ -582,7 +588,7 @@ export const translations: typeof enTranslations = {
   requestApprove: {
     title: "Approva richiesta",
     titleShort: "Approva",
-    description: "Conceda l'assenza.",
+    description: "Approva l’assenza.",
     success: {
       title: "Richiesta approvata",
       description: "I giorni risultano usati.",
@@ -594,20 +600,20 @@ export const translations: typeof enTranslations = {
   requestRefuse: {
     title: "Rifiuta richiesta",
     titleShort: "Rifiuta",
-    description: "Respinga la richiesta con un breve motivo.",
+    description: "Rifiuta la richiesta e spiega brevemente il motivo.",
     success: {
       title: "Richiesta rifiutata",
       description: "I giorni tornano nel saldo.",
     },
     widget: {
       consequence:
-        "Il dipendente vede la Sua nota. I giorni tornano nel saldo.",
+        "Il dipendente vede la tua nota. I giorni tornano nel saldo.",
     },
   },
   requestCancel: {
     title: "Annulla richiesta",
     titleShort: "Annulla",
-    description: "Ritiri una richiesta, anche se già approvata.",
+    description: "Ritira una richiesta, anche se è già stata approvata.",
     success: {
       title: "Richiesta annullata",
       description: "I giorni tornano nel saldo.",
@@ -679,7 +685,7 @@ export const translations: typeof enTranslations = {
     noCompany: "Non fa ancora parte di nessuna azienda.",
     emptyEmployees: "Nessun dipendente",
     emptyEmployeesHint:
-      "Aggiunga le persone che lavorano per Lei, con o senza accesso.",
+      "Aggiungi chi lavora per te. Decidi tu se dare accesso.",
     emptyDepartments: "Nessun reparto",
     emptyDepartmentsHint:
       "Crei dei reparti per raggruppare dipendenti e costi.",

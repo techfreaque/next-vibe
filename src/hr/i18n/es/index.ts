@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
     },
     requestEmployee: {
       description:
-        "Quién se ausenta. Sin permisos de administrador: usted mismo.",
+        "Quién se ausenta. Si no tienes permisos de administración, solo puedes elegirte a ti.",
     },
     requestStart: { description: "Primer día de ausencia." },
     requestEnd: {
@@ -329,20 +329,20 @@ export const translations: typeof enTranslations = {
     workCalendarOverlap:
       "Una fecha no puede ser a la vez un turno y un día libre. Elimínala de una de las listas.",
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description: "Faltan campos o alguno no es válido.",
     },
     network: {
       title: "Sin conexión",
-      description: "No se pudo contactar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para gestionar los empleados.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar el personal.",
     },
     forbidden: {
       title: "No permitido",
-      description: "Su rol en esta empresa no lo permite.",
+      description: "Tu rol en esta empresa no permite esta acción.",
     },
     notFound: {
       title: "No encontrado",
@@ -350,26 +350,26 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Algo falló por nuestra parte. Inténtelo de nuevo.",
+      description: "Ha fallado algo de nuestro lado. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo salió mal. Inténtelo de nuevo.",
+      description: "Algo ha salido mal. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Ahora no es posible",
       description: "El registro ha cambiado o choca con otro.",
     },
-    nameRequired: "Introduzca un nombre.",
+    nameRequired: "Pon un nombre.",
     invalidIban: "{{value}} no es un IBAN válido.",
     invalidDates: "La fecha de fin es anterior a la de inicio.",
-    unknownDepartment: "Elija un departamento de esta empresa.",
-    unknownManager: "Elija un empleado de esta empresa.",
-    unknownType: "Elija un tipo de ausencia de esta empresa.",
+    unknownDepartment: "Elige un departamento de esta empresa.",
+    unknownManager: "Elige a una persona de esta empresa.",
+    unknownType: "Elige un tipo de ausencia de esta empresa.",
     managerCycle:
       "Nadie puede reportarse a sí mismo ni a alguien que le reporta.",
     departmentCycle:
@@ -377,10 +377,10 @@ export const translations: typeof enTranslations = {
     duplicateNumber: "El número de empleado {{number}} ya es de {{name}}.",
     duplicateCode: "El código {{code}} ya está en uso.",
     notAMember:
-      "{{email}} no es miembro de esta empresa. Invítelo primero y luego vincule el acceso.",
+      "{{email}} no pertenece a esta empresa. Invita primero a esa persona y luego vincula su acceso.",
     loginLinked: "Este acceso ya pertenece a {{name}}.",
     managesOthers:
-      "{{name}} sigue siendo responsable de {{names}}. Asígneles primero otro responsable.",
+      "{{name}} sigue siendo responsable de {{names}}. Asígnales primero otra persona responsable.",
     departmentInUse:
       "{{name}} todavía tiene {{employees}} empleados activos y {{children}} subdepartamentos activos. Muévalos primero.",
     employeeInactive: "Este empleado está archivado.",
@@ -389,18 +389,18 @@ export const translations: typeof enTranslations = {
     crossYear:
       "Divida este permiso al final del año: una solicitud hasta el 31 de diciembre de {{year}} y otra desde el 1 de enero. Cada año descuenta sus propios días.",
     unitInUse:
-      "Este tipo ya tiene asignaciones o solicitudes. Su unidad no puede cambiar: cree un tipo nuevo.",
+      "Este tipo ya tiene asignaciones o solicitudes. Para usar otra unidad, crea un tipo nuevo.",
     typeInactive: "Este tipo de ausencia está archivado.",
-    hoursRequired: "Introduzca las horas: este tipo se cuenta en horas.",
+    hoursRequired: "Indica las horas. Este tipo de ausencia se mide en horas.",
     noWorkingDays:
       "La persona no tiene días de trabajo programados en este periodo.",
-    zeroAmount: "Introduzca una cantidad distinta de 0.",
+    zeroAmount: "Introduce una cantidad distinta de 0.",
     overlap: "{{name}} ya tiene una ausencia del {{start}} al {{end}}.",
     overBalance:
       "De {{type}} {{year}} solo quedan {{remaining}}. Esta solicitud necesita {{amount}}.",
     notSelfService:
-      "Solo puede solicitar y modificar sus propias ausencias. Los administradores gestionan las de todos.",
-    selfApproval: "No puede aprobar ni rechazar sus propias ausencias.",
+      "Solo puedes solicitar y modificar tus propias ausencias. Los administradores gestionan las de todo el personal.",
+    selfApproval: "No puedes aprobar ni rechazar tus propias ausencias.",
     notApprover:
       "Solo el responsable del empleado o un administrador de la empresa puede decidir esta solicitud.",
     wrongStatus:
@@ -410,7 +410,7 @@ export const translations: typeof enTranslations = {
     title: "Nuevo empleado",
     titleShort: "Nuevo empleado",
     description:
-      "Añada a una persona que trabaja para la empresa. El acceso es opcional.",
+      "Añade a alguien que trabaja para la empresa. Tú decides si le das acceso.",
     success: {
       title: "Empleado añadido",
       description: "El empleado ya figura en el directorio.",
@@ -450,7 +450,7 @@ export const translations: typeof enTranslations = {
     title: "Archivar empleado",
     titleShort: "Archivar",
     description:
-      "Marque a quien ya no está en la empresa. Su historial se conserva.",
+      "Marca a quien ya no trabaja en la empresa. Su historial se conserva.",
     success: {
       title: "Empleado archivado",
       description: "Ya no aparece en el directorio activo.",
@@ -463,10 +463,11 @@ export const translations: typeof enTranslations = {
   departmentCreate: {
     title: "Nuevo departamento",
     titleShort: "Nuevo departamento",
-    description: "Añada un departamento, si quiere dentro de otro.",
+    description:
+      "Añade un departamento. Si quieres, puedes crearlo dentro de otro.",
     success: {
       title: "Departamento añadido",
-      description: "Ya puede asignarle empleados.",
+      description: "Ya puedes asignarle personal.",
     },
   },
   departmentList: {
@@ -504,7 +505,7 @@ export const translations: typeof enTranslations = {
     title: "Nuevo tipo de ausencia",
     titleShort: "Nuevo tipo",
     description:
-      "Añada un tipo de ausencia, por ejemplo días de formación o permiso parental.",
+      "Añade un tipo de ausencia, por ejemplo días de formación o permiso parental.",
     success: {
       title: "Tipo de ausencia añadido",
       description: "Los empleados ya pueden solicitarlo.",
@@ -513,7 +514,7 @@ export const translations: typeof enTranslations = {
   typeList: {
     title: "Tipos de ausencia",
     titleShort: "Tipos de ausencia",
-    description: "Las ausencias que ofrece su empresa y sus reglas.",
+    description: "Los tipos de ausencia de tu empresa y sus reglas.",
     success: {
       title: "Tipos de ausencia cargados",
       description: "La lista está al día.",
@@ -549,10 +550,11 @@ export const translations: typeof enTranslations = {
   requestCreate: {
     title: "Solicitar ausencia",
     titleShort: "Solicitar ausencia",
-    description: "Elija el tipo y las fechas. La envía en el siguiente paso.",
+    description:
+      "Elige el tipo y las fechas. En el siguiente paso podrás enviar la solicitud.",
     success: {
       title: "Borrador guardado",
-      description: "Envíelo para que llegue al responsable.",
+      description: "Envía la solicitud a la persona responsable.",
     },
   },
   requestList: {
@@ -593,7 +595,7 @@ export const translations: typeof enTranslations = {
   requestRefuse: {
     title: "Rechazar solicitud",
     titleShort: "Rechazar",
-    description: "Deniegue la solicitud con un motivo breve.",
+    description: "Rechaza la solicitud e indica brevemente el motivo.",
     success: {
       title: "Solicitud rechazada",
       description: "Los días vuelven al saldo.",
@@ -605,7 +607,7 @@ export const translations: typeof enTranslations = {
   requestCancel: {
     title: "Cancelar solicitud",
     titleShort: "Cancelar",
-    description: "Retire una solicitud, aunque ya esté aprobada.",
+    description: "Retira una solicitud, aunque ya esté aprobada.",
     success: {
       title: "Solicitud cancelada",
       description: "Los días vuelven al saldo.",
@@ -677,7 +679,7 @@ export const translations: typeof enTranslations = {
     noCompany: "Todavía no es miembro de ninguna empresa.",
     emptyEmployees: "Aún no hay empleados",
     emptyEmployeesHint:
-      "Añada a las personas que trabajan para usted, con o sin acceso.",
+      "Añade a las personas que trabajan para ti. Tú decides si les das acceso.",
     emptyDepartments: "Aún no hay departamentos",
     emptyDepartmentsHint: "Cree departamentos para agrupar empleados y costes.",
     emptyTypes: "No hay tipos de ausencia",

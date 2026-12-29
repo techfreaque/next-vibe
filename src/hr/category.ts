@@ -65,12 +65,11 @@ export const category: CategoryDefinition = {
       [HR_EMPLOYEES_ALIAS]: {
         "en-US": "Everyone who works for you, by department.",
         "en-GLOBAL": "Everyone who works for you, by department.",
-        "de-DE": "Alle, die für Sie arbeiten, nach Abteilung.",
+        "de-DE": "Die Menschen, die für dich arbeiten, nach Abteilung.",
         "pl-PL": "Wszyscy, którzy dla ciebie pracują, według działów.",
         "fr-FR": "Toutes les personnes qui travaillent pour vous, par service.",
-        "it-IT": "Tutte le persone che lavorano per lei, per reparto.",
-        "es-ES":
-          "Todas las personas que trabajan para usted, por departamento.",
+        "it-IT": "Tutte le persone che lavorano per te, divise per reparto.",
+        "es-ES": "Todas las personas que trabajan para ti, por departamento.",
         "sk-SK": "Všetci, ktorí pre vás pracujú, podľa oddelení.",
         "hi-IN": "आपके लिए काम करने वाले सभी लोग, विभाग के हिसाब से।",
         "pt-BR": "Todos que trabalham para você, por departamento.",
