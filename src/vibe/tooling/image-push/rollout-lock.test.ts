@@ -26,7 +26,8 @@ let sessions: ChildProcess[];
 const env = (): NodeJS.ProcessEnv => ({
   ...process.env,
   HA_ROLLOUT_LOCK_DIR: dir,
-  HA_ROLLOUT_STOP_WAIT: "1",
+  // The script counts whole seconds, so 1 can end after a few milliseconds.
+  HA_ROLLOUT_STOP_WAIT: "2",
 });
 
 function client(tag: string): RolloutLock {
