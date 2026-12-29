@@ -40,6 +40,7 @@ import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
 import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../shared/limits";
 import { AttachmentRecordLink } from "../shared/record-link";
 import type { AttachmentRecordTypeKey } from "../shared/record-resolver";
+import { useCopyAttachmentAddress } from "../shared/share-attachment";
 import { ATTACHMENTS_ALIAS } from "./constants";
 import definition, { type AttachmentListItem } from "./definition";
 
@@ -53,6 +54,7 @@ export function AttachmentCollectionControls({
   const data = useWidgetValue<typeof definition.GET>();
   const interactive = useWidgetIsInteractive();
   const navigation = useWidgetNavigation();
+  const copyAddress = useCopyAttachmentAddress();
   const companyId = data?.selectedCompanyId;
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
@@ -63,6 +65,20 @@ export function AttachmentCollectionControls({
   );
   return (
     <CollectionSlots
+      wrapPresetTabs
+      rowActions={({ id, deletedAt }) =>
+        interactive && copyAddress && typeof id === "string" && !deletedAt
+          ? [
+              {
+                id: "copy-address",
+                label: t("filing.copyAddress"),
+                placement: "button",
+                showOnPhone: true,
+                run: () => void copyAddress(id),
+              },
+            ]
+          : []
+      }
       buttons={
         interactive && data?.canWrite && companyId ? (
           <ControlPanelNewButton

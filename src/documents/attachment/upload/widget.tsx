@@ -110,11 +110,26 @@ export function AttachmentUploadWidget({
     extension &&
     !filename.trim().toLowerCase().endsWith(extension.toLowerCase()),
   );
+  const errorType =
+    response?.success === false ? response.errorType.errorKey : undefined;
+  const duplicate =
+    errorType === ErrorResponseTypes.CONFLICT.errorKey &&
+    recordType !== AttachmentRecordType.EXPENSE_REPORT;
   const fieldError =
     response?.success === false &&
-    response.errorType.errorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey
+    (duplicate || errorType === ErrorResponseTypes.VALIDATION_ERROR.errorKey)
       ? response.message
       : undefined;
+
+  const backToDocuments = (): void => {
+    if (navigation.canGoBack) {
+      navigation.pop();
+      return;
+    }
+    void import("../list/definition").then(({ default: list }) =>
+      navigation.push(list.GET, { data: { companyId } }),
+    );
+  };
   const hasDestination = Boolean(
     companyId && (isCompanyFileType(recordType) || recordId),
   );
@@ -159,18 +174,7 @@ export function AttachmentUploadWidget({
               )}
           </Div>
           <Div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              onClick={() => {
-                if (navigation.canGoBack) {
-                  navigation.pop();
-                  return;
-                }
-                void import("../list/definition").then(({ default: list }) =>
-                  navigation.push(list.GET, { data: { companyId } }),
-                );
-              }}
-            >
+            <Button type="button" onClick={backToDocuments}>
               {t("filing.back")}
             </Button>
             <ShareAttachmentButton attachmentId={saved.id} />
@@ -261,6 +265,21 @@ export function AttachmentUploadWidget({
                       : fieldError}
                 </Span>
               ) : null}
+              {duplicate && !fileError && (
+                <Div className="flex flex-col items-start gap-1">
+                  <Span className="text-sm text-muted-foreground">
+                    {t("filing.duplicateNext")}
+                  </Span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0"
+                    onClick={backToDocuments}
+                  >
+                    {t("filing.back")}
+                  </Button>
+                </Div>
+              )}
             </Div>
             {selectedName && (
               <Div className="flex flex-col gap-1">

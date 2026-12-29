@@ -24,6 +24,13 @@ export const translations: typeof enTranslations = {
     },
   },
   filing: {
+    copyAddress: "Skopírovať adresu súboru",
+    duplicateNext:
+      "Vyber iný súbor alebo sa vráť k dokumentom a vyhľadaj uvedený názov.",
+    fileFormat: "Formát súboru",
+    technicalDetails: "Technické údaje",
+    formatCode: "Kód formátu",
+    checkValue: "Kontrolná hodnota súboru (SHA-256)",
     folder: "Priečinok",
     folderHelp: "Zadaj názov existujúceho alebo nového priečinka.",
     withoutFolder: "Bez priečinka",

@@ -24,6 +24,13 @@ export const translations: typeof enTranslations = {
     },
   },
   filing: {
+    copyAddress: "फ़ाइल का पता कॉपी करें",
+    duplicateNext:
+      "दूसरी फ़ाइल चुनें, या दस्तावेज़ों पर लौटकर ऊपर दिया गया फ़ाइल नाम खोजें।",
+    fileFormat: "फ़ाइल का प्रारूप",
+    technicalDetails: "तकनीकी जानकारी",
+    formatCode: "प्रारूप का कोड",
+    checkValue: "फ़ाइल की जाँच का मान (SHA-256)",
     folder: "फ़ोल्डर",
     folderHelp: "किसी मौजूदा या नए फ़ोल्डर का नाम लिखें।",
     withoutFolder: "बिना फ़ोल्डर के",

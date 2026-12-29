@@ -24,6 +24,13 @@ export const translations: typeof enTranslations = {
     },
   },
   filing: {
+    copyAddress: "Copier l’adresse du fichier",
+    duplicateNext:
+      "Choisis un autre fichier ou reviens aux documents et recherche le nom indiqué.",
+    fileFormat: "Format du fichier",
+    technicalDetails: "Informations techniques",
+    formatCode: "Identifiant du format",
+    checkValue: "Valeur de contrôle du fichier (SHA-256)",
     folder: "Dossier",
     folderHelp: "Saisis le nom d’un dossier existant ou d’un nouveau dossier.",
     withoutFolder: "Sans dossier",

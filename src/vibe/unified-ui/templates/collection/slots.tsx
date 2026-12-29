@@ -18,6 +18,8 @@ export interface CollectionSlotsProps {
   header?: ReactNode;
   footer?: ReactNode;
   toolbarLeading?: ReactNode;
+  /** Keep every preset visible when the collection is narrow. */
+  wrapPresetTabs?: true;
   scope?: readonly string[];
   /** Filters that identify the parent record on a scoped collection. */
   scopeFilters?: readonly string[];

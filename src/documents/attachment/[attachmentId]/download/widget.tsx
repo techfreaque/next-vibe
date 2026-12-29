@@ -236,11 +236,28 @@ export function AttachmentDownloadWidget(): JSX.Element {
         <Summary className="cursor-pointer text-sm font-medium">
           {t("download.widget.details")}
         </Summary>
-        <Div className="pt-2 [overflow-wrap:anywhere]">
-          <DetailGrid>
-            <DetailField label={t("response.mimeType")} value={file.mimeType} />
-            <DetailField label={t("response.sha256")} value={file.sha256} />
-          </DetailGrid>
+        <Div className="flex flex-col gap-2 pt-2 [overflow-wrap:anywhere]">
+          <DetailField
+            label={t("filing.fileFormat")}
+            value={file.filename.split(".").at(-1)?.toUpperCase()}
+          />
+          <Details>
+            <Summary className="cursor-pointer text-sm text-muted-foreground">
+              {t("filing.technicalDetails")}
+            </Summary>
+            <Div className="pt-2">
+              <DetailGrid>
+                <DetailField
+                  label={t("filing.formatCode")}
+                  value={file.mimeType}
+                />
+                <DetailField
+                  label={t("filing.checkValue")}
+                  value={file.sha256}
+                />
+              </DetailGrid>
+            </Div>
+          </Details>
         </Div>
       </Details>
     </WidgetShell>

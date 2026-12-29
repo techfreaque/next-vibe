@@ -1299,7 +1299,12 @@ export function DefinitionWorkspace({
     <Div
       role="tablist"
       ariaLabel={t("allViews")}
-      className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto overflow-y-hidden border-b"
+      className={cn(
+        "flex min-w-0 gap-1 border-b",
+        slots.wrapPresetTabs
+          ? "flex-wrap"
+          : "flex-nowrap overflow-x-auto overflow-y-hidden",
+      )}
     >
       {[
         {

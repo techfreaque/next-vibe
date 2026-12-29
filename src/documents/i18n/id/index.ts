@@ -24,6 +24,13 @@ export const translations: typeof enTranslations = {
     },
   },
   filing: {
+    copyAddress: "Salin alamat berkas",
+    duplicateNext:
+      "Pilih berkas lain atau kembali ke dokumen dan cari nama berkas yang disebutkan.",
+    fileFormat: "Format berkas",
+    technicalDetails: "Informasi teknis",
+    formatCode: "Kode format",
+    checkValue: "Nilai pemeriksaan berkas (SHA-256)",
     folder: "Folder",
     folderHelp: "Ketik nama folder yang sudah ada atau nama folder baru.",
     withoutFolder: "Tanpa folder",

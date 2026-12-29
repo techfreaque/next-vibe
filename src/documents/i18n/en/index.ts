@@ -22,6 +22,13 @@ export const translations = {
     },
   },
   filing: {
+    copyAddress: "Copy file address",
+    duplicateNext:
+      "Pick a different file or go back to Documents and search for the filename above.",
+    fileFormat: "File format",
+    technicalDetails: "Technical details",
+    formatCode: "Format code",
+    checkValue: "File check value (SHA-256)",
     folder: "Folder",
     folderHelp: "Use an existing folder name or enter a new one.",
     withoutFolder: "No folder",
