@@ -66,7 +66,7 @@ import {
   type SetupCreditRefusal,
 } from "../billing/credit-validator-handler";
 import { modelDownMessage } from "../model-choice/route-refusal-failover";
-import type { ModelCreditStage } from "../timing/turn-timing";
+import type { ModelCreditStage } from "../timing/turn-evidence";
 import { historyHoldsPicture } from "./history-picture";
 
 /**
