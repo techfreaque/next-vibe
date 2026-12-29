@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   list: {
     empty: "Aún no hay activos",
-    emptyHint: "Registre una compra y se crea su plan de amortización.",
+    emptyHint: "Registra una compra para generar el plan de amortización.",
     title: "Registro de activos fijos",
     description:
       "Consulta los activos de la empresa y sus planes de amortización contable.",
@@ -16,9 +16,9 @@ export const translations: typeof enTranslations = {
   create: {
     title: "Añadir un activo fijo",
     description:
-      "Registre lo que su empresa compró y usará durante años: precio, lugar, responsable y, más adelante, la amortización.",
+      "Registra los bienes que tu empresa compra para usarlos durante años. Indica el precio, la ubicación y la persona responsable. Podrás añadir la amortización más adelante.",
     submit: "Añadir activo",
-    next: "El activo está en su lista. La compra aún no está contabilizada.",
+    next: "El activo ya está en tu lista. La compra aún no está contabilizada.",
     book: "Contabilizar la compra",
   },
   edit: {

@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   list: {
     empty: "Nessun cespite",
-    emptyHint: "Registri un acquisto per creare il piano di ammortamento.",
+    emptyHint: "Registra un acquisto per creare il piano di ammortamento.",
     title: "Registro dei cespiti",
     description:
       "Cerca i cespiti aziendali e consulta i piani di ammortamento contabile.",
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   create: {
     title: "Aggiungi un cespite",
     description:
-      "Tenga traccia di ciò che l'azienda ha comprato per usarlo anni: prezzo, luogo, responsabile e poi l'ammortamento.",
+      "Registra i beni che la tua azienda acquista per usarli per anni. Indica il prezzo, dove si trovano e chi ne è responsabile. L’ammortamento verrà aggiunto più avanti.",
     submit: "Aggiungi cespite",
     next: "Il cespite è nell'elenco. L'acquisto non è ancora in contabilità.",
     book: "Registra l'acquisto in contabilità",
