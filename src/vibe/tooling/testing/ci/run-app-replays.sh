@@ -167,9 +167,11 @@ for file in \
   src/user/public/login/login.e2e.test.ts \
   src/user/public/signup/signup.e2e.test.ts \
   src/vibe/agent/ai-stream/cancel/cancel.e2e.test.ts \
+  src/vibe/agent/ai-stream/stream/stream.e2e.test.ts \
   src/vibe/agent/skills/favorites/sync-browser.test.ts \
   src/vibe/agent/cortex/cortex-sync.test.ts \
   src/vibe/agent/media/media-studio/history/history-return.e2e.test.ts \
+  src/_pages/story/story-pages.e2e.test.ts \
   src/vibe/agent/media/media-studio/history/lost-response.e2e.test.ts; do
   app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1))
   run_suite "$file" || { failed=1; keep_evidence "$file" "$app_line"; }
@@ -180,8 +182,6 @@ done
 # green runs in a row it moves up to the tests that do.
 for file in \
   src/vibe/agent/ai-stream/stream/guest-chat.e2e.test.ts \
-  src/vibe/agent/ai-stream/stream/stream.e2e.test.ts \
-  src/_pages/story/story-pages.e2e.test.ts \
   src/_pages/seo-route-contract.e2e.test.ts; do
   started=$SECONDS state=green
   app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1))
