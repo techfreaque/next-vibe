@@ -128,7 +128,12 @@ export const translations: typeof enTranslations = {
     customerStillOwes:
       "Tento zákazník vám ešte dlhuje {{amount}} z iných faktúr.",
     showOpen: "Zobraziť otvorené faktúry",
-    settleCredit: "Vyrovnať preplatok",
+    settleCredit: "Vrátiť alebo ponechať",
+    creditNote: "Dobropis",
+    creditedInvoice: "Opravená faktúra",
+    openDocument: "Otvoriť {{number}}",
+    creditedOpen:
+      "Tento dobropis znižuje {{number}}. Zostáva na nej uhradiť {{amount}}.",
     advanceReady:
       "Zákazník má preplatok {{amount}}, ktorý môžete započítať s touto faktúrou.",
     useAdvance: "Použiť preplatok",

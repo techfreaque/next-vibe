@@ -211,8 +211,31 @@ export class InvoiceGetRepository {
             refunds.reduce((sum, refund) => sum + refund.amount, 0)) *
             100,
         ) / 100;
+      const creditOrigin = z
+        .object({ originalInvoiceId: z.uuid() })
+        .safeParse(invoice.metadata);
+      const [creditedInvoice] =
+        invoice.companyId && creditOrigin.success
+          ? await db
+              .select({
+                id: paymentInvoices.id,
+                number: paymentInvoices.invoiceNumber,
+                status: paymentInvoices.status,
+                openAmount,
+              })
+              .from(paymentInvoices)
+              .leftJoin(payments, paymentJoin)
+              .leftJoin(credits, creditJoin)
+              .where(
+                and(
+                  eq(paymentInvoices.id, creditOrigin.data.originalInvoiceId),
+                  eq(paymentInvoices.companyId, invoice.companyId),
+                ),
+              )
+          : [];
+      // What a credit note gives back is settled on the invoice it corrects.
       const ledgerInvoice =
-        access.canManage && invoice.companyId
+        access.canManage && invoice.companyId && !creditOrigin.success
           ? { ...invoice, companyId: invoice.companyId }
           : undefined;
       const customerCredit = ledgerInvoice
@@ -296,6 +319,14 @@ export class InvoiceGetRepository {
           customer?.legalName ??
           (savedCustomer.success ? savedCustomer.data.customerName : null),
         sourceEstimate,
+        creditedInvoice: creditedInvoice && {
+          id: creditedInvoice.id,
+          number: creditedInvoice.number,
+          amountDue:
+            creditedInvoice.status === InvoiceStatus.OPEN
+              ? Number(creditedInvoice.openAmount)
+              : 0,
+        },
         invoiceSequenceNumber: invoice.invoiceSequenceNumber ?? null,
         currency: invoice.currency,
         lineSettlement: getLineSettlementPolicy(

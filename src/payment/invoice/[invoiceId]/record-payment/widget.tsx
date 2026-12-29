@@ -401,7 +401,7 @@ export function InvoiceRecordPaymentWidget({
           localizedDate
           field={withValue(field.children.paidAt, undefined, null)}
         />
-        {companyId && (
+        {paymentAccounts.length > 0 && (
           <FormField
             control={form.control}
             name="accountNodeId"
@@ -416,7 +416,7 @@ export function InvoiceRecordPaymentWidget({
                       value === "automatic" ? undefined : value,
                     )
                   }
-                  disabled={disabled || !paymentAccounts.length}
+                  disabled={disabled}
                 >
                   <FormControl>
                     <SelectTrigger className="h-10">

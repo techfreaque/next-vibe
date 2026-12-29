@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "Ajusta la cantidad o el precio de cada línea que quieras abonar. Podrás revisar los importes antes de emitir la factura rectificativa.",
       remainsAfter: "Tras el abono, quedarán {{amount}} de la factura.",
-      settleCredit: "Liquidar el saldo a favor del cliente",
+      settleCredit: "Devolver o conservar",
       reviewCredit: "Revisar la factura rectificativa",
       backToItems: "Volver a las líneas",
       reviewStep: "Líneas que se abonarán",

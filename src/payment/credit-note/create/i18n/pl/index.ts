@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "Zmień ilość lub cenę na to, co korygujesz. Przed wystawieniem wszystko jeszcze sprawdzisz.",
       remainsAfter: "Po korekcie z faktury zostanie {{amount}}.",
-      settleCredit: "Rozlicz nadpłatę klienta",
+      settleCredit: "Zwróć lub zachowaj",
       reviewCredit: "Sprawdź korektę",
       backToItems: "Wróć do pozycji",
       reviewStep: "Pozycje do skorygowania",

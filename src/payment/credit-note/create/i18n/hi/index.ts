@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "जितना क्रेडिट देना है, उतनी मात्रा या कीमत डालें। जारी करने से पहले आप सब कुछ जाँचेंगे।",
       remainsAfter: "इसके बाद इनवॉइस के {{amount}} बचेंगे।",
-      settleCredit: "ग्राहक की रकम निपटाएँ",
+      settleCredit: "लौटाएँ या रखें",
       reviewCredit: "क्रेडिट देखें",
       backToItems: "आइटम पर वापस",
       reviewStep: "क्रेडिट होने वाले आइटम",

@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "Modifica la quantità o il prezzo delle righe da accreditare. Potrai verificare gli importi prima di emettere la nota di credito.",
       remainsAfter: "Dopo lo storno resteranno {{amount}} della fattura.",
-      settleCredit: "Salda il credito del cliente",
+      settleCredit: "Rimborsa o conserva",
       reviewCredit: "Verifica la nota di credito",
       backToItems: "Torna alle righe",
       reviewStep: "Righe da accreditare",

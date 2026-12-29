@@ -128,7 +128,12 @@ export const translations: typeof enTranslations = {
     customerStillOwes:
       "Dieser Kunde schuldet dir noch {{amount}} aus anderen Rechnungen.",
     showOpen: "Offene Rechnungen zeigen",
-    settleCredit: "Guthaben ausgleichen",
+    settleCredit: "Zurückzahlen oder behalten",
+    creditNote: "Gutschrift",
+    creditedInvoice: "Gutgeschriebene Rechnung",
+    openDocument: "{{number}} öffnen",
+    creditedOpen:
+      "Diese Gutschrift senkt {{number}}. Dort sind noch {{amount}} offen.",
     advanceReady: "Der Kunde hat noch {{amount}} Guthaben für diese Rechnung.",
     useAdvance: "Guthaben verrechnen",
     refunded: "Zurückgegeben",

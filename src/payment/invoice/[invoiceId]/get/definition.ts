@@ -141,6 +141,18 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.object({ id: z.uuid(), number: z.string() }).optional(),
       }),
+      creditedInvoice: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.creditedInvoice",
+        hidden: true,
+        schema: z
+          .object({
+            id: z.uuid(),
+            number: z.string().nullable(),
+            amountDue: z.number().nonnegative(),
+          })
+          .optional(),
+      }),
       invoiceSequenceNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.invoiceSequenceNumber" as const,

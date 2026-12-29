@@ -42,7 +42,8 @@ import { creditLinesForAmount } from "./amount-lines";
 import type definition from "./definition";
 
 /** Credit an amount, single lines, or the whole invoice. */
-type CreditMode = "amount" | "items" | "full";
+const CREDIT_MODES = ["amount", "items", "full"] as const;
+type CreditMode = (typeof CREDIT_MODES)[number];
 
 const selection = z.object({ id: z.uuid(), companyId: z.uuid().nullable() });
 
@@ -374,14 +375,15 @@ export function CreditNoteCreateWidget({
           </P>
           {!reviewingItems && (
             <Div className="flex flex-wrap gap-2">
-              {(["amount", "items", "full"] as const).map((option) => (
+              {CREDIT_MODES.filter(
+                (option) => option !== "full" || !partlyCredited,
+              ).map((option) => (
                 <Button
                   key={option}
                   type="button"
                   size="sm"
                   variant={mode === option ? "default" : "outline"}
                   aria-pressed={mode === option}
-                  disabled={option === "full" && partlyCredited}
                   onClick={() => {
                     if (mode !== option) {
                       switchMode(option);

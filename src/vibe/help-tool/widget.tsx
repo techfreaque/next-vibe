@@ -3477,15 +3477,23 @@ export function HelpToolsWidget(): JSX.Element {
         })),
       })),
     };
-    // Breadcrumb ancestors: the list a record was opened from pops back to it.
-    const baseTitle =
-      selectedAdminEndpoint &&
-      (formPageTitle(selectedAdminEndpoint, locale) ??
-        libraryCatalog?.entries.find(({ route }) => route === baseRoute)
+    // Breadcrumb ancestor: names the page that going back really opens, which
+    // is the first page only while a single page lies on top of it.
+    const previousPage = urlNavStack?.stack.findLast(
+      (entry) => !entry.renderInModal && entry !== recordNavigationEntry,
+    );
+    const previousEndpoint = previousPage?.endpoint ?? selectedAdminEndpoint;
+    const previousRoute = previousPage
+      ? endpointToUrlSegment(previousPage.endpoint)
+      : baseRoute;
+    const previousTitle =
+      previousEndpoint &&
+      (formPageTitle(previousEndpoint, locale) ??
+        libraryCatalog?.entries.find(({ route }) => route === previousRoute)
           ?.title ??
-        selectedAdminEndpoint.scopedTranslation
+        previousEndpoint.scopedTranslation
           .scopedT(locale)
-          .t(selectedAdminEndpoint.titleShort ?? selectedAdminEndpoint.title));
+          .t(previousEndpoint.titleShort ?? previousEndpoint.title));
     const { t: roleT } = roleTranslation.scopedT(locale);
     const { t: companyT } = companyTranslation.scopedT(locale);
     const workspaceRole = shellUser.isPublic
@@ -3588,13 +3596,14 @@ export function HelpToolsWidget(): JSX.Element {
       items:
         pageEndpoint &&
         selectedAdminEndpoint &&
-        baseTitle &&
+        previousTitle &&
         recordNavigationEntry &&
-        recordNavigationEntry.endpoint !== selectedAdminEndpoint
+        (previousPage ||
+          recordNavigationEntry.endpoint !== selectedAdminEndpoint)
           ? [
               {
-                id: baseRoute ?? "base",
-                label: baseTitle,
+                id: previousRoute ?? "base",
+                label: previousTitle,
                 onClick: (): void => urlNavStack?.pop(),
               },
             ]

@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "Modifiez la quantité ou le prix selon ce que vous créditez. Vous vérifierez tout avant l'émission.",
       remainsAfter: "Il restera ensuite {{amount}} de la facture.",
-      settleCredit: "Régler le trop-perçu du client",
+      settleCredit: "Rembourser ou conserver",
       reviewCredit: "Vérifier l’avoir",
       backToItems: "Retour aux articles",
       reviewStep: "Articles à créditer",

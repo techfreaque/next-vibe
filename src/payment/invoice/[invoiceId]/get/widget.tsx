@@ -128,6 +128,7 @@ export function InvoiceGetWidget({
   const isDraft = data.status === InvoiceStatus.DRAFT;
   const isVoid = data.status === InvoiceStatus.VOID;
   const isOpen = data.status === InvoiceStatus.OPEN;
+  const { creditedInvoice } = data;
   const hasBalance = isOpen && data.amountDue > 0;
   const documentNumber =
     data.invoiceNumber ??
@@ -250,6 +251,13 @@ export function InvoiceGetWidget({
         ),
       { urlPathParams: { entryId } },
     );
+  };
+
+  const openInvoice = (invoiceId: string): void => {
+    void (async (): Promise<void> => {
+      const { default: invoice } = await import("./definition");
+      navigate(invoice.GET, { urlPathParams: { invoiceId } });
+    })();
   };
 
   const openSourceQuote = (estimateId: string): void => {
@@ -478,9 +486,11 @@ export function InvoiceGetWidget({
   }
   const statusLabel = isOverdue
     ? t("widget.overdue")
-    : hasBalance && data.amountPaid > 0
-      ? t("widget.partlyPaid")
-      : getStatusLabel(data.status);
+    : creditedInvoice && isOpen
+      ? t("widget.creditNote")
+      : hasBalance && data.amountPaid > 0
+        ? t("widget.partlyPaid")
+        : getStatusLabel(data.status);
   const status = (
     <StatusPill
       status={statusLabel}
@@ -555,8 +565,20 @@ export function InvoiceGetWidget({
         ]
       : []),
   ];
-  const nextAction =
-    isInteractive && data.canManage && isOverdue
+  const creditedName = creditedInvoice?.number ?? t("widget.creditedInvoice");
+  const nextAction = creditedInvoice
+    ? isInteractive
+      ? {
+          key: "credited-invoice",
+          label: t("widget.openDocument", { number: creditedName }),
+          detail: t("widget.creditedOpen", {
+            number: creditedName,
+            amount: money(creditedInvoice.amountDue),
+          }),
+          onClick: (): void => openInvoice(creditedInvoice.id),
+        }
+      : undefined
+    : isInteractive && data.canManage && isOverdue
       ? {
           key: "reminder",
           label: t("widget.sendReminder"),

@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     emailTo: "Senden an",
     explain:
       "Der Kunde bekommt die Rechnung als PDF. Danach lässt sie sich nicht mehr ändern.",
-    issueOnly: "Nur ausstellen",
+    issueOnly: "Ausstellen ohne Versand",
     issueAndSend: "Ausstellen und senden",
     back: "Zurück",
     submit: "Rechnung ausstellen",

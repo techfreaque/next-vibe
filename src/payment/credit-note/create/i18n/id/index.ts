@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "Ubah jumlah atau harga sesuai yang Anda kreditkan. Anda memeriksa semuanya sebelum diterbitkan.",
       remainsAfter: "Setelah ini tersisa {{amount}} dari faktur.",
-      settleCredit: "Selesaikan kelebihan bayar pelanggan",
+      settleCredit: "Kembalikan atau simpan",
       reviewCredit: "Tinjau nota kredit",
       backToItems: "Kembali ke daftar item",
       reviewStep: "Item yang dikreditkan",

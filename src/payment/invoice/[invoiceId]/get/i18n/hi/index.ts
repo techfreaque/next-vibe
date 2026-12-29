@@ -126,7 +126,12 @@ export const translations: typeof enTranslations = {
     customerOpen: "ग्राहक पर कुल बकाया",
     customerStillOwes: "इस ग्राहक पर दूसरे इनवॉइस के {{amount}} अब भी बाकी हैं।",
     showOpen: "बाकी इनवॉइस देखें",
-    settleCredit: "रकम निपटाएँ",
+    settleCredit: "लौटाएँ या रखें",
+    creditNote: "क्रेडिट नोट",
+    creditedInvoice: "मूल बिल",
+    openDocument: "{{number}} खोलें",
+    creditedOpen:
+      "यह क्रेडिट नोट {{number}} की रकम घटाता है। उस पर अब {{amount}} बाकी है।",
     advanceReady: "ग्राहक के {{amount}} जमा हैं, जिन्हें इस इनवॉइस में घटा सकते हैं।",
     useAdvance: "जमा रकम घटाएँ",
     refunded: "लौटाया गया",

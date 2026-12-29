@@ -125,7 +125,12 @@ export const translations = {
     customerOpen: "Customer owes in total",
     customerStillOwes: "This customer still owes {{amount}} on other invoices.",
     showOpen: "Show open invoices",
-    settleCredit: "Settle credit",
+    settleCredit: "Pay back or keep",
+    creditNote: "Credit note",
+    creditedInvoice: "Credited invoice",
+    openDocument: "Open {{number}}",
+    creditedOpen:
+      "This credit note lowers {{number}}. {{amount}} is still open there.",
     advanceReady:
       "The customer has {{amount}} credit you can use for this invoice.",
     useAdvance: "Use credit",

@@ -1509,8 +1509,9 @@ function StackEntryRenderer({
       {/* Dialogs share the z-[500] overlay layer with popovers/selects/menus:
           DOM (open) order stacks them, so a modal opened from the model
           selector popover covers it, and a select opened inside the modal
-          covers the modal */}
-      <DialogContent className="sm:max-w-[600px] max-w-[90vw] max-h-[min(80dvh,calc(100dvh-80px))] overflow-y-auto">
+          covers the modal. Only the dialog scrolls: a second scroller inside
+          it would keep a sticky submit button out of view. */}
+      <DialogContent className="sm:max-w-[600px] max-w-[90vw] max-h-[min(80dvh,calc(100dvh-80px))] overflow-y-auto [&_[data-tool-page-content]]:overflow-visible [&_[data-form-footer]]:-bottom-6">
         {!isCliPlatform(platform) && (
           <>
             <DialogTitle className="sr-only">

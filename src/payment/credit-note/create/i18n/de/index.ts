@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "Ändere Menge oder Preis auf das, was du gutschreibst. Du prüfst alles noch einmal, bevor du die Gutschrift ausstellst.",
       remainsAfter: "Danach bleiben {{amount}} von der Rechnung übrig.",
-      settleCredit: "Kundenguthaben ausgleichen",
+      settleCredit: "Zurückzahlen oder behalten",
       reviewCredit: "Gutschrift prüfen",
       backToItems: "Zurück zu den Positionen",
       reviewStep: "Positionen der Gutschrift",

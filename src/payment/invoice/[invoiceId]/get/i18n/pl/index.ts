@@ -128,7 +128,12 @@ export const translations: typeof enTranslations = {
     customerStillOwes:
       "Ten klient ma jeszcze {{amount}} do zapłaty z innych faktur.",
     showOpen: "Pokaż otwarte faktury",
-    settleCredit: "Rozlicz nadpłatę",
+    settleCredit: "Zwróć lub zachowaj",
+    creditNote: "Korekta",
+    creditedInvoice: "Korygowana faktura",
+    openDocument: "Otwórz {{number}}",
+    creditedOpen:
+      "Ta korekta obniża {{number}}. Do zapłaty zostało tam {{amount}}.",
     advanceReady:
       "Klient ma {{amount}} nadpłaty, którą możesz rozliczyć z tą fakturą.",
     useAdvance: "Użyj nadpłaty",

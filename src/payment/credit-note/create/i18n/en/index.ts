@@ -96,7 +96,7 @@ export const translations = {
       itemsHint:
         "Change quantity or price to what you credit. You check everything before it is issued.",
       remainsAfter: "After this, {{amount}} of the invoice remains.",
-      settleCredit: "Settle customer credit",
+      settleCredit: "Pay back or keep",
       reviewCredit: "Review credit",
       backToItems: "Back to items",
       reviewStep: "Items to credit",

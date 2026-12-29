@@ -128,7 +128,12 @@ export const translations: typeof enTranslations = {
     customerStillOwes:
       "Pelanggan ini masih berutang {{amount}} dari faktur lain.",
     showOpen: "Lihat faktur terbuka",
-    settleCredit: "Selesaikan kelebihan bayar",
+    settleCredit: "Kembalikan atau simpan",
+    creditNote: "Nota kredit",
+    creditedInvoice: "Faktur yang dikoreksi",
+    openDocument: "Buka {{number}}",
+    creditedOpen:
+      "Nota kredit ini mengurangi {{number}}. Sisa tagihannya {{amount}}.",
     advanceReady:
       "Pelanggan punya kelebihan bayar {{amount}} yang bisa dipakai untuk faktur ini.",
     useAdvance: "Pakai kelebihan bayar",

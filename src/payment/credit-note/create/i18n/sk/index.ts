@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       itemsHint:
         "Zmeňte množstvo alebo cenu na to, čo dobropisujete. Pred vystavením si všetko ešte skontrolujete.",
       remainsAfter: "Z faktúry potom zostane {{amount}}.",
-      settleCredit: "Vyrovnať preplatok zákazníka",
+      settleCredit: "Vrátiť alebo ponechať",
       reviewCredit: "Skontrolovať dobropis",
       backToItems: "Späť na položky",
       reviewStep: "Položky dobropisu",

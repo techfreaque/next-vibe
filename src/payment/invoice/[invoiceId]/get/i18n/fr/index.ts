@@ -128,7 +128,11 @@ export const translations: typeof enTranslations = {
     customerStillOwes:
       "Ce client vous doit encore {{amount}} sur d’autres factures.",
     showOpen: "Voir les factures ouvertes",
-    settleCredit: "Régler le trop-perçu",
+    settleCredit: "Rembourser ou conserver",
+    creditNote: "Avoir",
+    creditedInvoice: "Facture concernée",
+    openDocument: "Ouvrir {{number}}",
+    creditedOpen: "Cet avoir réduit {{number}}. Il y reste {{amount}} à payer.",
     advanceReady: "Le client dispose de {{amount}} à déduire de cette facture.",
     useAdvance: "Utiliser le trop-perçu",
     refunded: "Rendu",
