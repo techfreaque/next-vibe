@@ -6,7 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { JournalEntryStatus, JournalSourceType } from "../../enum";
+import { JournalEntryStatus, JournalSourceType, LineType } from "../../enum";
 import definitions from "./definition";
 import { CoaJournalListRepository } from "./repository";
 
@@ -115,4 +115,46 @@ test("a person outside every company gets no counts", async () => {
     defaultLocale,
   );
   expect(result.success && result.data.countsBySource).toEqual([]);
+});
+
+test("a corrected expense keeps its new amount even when searching for the original booking", async () => {
+  const original = crypto.randomUUID();
+  const reversal = crypto.randomUUID();
+  const replacement = crypto.randomUUID();
+  await pg.exec(`
+    INSERT INTO journal_entries
+      (id, company_id, entry_number, date, description, status, source_type, reversal_of_id, reversed_by_id, source_id)
+    VALUES
+      ('${original}', '${companyId}', 'PARK-1', '2026-12-01', 'Parking test', '${JournalEntryStatus.REVERSED}', '${JournalSourceType.MANUAL}', null, '${reversal}', null),
+      ('${reversal}', '${companyId}', 'PARK-2', '2026-12-02', 'Reversal', '${JournalEntryStatus.POSTED}', '${JournalSourceType.MANUAL}', '${original}', null, null),
+      ('${replacement}', '${companyId}', 'PARK-3', '2026-12-02', 'Parking corrected', '${JournalEntryStatus.POSTED}', '${JournalSourceType.MANUAL}', null, null, '${original}');
+    INSERT INTO journal_entry_lines (journal_entry_id, type, amount, currency)
+    VALUES ('${original}', '${LineType.DEBIT}', 12, 'EUR'),
+           ('${reversal}', '${LineType.DEBIT}', 12, 'EUR'),
+           ('${replacement}', '${LineType.DEBIT}', 10, 'EUR');
+  `);
+  const select = (search: string, dateFrom?: string): ReturnType<typeof CoaJournalListRepository.listEntries> =>
+    CoaJournalListRepository.listEntries(
+      definitions.GET.requestSchema.parse({ companyId, search, dateFrom }),
+      userId,
+      logger,
+      defaultLocale,
+    );
+
+  for (const search of ["Parking", "PARK-1", "PARK-2"]) {
+    const result = await select(search);
+    expect(result.success && result.data.totalCount).toBe(1);
+    expect(result.success && result.data.entries.map(({ id, amount }) => ({ id, amount })))
+      .toEqual([{ id: replacement, amount: 10 }]);
+  }
+
+  const all = await select("Parking");
+  expect(all.success && all.data.entries[0]?.corrected).toBe(true);
+  expect(all.success && all.data.totalsByCurrency).toEqual([
+    { currency: "EUR", amount: "10.0000" },
+  ]);
+
+  const later = await select("PARK", "2026-12-02");
+  expect(later.success && later.data.entries.map(({ amount }) => amount).sort())
+    .toEqual([-12, 10]);
 });

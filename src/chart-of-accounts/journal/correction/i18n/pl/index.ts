@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "Tylko wystornuj",
   hintTitle: "Zła kwota lub konto?",
   hint: "Popraw zapis: stary zostanie wystornowany, a właściwy zaksięgowany w jednym kroku.",
+  corrected: "Po korekcie",
   corrects: "Zastępuje",
   correctedBy: "Zastąpiony przez",
   errors: {

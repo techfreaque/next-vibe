@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "Solo anular",
   hintTitle: "¿Importe o cuenta equivocados?",
   hint: "Corrige el asiento: el antiguo se anula y el correcto se registra en un solo paso.",
+  corrected: "Corregido",
   corrects: "Sustituye a",
   correctedBy: "Sustituido por",
   errors: {

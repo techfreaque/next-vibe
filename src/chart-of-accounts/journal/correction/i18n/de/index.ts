@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "Nur stornieren",
   hintTitle: "Betrag oder Konto falsch?",
   hint: "Korrigiere die Buchung: Die alte wird storniert und die richtige in einem Schritt gebucht.",
+  corrected: "Korrigiert",
   corrects: "Ersetzt",
   correctedBy: "Ersetzt durch",
   errors: {

@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "Batalkan saja",
   hintTitle: "Jumlah atau akun salah?",
   hint: "Perbaiki entri: yang lama dibatalkan dan yang benar dibukukan dalam satu langkah.",
+  corrected: "Dikoreksi",
   corrects: "Menggantikan",
   correctedBy: "Digantikan oleh",
   errors: {

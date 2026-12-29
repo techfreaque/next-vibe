@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -27,6 +27,22 @@ import { scopedTranslation } from "./i18n";
 
 type LinkedEntry = Pick<JournalEntry, "id" | "entryNumber">;
 
+export function isCorrectionOf(
+  entry: Pick<
+    typeof journalEntries,
+    "companyId" | "sourceType" | "sourceId" | "reversalOfId"
+  >,
+  originalId: string | SQLWrapper,
+  companyId: string | SQLWrapper,
+): SQL | undefined {
+  return and(
+    eq(entry.companyId, companyId),
+    eq(entry.sourceType, JournalSourceType.MANUAL),
+    eq(entry.sourceId, originalId),
+    isNull(entry.reversalOfId),
+  );
+}
+
 /** The entry that replaced this one. */
 export async function findCorrection(
   tx: Pick<LedgerTransaction, "select">,
@@ -35,14 +51,7 @@ export async function findCorrection(
   const [correction] = await tx
     .select({ id: journalEntries.id, entryNumber: journalEntries.entryNumber })
     .from(journalEntries)
-    .where(
-      and(
-        eq(journalEntries.companyId, companyId),
-        eq(journalEntries.sourceType, JournalSourceType.MANUAL),
-        eq(journalEntries.sourceId, id),
-        isNull(journalEntries.reversalOfId),
-      ),
-    )
+    .where(isCorrectionOf(journalEntries, id, companyId))
     .limit(1);
   return correction;
 }

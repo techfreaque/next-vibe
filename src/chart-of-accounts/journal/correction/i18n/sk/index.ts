@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "Len stornovať",
   hintTitle: "Zlá suma alebo účet?",
   hint: "Opravte zápis: starý sa stornuje a správny sa zaúčtuje v jednom kroku.",
+  corrected: "Opravený",
   corrects: "Nahrádza",
   correctedBy: "Nahradený zápisom",
   errors: {

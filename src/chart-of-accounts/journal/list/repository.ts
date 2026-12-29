@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -21,10 +21,14 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { journalEntries, journalEntryLines } from "../../db";
-import { LineType } from "../../enum";
+import { JournalEntryStatus, LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { journalSelection } from "../../shared/journal-selection";
 import { readableEntryText } from "../shared/entry-text";
+import {
+  isCorrectedEntry,
+  journalAmountSign,
+  journalListSelection,
+} from "./corrections";
 import type {
   CoaJournalListRequestOutput,
   CoaJournalListResponseOutput,
@@ -73,6 +77,7 @@ export class CoaJournalListRepository {
             entries: [],
             selectedCompanyId: null,
             totalCount: 0,
+            totalsByCurrency: [],
             countsBySource: [],
           });
         }
@@ -82,106 +87,140 @@ export class CoaJournalListRepository {
         companyIds.length === 1
           ? eq(journalEntries.companyId, companyIds[0])
           : inArray(journalEntries.companyId, companyIds),
-        journalSelection(data),
+        journalListSelection(data),
       );
 
-      const countsBySource = await db
-        .select({
-          sourceType: journalEntries.sourceType,
-          status: journalEntries.status,
-          count: count(),
-        })
-        .from(journalEntries)
-        .where(where)
-        .groupBy(journalEntries.sourceType, journalEntries.status);
+      return await db.transaction(
+        async (tx) => {
+          const countsBySource = await tx
+            .select({
+              sourceType: journalEntries.sourceType,
+              status: journalEntries.status,
+              count: count(),
+            })
+            .from(journalEntries)
+            .where(where)
+            .groupBy(journalEntries.sourceType, journalEntries.status);
 
-      const page = data.page ?? 1;
-      const pageSize = data.pageSize ?? 20;
-      const offset = (page - 1) * pageSize;
+          const page = data.page ?? 1;
+          const pageSize = data.pageSize ?? 20;
+          const offset = (page - 1) * pageSize;
 
-      const rows = await db
-        .select({
-          entry: journalEntries,
-          companyName: companies.name,
-          companyCurrency: companies.currency,
-        })
-        .from(journalEntries)
-        .leftJoin(companies, eq(companies.id, journalEntries.companyId))
-        .where(where)
-        .orderBy(
-          desc(journalEntries.date),
-          desc(journalEntries.entryNumber),
-          desc(journalEntries.id),
-        )
-        .limit(pageSize)
-        .offset(offset);
+          const rows = await tx
+            .select({
+              entry: journalEntries,
+              companyName: companies.name,
+              companyCurrency: companies.currency,
+              sign: journalAmountSign,
+              corrected: isCorrectedEntry,
+            })
+            .from(journalEntries)
+            .leftJoin(companies, eq(companies.id, journalEntries.companyId))
+            .where(where)
+            .orderBy(
+              desc(journalEntries.date),
+              desc(journalEntries.entryNumber),
+              desc(journalEntries.id),
+            )
+            .limit(pageSize)
+            .offset(offset);
 
-      const amounts =
-        rows.length > 0
-          ? await db
-              .select({
-                entryId: journalEntryLines.journalEntryId,
-                currency: journalEntryLines.currency,
-                amount: sql<number>`sum(${journalEntryLines.amount})::float8`,
-              })
-              .from(journalEntryLines)
-              .where(
-                and(
-                  inArray(
+          const amounts =
+            rows.length > 0
+              ? await tx
+                  .select({
+                    entryId: journalEntryLines.journalEntryId,
+                    currency: journalEntryLines.currency,
+                    amount: sql<number>`sum(${journalEntryLines.amount})::float8`,
+                  })
+                  .from(journalEntryLines)
+                  .where(
+                    and(
+                      inArray(
+                        journalEntryLines.journalEntryId,
+                        rows.map(({ entry }) => entry.id),
+                      ),
+                      eq(journalEntryLines.type, LineType.DEBIT),
+                    ),
+                  )
+                  .groupBy(
                     journalEntryLines.journalEntryId,
-                    rows.map(({ entry }) => entry.id),
-                  ),
-                  eq(journalEntryLines.type, LineType.DEBIT),
-                ),
-              )
-              .groupBy(
-                journalEntryLines.journalEntryId,
-                journalEntryLines.currency,
-              )
-              .orderBy(asc(journalEntryLines.currency))
-          : [];
-      const totalsByEntry = new Map<
-        string,
-        { currency: string; amount: number }[]
-      >();
-      for (const { entryId, currency, amount } of amounts) {
-        const totals = totalsByEntry.get(entryId) ?? [];
-        totals.push({ currency, amount });
-        totalsByEntry.set(entryId, totals);
-      }
+                    journalEntryLines.currency,
+                  )
+                  .orderBy(asc(journalEntryLines.currency))
+              : [];
+          const totalsByEntry = new Map<
+            string,
+            { currency: string; amount: number }[]
+          >();
+          for (const { entryId, currency, amount } of amounts) {
+            const totals = totalsByEntry.get(entryId) ?? [];
+            totals.push({ currency, amount });
+            totalsByEntry.set(entryId, totals);
+          }
 
-      return success({
-        selectedCompanyId: data.companyId ?? null,
-        entries: rows.map(({ entry: r, companyName, companyCurrency }) => {
-          const debitTotals = totalsByEntry.get(r.id) ?? [];
-          // One amount per row for the list: the entry's largest currency
-          // total (entries are almost always single-currency).
-          const main = debitTotals.reduce<{
-            currency: string;
-            amount: number;
-          } | null>(
-            (best, total) =>
-              !best || total.amount > best.amount ? total : best,
-            null,
-          );
-          return {
-            id: r.id,
-            entryNumber: r.entryNumber,
-            date: r.date,
-            description: readableEntryText(r.description, locale),
-            status: r.status,
-            sourceType: r.sourceType,
-            postedAt: r.postedAt ?? null,
-            companyId: r.companyId,
-            companyName: companyName ?? null,
-            amount: main?.amount ?? 0,
-            currency: main?.currency ?? companyCurrency ?? "EUR",
-            debitTotals,
-          };
-        }),
-        totalCount: countsBySource.reduce((sum, group) => sum + group.count, 0),
-        countsBySource,
-      });
+          const totalsByCurrency = await tx
+            .select({
+              currency: journalEntryLines.currency,
+              amount: sql<string>`sum(${journalEntryLines.amount} * ${journalAmountSign})::text`,
+            })
+            .from(journalEntryLines)
+            .innerJoin(
+              journalEntries,
+              eq(journalEntryLines.journalEntryId, journalEntries.id),
+            )
+            .where(
+              and(
+                where,
+                eq(journalEntryLines.type, LineType.DEBIT),
+                ne(journalEntries.status, JournalEntryStatus.DRAFT),
+              ),
+            )
+            .groupBy(journalEntryLines.currency)
+            .orderBy(asc(journalEntryLines.currency));
+
+          return success({
+            selectedCompanyId: data.companyId ?? null,
+            entries: rows.map(
+              ({ entry: r, companyName, companyCurrency, sign, corrected }) => {
+                const debitTotals = totalsByEntry.get(r.id) ?? [];
+                // One amount per row for the list: the entry's largest currency
+                // total (entries are almost always single-currency).
+                const main = debitTotals.reduce<{
+                  currency: string;
+                  amount: number;
+                } | null>(
+                  (best, total) =>
+                    !best || total.amount > best.amount ? total : best,
+                  null,
+                );
+                return {
+                  id: r.id,
+                  entryNumber: r.entryNumber,
+                  date: r.date,
+                  description: readableEntryText(r.description, locale),
+                  status: r.status,
+                  sourceType: r.sourceType,
+                  postedAt: r.postedAt ?? null,
+                  companyId: r.companyId,
+                  companyName: companyName ?? null,
+                  amount: (main?.amount ?? 0) * sign,
+                  currency: main?.currency ?? companyCurrency ?? "EUR",
+                  debitTotals,
+                  corrected,
+                };
+              },
+            ),
+            totalCount: countsBySource.reduce(
+              (sum, group) => sum + group.count,
+              0,
+            ),
+            countsBySource,
+            totalsByCurrency,
+          });
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      );
     } catch (error) {
       logger.error("Error listing journal entries", parseError(error));
       const { t } = scopedTranslation.scopedT(locale);

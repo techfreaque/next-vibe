@@ -65,6 +65,7 @@ import {
 import periodListDefinition from "../../period/list/definition";
 import journalExportDefinition from "../../reports/journal-export/definition";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
+import { scopedTranslation as correctionText } from "../correction/i18n";
 import type definition from "./definition";
 
 const ALL_SOURCES = "__all__";
@@ -192,6 +193,7 @@ export function JournalCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
+  const { t: correctionT } = correctionText.scopedT(useWidgetLocale());
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
@@ -212,6 +214,13 @@ export function JournalCollectionControls({
   };
   return (
     <CollectionSlots
+      renderCell={(column, status, row) =>
+        column === "status" &&
+        row.corrected === true &&
+        status === JournalEntryStatus.POSTED ? (
+          <StatusPill status={correctionT("corrected")} variant="success" />
+        ) : undefined
+      }
       buttons={
         interactive ? (
           <>
@@ -440,7 +449,9 @@ export function CoaJournalListWidget(
     const amountCell = (
       <Div className="flex flex-col whitespace-nowrap tabular-nums">
         {entry.debitTotals?.map(({ amount, currency }) => (
-          <Span key={currency}>{formatMoney(amount, currency, locale)}</Span>
+          <Span key={currency}>
+            {formatMoney(entry.amount < 0 ? -amount : amount, currency, locale)}
+          </Span>
         ))}
       </Div>
     );
@@ -564,7 +575,11 @@ export function CoaJournalListWidget(
                 badges={pill(entry.status)}
                 meta={entry.debitTotals?.map(({ amount, currency }) => (
                   <Span key={currency} className="font-semibold tabular-nums">
-                    {formatMoney(amount, currency, locale)}
+                    {formatMoney(
+                      entry.amount < 0 ? -amount : amount,
+                      currency,
+                      locale,
+                    )}
                   </Span>
                 ))}
                 onClick={() => handleView(entry.id)}

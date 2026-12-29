@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "Solo storno",
   hintTitle: "Importo o conto sbagliato?",
   hint: "Correggi la registrazione: la vecchia viene stornata e quella giusta registrata in un solo passaggio.",
+  corrected: "Corretta",
   corrects: "Sostituisce",
   correctedBy: "Sostituita da",
   errors: {

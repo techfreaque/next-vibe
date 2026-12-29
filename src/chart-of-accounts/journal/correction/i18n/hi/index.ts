@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "सिर्फ़ रद्द करें",
   hintTitle: "रकम या खाता ग़लत है?",
   hint: "एंट्री सुधारें: पुरानी रद्द होगी और सही एंट्री उसी क़दम में दर्ज होगी।",
+  corrected: "सुधारी गई",
   corrects: "इसकी जगह",
   correctedBy: "इससे बदली गई",
   errors: {

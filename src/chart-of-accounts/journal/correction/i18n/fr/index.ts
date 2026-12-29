@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   reverseOnly: "Annuler seulement",
   hintTitle: "Montant ou compte erroné ?",
   hint: "Corrigez l'écriture : l'ancienne est annulée et la bonne enregistrée en une seule étape.",
+  corrected: "Corrigée",
   corrects: "Remplace",
   correctedBy: "Remplacée par",
   errors: {

@@ -22,6 +22,7 @@ import {
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { collectionAmountSchema } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
 
 import {
@@ -192,6 +193,12 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.string(),
           }),
+          corrected: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "journalList.response.status",
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
           debitTotals: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "journalList.response.debitTotal",
@@ -234,6 +241,12 @@ const fields = customWidgetObject({
       type: WidgetType.TEXT,
       label: "journalList.response.totalCount" as const,
       schema: z.number(),
+    }),
+    totalsByCurrency: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "journalList.response.amount",
+      hidden: true,
+      schema: z.array(collectionAmountSchema).optional(),
     }),
     /** All entries that match, not only this page. Older servers send none. */
     countsBySource: responseField(scopedTranslation, {
@@ -313,7 +326,9 @@ const { GET } = createEndpoint({
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status" },
       savable: ["status", "sourceType", "periodId"],
-      sums: [{ field: "amount", currency: "currency" }],
+      sums: [
+        { field: "amount", currency: "currency", total: "totalsByCurrency" },
+      ],
       open: resourceViewRef(fields, "entries", entryDetail.GET, {
         urlPathParams: { entryId: "id" },
       }),

@@ -3,6 +3,7 @@ export const translations = {
   reverseOnly: "Reverse only",
   hintTitle: "Wrong amount or account?",
   hint: "Correct it: the old entry is reversed and the right one booked in one step.",
+  corrected: "Corrected",
   corrects: "Corrects",
   correctedBy: "Corrected by",
   errors: {
