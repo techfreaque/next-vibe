@@ -608,6 +608,9 @@ export function getTtsEngineId(
 // as an unavailable voice, with no route that could substitute an active one.
 const retiredVoiceDefinition: Omit<ModelDefinition, "name"> = {
   enabled: false,
+  // Eden AI routed these picks to Amazon Polly, then OpenAI TTS (0b48751280).
+  // Eden AI Terms §5.2 preserves output rights under AWS Polly's reuse policy and OpenAI's Services Agreement §4.1.
+  commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
   by: "openAI",
   description: "textToSpeech.models.descriptions.openaiAlloy",
   contextWindow: 0,

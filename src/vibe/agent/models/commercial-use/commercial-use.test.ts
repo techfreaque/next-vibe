@@ -13,6 +13,8 @@ import { sttModelDefinitions } from "../../media/speech-to-text/models";
 import {
   TtsModelId,
   ttsModelDefinitions,
+  TtsModelIdOptions,
+  ttsModelOptions,
 } from "../../media/text-to-speech/models";
 import { videoGenModelDefinitions } from "../../media/video-generation/models";
 import { ApiProvider, type ModelDefinition } from "../models";
@@ -21,6 +23,7 @@ import {
   type CommercialUseInfo,
   CommercialUseReason,
 } from "./enum";
+import { listCatalogEntries } from "../public-catalog/model-catalog-entries";
 
 const allDefinitions: [string, ModelDefinition][] = [
   ...Object.entries(imageGenModelDefinitions),
@@ -64,12 +67,32 @@ describe("media model commercial-use status", () => {
     const veniceOnlyAllowed = allDefinitions
       .filter(
         ([, def]) =>
+          def.providers.length > 0 &&
           def.providers.every((p) => p.apiProvider === ApiProvider.VENICE_AI) &&
           def.commercialUse?.status === CommercialUse.ALLOWED,
       )
       .map(([id]) => id);
     expect(veniceOnlyAllowed).toEqual([]);
   });
+
+  it.each([TtsModelId.LEGACY_FEMALE, TtsModelId.LEGACY_MALE])(
+    "records provider terms for %s and keeps it out of picker and catalog rows",
+    (id) => {
+      expect(ttsModelDefinitions[id]).toMatchObject({
+        enabled: false,
+        commercialUse: {
+          status: CommercialUse.ALLOWED,
+          reason: CommercialUseReason.PROVIDER_TERMS,
+        },
+      });
+      expect(ttsModelDefinitions[id].providers).toEqual([]);
+      expect(TtsModelIdOptions.some((option) => option.value === id)).toBe(false);
+      expect(ttsModelOptions.some((option) => option.id === id)).toBe(false);
+      expect(listCatalogEntries("tts").some((entry) => entry.modelId === id)).toBe(
+        false,
+      );
+    },
+  );
 
   it("allowed reasons are only license or provider terms", () => {
     const allowedReasons: readonly CommercialUseInfo["reason"][] = [
