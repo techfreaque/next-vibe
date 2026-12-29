@@ -16,6 +16,10 @@
  * when frames are not running, e.g. a hidden tab). The composed updaters give
  * exactly the cache state the individual writes would have produced.
  *
+ * One write per frame still filled the main thread wherever drawing takes
+ * longer than a frame: a long answer kept the page 90 % busy, too busy to type
+ * or scroll. So the page rests after each write, longer the longer it drew.
+ *
  * Callers must flush a key before any write or side effect that has to see
  * the queued writes (events with onEvent callbacks, refetches).
  */
@@ -35,7 +39,14 @@ export type CacheWriteUpdater = (
 /** Upper bound on how long a queued write waits when no frame comes. */
 export const COALESCED_WRITE_MAX_DELAY_MS = 50;
 
+/** Rest per time spent drawing: updates take a third of the page's time at most. */
+const REST_PER_DRAW = 2;
+/** Longest rest, so text keeps flowing on a very slow device. */
+const COALESCED_WRITE_MAX_REST_MS = 200;
+
 const pendingWrites = new Map<string, CacheWriteUpdater[]>();
+let isDrawing = false;
+let restUntil = 0;
 let frameId: number | null = null;
 let timerId: ReturnType<typeof setTimeout> | null = null;
 
@@ -52,11 +63,35 @@ function cancelScheduledFlush(): void {
 
 function flushAll(): void {
   cancelScheduledFlush();
+  const startedAt = performance.now();
+  isDrawing = true;
   flushCacheWrites();
+  // The query client tells React in a zero timeout; this one runs after it.
+  setTimeout(() => {
+    const drawnAt = performance.now();
+    isDrawing = false;
+    restUntil =
+      drawnAt +
+      Math.min(
+        (drawnAt - startedAt) * REST_PER_DRAW,
+        COALESCED_WRITE_MAX_REST_MS,
+      );
+    if (pendingWrites.size > 0) {
+      scheduleFlush();
+    }
+  }, 0);
 }
 
 function scheduleFlush(): void {
-  if (frameId !== null || timerId !== null) {
+  if (isDrawing || frameId !== null || timerId !== null) {
+    return;
+  }
+  const rest = restUntil - performance.now();
+  if (rest > 0) {
+    timerId = setTimeout(() => {
+      timerId = null;
+      scheduleFlush();
+    }, rest);
     return;
   }
   if (typeof requestAnimationFrame === "function") {

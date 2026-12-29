@@ -646,7 +646,12 @@ export function useEndpointSubscription(
           locale: localeRef.current,
         });
 
-      if (cacheKey !== undefined && declaration.onEvent) {
+      // Pieces of a running answer always wait for the next frame. A callback
+      // on them gets the piece itself and must not read the cache for it: one
+      // render per piece froze the page.
+      const writesNow =
+        declaration.onEvent !== undefined && operation !== "append";
+      if (cacheKey !== undefined && writesNow) {
         // onEvent callbacks (and the immediate write below) must see every
         // earlier event of this key: apply the queued writes first.
         flushCacheWrites(cacheKey);
@@ -717,7 +722,7 @@ export function useEndpointSubscription(
           }
           return write(existing);
         };
-        if (declaration.onEvent) {
+        if (writesNow) {
           queryClient.setQueryData([cacheKey], recordedWrite);
         } else {
           // Pure cache events (stream deltas, token counts): one cache write

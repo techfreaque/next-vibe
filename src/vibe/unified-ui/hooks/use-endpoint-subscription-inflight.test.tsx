@@ -275,6 +275,37 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
     }
   });
 
+  it("draws many pieces of a running answer at once, not one by one", async () => {
+    const { queryClient } = await import("./store");
+    const unmount = await mountSubscription();
+    queryClient.setQueryData(
+      [CACHE_KEY],
+      response("streaming", [row(STEP_ONE_ID, "assistant", "", PROMPT_ID)]),
+    );
+    let writes = 0;
+    const stopCounting = queryClient.getQueryCache().subscribe((event) => {
+      writes += event.type === "updated" ? 1 : 0;
+    });
+    try {
+      for (let offset = 0; offset < 100; offset++) {
+        deliverOnce(
+          "content-delta",
+          { messages: [{ id: STEP_ONE_ID, content: "x" }] },
+          { offset },
+        );
+      }
+      await settle();
+      expect(
+        cachedMessages(queryClient.getQueryData([CACHE_KEY]))[0]?.content,
+      ).toBe("x".repeat(100));
+      expect(writes).toBeLessThan(5);
+    } finally {
+      stopCounting();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
+
   it("applies a step created and a run ended mid-read on top of the read's snapshot", async () => {
     const { queryClient } = await import("./store");
     const unmount = await mountSubscription();
