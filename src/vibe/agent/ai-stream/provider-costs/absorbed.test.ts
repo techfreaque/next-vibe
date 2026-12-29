@@ -443,21 +443,35 @@ describe("absorbed provider cost", () => {
         ledgered: true,
         providerCostUsd: 0.2,
       });
+      await insert({
+        startedAt,
+        modelId: "kimi-k3",
+        generationId: `${receipt}-marked-unpaid`,
+        ledgered: false,
+        providerCostUsd: 0.1,
+      });
       await db
         .insert(agentUsageLedger)
         .values([
           run("recorded", 0.2, [receipt]),
           run("unrecorded", 0.3, [`${receipt}-unknown`]),
+          run("marked-unpaid", 0.1, [`${receipt}-marked-unpaid`]),
         ]);
       const groups = await absorbedCostGroups({
         ...range,
         apiProviders: [ApiProvider.OPENROUTER],
       });
       const report = shapeAbsorbedCosts(groups, range);
-      expect(report.totalAbsorbedUsd).toBeCloseTo(0.5);
+      expect(report.totalAbsorbedUsd).toBeCloseTo(0.6);
+      expect(
+        await absorbedCostUsd({
+          ...range,
+          apiProviders: [ApiProvider.OPENROUTER],
+        }),
+      ).toBeCloseTo(0.6);
       expect(report.sharePct).toBe(100);
       expect(report.models).toMatchObject([
-        { modelId: "kimi-k3", absorbedUsd: 0.5, sharePct: 100 },
+        { modelId: "kimi-k3", absorbedUsd: 0.6, sharePct: 100 },
       ]);
     } finally {
       await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));

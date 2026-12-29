@@ -95,7 +95,7 @@ export async function absorbedCostGroups(params: {
       undeliveredCharges: sql<string>`count(*) filter (where ${absorbed} and ${table.absorptionReason} = 'nothing-delivered')`,
       refusedUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${table.absorptionReason} = 'provider-refusal'), 0)`,
       refusedCharges: sql<string>`count(*) filter (where ${absorbed} and ${table.absorptionReason} = 'provider-refusal')`,
-      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementRecord}, false) and not (${unconfirmed}) and not ${isOwnerAttempt(params)}), 0)`,
+      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and not coalesce(${settlementRecord}, false) and not (${unconfirmed})), 0)`,
       unsettledAttempts: sql<string>`count(*) filter (where (${table.ledgered} is null and ${table.generationId} is not null) or (${table.ledgered} is distinct from true and ${unconfirmed}))`,
     })
     .from(table)
@@ -103,6 +103,7 @@ export async function absorbedCostGroups(params: {
       and(
         gte(table.startedAt, params.from),
         lt(table.startedAt, params.to),
+        notAnOwnerRun(params),
         params.apiProviders
           ? inArray(table.apiProvider, [...params.apiProviders])
           : undefined,
@@ -168,18 +169,21 @@ function ownerRuns(params: { from: Date; to: Date }): SQL | undefined {
 }
 
 /**
- * True for the recorded attempt of an owner run. Only some providers record
+ * Leaves out the recorded attempt of an owner run. Only some providers record
  * one, often under another model name, so the run itself is what counts.
  */
-function isOwnerAttempt(params: { from: Date; to: Date }): SQL {
+function notAnOwnerRun(params: { from: Date; to: Date }): SQL {
   const ids = sql`${agentUsageLedger.entry}->'evidence'->'providerRequestIds'`;
-  return sql`(${providerGenerationAttempts.generationId} in (
-    select receipt.id from ${agentUsageLedger}
-    cross join lateral jsonb_array_elements_text(
-      case when jsonb_typeof(${ids}) = 'array' then ${ids} else '[]'::jsonb end
-    ) as receipt(id)
-    where ${ownerRuns(params)}
-  )) is true`;
+  return sql`not exists (
+    select 1 from (
+      select distinct receipt.id from ${agentUsageLedger}
+      cross join lateral jsonb_array_elements_text(
+        case when jsonb_typeof(${ids}) = 'array' then ${ids} else '[]'::jsonb end
+      ) as receipt(id)
+      where ${ownerRuns(params)}
+    ) owner_receipt
+    where owner_receipt.id = ${providerGenerationAttempts.generationId}
+  )`;
 }
 
 async function ownerAbsorbedCostGroups(params: {
@@ -253,6 +257,7 @@ export async function absorbedCostUsd(params: {
         eq(table.ledgered, false),
         isNotNull(table.providerCostUsd),
         sql`not (${unconfirmedAttemptCost()})`,
+        notAnOwnerRun(params),
       ),
     );
   // Owner-metered runs (admin on our own provider key) debit no wallet: the
