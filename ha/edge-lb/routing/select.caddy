@@ -8,6 +8,7 @@ reverse_proxy {args[0]} {args[1]} {
 	# Names whose request this check serves: it ends when the visitor leaves.
 	header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 	header_up X-HA-Admission-Selection 1
+	header_up X-HA-AI-Start {http.vars.edge_ai_start}
 	lb_policy first
 	lb_try_duration 2s
 	lb_retries 2
@@ -26,14 +27,14 @@ reverse_proxy {args[0]} {args[1]} {
 		dial_timeout 500ms
 		response_header_timeout 1500ms
 	}
-	@shed_peer {
-		header X-HA-Shed host-cpu-steal
+	@prefer_local {
+		header X-HA-Shed *
 		status 200
 	}
-	handle_response @shed_peer {
+	handle_response @prefer_local {
 		vars edge_selection_pending 0
 		import /data/ha-routing/probe-admission.caddy 127.0.0.1:19381 127.0.0.1:19382 /_ha/ready
-		# The shed peer passed admission. Use it if the local origin cannot.
+		# The peer passed admission. Use it if the local origin cannot.
 		reverse_proxy 127.0.0.1:19382 {
 			header_up X-Vibe-Edge-Last-Lane 1
 			stream_close_delay 10m

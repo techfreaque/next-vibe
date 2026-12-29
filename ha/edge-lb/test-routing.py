@@ -151,6 +151,8 @@ class App(BaseHTTPRequestHandler):
         self.send_header("X-HA-Upstream", server.name)
         if probe and server.shedding:
             self.send_header("X-HA-Shed", "host-cpu-steal")
+        if probe and server.soft_draining and self.headers.get("X-HA-AI-Start") == "1":
+            self.send_header("X-HA-Shed", "soft-ai-drain")
         if status == 503 and self.path == "/api/en-GLOBAL/analytics/web-vitals":
             self.send_header("X-HA-Lead-Failure", "lookup:checkout")
         if not probe and status == 503 and server.pre_dispatch:
@@ -188,6 +190,7 @@ def backend(name):
     server.probe_delay = 0
     server.steal_check_ready = False
     server.shedding = False
+    server.soft_draining = False
     server.page_status = 200
     server.page_failures = 0
     server.pre_dispatch = False
@@ -685,6 +688,36 @@ https://:{h2_ingress} {{
                 response, _ = request(path, method, "x" if method == "POST" else None, port=s1_ingress)
                 assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (path, method)
             assert not peer.calls, peer.calls
+            probe_headers = {
+                "X-HA-Relay": "1",
+                "Proxy-Authorization": "Bearer fixture",
+                "X-HA-Admission-Selection": "1",
+                "X-HA-AI-Start": "1",
+            }
+            response, _ = request("/_ha/admit", port=peer_ingress, headers=probe_headers)
+            assert response.status == 200 and response.getheader("X-HA-Shed") == "soft-ai-drain"
+            response, _ = request("/_ha/admit", port=s1_ingress, headers={
+                "X-HA-Admission-Selection": "1", "X-HA-AI-Start": "1",
+            })
+            assert response.getheader("X-HA-Shed") is None
+            # S2 normally sends writes to S1, including writes received at S2 itself.
+            peer.soft_draining = True
+            own.calls.clear()
+            path = "/api/en-US/vibe/agent/ai-stream/stream"
+            response, body = request(path, "POST", "receiver-once")
+            assert response.status == 200 and json.loads(body)[2] == "receiver-once"
+            assert own.calls == [("POST", path)] and not peer.calls
+            own.calls.clear()
+            response, _ = request("/api/en-US/checkout", "POST", "writer-once")
+            assert response.status == 200 and peer.calls == [("POST", "/api/en-US/checkout")] and not own.calls
+            peer.calls.clear()
+            own.ready = False
+            response, body = request(path, "POST", "fallback-once")
+            assert response.status == 200 and json.loads(body)[2] == "fallback-once"
+            assert peer.calls == [("POST", path)] and not own.calls
+            own.ready = True
+            peer.soft_draining = False
+            peer.calls.clear()
             # (Local fallback when the peer refuses is the same select.caddy
             # import the peer preference above covers.)
             ai_drain.unlink()

@@ -88,6 +88,18 @@ route {
 	}
 	vars @peer_admission_selection edge_admission_probe 1
 	request_header -X-HA-Admission-Selection
+	@peer_ai_start {
+		vars edge_admission_probe 1
+		header X-HA-AI-Start 1
+	}
+	vars @peer_ai_start edge_peer_ai_start 1
+	request_header -X-HA-AI-Start
+	@ai_start {
+		method POST
+		path_regexp ai_run_start ^/api/[^/]+/vibe/agent/ai-stream/(stream|run)$
+		not vars edge_body_read 1
+	}
+	vars @ai_start edge_ai_start 1
 	# Versioned scanner guesses have no API schema at these paths. The actual
 	# localized /docs/api page and versioned API routes continue to the app.
 	@unknown_api_spec {
@@ -223,6 +235,15 @@ route {
 				}
 			}
 			header @shed_selection >X-HA-Shed host-cpu-steal
+			# The receiving edge's normal write preference can point back here.
+			@ai_drain_selection {
+				vars edge_peer_ai_start 1
+				file {
+					root /data/ha-drain
+					try_files /ai-drain.{args[2]}
+				}
+			}
+			header @ai_drain_selection >X-HA-Shed soft-ai-drain
 			@shed_peer_readiness {
 				path /_ha/ready
 				file {
@@ -357,8 +378,7 @@ route {
 	# the node's older agent runs while both nodes serve, never one alone for
 	# an open-ended time. Peer first, local fallback when the peer refuses.
 	@ai_drain {
-		method POST
-		path_regexp ai_run_start ^/api/[^/]+/vibe/agent/ai-stream/(stream|run)$
+		vars edge_ai_start 1
 		file {
 			root /data/ha-drain
 			try_files /ai-drain.{args[2]}
