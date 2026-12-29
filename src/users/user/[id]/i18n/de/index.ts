@@ -295,7 +295,7 @@ export const translations: typeof enTranslations = {
             content: "Favoriten",
           },
           customSkillsCount: {
-            content: "Eigene Skills",
+            content: "Eigene KI-Anleitungen",
           },
           newsletterConsent: {
             content: "Newsletter-Zustimmung",
@@ -307,7 +307,7 @@ export const translations: typeof enTranslations = {
             content: "Zahlungen",
           },
           creditEntriesCount: {
-            content: "Credit-Buchungen",
+            content: "Guthabenbewegungen",
           },
           threadsCount: {
             content: "Unterhaltungen",
@@ -721,11 +721,12 @@ export const translations: typeof enTranslations = {
       },
     },
     widget: {
-      recordAnswer: "Für dieses Konto stehen {{count}} Credits zur Verfügung.",
+      recordAnswer:
+        "Für dieses Konto stehen {{count}} Guthabenpunkte zur Verfügung.",
       recordAnswerFull:
-        "{{status}}, {{verification}}, {{plan}}, dabei seit {{joined}}. {{credits}} bezahlte oder Bonus-Credits verfügbar ({{freeAllowance}} monatliches Gratiskontingent zählt separat).",
+        "{{status}}, {{verification}}, {{plan}}, dabei seit {{joined}}. {{credits}} bezahlte oder Bonuspunkte verfügbar ({{freeAllowance}} monatliches Gratiskontingent zählt separat).",
       recordAnswerNoFree:
-        "{{status}}, {{verification}}, {{plan}}, dabei seit {{joined}}. {{credits}} bezahlte oder Bonus-Credits verfügbar.",
+        "{{status}}, {{verification}}, {{plan}}, dabei seit {{joined}}. {{credits}} bezahlte oder Bonuspunkte verfügbar.",
       planFree: "Gratis-Tarif",
       planNamed: "Tarif {{plan}}",
       lifetimePaid: "Gezahlt",
@@ -740,8 +741,8 @@ export const translations: typeof enTranslations = {
       inlineEmailUnverified: "E-Mail noch nicht bestätigt",
       timelineSubscriptionStarted: "Abo gestartet",
       timelineLastPayment: "Letzte Zahlung",
-      timelineLastCreditActivity: "Letzte Credit-Bewegung",
-      timelineViewCredits: "Credit-Verlauf öffnen",
+      timelineLastCreditActivity: "Letzte Guthabenbewegung",
+      timelineViewCredits: "Guthabenverlauf öffnen",
       timelineViewPayments: "Zahlungen öffnen",
       recordTimeline: "Kontoverlauf",
       userProfile: "Benutzerprofil",
@@ -752,7 +753,7 @@ export const translations: typeof enTranslations = {
       created: "Beigetreten",
       lastUpdated: "Zuletzt aktualisiert",
       relatedRecords: "Verknüpfte Daten",
-      relatedPayments: "Zahlungen",
+      relatedPayments: "Käufe ansehen",
       relatedThreadActivity: "Chataktivität",
       confirmBan: "Willst du den Kontozugriff für {{name}} sperren?",
       confirmUnban: "Willst du den Kontozugriff für {{name}} wieder freigeben?",
@@ -761,11 +762,11 @@ export const translations: typeof enTranslations = {
       fullProfile: "Vollständiges Profil öffnen",
       referrals: "Empfehlungen",
       subscription: "Abonnement",
-      creditHistory: "Credit-Verlauf",
+      creditHistory: "Guthabenverlauf",
       identifiers: "Technische Details",
-      engagementTitle: "Credits und Aktivität",
+      engagementTitle: "Guthabenpunkte und Aktivität",
       balance: "Guthaben",
-      freeAllowance: "Gratiscredit-Kontingent",
+      freeAllowance: "Monatliches Gratisguthaben",
       lifetimeSpend: "Verbraucht",
       earned: "Empfehlungserträge",
       earnedPending: "Ausstehend:",
@@ -791,7 +792,7 @@ export const translations: typeof enTranslations = {
       noEarnings: "Noch keine",
       earningUnitsUnavailable: "Aufschlüsselung der Erträge nicht verfügbar",
       titleCopyUserId: "Benutzer-ID kopieren",
-      creditsAmount: "{{count}} Credits",
+      creditsAmount: "{{count}} Guthabenpunkte",
       freeAllowanceHint: "Zusätzlich {{count}}/Monat gratis (separat)",
       moreActions: "Mehr",
       editAccount: "Konto bearbeiten",

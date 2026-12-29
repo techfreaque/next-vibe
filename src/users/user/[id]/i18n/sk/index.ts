@@ -737,7 +737,7 @@ export const translations: typeof enTranslations = {
       created: "Registrácia",
       lastUpdated: "Naposledy upravené",
       relatedRecords: "Súvisiace údaje",
-      relatedPayments: "Platby",
+      relatedPayments: "Zobraziť nákupy",
       relatedThreadActivity: "Aktivita v konverzáciách",
       confirmBan: "Chcete zablokovať prístup k účtu používateľa {{name}}?",
       confirmUnban: "Chcete obnoviť prístup k účtu používateľa {{name}}?",

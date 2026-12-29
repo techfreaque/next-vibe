@@ -47,6 +47,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import type React from "react";
 import { useState } from "react";
 
+import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
 import { ChannelType } from "@/leads/growth/enum";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
 
@@ -60,6 +61,7 @@ import {
   subscriptionStatusLabel,
   subscriptionStatusVariant,
 } from "../format";
+import { scopedTranslation as accountTranslation } from "../user/[id]/i18n";
 import {
   effectiveUserAudience,
   userCollectionColumnFields,
@@ -376,6 +378,8 @@ export function UsersListControls({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { push } = useWidgetNavigation();
+  const companyId = useWorkspaceCompany()?.active?.id;
+  const accountT = accountTranslation.scopedT(locale).t;
   const openRelated = useRelatedEntityNavigation();
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -386,6 +390,11 @@ export function UsersListControls({
   const { t: tableT } = tableTranslation.scopedT(locale);
   const rows = new Map((data?.users ?? []).map((row) => [row.id, row]));
 
+  const search = form.watch("search");
+  const matchingSearch = Boolean(
+    search?.trim() &&
+    data?.collectionScope === userCollectionScope(form.getValues()),
+  );
   const payer = form.watch("payer");
   const accountState = form.watch("accountState");
   const lastActive = form.watch("lastActive");
@@ -531,17 +540,33 @@ export function UsersListControls({
     </Div>
   );
 
+  const newUser = {
+    label: t("widget.actions.newUser"),
+    onClick: (): void =>
+      void import("../create/definition").then(({ default: create }) =>
+        push(create.POST),
+      ),
+  };
   return (
     <CollectionButtons
       allowed={Boolean(data)}
-      main={{
-        label: t("widget.actions.newUser"),
-        onClick: () =>
-          void import("../create/definition").then(({ default: create }) =>
-            push(create.POST),
-          ),
-      }}
+      main={
+        companyId
+          ? {
+              label: t("widget.actions.teamAccess"),
+              onClick: () =>
+                openRelated(
+                  () =>
+                    import("@/companies/[companyId]/members/list/definition").then(
+                      ({ default: members }) => members.GET,
+                    ),
+                  { urlPathParams: { companyId } },
+                ),
+            }
+          : newUser
+      }
       more={[
+        ...(companyId ? [newUser] : []),
         {
           label: t("widget.actions.stats"),
           onClick: () => {
@@ -574,6 +599,26 @@ export function UsersListControls({
           onClick: () => setExportOpen(true),
         },
       ]}
+      rowActions={({ id }) =>
+        typeof id === "string" && matchingSearch
+          ? [
+              {
+                id: "purchases",
+                label: accountT("id.widget.relatedPayments"),
+                placement: "button",
+                showOnPhone: true,
+                run: () =>
+                  openRelated(
+                    () =>
+                      import("../view/definition").then(
+                        ({ default: view }) => view.GET,
+                      ),
+                    { data: { userId: id, tab: "billing" } },
+                  ),
+              },
+            ]
+          : []
+      }
       header={controls}
       footer={
         data && (

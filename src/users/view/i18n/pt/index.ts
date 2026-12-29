@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} habilidades personalizadas",
   },
   billing: {
-    paymentsTitle: "Transações recentes no processador",
+    paymentsTitle: "Pagamentos recentes",
     inspect: "Abrir transação",
     inspectNamed: "Abrir transação de {{amount}} em {{date}}",
     refund: "Analisar reembolso",
@@ -229,7 +229,7 @@ export const translations: typeof enTranslations = {
     section: "Seção do perfil",
     scrollHint: "Role para ver todas as seções",
     overview: "Visão geral",
-    billing: "Cobrança",
+    billing: "Compras",
     credits: "Histórico de créditos",
     referrals: "Indicações",
     activity: "Atividade",

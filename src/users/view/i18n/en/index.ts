@@ -164,7 +164,7 @@ export const translations = {
     skillsHint: "{{count}} custom skills",
   },
   billing: {
-    paymentsTitle: "Recent processor transactions",
+    paymentsTitle: "Recent payments",
     inspect: "Open transaction",
     inspectNamed: "Open transaction for {{amount}} on {{date}}",
     refund: "Review refund",
@@ -226,7 +226,7 @@ export const translations = {
     section: "Profile section",
     scrollHint: "Scroll to see all sections",
     overview: "Overview",
-    billing: "Billing",
+    billing: "Purchases",
     credits: "Credit history",
     referrals: "Referrals",
     activity: "Activity",

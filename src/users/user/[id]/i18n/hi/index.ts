@@ -730,7 +730,7 @@ export const translations: typeof enTranslations = {
       created: "जुड़े",
       lastUpdated: "आख़िरी अपडेट",
       relatedRecords: "संबंधित रिकॉर्ड",
-      relatedPayments: "पेमेंट",
+      relatedPayments: "खरीदारी देखें",
       relatedThreadActivity: "थ्रेड गतिविधि",
       confirmBan: "{{name}} का अकाउंट एक्सेस ब्लॉक करें?",
       confirmUnban: "{{name}} का अकाउंट एक्सेस बहाल करें?",

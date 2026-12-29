@@ -11,6 +11,7 @@ import { describe, expect } from "vitest";
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import { ProductIds } from "@/products/repository-client";
 
 import profile from "../../view/definition";
 import { scopedTranslation } from "./i18n";
@@ -24,22 +25,23 @@ describe("Customer record related payments", () => {
     const mia = await createE2ECreditUser("record-weber-two", 0);
     cleanup(mia.remove);
     const records = [
-      { ...jonas, paymentId: randomUUID(), amount: "12.34" },
-      { ...mia, paymentId: randomUUID(), amount: "23.45" },
+      { ...jonas, paymentId: randomUUID(), amount: "12.34", productId: ProductIds.CREDIT_PACK_LARGE },
+      { ...mia, paymentId: randomUUID(), amount: "23.45", productId: undefined },
     ];
     await db.insert(paymentTransactions).values(
-      records.map(({ user, paymentId, amount }) => ({
+      records.map(({ user, paymentId, amount, productId }) => ({
         id: paymentId,
         userId: user.id,
         amount,
           currency: "USD" as const,
         status: PaymentStatus.SUCCEEDED,
         provider: PaymentProvider.STRIPE,
+        metadata: productId ? { type: "credit_pack", productId } : null,
       })),
     );
     await authAtlas(fixtures, await resolveTestAdminUser());
     const { t } = scopedTranslation.scopedT(E2E_LOCALE);
-    for (const { user, paymentId, email } of records) {
+    for (const { user, paymentId, productId, email } of records) {
       await gotoReady(`/tools/user-view?arg.id=${user.id}`, async () => {
         await waitForToolsShell(page);
         await page.getByText(email, { exact: true }).waitFor();
@@ -50,6 +52,8 @@ describe("Customer record related payments", () => {
       expect(response.success).toBe(true);
       if (response.success) {
         expect(response.data.payments.map(({ id }) => id)).toEqual([paymentId]);
+        expect(response.data.payments[0]?.productId).toBe(productId);
+        expect(response.data.payments[0]?.purchaseKind).toBe("pack");
       }
       await page.waitForURL((url) => url.searchParams.get("arg.userId") === user.id);
     }

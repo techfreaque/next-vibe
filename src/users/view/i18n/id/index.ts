@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} skill kustom",
   },
   billing: {
-    paymentsTitle: "Transaksi terbaru dari penyedia pembayaran",
+    paymentsTitle: "Pembayaran terbaru",
     inspect: "Buka transaksi",
     inspectNamed: "Buka transaksi senilai {{amount}} pada {{date}}",
     refund: "Tinjau pengembalian dana",
@@ -228,7 +228,7 @@ export const translations: typeof enTranslations = {
     section: "Bagian profil",
     scrollHint: "Gulir untuk melihat semua bagian",
     overview: "Ringkasan",
-    billing: "Penagihan",
+    billing: "Pembelian",
     credits: "Riwayat kredit",
     referrals: "Rujukan",
     activity: "Aktivitas",

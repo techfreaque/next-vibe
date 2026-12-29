@@ -28,7 +28,8 @@ import {
   paymentRiskSummarySchema,
   purchaseRiskSchema,
 } from "@/payment/risk/signals";
-import { CancellationReason } from "@/subscription/enum";
+import { ProductIds } from "@/products/repository-client";
+import { CancellationReason, SubscriptionPlan } from "@/subscription/enum";
 
 import { USERS_VIEW_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
@@ -199,6 +200,11 @@ export const { GET } = createEndpoint({
             status: z.string(),
             provider: z.string(),
             mode: z.string(),
+            productId: z.enum(ProductIds).optional(),
+            planId: z.enum(SubscriptionPlan).optional(),
+            purchaseKind: z
+              .enum(["pack", "newSubscription", "renewal"])
+              .optional(),
             refundEligible: z.boolean().optional(),
             cancelCryptoEligible: z.boolean().optional(),
             cryptoRefundReview: z.boolean().optional(),

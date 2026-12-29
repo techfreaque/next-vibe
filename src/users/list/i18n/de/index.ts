@@ -25,11 +25,11 @@ export const translations: typeof enTranslations = {
       search: {
         label: "Konten suchen",
         description: "E-Mail, Name oder Anfang einer Nutzer-ID",
-        placeholder: "Name, E-Mail-Adresse oder Konto-ID",
+        placeholder: "Name oder Teil der E-Mail-Adresse",
       },
       roles: {
         label: "Rollen",
-        description: "Nutzer mit einer dieser Rollen",
+        description: "Zeig Konten mit einer dieser Rollen",
         placeholder: "Jede Rolle",
       },
       accountState: {
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
       spentMin: {
         label: "Mindestens verbraucht",
         description:
-          "Verbrauchte Credits insgesamt. Kombiniere diesen Filter mit „Nie bezahlt“, um Nutzer zu finden, die Gratis-Credits verbrauchen.",
+          "Verbrauchte Guthabenpunkte insgesamt. Kombiniere diesen Filter mit „Nie bezahlt“, um Nutzer zu finden, die Gratis-Credits verbrauchen.",
       },
       paidFrom: {
         label: "Bezahlt ab",
@@ -239,9 +239,9 @@ export const translations: typeof enTranslations = {
     sortField: {
       createdAt: "Anmeldedatum",
       lastActive: "Zuletzt aktiv",
-      credits: "Credit-Guthaben",
+      credits: "Guthaben",
       totalPaid: "Gesamtumsatz",
-      creditsSpent: "Verbrauchte Credits",
+      creditsSpent: "Verbrauchte Guthabenpunkte",
       email: "E-Mail",
       name: "Name",
     },
@@ -271,14 +271,15 @@ export const translations: typeof enTranslations = {
       "Suche nach einem Namen oder einer E-Mail-Adresse und öffne das Konto.",
     accountActive: "Aktiv",
     accountInactive: "Inaktiv",
-    creditAmount: "{{count}} Credits",
+    creditAmount: "{{count}} Guthabenpunkte",
     spent30d: "{{count}} in 30 T.",
     notTracked: "nicht erfasst",
-    oneOff: "Nur Credits",
+    oneOff: "Nur Guthaben",
     refCode: "ref:{{code}}",
     never: "Nie",
     referredBy: "über {{email}}",
     actions: {
+      teamAccess: "Zugänge zum Unternehmen",
       exportMatches: "Passende Konten exportieren",
       stats: "Registrierungsbericht",
       refresh: "Aktualisieren",
@@ -287,7 +288,7 @@ export const translations: typeof enTranslations = {
     kpi: {
       verified: "E-Mail bestätigt",
       active: "Aktiv 30 T.",
-      revenueHint: "Erfolgreiche Zahlungen, USD",
+      revenueHint: "Bezahlt in US-Dollar",
     },
     quick: {
       freeBurn: "Gratis-Verbrauch {{min}}+ ({{count}})",

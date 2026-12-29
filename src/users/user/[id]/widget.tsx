@@ -495,12 +495,6 @@ export function UserDetailContainer({
     }));
   const related = [
     {
-      tab: "billing",
-      label: t("id.widget.relatedPayments"),
-      icon: CreditCard,
-      count: engagement?.paymentsCount,
-    },
-    {
       tab: "credits",
       label: accountT("tabs.credits"),
       icon: Wallet,
@@ -612,6 +606,10 @@ export function UserDetailContainer({
         interactive &&
         userId && (
           <Div className="flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={() => openProfile("billing")}>
+              <CreditCard aria-hidden="true" className="size-4" />
+              {t("id.widget.relatedPayments")}
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="outline">
@@ -670,6 +668,7 @@ export function UserDetailContainer({
             {isAdmin && (
               <Button
                 type="button"
+                variant="outline"
                 aria-expanded={grantOpen}
                 aria-controls={grantOpen ? grantPanelId : undefined}
                 onClick={openGrant}

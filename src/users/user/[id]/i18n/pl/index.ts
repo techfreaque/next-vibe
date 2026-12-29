@@ -748,7 +748,7 @@ export const translations: typeof enTranslations = {
       created: "Dołączył(a)",
       lastUpdated: "Ostatnia aktualizacja",
       relatedRecords: "Powiązane dane",
-      relatedPayments: "Płatności",
+      relatedPayments: "Zobacz zakupy",
       relatedThreadActivity: "Aktywność w wątkach",
       confirmBan: "Czy zablokować dostęp do konta użytkownika {{name}}?",
       confirmUnban: "Czy przywrócić dostęp do konta użytkownika {{name}}?",

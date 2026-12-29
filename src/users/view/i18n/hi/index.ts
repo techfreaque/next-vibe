@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} कस्टम स्किल",
   },
   billing: {
-    paymentsTitle: "हाल के प्रोसेसर ट्रांज़ैक्शन",
+    paymentsTitle: "हाल के भुगतान",
     inspect: "ट्रांज़ैक्शन खोलें",
     inspectNamed: "{{date}} का {{amount}} वाला ट्रांज़ैक्शन खोलें",
     refund: "रिफ़ंड देखें",
@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
     section: "प्रोफ़ाइल सेक्शन",
     scrollHint: "सभी सेक्शन देखने के लिए स्क्रॉल करें",
     overview: "ओवरव्यू",
-    billing: "बिलिंग",
+    billing: "खरीदारी",
     credits: "क्रेडिट हिस्ट्री",
     referrals: "रेफ़रल",
     activity: "गतिविधि",

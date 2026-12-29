@@ -278,6 +278,7 @@ export const translations: typeof enTranslations = {
     never: "Jamais",
     referredBy: "via {{email}}",
     actions: {
+      teamAccess: "Accès à l’entreprise",
       exportMatches: "Exporter les comptes correspondants",
       stats: "Rapport inscriptions",
       refresh: "Actualiser",

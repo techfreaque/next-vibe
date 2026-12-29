@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
 
   // Credit pack product
   creditPack: {
-    name: "Credit-Paket",
+    name: "Guthabenpaket",
     description:
       "Nur mit aktivem Abo erhältlich. Credits aus Paketen verfallen nicht.",
     longDescription:
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
 
   // Großes Credit-Paket: eingestellt, nur noch in alten Käufen sichtbar.
   creditPackLarge: {
-    name: "Großes Credit-Paket (eingestellt)",
+    name: "Großes Guthabenpaket (eingestellt)",
     description:
       "Nicht mehr erhältlich. Bereits gekaufte Credits bleiben gültig.",
   },

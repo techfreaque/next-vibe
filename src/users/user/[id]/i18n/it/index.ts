@@ -753,7 +753,7 @@ export const translations: typeof enTranslations = {
       created: "Iscritto il",
       lastUpdated: "Ultimo aggiornamento",
       relatedRecords: "Dati collegati",
-      relatedPayments: "Pagamenti",
+      relatedPayments: "Vedi gli acquisti",
       relatedThreadActivity: "Attività delle conversazioni",
       confirmBan: "Vuoi bloccare l’accesso all’account di {{name}}?",
       confirmUnban: "Vuoi ripristinare l’accesso all’account di {{name}}?",

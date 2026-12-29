@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import { db } from "next-vibe/database";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -12,6 +13,10 @@ import {
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { paymentTransactions } from "@/payment/db";
+import { PaymentStatus } from "@/payment/enum";
+import { ProductIds } from "@/products/repository-client";
 
 import viewDefinitions from "../view/definition";
 import listDefinitions from "./definition";
@@ -103,12 +108,19 @@ describe("users list filters", () => {
     }
   });
 
-  it("finds an account by email and opens the same user", async () => {
+  it("finds an account by part of its email and identifies its purchase", async () => {
     const user = await resolveTestAdminUser();
+    const [payment] = await db.insert(paymentTransactions).values({
+      userId: customer.user.id,
+      amount: "12.34",
+      currency: "USD",
+      status: PaymentStatus.SUCCEEDED,
+      metadata: { type: "credit_pack", productId: ProductIds.CREDIT_PACK_LARGE },
+    }).returning({ id: paymentTransactions.id });
     const found = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint,
-      data: endpoint.requestSchema.parse({ search: customer.email }),
+      data: endpoint.requestSchema.parse({ search: customer.email.slice(0, -4) }),
       user,
     });
     expect(found.success).toBe(true);
@@ -126,7 +138,12 @@ describe("users list filters", () => {
     if (account.success) {
       expect(account.data.basicInfo.id).toBe(customer.user.id);
       expect(account.data.basicInfo.email).toBe(customer.email);
-      expect(account.data.payments).toEqual([]);
+      expect(account.data.payments).toMatchObject([{
+        id: payment?.id,
+        amount: 12.34,
+        productId: ProductIds.CREDIT_PACK_LARGE,
+        purchaseKind: "pack",
+      }]);
       expect(account.data.subscriptions).toEqual([]);
     }
   });

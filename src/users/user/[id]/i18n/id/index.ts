@@ -735,7 +735,7 @@ export const translations: typeof enTranslations = {
       created: "Bergabung pada",
       lastUpdated: "Terakhir diperbarui",
       relatedRecords: "Catatan terkait",
-      relatedPayments: "Pembayaran",
+      relatedPayments: "Lihat pembelian",
       relatedThreadActivity: "Aktivitas percakapan",
       confirmBan: "Blokir akses akun untuk {{name}}?",
       confirmUnban: "Pulihkan akses akun untuk {{name}}?",

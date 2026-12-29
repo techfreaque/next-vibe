@@ -281,6 +281,7 @@ export const translations: typeof enTranslations = {
     never: "Belum pernah",
     referredBy: "melalui {{email}}",
     actions: {
+      teamAccess: "Akses perusahaan",
       exportMatches: "Ekspor akun yang cocok",
       stats: "Laporan pendaftaran",
       refresh: "Muat ulang",

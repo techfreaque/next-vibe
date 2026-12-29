@@ -10,6 +10,7 @@
 import { PublicBanPanel } from "next-vibe/agent/chat/moderation/public-ban/widget";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { formatRelativeDate } from "next-vibe/core/i18n/core/language-utils";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadTranslation } from "next-vibe/identity/lead/i18n";
@@ -117,6 +118,8 @@ import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
 import { referrerLabel } from "@/leads/growth/referrer-label";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
+import { ProcessorKind } from "@/payment/processor/enum";
+import { scopedTranslation as processorTranslation } from "@/payment/processor/i18n";
 import cancelCryptoInvoice from "@/payment/providers/nowpayments/cancel-invoice/definition";
 import { scopedTranslation as cryptoCancelTranslation } from "@/payment/providers/nowpayments/cancel-invoice/i18n";
 import { scopedTranslation as riskTranslation } from "@/payment/risk/i18n";
@@ -125,7 +128,9 @@ import {
   purchaseRiskLabels,
   riskAssessmentLabel,
 } from "@/payment/risk/signals";
-import { BillingInterval } from "@/subscription/enum";
+import { scopedTranslation as productTranslation } from "@/products/i18n";
+import { productsRepository } from "@/products/repository-client";
+import { BillingInterval, SubscriptionPlan } from "@/subscription/enum";
 import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 
 import {
@@ -136,6 +141,7 @@ import {
   formatReferralEarning,
   formatUsd,
   roleLabel,
+  subscriptionPlanLabel,
   subscriptionStatusLabel,
   subscriptionStatusVariant,
 } from "../format";
@@ -244,6 +250,27 @@ function paymentStatusVariant(
   return "muted";
 }
 
+function purchaseName(
+  payment: UserViewResponseOutput["payments"][number],
+  locale: CountryLanguage,
+  t: ViewT,
+): string | undefined {
+  if (payment.productId) {
+    return productTranslation
+      .scopedT(locale)
+      .t(productsRepository.getProduct(payment.productId, locale).name);
+  }
+  if (payment.planId) {
+    return subscriptionPlanLabel(payment.planId, locale);
+  }
+  if (payment.purchaseKind === "pack") {
+    return processorTranslation.scopedT(locale).t(ProcessorKind.PACK);
+  }
+  return payment.purchaseKind || payment.mode === CheckoutMode.SUBSCRIPTION
+    ? t("payment.subscription")
+    : undefined;
+}
+
 // ─── CLI / MCP text report ──────────────────────────────────────────────────
 
 function renderText(
@@ -323,7 +350,7 @@ function renderText(
     lines.push(t("billing.paymentsTitle"));
     for (const p of data.payments.slice(0, 8)) {
       lines.push(
-        `  ${formatDay(p.createdAt, locale).padEnd(13)} ${formatMoney(p.amount, p.currency, locale).padEnd(11)} ${enumTail(p.status).padEnd(10)} ${enumTail(p.provider)}`,
+        `  ${formatDay(p.createdAt, locale).padEnd(13)} ${formatMoney(p.amount, p.currency, locale).padEnd(11)} ${enumTail(p.status).padEnd(10)} ${enumTail(p.provider)} ${purchaseName(p, locale, t) ?? ""}`,
       );
       const cardSignals = [
         riskAssessmentLabel(p.riskAssessment, locale),
@@ -618,6 +645,44 @@ export function UserViewContainer({
   } = data;
   const seen = lastSeen(data);
   const heldRoles = new Set(roles.map((r) => r.role));
+  const accountSummary = (
+    <MetricGrid columns={4}>
+      <MetricCard
+        label={t("kpi.paid")}
+        value={formatUsd(paymentStats.totalPaidUsd, locale)}
+        description={t("kpi.paidHint", {
+          count: paymentStats.successfulPayments,
+        })}
+        icon={<DollarSign className="h-4 w-4" />}
+      />
+      <MetricCard
+        label={t("kpi.credits")}
+        value={t("widget.creditAmount", {
+          count: formatNumber(creditInfo.currentBalance, locale),
+        })}
+        description={t("kpi.creditsHint", {
+          free: formatNumber(creditInfo.freeCreditsRemaining, locale),
+        })}
+        icon={<Coins className="h-4 w-4" />}
+      />
+      <MetricCard
+        label={t("kpi.spent")}
+        value={t("widget.creditAmount", {
+          count: formatNumber(creditInfo.totalCreditsSpent, locale),
+        })}
+        icon={<Zap className="h-4 w-4" />}
+      />
+      <MetricCard
+        label={t("kpi.lastSeen")}
+        value={activityKpi(seen, locale, t)}
+        className="[&>div:nth-child(2)>span]:text-lg @md:[&>div:nth-child(2)>span]:text-2xl"
+        description={t("kpi.joined", {
+          date: formatDay(basicInfo.createdAt, locale),
+        })}
+        icon={<User className="h-4 w-4" />}
+      />
+    </MetricGrid>
+  );
   const canAddRole = UserPermissionRoleOptions.some(
     (option) => !heldRoles.has(option.value),
   );
@@ -794,6 +859,7 @@ export function UserViewContainer({
           <Button
             type="button"
             size="sm"
+            variant={activeTab === "billing" ? "outline" : "default"}
             onClick={() => void handleAddCredits()}
             className="gap-1"
           >
@@ -912,43 +978,7 @@ export function UserViewContainer({
         </Div>
       )}
 
-      {/* Business KPIs */}
-      <MetricGrid columns={4}>
-        <MetricCard
-          label={t("kpi.paid")}
-          value={formatUsd(paymentStats.totalPaidUsd, locale)}
-          description={t("kpi.paidHint", {
-            count: paymentStats.successfulPayments,
-          })}
-          icon={<DollarSign className="h-4 w-4" />}
-        />
-        <MetricCard
-          label={t("kpi.credits")}
-          value={t("widget.creditAmount", {
-            count: formatNumber(creditInfo.currentBalance, locale),
-          })}
-          description={t("kpi.creditsHint", {
-            free: formatNumber(creditInfo.freeCreditsRemaining, locale),
-          })}
-          icon={<Coins className="h-4 w-4" />}
-        />
-        <MetricCard
-          label={t("kpi.spent")}
-          value={t("widget.creditAmount", {
-            count: formatNumber(creditInfo.totalCreditsSpent, locale),
-          })}
-          icon={<Zap className="h-4 w-4" />}
-        />
-        <MetricCard
-          label={t("kpi.lastSeen")}
-          value={activityKpi(seen, locale, t)}
-          className="[&>div:nth-child(2)>span]:text-lg @md:[&>div:nth-child(2)>span]:text-2xl"
-          description={t("kpi.joined", {
-            date: formatDay(basicInfo.createdAt, locale),
-          })}
-          icon={<User className="h-4 w-4" />}
-        />
-      </MetricGrid>
+      {activeTab !== "billing" && accountSummary}
 
       <Tabs value={activeTab} onValueChange={selectSection}>
         <Div className="flex min-w-0 flex-col gap-1 @lg:hidden">
@@ -1066,6 +1096,7 @@ export function UserViewContainer({
           )}
         </TabsContent>
       </Tabs>
+      {activeTab === "billing" && accountSummary}
     </AdminRecordDetail>
   );
 }
@@ -1255,7 +1286,10 @@ function OverviewTab({
 
       <SectionGroup title={t("sections.profile")}>
         <DetailGrid columns={3}>
-          <DetailField label={t("fields.locale")} value={basicInfo.locale} />
+          <DetailField
+            label={t("fields.locale")}
+            value={formatLocaleDisplayName(basicInfo.locale, locale)}
+          />
           <DetailField
             label={t("fields.twoFactor")}
             value={
@@ -1356,41 +1390,6 @@ function BillingTab({
           </DialogContent>
         </Dialog>
       )}
-      <MetricGrid columns={4}>
-        <MetricCard
-          label={t("kpi.paid")}
-          value={formatUsd(paymentStats.totalPaidUsd, locale)}
-          variant="success"
-        />
-        <MetricCard
-          label={t("kpi.refunded")}
-          value={formatUsd(paymentStats.totalRefundedUsd, locale)}
-          variant={paymentStats.totalRefundedUsd > 0 ? "danger" : "muted"}
-        />
-        <MetricCard
-          label={t("billing.succeeded")}
-          value={formatNumber(paymentStats.successfulPayments, locale)}
-          description={t("billing.ofAttempts", {
-            count: formatNumber(paymentStats.totalPayments, locale),
-          })}
-        />
-        <MetricCard
-          label={t("billing.failedPending")}
-          value={`${formatNumber(paymentStats.failedPayments, locale)} / ${formatNumber(paymentStats.pendingPayments, locale)}`}
-          variant={paymentStats.failedPayments > 0 ? "warning" : "muted"}
-        />
-      </MetricGrid>
-
-      {purchaseSignals.length > 0 && (
-        <SectionGroup title={tRisk("title")}>
-          <Div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-warning">
-            {purchaseSignals.map((signal) => (
-              <Span key={signal}>{signal}</Span>
-            ))}
-          </Div>
-        </SectionGroup>
-      )}
-
       <SectionGroup
         title={t("billing.paymentsTitle")}
         subtitle={
@@ -1414,6 +1413,7 @@ function BillingTab({
                 locale,
               );
               const date = formatDateTime(payment.createdAt, locale);
+              const purchase = purchaseName(payment, locale, t);
               const cardSignals = cardRiskLabels(payment.cardRisk, locale);
               const assessment = riskAssessmentLabel(
                 payment.riskAssessment,
@@ -1422,8 +1422,8 @@ function BillingTab({
               return (
                 <ListItem
                   key={payment.id}
-                  title={amount}
-                  subtitle={date}
+                  title={purchase ?? amount}
+                  subtitle={purchase ? `${amount} · ${date}` : date}
                   badges={
                     <StatusPill
                       status={payment.status}
@@ -1540,6 +1540,41 @@ function BillingTab({
         )}
       </SectionGroup>
 
+      <MetricGrid columns={4}>
+        <MetricCard
+          label={t("kpi.paid")}
+          value={formatUsd(paymentStats.totalPaidUsd, locale)}
+          variant="success"
+        />
+        <MetricCard
+          label={t("kpi.refunded")}
+          value={formatUsd(paymentStats.totalRefundedUsd, locale)}
+          variant={paymentStats.totalRefundedUsd > 0 ? "danger" : "muted"}
+        />
+        <MetricCard
+          label={t("billing.succeeded")}
+          value={formatNumber(paymentStats.successfulPayments, locale)}
+          description={t("billing.ofAttempts", {
+            count: formatNumber(paymentStats.totalPayments, locale),
+          })}
+        />
+        <MetricCard
+          label={t("billing.failedPending")}
+          value={`${formatNumber(paymentStats.failedPayments, locale)} / ${formatNumber(paymentStats.pendingPayments, locale)}`}
+          variant={paymentStats.failedPayments > 0 ? "warning" : "muted"}
+        />
+      </MetricGrid>
+
+      {purchaseSignals.length > 0 && (
+        <SectionGroup title={tRisk("title")}>
+          <Div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-warning">
+            {purchaseSignals.map((signal) => (
+              <Span key={signal}>{signal}</Span>
+            ))}
+          </Div>
+        </SectionGroup>
+      )}
+
       <SectionGroup title={t("billing.subscriptionsTitle")}>
         {subscriptions.length === 0 ? (
           <EmptyBlock title={t("payment.none")} className="py-3" />
@@ -1585,8 +1620,12 @@ function BillingTab({
               return (
                 <ListItem
                   key={subscription.id}
-                  title={provider}
-                  subtitle={interval}
+                  title={
+                    isValidEnumValue(SubscriptionPlan, subscription.planId)
+                      ? subscriptionPlanLabel(subscription.planId, locale)
+                      : t("payment.subscription")
+                  }
+                  subtitle={[interval, provider].filter(Boolean).join(" · ")}
                   badges={
                     <StatusPill
                       status={subscription.status}

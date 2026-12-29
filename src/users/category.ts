@@ -261,7 +261,7 @@ export const category: CategoryDefinition = {
       order: 2,
       label: menuLabel({
         en: "API access",
-        de: "API-Zugang",
+        de: "Schnittstellenzugang",
         pl: "Dostęp do API",
         fr: "Accès API",
         it: "Accesso API",

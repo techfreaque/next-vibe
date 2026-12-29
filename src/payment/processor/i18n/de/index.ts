@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     kind: {
       subscription: "Alle Abonnementzahlungen",
-      pack: "Credit-Paket",
+      pack: "Guthabenpaket",
       newSubscription: "Neues Abo",
       renewal: "Verlängerung",
     },

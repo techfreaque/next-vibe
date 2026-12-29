@@ -728,7 +728,7 @@ export const translations = {
       created: "Joined",
       lastUpdated: "Last updated",
       relatedRecords: "Related records",
-      relatedPayments: "Payments",
+      relatedPayments: "View purchases",
       relatedThreadActivity: "Thread activity",
       confirmBan: "Block account access for {{name}}?",
       confirmUnban: "Restore account access for {{name}}?",

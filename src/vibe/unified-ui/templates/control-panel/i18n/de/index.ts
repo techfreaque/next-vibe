@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  breadcrumbs: "Brotkrümelnavigation",
+  breadcrumbs: "Pfad zur aktuellen Seite",
   new: "Neu",
   search: "Suchen ...",
   searchLabel: "Einträge suchen",

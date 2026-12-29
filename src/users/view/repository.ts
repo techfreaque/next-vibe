@@ -53,8 +53,14 @@ import { notSignupCarryover } from "@/credits/usage-filter";
 import { growthJourneys } from "@/leads/growth/db";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
+import { paymentKindSql } from "@/payment/analytics/money-sql";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
-import { PaymentProvider, PaymentStatus, RefundStatus } from "@/payment/enum";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  PaymentStatus,
+  RefundStatus,
+} from "@/payment/enum";
 import { NOWPAYMENTS_REFUND_REVIEW_CODE } from "@/payment/providers/nowpayments/checkout-policy";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
 import { paymentRiskAssessments } from "@/payment/risk/db";
@@ -66,12 +72,13 @@ import {
   loadPurchaseRisk,
   resolveCheckoutCountry,
 } from "@/payment/risk/repository";
+import { ProductIds } from "@/products/repository-client";
 import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
 import { tryBuildChurnExperience } from "@/subscription/cancellation-experience";
 import { composeChurnMail } from "@/subscription/churn-mail/compose";
 import { subscriptions } from "@/subscription/db";
-import { SubscriptionStatus } from "@/subscription/enum";
+import { SubscriptionPlanDB, SubscriptionStatus } from "@/subscription/enum";
 
 import { roundMoney, usdAmountSql } from "../money-sql";
 import type { UserViewResponseOutput } from "./definition";
@@ -487,6 +494,15 @@ export class UserViewRepository {
         providerSessionId: paymentTransactions.providerSessionId,
         failureCode: paymentTransactions.failureCode,
         mode: paymentTransactions.mode,
+        productId: sql<
+          string | null
+        >`${paymentTransactions.metadata}->>'productId'`,
+        planId: sql<
+          string | null
+        >`coalesce(${paymentTransactions.metadata}->>'planId', ${paymentTransactions.metadata}->>'subscriptionPlanId')`,
+        purchaseKind: sql<
+          "pack" | "newSubscription" | "renewal"
+        >`${paymentKindSql("payment_transactions")}`,
         riskScore: paymentRiskAssessments.score,
         riskLevel: paymentRiskAssessments.level,
       })
@@ -524,6 +540,9 @@ export class UserViewRepository {
       status: r.status,
       provider: r.provider,
       mode: r.mode,
+      productId: Object.values(ProductIds).find((id) => id === r.productId),
+      planId: SubscriptionPlanDB.find((id) => id === r.planId),
+      purchaseKind: r.mode === CheckoutMode.SETUP ? undefined : r.purchaseKind,
       refundEligible: canStartStripeRefund(r),
       cancelCryptoEligible:
         r.provider === PaymentProvider.NOWPAYMENTS &&

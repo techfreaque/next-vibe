@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "Počet vlastných zručností: {{count}}",
   },
   billing: {
-    paymentsTitle: "Najnovšie transakcie u poskytovateľa platieb",
+    paymentsTitle: "Posledné platby",
     inspect: "Otvoriť transakciu",
     inspectNamed: "Otvoriť transakciu na {{amount}} z {{date}}",
     refund: "Skontrolovať vrátenie platby",
@@ -228,7 +228,7 @@ export const translations: typeof enTranslations = {
     section: "Časť profilu",
     scrollHint: "Posúvaním zobrazíte všetky sekcie",
     overview: "Prehľad",
-    billing: "Fakturácia",
+    billing: "Nákupy",
     credits: "História kreditov",
     referrals: "Odporúčania",
     activity: "Aktivita",
