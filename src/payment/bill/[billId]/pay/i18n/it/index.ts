@@ -7,8 +7,8 @@ export const translations: typeof enTranslations = {
     ap: "debiti-verso-fornitori",
   },
   post: {
-    title: "Paga fattura",
-    titleShort: "Paga fattura",
+    title: "Registra pagamento",
+    titleShort: "Registra pagamento",
     description:
       "Paga una fattura passiva approvata in tutto o in parte. Abbuona una piccola differenza o tieni l'eccedenza come anticipo.",
     billId: {
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Scegli un conto",
       special: "Hai pagato un altro importo o in un'altra valuta?",
-      reviewPayment: "Paga la fattura",
+      reviewPayment: "Registra pagamento",
       bookingSummary:
         "Verrà registrato un pagamento di {{amount}} per {{bill}}.",
       fxSection: "Altra valuta",

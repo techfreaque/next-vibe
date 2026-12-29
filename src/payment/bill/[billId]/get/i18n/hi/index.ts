@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     total: "कुल",
     subtotal: "उप-योग",
     approveBill: "बिल मंज़ूर करें",
-    payBill: "बिल चुकाएँ",
+    payBill: "भुगतान दर्ज करें",
     addLine: "लाइन जोड़ें",
     accountingEvidence: "अकाउंटिंग एंट्री",
     approvalJournal: "बिल मंज़ूरी",

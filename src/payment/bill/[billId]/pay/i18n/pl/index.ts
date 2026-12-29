@@ -13,8 +13,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Opłać fakturę",
-    titleShort: "Opłać rachunek",
+    title: "Zapisz płatność",
+    titleShort: "Zapisz płatność",
     description:
       "Zapłać zatwierdzoną fakturę zakupu w całości lub w części. Odpisz drobną różnicę albo zostaw nadpłatę jako zaliczkę.",
     billId: { label: "Faktura", description: "Faktura do opłacenia" },
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Wybierz konto",
       special: "Inna kwota albo inna waluta?",
-      reviewPayment: "Zapłać rachunek",
+      reviewPayment: "Zapisz płatność",
       bookingSummary:
         "Płatność w kwocie {{amount}} zostanie zaksięgowana dla dokumentu {{bill}}.",
       fxSection: "Inna waluta",

@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "पेमेंट", bill: "बिल", ap: "देय खाता" },
   post: {
-    title: "बिल चुकाएँ",
-    titleShort: "बिल चुकाएँ",
+    title: "भुगतान दर्ज करें",
+    titleShort: "भुगतान दर्ज करें",
     description:
       "मंज़ूर किया गया बिल पूरा या आंशिक रूप से चुकाएं। छोटा अंतर बट्टे में डालें या अतिरिक्त राशि अग्रिम के रूप में रखें।",
     billId: { label: "बिल", description: "जिस बिल को चुकाया चिह्नित करना है" },
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "खाता चुनें",
       special: "अलग राशि या दूसरी मुद्रा में भुगतान किया?",
-      reviewPayment: "बिल चुकाएं",
+      reviewPayment: "भुगतान दर्ज करें",
       bookingSummary: "{{bill}} के लिए {{amount}} का भुगतान दर्ज किया जाएगा।",
       fxSection: "दूसरी मुद्रा",
       fxHint: "सिर्फ तब भरें जब आपने बिल से अलग मुद्रा में भुगतान किया हो।",

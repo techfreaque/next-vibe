@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "payment", bill: "bill", ap: "accounts-payable" },
   post: {
-    title: "Bayar tagihan",
-    titleShort: "Bayar tagihan",
+    title: "Catat pembayaran",
+    titleShort: "Catat pembayaran",
     description:
       "Bayar tagihan yang disetujui secara penuh atau sebagian. Hapus selisih kecil atau simpan kelebihan sebagai uang muka.",
     billId: {
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Pilih rekening",
       special: "Membayar jumlah atau mata uang lain?",
-      reviewPayment: "Bayar tagihan",
+      reviewPayment: "Catat pembayaran",
       bookingSummary:
         "Pembayaran sebesar {{amount}} akan dicatat untuk {{bill}}.",
       fxSection: "Mata uang lain",

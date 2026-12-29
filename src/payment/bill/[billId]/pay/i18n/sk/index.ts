@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "platba", bill: "prijatá faktúra", ap: "záväzky" },
   post: {
-    title: "Uhradiť prijatú faktúru",
-    titleShort: "Uhradiť prijatú faktúru",
+    title: "Zaznamenať úhradu",
+    titleShort: "Zaznamenať úhradu",
     description:
       "Uhraďte schválenú prijatú faktúru celú alebo čiastočne. Odpíšte malý rozdiel alebo ponechajte preplatok ako preddavok.",
     billId: {
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Vyberte účet",
       special: "Iná suma alebo iná mena?",
-      reviewPayment: "Zaplatiť faktúru",
+      reviewPayment: "Zaznamenať úhradu",
       bookingSummary:
         "K dokladu {{bill}} sa zaúčtuje platba vo výške {{amount}}.",
       fxSection: "Iná mena",

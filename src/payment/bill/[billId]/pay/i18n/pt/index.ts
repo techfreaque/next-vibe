@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Escolha uma conta",
       special: "Pagou outro valor ou em outra moeda?",
-      reviewPayment: "Pagar a conta",
+      reviewPayment: "Registrar pagamento",
       bookingSummary:
         "Será registrado um pagamento de {{amount}} para {{bill}}.",
       fxSection: "Outra moeda",

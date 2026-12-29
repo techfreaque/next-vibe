@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     total: "Gesamt",
     subtotal: "Netto",
     approveBill: "Rechnung genehmigen",
-    payBill: "Rechnung bezahlen",
+    payBill: "Zahlung erfassen",
     addLine: "Position hinzufügen",
     accountingEvidence: "Buchungen",
     approvalJournal: "Rechnungsbuchung",

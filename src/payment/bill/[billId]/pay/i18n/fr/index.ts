@@ -7,8 +7,8 @@ export const translations: typeof enTranslations = {
     ap: "comptabilité-fournisseurs",
   },
   post: {
-    title: "Payer la facture",
-    titleShort: "Payer la facture",
+    title: "Enregistrer le paiement",
+    titleShort: "Enregistrer le paiement",
     description:
       "Payez une facture fournisseur approuvée en totalité ou en partie. Soldez un petit écart ou gardez un excédent en avance.",
     billId: {
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Choisir un compte",
       special: "Autre montant ou autre devise ?",
-      reviewPayment: "Payer la facture",
+      reviewPayment: "Enregistrer le paiement",
       bookingSummary:
         "Un paiement de {{amount}} sera comptabilisé pour {{bill}}.",
       fxSection: "Autre devise",

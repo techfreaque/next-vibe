@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "pago", bill: "factura", ap: "cuentas por pagar" },
   post: {
-    title: "Pagar factura",
-    titleShort: "Pagar factura",
+    title: "Registrar pago",
+    titleShort: "Registrar pago",
     description:
       "Paga una factura de proveedor aprobada en su totalidad o en parte. Ajusta una pequeña diferencia o guarda el exceso como anticipo.",
     billId: {
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Elige una cuenta",
       special: "¿Pagaste otro importe o en otra moneda?",
-      reviewPayment: "Pagar la factura",
+      reviewPayment: "Registrar pago",
       bookingSummary: "Se registrará un pago de {{amount}} para {{bill}}.",
       fxSection: "Otra divisa",
       fxHint: "Solo si pagaste en una divisa distinta a la de la factura.",

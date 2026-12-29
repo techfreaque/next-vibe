@@ -131,7 +131,7 @@ export const translations = {
     total: "Total",
     subtotal: "Subtotal",
     approveBill: "Approve bill",
-    payBill: "Pay bill",
+    payBill: "Record payment",
     addLine: "Add line",
     accountingEvidence: "Accounting entries",
     approvalJournal: "Bill approval",

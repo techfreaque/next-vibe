@@ -13,8 +13,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Rechnung bezahlen",
-    titleShort: "Rechnung zahlen",
+    title: "Zahlung erfassen",
+    titleShort: "Zahlung erfassen",
     description:
       "Genehmigte Eingangsrechnung ganz oder teilweise bezahlen. Kleine Differenzen ausbuchen oder Überzahlungen als Anzahlung behalten.",
     billId: {
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     widget: {
       pickAccount: "Konto auswählen",
       special: "Anderer Betrag oder andere Währung bezahlt?",
-      reviewPayment: "Rechnung bezahlen",
+      reviewPayment: "Zahlung erfassen",
       bookingSummary: "Für {{bill}} wird eine Zahlung von {{amount}} gebucht.",
       fxSection: "Fremdwährung",
       fxHint:

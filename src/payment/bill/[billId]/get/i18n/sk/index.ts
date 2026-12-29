@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     total: "Spolu",
     subtotal: "Medzisúčet",
     approveBill: "Schváliť dodávateľskú faktúru",
-    payBill: "Uhradiť prijatú faktúru",
+    payBill: "Zaznamenať úhradu",
     addLine: "Pridať položku",
     accountingEvidence: "Účtovné zápisy",
     approvalJournal: "Zaúčtovanie faktúry",

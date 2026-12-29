@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     subtotal: "Subtotal",
     approveBill: "Setujui tagihan",
-    payBill: "Bayar tagihan",
+    payBill: "Catat pembayaran",
     addLine: "Tambah item",
     accountingEvidence: "Jurnal akuntansi",
     approvalJournal: "Persetujuan tagihan",
