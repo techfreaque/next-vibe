@@ -26,7 +26,10 @@ import {
   type MediaProviderAttempt,
 } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
-import { extractModelsLabJobId } from "../../shared/provider-job-id";
+import {
+  extractModelsLabJobId,
+  modelsLabRequestId,
+} from "../../shared/provider-job-id";
 import { prepareInlineFrameImage } from "../../video-generation/providers/inline-frame-image";
 import {
   modelsLabImageDimensions,
@@ -191,6 +194,7 @@ type ModelsLabAttemptEvidence = {
   code: string | null;
   message: string | null;
   jobId: string | null;
+  providerRequestId: string | null;
   pollAttempt: number | null;
   elapsedMs: number;
 };
@@ -456,6 +460,7 @@ export async function generateImageWithModelsLab(params: {
       signal,
     });
     lastHttpStatus = submitResponse.status;
+    const submitRequestId = modelsLabRequestId(submitResponse);
 
     if (!submitResponse.ok) {
       const errorText = await submitResponse.text();
@@ -481,6 +486,7 @@ export async function generateImageWithModelsLab(params: {
               ? (body.data.message ?? null)
               : errorText.slice(0, 500),
             jobId: null,
+            providerRequestId: submitRequestId,
             pollAttempt: null,
             elapsedMs: Math.round(performance.now() - startedAt),
           },
@@ -505,6 +511,7 @@ export async function generateImageWithModelsLab(params: {
         providerModel,
         status: submitResponse.status,
         error: errorText,
+        providerRequestId: submitRequestId,
       });
       return { kind: "done", result: markMediaFailureLogged(failed) };
     }
@@ -664,6 +671,7 @@ export async function generateImageWithModelsLab(params: {
             message: pollResult.message ?? null,
             jobId:
               extractModelsLabJobId(pollResult.id) ?? submittedJobId ?? null,
+            providerRequestId: modelsLabRequestId(pollResponse),
             pollAttempt: attempt,
             elapsedMs: Math.round(performance.now() - startedAt),
           };
@@ -734,6 +742,7 @@ export async function generateImageWithModelsLab(params: {
           code: result.code ?? null,
           message: result.message ?? null,
           jobId: submittedJobId ?? null,
+          providerRequestId: submitRequestId,
           pollAttempt: null,
           elapsedMs: Math.round(performance.now() - startedAt),
         },
@@ -910,6 +919,16 @@ export async function generateImageWithModelsLab(params: {
       // No other usable route serves this model on this instance (else the
       // first failure went back to the repository for its next route).
       attempts,
+      occurrenceEvidence: {
+        providerModel,
+        stage: second.evidence.stage,
+        status: second.evidence.httpStatus,
+        code: second.evidence.code,
+        providerRequestId: second.evidence.providerRequestId,
+        providerJobId: second.evidence.jobId,
+        previousProviderRequestId: first.evidence.providerRequestId,
+        previousProviderJobId: first.evidence.jobId,
+      },
       elapsedMs: Math.round(performance.now() - startedAt),
     });
     return markMediaFailureLogged(second.result);

@@ -31,6 +31,7 @@ import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import {
   extractHeaderRequestId,
   extractModelsLabJobId,
+  modelsLabRequestId,
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
@@ -72,15 +73,6 @@ const modelsLabVideoResponseSchema: z.ZodType<ModelsLabVideoResponse> =
 const modelsLabErrorBodySchema = z.object({
   message: z.string().optional(),
 });
-
-function modelsLabRequestId(response: Response): string | null {
-  const id = extractHeaderRequestId(response.headers, [
-    "x-request-id",
-    "request-id",
-    "cf-ray",
-  ]);
-  return id && /^[A-Za-z0-9._:-]{1,128}$/.test(id) ? id : null;
-}
 
 /**
  * How a ModelsLab-hosted video model is called. ModelsLab serves the hosted

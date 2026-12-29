@@ -713,18 +713,19 @@ test("keeps a content refusal final even when another route exists", async () =>
 
 test("logs one error with both attempts when a provider_error persists", async () => {
   using error = spyOn(logger, "error").mockImplementation(() => undefined);
-  const providerError = (): Response =>
-    Response.json(
-      {
-        status: "error",
-        code: "provider_error",
-        message: "BlackForestLabs API request failed",
-      },
-      { status: 422 },
-    );
+  const providerError = {
+    status: "error",
+    code: "provider_error",
+    message: "Upstream API request failed",
+  };
   const { result, calls } = run("flux-pro-1.1", [
-    providerError(),
-    providerError(),
+    Response.json(providerError, {
+      headers: { "cf-ray": "fixture-first-edge" },
+    }),
+    Response.json(providerError, {
+      status: 422,
+      headers: { "x-request-id": "fixture-second-request" },
+    }),
   ]);
   expect((await result).success).toBe(false);
   expect(calls).toHaveLength(2);
@@ -737,11 +738,23 @@ test("logs one error with both attempts when a provider_error persists", async (
       attempts: [
         expect.objectContaining({
           stage: "submit",
-          httpStatus: 422,
+          httpStatus: 200,
           code: "provider_error",
+          jobId: null,
+          providerRequestId: "fixture-first-edge",
         }),
-        expect.objectContaining({ stage: "submit", httpStatus: 422 }),
+        expect.objectContaining({
+          stage: "submit",
+          httpStatus: 422,
+          jobId: null,
+          providerRequestId: "fixture-second-request",
+        }),
       ],
+      occurrenceEvidence: expect.objectContaining({
+        status: 422,
+        providerRequestId: "fixture-second-request",
+        previousProviderRequestId: "fixture-first-edge",
+      }),
     }),
   );
 });

@@ -72,6 +72,16 @@ export function extractHeaderRequestId(
   return undefined;
 }
 
+/** ModelsLab can return a request or edge ID without creating a job. */
+export function modelsLabRequestId(response: Response): string | null {
+  const id = extractHeaderRequestId(response.headers, [
+    "x-request-id",
+    "request-id",
+    "cf-ray",
+  ]);
+  return id && /^[A-Za-z0-9._:-]{1,128}$/.test(id) ? id : null;
+}
+
 /**
  * Extract a ModelsLab job ID from the response body `id`, the trailing segment
  * of `fetch_result` (e.g. `.../fetch/4284667`), or a response header fallback.
