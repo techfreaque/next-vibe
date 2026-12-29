@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     cost: "Biaya penyedia",
     charged: "Ditagihkan kepada pelanggan",
     billed: "Kredit yang ditagihkan",
-    count: "Checkout tanpa pembayaran",
+    count: "Pembayaran yang belum selesai",
     rate: "Persentase",
     average: "Rata-rata harian terkini",
     disputes: "Sengketa",
@@ -433,7 +433,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Lonjakan sengketa",
       cancellationSpike: "Lonjakan langganan berbayar yang berakhir",
       billingGap: "Selisih tagihan",
-      checkoutStall: "Checkout tidak selesai dibayar",
+      checkoutStall: "Pembayaran yang tidak selesai",
     },
     severity: {
       warning: "Peringatan",

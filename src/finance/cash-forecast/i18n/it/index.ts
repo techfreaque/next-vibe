@@ -53,8 +53,8 @@ export const translations: typeof enTranslations = {
     inflows: "Entrate",
     outflows: "Uscite",
     itemCount: "Voci",
-    openInvoicesCount: "Fatture aperte",
-    openBillsCount: "Fatture fornitori aperte",
+    openInvoicesCount: "Fatture clienti da incassare",
+    openBillsCount: "Fatture fornitori da pagare",
     recurringSchedulesCount: "Piani ricorrenti",
     glLinesCount: "Righe contabili",
     id: "ID evento",
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     horizonNetLabel: "Netto: {{amount}}",
     lowCashAlertTitle: "Saldo di cassa negativo previsto",
     lowCashAlertBody:
-      "La liquidità prevista scende a {{amount}} nell'orizzonte di 90 giorni. Controlla le uscite imminenti e gli incassi scaduti.",
+      "La liquidità prevista scende a {{amount}} nei prossimi 90 giorni. Controlla i pagamenti in scadenza e le fatture clienti scadute.",
     excludedCurrencyTitle: "Altre valute escluse",
     excludedCurrencyBody:
       "Per non sommare valute miste, i documenti in altre valute sono esclusi dai totali in {{currency}}: {{details}}.",
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     delayAppliedNote:
       "Il ritardo storico clienti ha posticipato {{count}} incasso/i.",
     delayDisabledNote:
-      "Scadenze contrattuali senza applicazione del ritardo storico.",
+      "Vedi le scadenze contrattuali, senza correzioni in base ai ritardi di pagamento passati dei clienti.",
     bucketTableTitle: "Flusso di cassa per fascia",
     itemsTableTitle: "Dettaglio movimenti previsti",
     filterAll: "Tutti ({{count}})",

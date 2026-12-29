@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     dayOfWeek: "Hari",
     entryDate: "Tanggal jurnal",
     entryNumber: "Jurnal",
-    historicalCount: "Posting sebelumnya",
+    historicalCount: "Pencatatan sebelumnya",
     issueDate: "Tanggal tagihan",
     mean: "Rata-rata",
     median: "Median",

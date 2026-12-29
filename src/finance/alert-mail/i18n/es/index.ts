@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     cost: "Coste del proveedor",
     charged: "Cobrado a clientes",
     billed: "Créditos facturados",
-    count: "Checkouts sin pago",
+    count: "Pagos sin completar",
     rate: "Tasa",
     average: "Promedio diario reciente",
     disputes: "Disputas",

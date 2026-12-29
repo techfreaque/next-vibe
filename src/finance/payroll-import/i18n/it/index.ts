@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     exchangeRateMissing:
       "Nessun tasso di cambio da {{from}} a {{to}} disponibile per la data di pagamento.",
     postingFailed:
-      "Impossibile creare o registrare la scrittura paghe in quadratura.",
+      "Impossibile creare o contabilizzare la registrazione delle paghe con Dare e Avere in quadratura.",
     reversalFailed: "Impossibile stornare la scrittura paghe.",
     bankMatchedEntry:
       "La scrittura paghe è abbinata a un movimento dell'estratto conto e non può essere stornata.",
@@ -197,12 +197,13 @@ export const translations: typeof enTranslations = {
       profileDraftMessage:
         "Chiedi al consulente paghe di confermare i conti prima di registrare.",
       mappingHeading: "Conti paghe",
-      mappingSubtitle: "Usati per ogni registrazione delle paghe.",
+      mappingSubtitle:
+        "Questi conti vengono usati per ogni registrazione delle paghe.",
       mappingEmptyTitle: "Scegli i conti delle paghe una sola volta",
       mappingEmptyMessage: "Poi registrerà ogni mese con un clic.",
       suggestedLabel: "Proposto: {{code}}",
       notMapped: "Non scelto",
-      emptyTitle: "Ancora nessuna paga",
+      emptyTitle: "Non ci sono ancora prospetti paga",
       emptyMessage:
         "Carica il file del programma paghe o inserisci i dati delle buste paga.",
       balancedYes: "In quadratura",
@@ -318,7 +319,7 @@ export const translations: typeof enTranslations = {
       manualLines: {
         label: "Righe riepilogative manuali (JSON)",
         description:
-          "Elenco di righe dipendente, tutti gli importi in centesimi interi.",
+          "Righe per dipendente, con tutti gli importi in centesimi interi.",
       },
       notes: {
         label: "Note",
@@ -394,7 +395,7 @@ export const translations: typeof enTranslations = {
       },
       reversalReason: {
         label: "Perché?",
-        description: "Resta con la registrazione.",
+        description: "Il motivo viene salvato con la registrazione contabile.",
         placeholder: "Elaborazione paghe errata",
       },
     },

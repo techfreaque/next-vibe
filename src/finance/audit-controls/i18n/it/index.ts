@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
     audit: "controllo",
   },
   rules: {
-    UNUSUAL_JOURNAL_ENTRY: "Scrittura insolita",
+    UNUSUAL_JOURNAL_ENTRY: "Registrazione contabile anomala",
     SUPPLIER_IBAN_CHANGE: "Cambio di conto bancario del fornitore",
     UNPUBLISHED_SUPPLIER_IBAN: "Conto del fornitore non pubblicato",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Pagamento sospetto a fornitore",
@@ -77,9 +77,9 @@ export const translations: typeof enTranslations = {
   },
   findings: {
     UNUSUAL_JOURNAL_ENTRY: {
-      title: "Scrittura insolita",
+      title: "Registrazione contabile anomala",
       summary:
-        "La scrittura {{entryNumber}} del {{entryDate}} per {{amount}} fa scattare {{kindCount}} controllo/i.",
+        "Controlli che hanno segnalato la registrazione {{entryNumber}} del {{entryDate}} per {{amount}}: {{kindCount}}.",
     },
     SUPPLIER_IBAN_CHANGE: {
       title: "Il fornitore ha cambiato conto bancario",

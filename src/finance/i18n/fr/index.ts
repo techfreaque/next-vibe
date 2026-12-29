@@ -748,7 +748,8 @@ export const translations: typeof enTranslations = {
       range: { label: "Plage", description: "Plage temporelle à récupérer" },
       lookback: {
         label: "Historique préalable",
-        description: "Intervalles de préchauffage avant la plage",
+        description:
+          "Intervalles de données avant la période sélectionnée, utilisés pour le calcul",
       },
       metric: { label: "Indicateur", description: "La série à afficher" },
       provider: {

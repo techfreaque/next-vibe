@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
     audit: "control",
   },
   rules: {
-    UNUSUAL_JOURNAL_ENTRY: "Asiento inusual",
+    UNUSUAL_JOURNAL_ENTRY: "Asiento contable atípico",
     SUPPLIER_IBAN_CHANGE: "Cambio de cuenta bancaria del proveedor",
     UNPUBLISHED_SUPPLIER_IBAN: "Cuenta del proveedor no publicada",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Pago sospechoso a proveedor",
@@ -77,9 +77,9 @@ export const translations: typeof enTranslations = {
   },
   findings: {
     UNUSUAL_JOURNAL_ENTRY: {
-      title: "Asiento inusual",
+      title: "Asiento contable atípico",
       summary:
-        "El asiento {{entryNumber}} del {{entryDate}} por {{amount}} activa {{kindCount}} control(es).",
+        "Controles que marcaron el asiento {{entryNumber}} del {{entryDate}} por {{amount}}: {{kindCount}}.",
     },
     SUPPLIER_IBAN_CHANGE: {
       title: "El proveedor cambió de cuenta bancaria",

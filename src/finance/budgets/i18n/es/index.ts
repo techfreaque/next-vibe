@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     copiedCsv: "Copiado",
     copyFailed: "Error al copiar",
     excludedOtherCurrencies:
-      "Se excluyeron {{count}} línea(s) en otras divisas sin conversión a {{currency}}.",
+      "Líneas contables excluidas por falta de conversión a {{currency}}: {{count}}.",
     alertsBannerTitle:
       "Por encima del plan: {{over}} cuentas de gasto. Por debajo: {{under}} cuentas de ingreso.",
     readOnlyHint:

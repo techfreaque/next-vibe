@@ -327,7 +327,7 @@ export const translations: typeof enTranslations = {
     loadFailedHint: "यह लिस्ट दोबारा लोड करके देखें।",
     scopeDenied: "चुने हुए डॉक्युमेंट तक आपकी पहुँच नहीं है।",
     retry: "दोबारा कोशिश करें",
-    openAction: "खुला",
+    openAction: "खोलें",
     pickAction: "चुनें",
     pageSingle: "पेज {{page}} / {{pages}} · {{total}} नतीजा",
     clearCompany: "कंपनी फ़िल्टर हटाएँ",
@@ -352,7 +352,7 @@ export const translations: typeof enTranslations = {
     noReference: "कोई रेफ़रेंस नहीं",
     invoices: "कस्टमर इनवॉइस",
     bills: "सप्लायर बिल",
-    estimates: "सेल्स एस्टिमेट",
+    estimates: "बिक्री के प्रस्ताव",
     heading: "कमर्शियल दस्तावेज़",
   },
   tags: {
@@ -399,7 +399,7 @@ export const translations: typeof enTranslations = {
     alertType: {
       lowBalance: "कम प्रीपेड बैलेंस",
       negativeMargin: "नेगेटिव मार्जिन",
-      thinMargin: "पतला मार्जिन",
+      thinMargin: "कम मार्जिन",
       balanceDrain: "बैलेंस ड्रेन",
       spendSpike: "खर्च में उछाल",
       refundSpike: "रिफ़ंड में उछाल",
@@ -692,11 +692,11 @@ export const translations: typeof enTranslations = {
     description:
       "फ़ाइनेंस मॉनिटर की टाइम सीरीज़: प्रोसेसर के हिसाब से रेवेन्यू, नेट रेवेन्यू, अपस्ट्रीम लागत, मार्जिन, प्रोवाइडर खर्च और बैलेंस, अलर्ट।",
     fields: {
-      resolution: { label: "रेज़ोल्यूशन", description: "बकेट साइज़" },
+      resolution: { label: "रेज़ोल्यूशन", description: "हर समय अंतराल की अवधि" },
       range: { label: "रेंज", description: "लाने की समय सीमा" },
       lookback: {
-        label: "लुकबैक",
-        description: "रेंज से पहले के वार्म-अप बार",
+        label: "पिछला डेटा",
+        description: "गणना के लिए चुनी गई अवधि से पहले के डेटा अंतराल",
       },
       metric: { label: "मेट्रिक", description: "कौन सी सीरीज़ चार्ट करनी है" },
       provider: {

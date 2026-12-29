@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     "Contabiliza el asiento de apertura y crea de una vez las facturas pendientes de clientes y proveedores.",
   reverseTitle: "Anular saldos de apertura",
   reverseDescription:
-    "Retrocede el asiento de apertura y anula las facturas importadas. Solo es posible mientras ninguna tenga cobros o pagos.",
+    "Anula las facturas importadas y revierte el asiento de apertura. Solo puedes hacerlo si aún no has registrado cobros ni pagos de esas facturas.",
   company: "Empresa",
   goLiveDate: "Fecha de arranque",
   goLiveHelp:
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
   importId: "Importación",
   reverseConfirm: "Anular esta importación",
   reverseWarning:
-    "Se retrocederá el asiento de apertura y se anularán todas las facturas importadas.",
+    "Se revertirá el asiento de apertura y se anularán todas las facturas importadas.",
   issues: {
     amount:
       "Importe no válido: debe ser un número no negativo con dos decimales como máximo.",

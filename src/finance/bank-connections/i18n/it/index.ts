@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
   held: "In attesa di verifica",
   privateCount: "Privati",
   connected:
-    "Il primo import parte adesso. Recupera fino a un anno di movimenti contabilizzati finché la banca li rende ancora disponibili.",
+    "La prima importazione parte ora. Recupera fino a un anno di movimenti contabilizzati, in base ai dati che la banca rende disponibili.",
   failed: "Collegamento non riuscito. Riprova a collegare la banca.",
   consentFailure: {
     attemptUnavailable:
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     "Scegli la data iniziale e controlla i fornitori riconosciuti prima di importare.",
   importFile: "Importa invece un file",
   title: "Conti bancari collegati",
-  description: "La banca invia qui i nuovi movimenti da sola.",
+  description: "Qui trovi automaticamente i nuovi movimenti della tua banca.",
   select: "Scegli un collegamento bancario",
   preview: "Solo anteprima",
   sync: "Sincronizza movimenti bancari",
@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
     needTwo:
       "La verifica parte quando ci sono saldi di due giorni diversi. La sincronizzazione giornaliera ne aggiunge uno al giorno.",
     mismatchSummary:
-      "Giorni con differenza: {{count}}. In quel giorno manca una registrazione o una è sbagliata.",
+      "Giorni con differenze: {{count}}. Controlla se mancano registrazioni contabili o se ci sono errori in quelle date.",
     allMatch: "Ogni giorno torna. Banca e contabilità coincidono.",
     table: "Verifica giornaliera del saldo di {{name}}",
     columns: {

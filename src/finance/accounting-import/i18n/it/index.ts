@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Importazione contabile",
   description:
-    "Controlla le fatture di acquisto di un’esportazione POHODA XML 2.0 e crea le bozze.",
+    "Controlla le fatture ricevute in un’esportazione POHODA XML 2.0 e crea le bozze delle fatture fornitori.",
   company: "Azienda",
   currency: "Valuta contabile d’origine",
   currencyHelp:
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
   dueDate: "Scadenza",
   vendor: "Fornitore abbinato",
   kind: "Tipo di documento",
-  receivedInvoice: "Fattura di acquisto",
+  receivedInvoice: "Fattura fornitore",
   sourceId: "ID del documento di origine",
   net: "Imponibile",
   tax: "Imposta",
   gross: "Totale",
-  apply: "Crea bozza della fattura",
+  apply: "Crea bozza della fattura fornitore",
   applyHelp:
     "Crea una bozza per questa fattura nell’azienda selezionata. Registrazione e pagamento si effettuano a parte.",
   confirm: "Conferma la creazione",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
   applied: "Bozza creata",
   appliedHelp:
     "La bozza è collegata al documento di origine e ai totali riconciliati.",
-  openBill: "Apri la fattura",
+  openBill: "Apri fattura fornitore",
   token: "Token di verifica",
   buyer: "Acquirente",
   supplierTaxId: "Identificativi fiscali del fornitore",

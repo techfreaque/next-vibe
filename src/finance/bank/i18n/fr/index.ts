@@ -390,8 +390,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "Factures et dépenses ouvertes",
     types: {
       journal_line: "Ligne comptable",
-      invoice: "Facture ouverte",
-      bill: "Dépense ouverte",
+      invoice: "Facture client à encaisser",
+      bill: "Facture fournisseur à régler",
       account: "Compte comptable",
     },
   },

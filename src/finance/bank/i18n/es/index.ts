@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     openDraft: "Abrir factura de proveedor",
     settings: "Reglas de conciliación",
     settingsHint:
-      "Decide cuándo un movimiento bancario y una factura cuentan como el mismo pago.",
+      "Decide cuándo un movimiento bancario se puede conciliar con una factura.",
     settingsSaved: "Reglas guardadas",
     save: "Guardar ajustes",
     foreignCurrency: "Moneda de las facturas",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     description: "Ajuste de conciliación {{reference}}",
     unavailable:
       "No se pudo contabilizar el ajuste. Revisa la fecha, el período abierto y las cuentas.",
-    journal: "Asiento de ajuste",
+    journal: "Asiento contable de ajuste",
     kind: "Tipo de conciliación",
     fxDifference: "Ganancia o pérdida de cambio",
     release: "Anular conciliación bancaria",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     draft: "Crear una factura de proveedor",
     draftHint:
       "Usa el importe contabilizado como justificante provisional. Añade la factura original antes de deducir impuestos.",
-    draftReady: "Borrador de proveedor listo",
+    draftReady: "Borrador de factura de proveedor listo",
     confirmDraft: "Crear borrador provisional",
     sourceMemo:
       "Justificante bancario {{reference}}. Factura original pendiente.",
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     skipped: "Duplicados omitidos",
     matchedAt: "Conciliado el",
     page: "Página",
-    pageSize: "Filas por página",
+    pageSize: "Líneas por página",
     total: "Total",
   },
   ui: {
@@ -321,7 +321,7 @@ export const translations: typeof enTranslations = {
     splitMissingRate:
       "No hay tipo de cambio de {{from}} a {{to}} para el {{date}}. Añádelo en tipos de cambio y vuelve a dividir la línea.",
     splitTargetInvalid:
-      "Comprueba que cada factura, gasto o cuenta pertenece a esta empresa y coincide con el sentido del pago.",
+      "Comprueba que cada factura de cliente, factura de proveedor o cuenta pertenece a esta empresa y admite el tipo de movimiento: cobro o pago.",
   },
   reconciliation: {
     statusTitle: "Estado de conciliación",
@@ -340,9 +340,9 @@ export const translations: typeof enTranslations = {
     undo: "Deshacer",
     title: "Coincidencias sugeridas",
     description:
-      "Movimientos bancarios que corresponden claramente a una factura o a un asiento. Revisa la lista y acéptalos todos a la vez.",
+      "Estos movimientos coinciden claramente con una factura de cliente, una factura de proveedor o un asiento contable. Revisa las propuestas y acéptalas juntas.",
     success: "Conciliación automática completada",
-    action: "Auto-conciliar",
+    action: "Conciliar automáticamente",
     dryRun: "Solo vista previa",
     previewAction: "Previsualizar",
     applyAction: "Aplicar conciliaciones",
@@ -354,8 +354,8 @@ export const translations: typeof enTranslations = {
     matchedCount: "Conciliados",
     invoiceMatches: "Facturas",
     billMatches: "Facturas de proveedor",
-    journalMatches: "Asientos",
-    skippedAmbiguous: "Ambiguos omitidos",
+    journalMatches: "Líneas de asientos contables",
+    skippedAmbiguous: "Movimientos sin coincidencia clara",
     items: "Elementos conciliados",
     targetType: "Tipo",
     targetLabel: "Destino",
@@ -378,7 +378,7 @@ export const translations: typeof enTranslations = {
   split: {
     title: "Dividir movimiento bancario",
     description:
-      "Reparte un movimiento bancario entre varias facturas, gastos, cuentas o asientos contables.",
+      "Reparte un movimiento bancario entre varias facturas de cliente o de proveedor, cuentas o líneas de asientos contables.",
     success: "Movimiento dividido y conciliado",
     openAction: "Dividir",
     allocations: "Asignaciones",
@@ -388,11 +388,11 @@ export const translations: typeof enTranslations = {
     addRow: "Añadir línea",
     removeRow: "Eliminar",
     confirmAction: "Confirmar división",
-    documentCandidates: "Facturas y gastos abiertos",
+    documentCandidates: "Facturas de clientes y proveedores pendientes de pago",
     types: {
       journal_line: "Línea contable",
-      invoice: "Factura abierta",
-      bill: "Gasto abierto",
+      invoice: "Factura de cliente pendiente de cobro",
+      bill: "Factura de proveedor pendiente de pago",
       account: "Cuenta contable",
     },
   },
@@ -402,9 +402,9 @@ export const translations: typeof enTranslations = {
     success: "Extracto procesado",
   },
   list: {
-    title: "Transacciones bancarias",
+    title: "Movimientos bancarios",
     description:
-      "Revisa los movimientos importados y vincúlalos con asientos contabilizados.",
+      "Revisa los movimientos importados y vincúlalos con asientos contables ya registrados.",
     success: "Movimientos bancarios cargados",
   },
   candidates: {
@@ -416,11 +416,11 @@ export const translations: typeof enTranslations = {
   match: {
     title: "Confirmar conciliación bancaria",
     description:
-      "Vincula este movimiento bancario con su asiento contabilizado.",
+      "Vincula este movimiento bancario con el asiento contable ya registrado.",
     success: "Movimiento bancario conciliado",
   },
   reconcile: {
-    others: "Ver otros documentos abiertos ({{count}})",
+    others: "Ver otros documentos pendientes ({{count}})",
     progress: "{{done}} de {{total}} conciliados",
     list: "Todos los movimientos",
     nextLine: "Siguiente movimiento",
@@ -434,7 +434,8 @@ export const translations: typeof enTranslations = {
     bookTo: "Elige el concepto",
     book: "Contabilizar",
     private: "Privado ({{account}})",
-    createDrawing: "¿Era privado? Cree una cuenta para ello",
+    createDrawing:
+      "¿Era un movimiento personal? Crea una cuenta para registrarlo.",
     ownerDrawings: "Retiros del titular",
     privateDescription: "Uso privado",
     enterKey: "Intro",

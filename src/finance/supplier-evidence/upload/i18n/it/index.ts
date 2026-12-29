@@ -34,10 +34,10 @@ export const translations: typeof enTranslations = {
     debitAccountId: {
       label: "Registra sul conto",
       description:
-        "Conto di costo di questa fattura oppure, per le ricariche, il conto del credito prepagato. Vuoto usa il conto del mittente e-mail del fornitore.",
+        "Scegli il conto di costo per la fattura o il conto del credito prepagato per una ricarica. Se lasci il campo vuoto, viene usato il conto associato al mittente delle email del fornitore.",
     },
     dryRun: {
-      label: "Solo leggi, non salvare",
+      label: "Solo anteprima",
       description:
         "Mostra la lettura e il pagamento abbinato senza salvare la fattura.",
     },
@@ -115,8 +115,8 @@ export const translations: typeof enTranslations = {
     submitPreview: "Leggi la fattura",
     submitSave: "Salva bozza",
     noMatches:
-      "Nessun pagamento bancario aperto di questo fornitore corrisponde ancora a importo e data.",
-    openBill: "Apri fattura",
+      "Nessun pagamento bancario da riconciliare per questo fornitore corrisponde a importo e data.",
+    openBill: "Apri fattura fornitore",
     openBankLine: "Riconcilia pagamento",
     daysAfter: "{{days}} giorni dopo la fattura",
     daysBefore: "{{days}} giorni prima della fattura",
@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
       description: "Salva o annulla prima le modifiche.",
     },
     conflict: {
-      title: "In conflitto con una fattura",
+      title: "Possibile fattura duplicata",
       description:
         "Esiste già una fattura con questo numero e importi diversi, oppure un pagamento bancario la attende. Scegli quel pagamento.",
     },

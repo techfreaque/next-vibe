@@ -370,8 +370,8 @@ export const translations: typeof enTranslations = {
     documentCandidates: "खुले इनवॉइस और बिल",
     types: {
       journal_line: "जर्नल लाइन",
-      invoice: "इनवॉइस खोलें",
-      bill: "बिल खोलें",
+      invoice: "ग्राहक की बकाया इनवॉइस",
+      bill: "आपूर्तिकर्ता की बकाया इनवॉइस",
       account: "लेजर अकाउंट",
     },
   },

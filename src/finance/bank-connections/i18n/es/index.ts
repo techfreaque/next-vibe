@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
     needTwo:
       "El control empieza cuando hay saldos de dos días distintos. La sincronización diaria guarda uno cada día.",
     mismatchSummary:
-      "Días con diferencia: {{count}}. Ese día falta un asiento o hay uno incorrecto.",
+      "Días con diferencias: {{count}}. Revisa si faltan asientos contables o si hay errores en esas fechas.",
     allMatch: "Todos los días cuadran. Banco y contabilidad coinciden.",
     table: "Control diario del saldo de {{name}}",
     columns: {

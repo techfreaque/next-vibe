@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     saved: "Salvato nell’archivio",
     reused: "Questo file è già registrato per la fattura.",
     download: "Scarica file",
-    openBill: "Apri fattura del fornitore",
+    openBill: "Apri fattura fornitore",
     place: "Applica blocco legale",
     release: "Revoca blocco legale",
     browserFiles:
@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
   },
   fields: {
     company: "Azienda",
-    bill: "Fattura del fornitore",
+    bill: "Fattura fornitore",
     id: "ID originale",
     sequence: "Numero progressivo",
     date: "Data fattura",

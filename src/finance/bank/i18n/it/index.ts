@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     autoMatched: "Riconciliati automaticamente",
     followup: "Azioni sul movimento bancario",
     followupHint:
-      "Controlla la bozza fornitore o annulla la riconciliazione confermata.",
+      "Controlla la bozza della fattura fornitore o annulla una riconciliazione confermata.",
     vendor: "Fornitore",
     expenseAccount: "Conto di costo",
     reversalDate: "Data dello storno (AAAA-MM-GG)",
@@ -35,22 +35,22 @@ export const translations: typeof enTranslations = {
     openDraft: "Apri fattura fornitore",
     settings: "Regole di abbinamento",
     settingsHint:
-      "Decidi quando un movimento bancario e una fattura sono lo stesso pagamento.",
+      "Definisci quando puoi riconciliare un movimento bancario con una fattura.",
     settingsSaved: "Regole salvate",
     save: "Salva impostazioni",
     foreignCurrency: "Valuta delle fatture",
     absTolerance: "Differenza massima in importo",
     bpsTolerance: "Differenza massima in centesimi di punto (100 = 1%)",
     days: "Giorni tra fattura e pagamento",
-    gainAccount: "Registra gli utili su cambi su",
-    lossAccount: "Registra le perdite su cambi su",
-    feeAccount: "Registra le commissioni bancarie su",
+    gainAccount: "Conto per utili su cambi",
+    lossAccount: "Conto per perdite su cambi",
+    feeAccount: "Conto per commissioni bancarie",
     invalidSettings:
       "Controlla coppia valutaria, limiti e conti attivi della società.",
     description: "Rettifica di riconciliazione {{reference}}",
     unavailable:
       "Non è stato possibile contabilizzare la rettifica. Controlla data, periodo e conti.",
-    journal: "Scrittura di rettifica",
+    journal: "Registrazione contabile di rettifica",
     kind: "Tipo di riconciliazione",
     fxDifference: "Utile o perdita su cambi",
     release: "Annulla la riconciliazione",
@@ -60,8 +60,8 @@ export const translations: typeof enTranslations = {
     draft: "Crea una fattura fornitore",
     draftHint:
       "Usa l’importo registrato come prova provvisoria. Aggiungi la fattura originale prima di detrarre l’imposta.",
-    draftReady: "Bozza fornitore pronta",
-    confirmDraft: "Crea bozza fornitore provvisoria",
+    draftReady: "Bozza della fattura fornitore pronta",
+    confirmDraft: "Crea bozza della fattura fornitore",
     sourceMemo:
       "Giustificativo bancario {{reference}}. Fattura originale in attesa.",
     otherCurrency: "Pagamenti in un'altra valuta",
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       pdf: "Estratto conto PDF",
     },
     pdfFile: "Estratto conto bancario PDF",
-    pdfSummary: "Estratto conto PDF estratto",
+    pdfSummary: "Dati estratti dall’estratto conto PDF",
     pdfPages: "Pagine",
     pdfAccount: "Conto dell’estratto",
     pdfRows: "Movimenti estratti",
@@ -137,15 +137,15 @@ export const translations: typeof enTranslations = {
     company: "Azienda",
     account: "Conto bancario",
     csv: "Estratto conto",
-    line: "Riga bancaria",
+    line: "Movimento bancario",
     transactionId: "ID transazione",
     bookedDate: "Data contabile",
     amount: "Importo",
     currency: "Valuta",
     journalLine: "Riga contabile",
-    entryNumber: "Scrittura contabile",
+    entryNumber: "Registrazione contabile",
     description: "Descrizione",
-    journalDate: "Data della scrittura",
+    journalDate: "Data della registrazione",
     confirm: "Conferma la riconciliazione",
     imported: "Importate",
     skipped: "Duplicati ignorati",
@@ -320,7 +320,7 @@ export const translations: typeof enTranslations = {
     splitMissingRate:
       "Nessun tasso di cambio {{from}}/{{to}} per il {{date}}. Aggiungilo nei tassi di cambio e ripartisci di nuovo la riga.",
     splitTargetInvalid:
-      "Verifica che ogni fattura, spesa o conto appartenga a questa azienda e rispetti il segno del movimento.",
+      "Verifica che ogni fattura cliente, fattura fornitore o conto appartenga a questa azienda e sia compatibile con il movimento, in entrata o in uscita.",
   },
   reconciliation: {
     statusTitle: "Stato riconciliazione",
@@ -339,7 +339,7 @@ export const translations: typeof enTranslations = {
     undo: "Annulla",
     title: "Abbinamenti suggeriti",
     description:
-      "Movimenti bancari che appartengono chiaramente a una fattura o a una registrazione. Controlla l'elenco e accettali tutti insieme.",
+      "Questi movimenti corrispondono chiaramente a una fattura cliente, a una fattura fornitore o a una registrazione contabile. Controlla le proposte e accettale insieme.",
     success: "Abbinamento automatico completato",
     action: "Abbina in automatico",
     dryRun: "Solo anteprima",
@@ -350,9 +350,9 @@ export const translations: typeof enTranslations = {
     skippedHint: "{{count}} righe ambigue lasciate alla revisione manuale.",
     matchedCount: "Abbinate",
     invoiceMatches: "Fatture",
-    billMatches: "Spese",
-    journalMatches: "Scritture",
-    skippedAmbiguous: "Ambigue saltate",
+    billMatches: "Fatture fornitori",
+    journalMatches: "Righe contabili",
+    skippedAmbiguous: "Movimenti senza abbinamento univoco",
     items: "Elementi abbinati",
     targetType: "Tipo",
     targetLabel: "Destinazione",
@@ -363,7 +363,7 @@ export const translations: typeof enTranslations = {
     targets: {
       journal_line: "Riga contabile",
       invoice: "Fattura",
-      bill: "Spesa fornitore",
+      bill: "Fattura fornitore",
     },
     basis: {
       reference: "Stessa causale",
@@ -373,9 +373,9 @@ export const translations: typeof enTranslations = {
     },
   },
   split: {
-    title: "Suddividi riga bancaria",
+    title: "Ripartisci movimento bancario",
     description:
-      "Ripartisci una riga bancaria tra più fatture, spese, conti o scritture contabili.",
+      "Ripartisci un movimento bancario tra più fatture clienti o fornitori, conti o righe contabili.",
     success: "Riga bancaria suddivisa e riconciliata",
     openAction: "Suddividi",
     allocations: "Ripartizioni",
@@ -385,11 +385,11 @@ export const translations: typeof enTranslations = {
     addRow: "Aggiungi riga",
     removeRow: "Rimuovi",
     confirmAction: "Conferma suddivisione",
-    documentCandidates: "Fatture e spese aperte",
+    documentCandidates: "Fatture clienti e fornitori da saldare",
     types: {
       journal_line: "Riga contabile",
-      invoice: "Fattura aperta",
-      bill: "Spesa aperta",
+      invoice: "Fattura cliente da incassare",
+      bill: "Fattura fornitore da pagare",
       account: "Conto contabile",
     },
   },
@@ -401,7 +401,7 @@ export const translations: typeof enTranslations = {
   list: {
     title: "Movimenti bancari",
     description:
-      "Controlla le righe importate e collegale alle scritture registrate.",
+      "Controlla i movimenti importati e collegali alle registrazioni contabili già effettuate.",
     success: "Righe bancarie caricate",
   },
   candidates: {
@@ -412,11 +412,12 @@ export const translations: typeof enTranslations = {
   },
   match: {
     title: "Conferma riconciliazione bancaria",
-    description: "Collega questa riga bancaria alla scrittura registrata.",
+    description:
+      "Collega questo movimento bancario alla registrazione contabile già effettuata.",
     success: "Riga bancaria riconciliata",
   },
   reconcile: {
-    others: "Mostra altri documenti aperti ({{count}})",
+    others: "Mostra altri documenti da saldare ({{count}})",
     progress: "{{done}} di {{total}} abbinati",
     list: "Tutti i movimenti",
     nextLine: "Movimento successivo",
@@ -430,7 +431,7 @@ export const translations: typeof enTranslations = {
     bookTo: "Scegli la causale",
     book: "Registra",
     private: "Privato ({{account}})",
-    createDrawing: "Spesa privata? Crei un conto dedicato",
+    createDrawing: "Movimento personale? Crea un conto per registrarlo.",
     ownerDrawings: "Prelievi del titolare",
     privateDescription: "Uso privato",
     enterKey: "Invio",

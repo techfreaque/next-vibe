@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
       "Historické omeškanie zákazníkov posunulo {{count}} pohľadávku/y.",
     delayDisabledNote:
       "Zobrazujú sa zmluvné dátumy splatnosti bez historickej úpravy omeškania.",
-    bucketTableTitle: "Cash flow podľa časového pásma",
+    bucketTableTitle: "Peňažné toky podľa obdobia",
     itemsTableTitle: "Rozpis nadchádzajúcich peňažných tokov",
     filterAll: "Všetky ({{count}})",
     filterInflows: "Príjmy ({{count}})",

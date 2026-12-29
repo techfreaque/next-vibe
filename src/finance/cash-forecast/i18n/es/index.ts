@@ -52,8 +52,8 @@ export const translations: typeof enTranslations = {
     inflows: "Entradas",
     outflows: "Salidas",
     itemCount: "Elementos",
-    openInvoicesCount: "Facturas abiertas",
-    openBillsCount: "Facturas de proveedor abiertas",
+    openInvoicesCount: "Facturas de clientes pendientes de cobro",
+    openBillsCount: "Facturas de proveedor pendientes de pago",
     recurringSchedulesCount: "Programaciones recurrentes",
     glLinesCount: "Líneas contables",
     id: "ID de evento",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     horizonNetLabel: "Neto: {{amount}}",
     lowCashAlertTitle: "Saldo de caja negativo previsto",
     lowCashAlertBody:
-      "La liquidez prevista baja a {{amount}} en los próximos 90 días. Revisa los próximos pagos y los cobros vencidos.",
+      "La liquidez prevista baja a {{amount}} en los próximos 90 días. Revisa los pagos próximos y las facturas de clientes vencidas.",
     excludedCurrencyTitle: "Otras monedas excluidas",
     excludedCurrencyBody:
       "Para evitar mezclar divisas, los registros en otras monedas se excluyen de los totales en {{currency}}: {{details}}.",
@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
     delayAppliedNote:
       "El retraso histórico del cliente desplazó {{count}} cobro(s).",
     delayDisabledNote:
-      "Mostrando vencimientos contractuales sin ajuste por retraso histórico.",
+      "Se usan las fechas de vencimiento de las facturas, sin ajustar por retrasos de pago anteriores de los clientes.",
     bucketTableTitle: "Flujo de caja por tramo",
     itemsTableTitle: "Detalle de movimientos previstos",
     filterAll: "Todos ({{count}})",

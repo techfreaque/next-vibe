@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   fiscalReceipt: "Identificativo della ricevuta fiscale esterna",
   fiscalHelp:
     "Indica l’identificativo della ricevuta già emessa. È obbligatorio per incassi su fatture e accrediti a un conto di ricavo.",
-  journal: "Scrittura contabile",
+  journal: "Registrazione contabile",
   postedBy: "Registrato da",
   record: "Registra un movimento di cassa",
   recordDescription: "Annoti il contante ricevuto o pagato.",

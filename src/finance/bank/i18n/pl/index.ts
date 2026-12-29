@@ -359,7 +359,7 @@ export const translations: typeof enTranslations = {
     targets: {
       journal_line: "Zapis księgowy",
       invoice: "Faktura",
-      bill: "Rachunek",
+      bill: "Faktura zakupu",
     },
     basis: {
       reference: "Ten sam tytuł przelewu",
@@ -385,7 +385,7 @@ export const translations: typeof enTranslations = {
     types: {
       journal_line: "Zapis księgowy",
       invoice: "Otwarta faktura",
-      bill: "Otwarty rachunek",
+      bill: "Nieopłacona faktura zakupu",
       account: "Konto księgowe",
     },
   },

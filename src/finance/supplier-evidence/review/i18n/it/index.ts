@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   MANUAL_INTAKE: "Inserito a mano",
 
   PENDING_REVIEW: "Da controllare",
-  NEEDS_CLARIFICATION: "Domanda aperta",
+  NEEDS_CLARIFICATION: "Da chiarire",
   APPROVED_TO_DRAFT: "Fattura creata",
   REJECTED: "Rifiutato",
 
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   CREDIT_NOTE: "Nota di credito",
   RECEIPT: "Ricevuta",
 
-  approve_to_draft: "Crea bozza di fattura",
+  approve_to_draft: "Crea bozza della fattura fornitore",
   reject: "Rifiuta",
   save_corrections: "Salva modifiche",
 
@@ -101,13 +101,13 @@ export const translations: typeof enTranslations = {
     anyChannel: "Qualsiasi origine",
     searchPlaceholder: "Fornitore, numero, file o importo",
     description:
-      "Fatture e scontrini dei fornitori da guardare un attimo prima che diventino una fattura passiva.",
+      "Controlla fatture e ricevute dei fornitori prima di registrarle tra gli acquisti.",
     emptyTitle: "Niente da controllare",
     emptyDescription:
-      "Qui arrivano i nuovi documenti dei fornitori. Controllali e trasformali in fattura con un clic.",
+      "Qui arrivano i nuovi documenti dei fornitori. Dopo averli controllati, crea la fattura fornitore con un clic.",
     success: {
-      title: "Posta di revisione caricata",
-      description: "Elementi di revisione caricati.",
+      title: "Documenti caricati",
+      description: "Ora puoi controllare i documenti dei fornitori.",
     },
   },
 
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     title: "Aggiungi una fattura elettronica",
     titleShort: "Aggiungi e-fattura",
     description:
-      "Scegli il file XML ricevuto dal fornitore (UBL, per esempio Peppol). Puoi controllarlo prima di creare la fattura.",
+      "Scegli il file XML ricevuto dal fornitore (UBL, per esempio Peppol). Puoi controllarlo prima di creare la fattura fornitore.",
     chooseFile: "Scegli file XML",
     replaceFile: "Scegli un altro file",
     fileHint: "Oppure trascinalo qui.",
@@ -151,16 +151,16 @@ export const translations: typeof enTranslations = {
     noLines: "Nessuna riga letta. La fattura avrà una sola riga con il totale.",
     more: "Altro sul fornitore",
     noteHint: "Serve se rifiuti.",
-    approveButton: "Crea bozza di fattura",
+    approveButton: "Crea bozza della fattura fornitore",
     saveCorrectionsButton: "Salva modifiche",
     rejectButton: "Rifiuta",
-    openCreatedBill: "Apri fattura",
+    openCreatedBill: "Apri fattura fornitore",
     draftCreatedBanner:
       "La bozza è pronta. Non si registra nulla finché non la approvi.",
     rejectedBanner: "Rifiutato. Nessuna fattura creata.",
     correctionsSavedBanner: "Modifiche salvate.",
     fieldConfidenceSection: "Come è stato letto",
-    confidenceLabel: "Sicuro al {{percent}}%",
+    confidenceLabel: "Affidabilità della lettura: {{percent}}%",
     originalPayloadSection: "File originale",
     correctionsSection: "Modifiche",
     success: {

@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     finance: "financie",
-    treasury: "treasury",
+    treasury: "pokladničné hospodárstvo",
     debt: "uvery",
     leases: "lizing",
   },

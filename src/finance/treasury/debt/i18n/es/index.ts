@@ -97,9 +97,9 @@ export const translations: typeof enTranslations = {
       "Registra la amortización, los intereses y el cargo en tu cuenta bancaria en un solo paso.",
     success: "Cuota contabilizada",
     postedNotice:
-      "La cuota {{number}} de {{facilityNumber}} es el asiento {{entryNumber}}.",
+      "La cuota {{number}} de {{facilityNumber}} se ha contabilizado en el asiento {{entryNumber}}.",
     paidOffNotice: "Era la última. Todo está pagado.",
-    submitAction: "Contabilizar cuota",
+    submitAction: "Registrar pago de la cuota",
     detailsSection: "¿Qué cuota y cuándo?",
     accountsSection: "Cuentas",
     accountsHint: "Las cuentas guardadas con el préstamo ya están puestas.",

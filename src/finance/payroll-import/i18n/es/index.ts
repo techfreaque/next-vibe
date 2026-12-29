@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     exchangeRateMissing:
       "No hay tipo de cambio de {{from}} a {{to}} para la fecha de pago.",
     postingFailed:
-      "No se pudo crear ni contabilizar el asiento de nómina cuadrado.",
+      "No se pudo generar o contabilizar el asiento de nómina con el debe y el haber equilibrados.",
     reversalFailed: "No se pudo anular el asiento de nómina.",
     bankMatchedEntry:
       "El asiento de nómina está conciliado con un movimiento bancario y no se puede anular.",
@@ -399,7 +399,7 @@ export const translations: typeof enTranslations = {
       },
       reversalReason: {
         label: "¿Por qué?",
-        description: "Se guarda con el asiento.",
+        description: "El motivo se guarda con el asiento contable.",
         placeholder: "Nómina calculada mal",
       },
     },

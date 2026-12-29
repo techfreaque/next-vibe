@@ -731,8 +731,9 @@ export const translations: typeof enTranslations = {
       resolution: { label: "Rozdzielczość", description: "Rozmiar przedziału" },
       range: { label: "Zakres", description: "Zakres czasu do pobrania" },
       lookback: {
-        label: "Wsteczny zapas",
-        description: "Słupki rozgrzewkowe przed zakresem",
+        label: "Wcześniejsze dane",
+        description:
+          "Przedziały danych sprzed wybranego okresu, używane do obliczeń",
       },
       metric: { label: "Metryka", description: "Którą serię rysować" },
       provider: {

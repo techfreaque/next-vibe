@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     cost: "Biaya penyedia",
     charged: "Ditagihkan kepada pelanggan",
     billed: "Kredit yang ditagihkan",
-    count: "Checkout tanpa pembayaran",
+    count: "Pembayaran yang belum selesai",
     rate: "Persentase",
     average: "Rata-rata harian terkini",
     disputes: "Sengketa",
