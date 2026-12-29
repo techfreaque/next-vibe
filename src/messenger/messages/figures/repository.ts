@@ -47,6 +47,7 @@ import type {
   MailFiguresRequestOutput,
   MailFiguresResponseOutput,
 } from "./definition";
+import { readEmailStatsFigures, usesEmailStats } from "./stats";
 
 type Figures = MailFiguresResponseOutput;
 
@@ -102,6 +103,9 @@ export class MailFiguresRepository {
     const wants = (name: keyof Figures): boolean =>
       wantsFigure(data.figures, name);
     try {
+      if (usesEmailStats(data)) {
+        return await readEmailStatsFigures(data, t, logger, locale);
+      }
       const win = await readWindow(data);
       const inWindow = inWindowSql(emails.createdAt, win);
       const numbers = (

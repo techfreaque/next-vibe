@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -62,6 +63,47 @@ const EmailStatsContainer = lazyWidget(() =>
  * Get Email Stats Endpoint (GET)
  * Retrieves comprehensive email statistics as historical charts only
  */
+export const emailStatsTimePeriod = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.SELECT,
+  label: "get.timePeriod.label",
+  description: "get.timePeriod.description",
+  options: TimePeriodOptions,
+  columns: 4,
+  schema: z.enum(TimePeriodDB).default(TimePeriod.day),
+});
+
+export const emailStatsFilters = {
+  status: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.status.label",
+    description: "get.status.description",
+    columns: 3,
+    options: MessageStatusFilterOptions,
+    schema: z.enum(MessageStatusFilterDB).default(MessageStatusFilter.ANY),
+  }),
+
+  type: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.type.label",
+    description: "get.type.description",
+    columns: 3,
+    options: MessageTypeFilterOptions,
+    schema: z.enum(MessageTypeFilterDB).default(MessageTypeFilter.ANY),
+  }),
+
+  search: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.search.label",
+    description: "get.search.description",
+    columns: 6,
+    schema: z.string().optional(),
+  }),
+};
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -86,18 +128,14 @@ const { GET } = createEndpoint({
         usage: { request: "data", response: true },
       }),
 
+      ...dashboardFields(scopedTranslation, {
+        period: "get.dateRangePreset.label",
+      }),
+
       // === REQUEST FIELDS (Filters) ===
 
       // Time-based filtering
-      timePeriod: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.timePeriod.label",
-        description: "get.timePeriod.description",
-        options: TimePeriodOptions,
-        columns: 4,
-        schema: z.enum(TimePeriodDB).default(TimePeriod.day),
-      }),
+      timePeriod: emailStatsTimePeriod,
 
       dateRangePreset: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -147,34 +185,7 @@ const { GET } = createEndpoint({
       }),
 
       // Email-specific filters
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.status.label",
-        description: "get.status.description",
-        columns: 3,
-        options: MessageStatusFilterOptions,
-        schema: z.enum(MessageStatusFilterDB).default(MessageStatusFilter.ANY),
-      }),
-
-      type: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.type.label",
-        description: "get.type.description",
-        columns: 3,
-        options: MessageTypeFilterOptions,
-        schema: z.enum(MessageTypeFilterDB).default(MessageTypeFilter.ANY),
-      }),
-
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.search.label",
-        description: "get.search.description",
-        columns: 6,
-        schema: z.string().optional(),
-      }),
+      ...emailStatsFilters,
 
       // Sorting
       sortBy: requestField(scopedTranslation, {
@@ -708,6 +719,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: EMAIL_STATS_ALIAS,
+          title: "Email statistics",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         totalEmails: 1000,
         sentEmails: 950,
         deliveredEmails: 900,

@@ -15,7 +15,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined, // No emails for GET requests
-    handler: ({ data, user, logger, t }) =>
-      EmailStatsRepository.getStats(data, user, logger, t),
+    handler: ({ data, user, logger, t, locale }) =>
+      EmailStatsRepository.openDashboard(data, user, logger, t, locale),
   },
 });

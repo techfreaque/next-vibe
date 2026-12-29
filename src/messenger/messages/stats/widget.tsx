@@ -3,17 +3,12 @@
  */
 
 "use client";
-import { objectEntries } from "next-vibe/core/utils/object";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Input } from "next-vibe/ui/components/input";
-import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
-import { ProgressBlock } from "next-vibe/ui/components/progress-block";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   Select,
   SelectContent,
@@ -21,7 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
-import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -33,7 +27,6 @@ import {
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetTranslation,
-  useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import React, { useCallback } from "react";
 
@@ -48,7 +41,6 @@ import {
   MessageSortFieldOptions,
   MessageStatusFilter,
   MessageStatusFilterOptions,
-  MessageType,
   MessageTypeFilter,
   MessageTypeFilterOptions,
   SortOrder,
@@ -70,30 +62,7 @@ import {
   TimePeriodOptions,
 } from "./enum";
 
-function MailRate({
-  label,
-  value,
-  variant,
-  notMeasured,
-}: {
-  label: string;
-  value: number | null;
-  variant: React.ComponentProps<typeof ProgressBlock>["variant"];
-  notMeasured: string;
-}): React.JSX.Element {
-  if (value === null) {
-    return (
-      <Div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <Span>{label}</Span>
-        <Span className="font-medium">{notMeasured}</Span>
-      </Div>
-    );
-  }
-  return <ProgressBlock label={label} value={value * 100} variant={variant} />;
-}
-
 export function EmailStatsContainer(): React.JSX.Element {
-  const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const messagesT = messagesScopedTranslation.scopedT(locale).t;
@@ -101,8 +70,6 @@ export function EmailStatsContainer(): React.JSX.Element {
   const { endpointMutations } = useWidgetContext();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
-  const isLoading = data === null || data === undefined;
-  const notMeasured = t("widget.notMeasured");
 
   const timePeriod: typeof TimePeriodValue =
     form.watch("timePeriod") ?? TimePeriod.month;
@@ -447,141 +414,7 @@ export function EmailStatsContainer(): React.JSX.Element {
         </Div>
       </Div>
 
-      {isLoading ? (
-        <LoadingBlock size="lg" />
-      ) : (
-        <Div className="flex flex-col gap-4">
-          {/* Volume stats */}
-          <MetricGrid>
-            <MetricCard label={t("widget.total")} value={data.totalEmails} />
-            <MetricCard
-              label={t("widget.sent")}
-              value={data.sentEmails}
-              variant="success"
-            />
-            <MetricCard
-              label={t("widget.delivered")}
-              value={data.deliveredEmails ?? notMeasured}
-              variant={data.deliveredEmails === null ? "muted" : "success"}
-            />
-            <MetricCard
-              label={t("widget.opened")}
-              value={data.openedEmails ?? notMeasured}
-              variant="muted"
-            />
-            <MetricCard
-              label={t("widget.clicked")}
-              value={data.clickedEmails ?? notMeasured}
-              variant="muted"
-            />
-            <MetricCard
-              label={t("widget.bounced")}
-              value={data.bouncedEmails}
-              variant="warning"
-            />
-            <MetricCard
-              label={t("widget.failed")}
-              value={data.failedEmails}
-              variant="danger"
-            />
-            <MetricCard
-              label={t("widget.errors")}
-              value={data.emailsWithErrors}
-              variant="danger"
-            />
-          </MetricGrid>
-
-          {/* Engagement rates */}
-          <SectionGroup title={t("widget.engagementRates")}>
-            <Div className="flex flex-col gap-3">
-              <MailRate
-                label={t("widget.deliveryRate")}
-                value={data.deliveryRate}
-                notMeasured={notMeasured}
-                variant="success"
-              />
-              <MailRate
-                label={t("widget.openRate")}
-                value={data.openRate}
-                notMeasured={notMeasured}
-                variant="default"
-              />
-              <MailRate
-                label={t("widget.clickRate")}
-                value={data.clickRate}
-                notMeasured={notMeasured}
-                variant="default"
-              />
-              <MailRate
-                label={t("widget.bounceRate")}
-                value={data.bounceRate}
-                notMeasured={notMeasured}
-                variant="warning"
-              />
-              <MailRate
-                label={t("widget.failureRate")}
-                value={data.failureRate}
-                notMeasured={notMeasured}
-                variant="danger"
-              />
-            </Div>
-          </SectionGroup>
-
-          {/* By status breakdown */}
-          {data.groupedStats.byStatus.length > 0 && (
-            <SectionGroup title={t("widget.byStatus")}>
-              <Div className="flex flex-col gap-2">
-                {data.groupedStats.byStatus.map((row) => (
-                  <Div
-                    key={row.status}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <Span>{messagesT(row.status)}</Span>
-                    <Span className="font-semibold">{row.count}</Span>
-                  </Div>
-                ))}
-              </Div>
-            </SectionGroup>
-          )}
-
-          {/* By type breakdown */}
-          {Object.keys(data.emailsByType).length > 0 && (
-            <SectionGroup title={t("widget.byType")}>
-              <Div className="flex flex-col gap-2">
-                {objectEntries(data.emailsByType).map(([type, count]) => (
-                  <Div
-                    key={type}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <Span>
-                      {isValidEnumValue(MessageType, type)
-                        ? messagesT(type)
-                        : type}
-                    </Span>
-                    <Span className="font-semibold">{count}</Span>
-                  </Div>
-                ))}
-              </Div>
-            </SectionGroup>
-          )}
-
-          {/* Performance */}
-          <MetricGrid columns={2}>
-            <MetricCard
-              label={t("widget.avgRetries")}
-              value={data.averageRetryCount.toFixed(2)}
-            />
-            <MetricCard
-              label={t("widget.avgDeliveryMs")}
-              value={
-                data.averageDeliveryTime === null
-                  ? notMeasured
-                  : `${Math.round(data.averageDeliveryTime)}ms`
-              }
-            />
-          </MetricGrid>
-        </Div>
-      )}
+      <SenseDashboardWidget inline />
     </WidgetShell>
   );
 }

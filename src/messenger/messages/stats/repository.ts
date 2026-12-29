@@ -1,3 +1,5 @@
+import "server-only";
+
 import {
   and,
   count,
@@ -16,6 +18,7 @@ import {
   ChartType as SharedChartType,
   type HistoricalDataPointType,
 } from "next-vibe/core/core-utils/stats-filtering.schema";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -24,7 +27,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { ActivityType, UserAssociation } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -54,6 +58,7 @@ import type {
 } from "./definition";
 import { DateRangePreset, getDateRangeFromPreset, TimePeriod } from "./enum";
 import type { StatsT } from "./i18n";
+import { emailStatsDashboard } from "./layout";
 
 /**
  * Email Stats Repository
@@ -95,17 +100,68 @@ function measuredRate(numerator: number, denominator: number): number | null {
 }
 
 export class EmailStatsRepository {
+  static async openDashboard(
+    data: EmailStatsGetRequestTypeOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    t: StatsT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<EmailStatsGetResponseTypeOutput>> {
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const report = await this.getStats(
+      preset
+        ? {
+            ...data,
+            dateFrom: preset.from,
+            dateTo: new Date(preset.to.getTime() - 1),
+          }
+        : data,
+      logger,
+      t,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const { from, to } = report.data.dataRange;
+    const { SenseDashboardRepository } =
+      await import("next-vibe/dataflow/dashboard/repository");
+    const opened = await SenseDashboardRepository.open({
+      shipped: emailStatsDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: { from, to: new Date(to.getTime() + 1) },
+      defaultSourceParams: {
+        statsFrom: from.toISOString(),
+        statsTo: to.toISOString(),
+      },
+      sourceParams: {
+        statsView: true,
+        timePeriod: data.timePeriod,
+        compare: data.includeComparison,
+        ...(data.status ? { status: data.status } : {}),
+        ...(data.type ? { type: data.type } : {}),
+        ...(data.search ? { search: data.search } : {}),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   /**
    * Get comprehensive email statistics
    */
   static async getStats(
     data: EmailStatsGetRequestTypeOutput,
-    user: JwtPayloadType,
     logger: EndpointLogger,
     t: StatsT,
-  ): Promise<ResponseType<EmailStatsGetResponseTypeOutput>> {
+  ): Promise<ResponseType<Omit<EmailStatsGetResponseTypeOutput, "view">>> {
     logger.debug("Getting email stats", {
-      userId: user.isPublic ? "public" : user.id,
       timePeriod: data.timePeriod,
       dateRangePreset: data.dateRangePreset,
     });
@@ -187,7 +243,7 @@ export class EmailStatsRepository {
         topPerformingProviders,
       ] = results;
 
-      const statsResponse: EmailStatsGetResponseTypeOutput = {
+      const statsResponse: Omit<EmailStatsGetResponseTypeOutput, "view"> = {
         ...currentPeriodStats,
         historicalData,
         groupedStats,
