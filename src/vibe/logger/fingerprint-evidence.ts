@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 
 import { isCompactionNoticeChannel } from "../agent/ai-stream/compaction/compaction-notice";
-import { isIncognitoPageContactChannel } from "../agent/ai-stream/stream/incognito-page-contact";
 import {
   explicitUpstreamHttpStatus,
   isProviderTermsRefusalText,
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "../agent/ai-stream/repository/errors/provider-error-key";
+import { isIncognitoPageContactChannel } from "../agent/ai-stream/stream/incognito-page-contact";
 import {
   CORTEX_EDIT_ALIAS,
   CORTEX_READ_ALIAS,
@@ -110,6 +110,7 @@ const QUOTA_ROUTE_STATE_CHANGED =
  * 25 min, peakMemoryMb 205-231). The stored sample keeps the measurements.
  */
 const RUN_CODE_STOPPED = "[RunCode] Run stopped";
+const RUN_CODE_SANDBOX_GAP = "[RunCode] The sandbox lacks what a script needed";
 /**
  * Compacting progress and output-budget warnings: one group per model,
  * provider, serving model (and summaryKind for progress). Locale, incognito
@@ -402,6 +403,7 @@ function evidenceValue(value: LoggerMetadata): EvidenceValue {
 function getEvidence(
   message: string,
   metadata: readonly LoggerMetadata[],
+  occurrence?: Readonly<Record<string, EvidenceValue>> | null,
 ): EvidenceValue[] | undefined {
   const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
@@ -502,6 +504,19 @@ function getEvidence(
           field("failureKind"),
         ]
       : undefined;
+  }
+
+  if (message === RUN_CODE_SANDBOX_GAP) {
+    const gap = field("gap");
+    if (gap === "module") {
+      return [
+        gap,
+        occurrence?.["knownMissingModule"] ?? null,
+        occurrence?.["missingImportScope"] ?? null,
+      ];
+    }
+    // Script imports and the tool message tag are evidence for each call.
+    return typeof gap === "string" ? [gap] : undefined;
   }
 
   if (message === RUN_CODE_STOPPED) {
@@ -2212,6 +2227,7 @@ export function fingerprintFromEvidence(
   errorType: string | null,
   message: string,
   metadata: readonly LoggerMetadata[],
+  occurrence?: Readonly<Record<string, EvidenceValue>> | null,
 ): string | undefined {
   if (message.startsWith(TASK_DURATION_BREACH)) {
     const fields = fingerprintFields(metadata);
@@ -2377,6 +2393,7 @@ export function fingerprintFromEvidence(
     message !== IMAGE_ALL_BLACK &&
     message !== QUOTA_ROUTE_STATE_CHANGED &&
     message !== RUN_CODE_STOPPED &&
+    message !== RUN_CODE_SANDBOX_GAP &&
     message !== COMPACTING_SUMMARIZER_RUNNING &&
     message !== COMPACTING_OUTPUT_BUDGET &&
     message !== MID_STREAM_COMPACTING_FAILED &&
@@ -2420,7 +2437,7 @@ export function fingerprintFromEvidence(
   ) {
     return undefined;
   }
-  const evidence = getEvidence(message, metadata);
+  const evidence = getEvidence(message, metadata, occurrence);
   if (!evidence) {
     return undefined;
   }

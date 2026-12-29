@@ -669,7 +669,13 @@ function buildRow(
   const causes = error instanceof Error ? errorDiagnostics(error) : undefined;
   const sourceFingerprint =
     httpFingerprint ??
-    fingerprintFromEvidence(level, errorType, truncatedMessage, serializedMeta);
+    fingerprintFromEvidence(
+      level,
+      errorType,
+      truncatedMessage,
+      serializedMeta,
+      evidence,
+    );
   let fingerprint = sourceFingerprint;
   let collapsed = false;
   let storedTemplate: string | undefined;

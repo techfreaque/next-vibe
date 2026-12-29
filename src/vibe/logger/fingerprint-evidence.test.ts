@@ -2,6 +2,55 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("groups sandbox restrictions by cause while retaining separate module failures", () => {
+  const message = "[RunCode] The sandbox lacks what a script needed";
+  const first = {
+    gap: "thread",
+    toolMessageTag: "per-call-first",
+    imports: { knownModules: ["threading"], otherModuleCount: 0 },
+  };
+  const second = {
+    gap: "thread",
+    toolMessageTag: "per-call-second",
+    imports: { knownModules: ["io", "time"], otherModuleCount: 3 },
+  };
+  const thread = fingerprintFromEvidence("error", null, message, [first]);
+
+  expect(thread).toBeDefined();
+  expect(fingerprintFromEvidence("error", null, message, [second])).toBe(
+    thread,
+  );
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...second, gap: "process" },
+    ]),
+  ).not.toBe(thread);
+
+  const moduleGap = { ...first, gap: "module" };
+  const missingPdf = { knownMissingModule: "pypdf", missingImportScope: "root" };
+  const moduleGroup = fingerprintFromEvidence(
+    "error", null, message, [moduleGap], missingPdf,
+  );
+  expect(moduleGroup).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...second, gap: "module" },
+    ], { ...missingPdf, loaderReportedRootName: false }),
+  ).toBe(moduleGroup);
+  expect(
+    fingerprintFromEvidence("error", null, message, [moduleGap], {
+      ...missingPdf,
+      knownMissingModule: "PIL",
+    }),
+  ).not.toBe(moduleGroup);
+  expect(
+    fingerprintFromEvidence("error", null, message, [moduleGap], {
+      ...missingPdf,
+      missingImportScope: "submodule",
+    }),
+  ).not.toBe(moduleGroup);
+});
+
 it.each(["DescribeVideo", "DescribeAudio"])(
   "groups %s HTTP 413s by serving route despite different supplier text",
   (tool) => {
