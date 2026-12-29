@@ -6,7 +6,7 @@ import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { scopedTranslation as shellTranslation } from "next-vibe/help-tool/shell/i18n";
 import { waitForToolsShell } from "next-vibe/help-tool/shell/test-helpers";
-import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import { endpointMethod, readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
@@ -41,6 +41,7 @@ import connect from "./enable-banking/connect/definition";
 import { connectEnableBanking } from "./enable-banking/connect/repository";
 import type { ConsentTransport } from "./enable-banking/consent/client";
 import { enableBankingAttempts } from "./enable-banking/consent/db";
+import { scopedTranslation as bankTranslation } from "../bank/i18n";
 import { scopedTranslation } from "./enable-banking/consent/i18n";
 import {
   consentOrigin,
@@ -54,6 +55,7 @@ import { contactPartners } from "@/contacts/db";
 const scheme =
   process.env["ERP_BANK_CONNECT_SCHEME"] === "light" ? "light" : "dark";
 const shellT = shellTranslation.scopedT("en-US").t;
+const bankT = bankTranslation.scopedT("en-US").t;
 
 describe("Bank connection wizard", () => {
   const suite = useE2E("finance/bank-connect-wizard");
@@ -336,7 +338,7 @@ describe("Bank connection wizard", () => {
           (url) => url.pathname.endsWith("/finance/bank-connections"),
           async (route) => {
             const request = route.request();
-            const params = new URL(request.url()).searchParams;
+            const params = readFields(request);
             if (endpointMethod(request) === "GET") {
               const input = feeds.GET.requestSchema.parse({
                 companyId: params.get("companyId"),
@@ -428,35 +430,44 @@ describe("Bank connection wizard", () => {
             .last();
         await f.gotoReady("/tools", () =>
           page
-            .locator('[data-tools-launcher] [data-tools-app="accounting"]')
+            .locator('[data-tools-launcher] [data-tools-app="bank"]')
             .waitFor(),
         );
         await waitForToolsShell(page);
         await shot("01-admin");
-        await page.locator('[data-tools-app="accounting"]').click();
+        await page.locator('[data-tools-app="bank"]').click();
         await page.waitForURL((url) => /\/tools\/.+/.test(url.pathname));
-        // Desktop shows the app's menus in the top bar, phones fold them into one menu.
-        await page
-          .locator('[data-tools-menu="appMenuBank"]')
+        // Desktop shows the app's menus in the top bar, phones fold them into
+        // one menu. A menu with a single visible entry is a plain link.
+        const link = page
+          .locator('a[data-tools-route="bank-connections"]')
+          .filter({ visible: true });
+        const menu = page
+          .locator('[data-tools-menu="appMenuBankAccounts"]')
           .or(
             page.getByRole("button", {
-              name: shellT("appMenu", { app: "Accounting" }),
+              name: shellT("appMenu", { app: "Bank" }),
               exact: true,
             }),
           )
-          .filter({ visible: true })
-          .first()
-          .click();
-        const entry = page
-          .getByRole("menuitem")
-          .filter({
-            has: page.locator('[data-tools-route="bank-connections"]'),
-          })
-          .filter({ visible: true })
-          .first();
-        await entry.waitFor();
-        await shot("02-finance");
-        await entry.click();
+          .filter({ visible: true });
+        await link.or(menu).first().waitFor();
+        if (await link.isVisible()) {
+          await shot("02-finance");
+          await link.click();
+        } else {
+          await menu.first().click();
+          const entry = page
+            .getByRole("menuitem")
+            .filter({
+              has: page.locator('[data-tools-route="bank-connections"]'),
+            })
+            .filter({ visible: true })
+            .first();
+          await entry.waitFor();
+          await shot("02-finance");
+          await entry.click();
+        }
         await button("Connect bank").waitFor();
         await shot("03-connections");
         await button("Connect bank").click();
@@ -632,27 +643,27 @@ describe("Bank connection wizard", () => {
           `/tools/bank-statement-lines?arg.companyId=${companyId}&arg.accountId=${accountId}`,
           () => waitForToolsShell(page),
         );
-        await button("Start matching (1)").click();
+        await button(bankT("workList.start", { count: "1" })).click();
         const reconcile = page
           .locator("[data-reconcile-line]")
           .filter({ visible: true });
         await reconcile.waitFor();
         await reconcile.getByText("Unrecognized shop").waitFor();
-        await page.getByText("1 of 2 matched", { exact: true }).waitFor();
-        await button("Create an owner drawings account").waitFor();
+        await page.getByText(bankT("reconcile.progress", { done: "1", total: "2" }), { exact: true }).waitFor();
+        await button(bankT("reconcile.createDrawing")).waitFor();
         await shot("13-reconcile");
         await page
-          .getByRole("combobox", { name: "Book to account", exact: true })
+          .getByRole("combobox", { name: bankT("reconcile.bookTo"), exact: true })
           .click();
         await page
           .getByRole("option", { name: "6800 · Office supplies", exact: true })
           .click();
         await shot("14-reconcile-book");
-        await button("Book").click();
+        await button(bankT("reconcile.book")).click();
         await page
-          .getByText("This line is already matched.", { exact: true })
+          .getByText(bankT("ui.alreadyMatched"), { exact: true })
           .waitFor();
-        await page.getByText("2 of 2 matched", { exact: true }).waitFor();
+        await page.getByText(bankT("reconcile.progress", { done: "2", total: "2" }), { exact: true }).waitFor();
         await shot("15-reconciled");
         const [booked] = await db
           .select()

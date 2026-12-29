@@ -178,6 +178,10 @@ const { GET } = createEndpoint({
         "cashDifference",
         "status",
       ],
+      money: [
+        { field: "salesTotal", currency: "currency" },
+        { field: "cashDifference", currency: "currency" },
+      ],
       filters: ["status"],
       paging: {
         kind: "page",

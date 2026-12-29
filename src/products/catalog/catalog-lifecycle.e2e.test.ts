@@ -109,8 +109,7 @@ describe("Catalog lifecycle operator", () => {
         companyId, name: productName, type: ProductType.PHYSICAL, isActive: true, basePrice: 12.5,
       });
 
-      // 3. Detail, then deactivate with confirmation.
-      await button(createT("post.widget.viewProduct")).click();
+      // 3. Saving opens the product; deactivate it with confirmation.
       await page.getByRole("heading", { name: productName, exact: true }).waitFor();
       await button(detailT("get.widget.deactivate")).click();
       const confirm = button(deactivateT("post.titleShort"));

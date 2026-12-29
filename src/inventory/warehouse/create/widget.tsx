@@ -84,7 +84,7 @@ export function InventoryWarehouseCreateWidget({
         fieldName="companyId"
         field={field.children.companyId}
       />
-      <Div className="grid gap-4 @lg:grid-cols-[2fr_1fr] @lg:items-end">
+      <Div className="grid gap-4 @lg:grid-cols-[2fr_1fr]">
         <TextFieldWidget
           fieldName="name"
           field={withValue(field.children.name, undefined, null)}

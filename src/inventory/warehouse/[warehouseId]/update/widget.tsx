@@ -103,7 +103,7 @@ export function InventoryWarehouseUpdateWidget({
         fieldName="warehouseId"
         field={field.children.warehouseId}
       />
-      <Div className="grid gap-4 @lg:grid-cols-[2fr_1fr] @lg:items-end">
+      <Div className="grid gap-4 @lg:grid-cols-[2fr_1fr]">
         <TextFieldWidget
           fieldName="name"
           field={withValue(field.children.name, undefined, null)}

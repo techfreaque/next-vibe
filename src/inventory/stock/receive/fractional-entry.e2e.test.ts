@@ -54,23 +54,19 @@ describe("Fractional warehouse receipt", () => {
         });
         await fixture.goto(`/tools/${path}?${params}`, locale);
         const panel = page.locator(`[id="admin-tool-${path}"]`);
-        const qty = panel.getByRole("spinbutton", {
+        const qty = panel.getByRole("textbox", {
           name: t("stockReceive.post.quantity.label"),
           exact: true,
         });
-        const cost = panel.getByRole("spinbutton", {
+        const cost = panel.getByRole("textbox", {
           name: t("stockReceive.post.unitCost.label"),
           exact: true,
         });
-        await qty.fill("1.5");
-        await cost.fill("12.375");
-        expect(await qty.getAttribute("step")).toBe("any");
-        expect(await cost.getAttribute("step")).toBe("any");
-        expect(
-          await cost.evaluate(
-            (element) => element instanceof HTMLInputElement && element.validity.valid,
-          ),
-        ).toBe(true);
+        // Typed the way each country writes it: "12,375" in German.
+        const typed = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+        await qty.fill(typed.format(1.5));
+        await cost.fill(typed.format(12.375));
+        expect(await cost.getAttribute("aria-invalid")).not.toBe("true");
         const [response] = await Promise.all([
           page.waitForResponse(
             (reply) =>
