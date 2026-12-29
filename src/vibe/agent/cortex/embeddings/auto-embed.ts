@@ -26,6 +26,7 @@ import { CORTEX_CREDIT_FEATURE, CortexCreditFeature } from "../enum";
 import { embedsPath } from "./chat-embedding";
 import {
   computeEmbeddingHash,
+  EMBEDDING_MODEL,
   embeddingAttribution,
   embeddingCreditsForCost,
   type EmbeddingResult,
@@ -124,6 +125,7 @@ export async function reserveEmbeddingCredits(
   const reservation = await CreditRepository.reserveModelRequest(
     {
       user: options.user,
+      model: EMBEDDING_MODEL,
       apiProvider: ApiProvider.OPENROUTER,
       desired: required,
       minimum: required,
