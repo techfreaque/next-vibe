@@ -1732,6 +1732,14 @@ function reportApiFailure(
           : {}),
       }
     : {};
+  const lifecycleEvidence = (): Record<string, LoggerMetadata> =>
+    diag.failedAt === undefined
+      ? {}
+      : pageLifecycle().lifecycleEvidence({
+          startedAt: diag.startedAt,
+          failedAt: diag.failedAt,
+          cancelledByBrowser: diag.cancelledByBrowser === true,
+        });
   const context = {
     endpoint: `${endpointPath}/${endpoint.method}`,
     alias: endpoint.aliases?.[0] ?? null,
@@ -1754,13 +1762,7 @@ function reportApiFailure(
     requestBodySize: diag.requestBody?.size ?? null,
     // Teardown, BFCache, offline, device sleep or a frozen page, named by
     // the one module that decides it for every transport (null: none).
-    ...(diag.failedAt === undefined
-      ? {}
-      : pageLifecycle().lifecycleEvidence({
-          startedAt: diag.startedAt,
-          failedAt: diag.failedAt,
-          cancelledByBrowser: diag.cancelledByBrowser === true,
-        })),
+    ...lifecycleEvidence(),
     ...(diag.trackingEngagementType === undefined
       ? {}
       : { trackingEngagementType: diag.trackingEngagementType }),
@@ -1922,6 +1924,7 @@ function reportApiFailure(
       holdLostReadReport(readKey, (settlement) => {
         const settled = {
           ...nonJson,
+          ...lifecycleEvidence(),
           lostReadAttempts: settlement.lostAttempts,
           lostReadSettledBy: settlement.recovered
             ? "read-succeeded"
@@ -2056,6 +2059,9 @@ function reportApiFailure(
     holdLostReadReport(readKey, (settlement) => {
       const settled = {
         ...context,
+        // The page can leave while the report is held. Record when it left
+        // relative to the original failure so the next receipt can show both.
+        ...lifecycleEvidence(),
         lostReadAttempts: settlement.lostAttempts,
         lostReadSettledBy: settlement.recovered
           ? "read-succeeded"

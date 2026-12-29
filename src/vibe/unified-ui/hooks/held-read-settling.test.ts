@@ -8,7 +8,7 @@ import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { resetBrowserTransportEvidenceForTests } from "../../logger/browser-transport-evidence";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { pageLifecycle } from "../../logger/page-lifecycle";
-import type { EndpointLogger } from "../../logger/types";
+import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 
 const saved = ["window", "document", "fetch"].map(
   (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
@@ -16,10 +16,12 @@ const saved = ["window", "document", "fetch"].map(
 const savedOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
 let page = new EventTarget();
 let rows: string[] = [];
+let rowMetadata: LoggerMetadata[] = [];
 const log =
   (level: string) =>
-  (message: string): void => {
+  (message: string, ...metadata: LoggerMetadata[]): void => {
     rows.push(`${level}: ${message}`);
+    rowMetadata.push(...metadata);
   };
 const logger: EndpointLogger = {
   isDebugEnabled: false,
@@ -34,6 +36,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   page = new EventTarget();
   rows = [];
+  rowMetadata = [];
   const listeners = {
     addEventListener: page.addEventListener.bind(page),
     removeEventListener: page.removeEventListener.bind(page),
@@ -194,6 +197,13 @@ describe("a lost read that was held", () => {
     expect(rows).toEqual([]);
     leavePage(afterMs);
     expect(rows).toEqual([row]);
+    expect(rowMetadata).toContainEqual(
+      expect.objectContaining({
+        transportPagehideAfterFailureMs: afterMs,
+        transportPagehidePersisted: false,
+        lostReadSettledBy: "page-left",
+      }),
+    );
   });
 
   // The answer had begun when the browser cut it. Then it refused the retry
