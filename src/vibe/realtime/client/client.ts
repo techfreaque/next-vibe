@@ -947,6 +947,7 @@ function scheduleWsProbe(logger: EndpointLogger): void {
  */
 function probeWebSocket(logger: EndpointLogger): void {
   if (
+    wsProbeSocket !== null ||
     transportMode !== "event-stream" ||
     pageUnloading ||
     channels.size === 0 ||
@@ -973,9 +974,10 @@ function probeWebSocket(logger: EndpointLogger): void {
     }
     settled = true;
     clearTimeout(timeout);
-    if (wsProbeSocket === probe) {
-      wsProbeSocket = null;
+    if (wsProbeSocket !== probe) {
+      return;
     }
+    wsProbeSocket = null;
     try {
       probe.close(1000, "transport-probe");
     } catch {
@@ -1121,6 +1123,7 @@ interface DropInfo {
   firstBackgroundRetryAt: number | null;
   backgroundRetrySuspendedMs: number;
   backgroundNetworkBlocked: boolean;
+  readRecoveryProbed: boolean;
   /** A hidden stream retry overran its own upgrade deadline (`noteHiddenStreamAttempt`). */
   hiddenTimersStarved: boolean;
   foregroundWakeRecoveryGranted: boolean;
@@ -1177,6 +1180,7 @@ interface FailedRetry {
   durationMs: number;
   closeCode: number;
   closeReason: string;
+  transport: "websocket" | "event-stream" | "long-poll";
   timedOut: boolean;
   visibleAtStart: boolean;
   onlineAtClose: boolean;
@@ -3255,6 +3259,28 @@ function waitsForLine(): boolean {
   );
 }
 
+/** Race a failed HTTP read with a WebSocket on the first foreground opportunity. */
+function probeAfterHttpReadFailure(logger: EndpointLogger): void {
+  const drop = pendingDrop;
+  if (
+    !drop ||
+    drop.transport !== "event-stream" ||
+    drop.connectedForMs === null ||
+    drop.readRecoveryProbed ||
+    !usesEventStream() ||
+    !waitsForLine() ||
+    !/^(?:event-stream-read-failed:(?:TypeError|NetworkError)|long-poll-network:(?:before-headers|response-body|request-limit-before-headers|request-limit-reading-body))$/.test(
+      drop.reason,
+    )
+  ) {
+    return;
+  }
+  drop.readRecoveryProbed = true;
+  if (wsProbeSocket === null) {
+    probeWebSocketNow(logger);
+  }
+}
+
 /** Ask the hub until the connection is back; ends itself when it is. */
 function watchLine(): void {
   if (lineWatchTimer !== null || lineCheckRunning || !waitsForLine()) {
@@ -3423,23 +3449,7 @@ function connect(logger: EndpointLogger): void {
   clearReconnectTimer();
   clearVisibilityResumeTimer();
   watchLine();
-  // A failed read on an established HTTP transport can leave the browser
-  // reusing the failed path for its next stream or poll. Try a WebSocket in
-  // parallel with that first HTTP retry so neither path has to time out first.
-  if (
-    usesEventStream() &&
-    pendingDrop?.transport === "event-stream" &&
-    pendingDrop.connectedForMs !== null &&
-    dropReconnectCount === 0 &&
-    isTabVisible() &&
-    isOnline() &&
-    wsProbeSocket === null &&
-    /^(?:event-stream-read-failed:(?:TypeError|NetworkError)|long-poll-network:(?:before-headers|response-body|request-limit-before-headers|request-limit-reading-body))$/.test(
-      pendingDrop.reason,
-    )
-  ) {
-    probeWebSocketNow(logger);
-  }
+  probeAfterHttpReadFailure(logger);
   if (upgradeTicketMode && wsTicketProvider !== null && !usesEventStream()) {
     // Tickets are single-use: every WebSocket upgrade asks for its own.
     // The HTTP event stream already carries same-origin cookies and must not
@@ -3773,12 +3783,16 @@ function openSocket(
       lastFailedHandshakeRequestId = requestId;
       lastFailedHandshakeMs = closedAt - connectStartedAt;
       lastFailedHandshakeCode = event.code;
-      const failedRetry = {
+      const failedRetry: FailedRetry = {
         requestId,
         startedAtMs: connectStartedAt,
         durationMs: lastFailedHandshakeMs,
         closeCode: event.code,
         closeReason: event.reason.slice(0, 200),
+        transport:
+          transport === "event-stream" && !streamingBody
+            ? "long-poll"
+            : transport,
         timedOut,
         visibleAtStart: handshakeVisibleAtStart,
         onlineAtClose,
@@ -3854,6 +3868,7 @@ function openSocket(
         firstBackgroundRetryAt: null,
         backgroundRetrySuspendedMs: 0,
         backgroundNetworkBlocked: false,
+        readRecoveryProbed: false,
         hiddenTimersStarved: false,
         foregroundWakeRecoveryGranted: false,
         edgeProvenRetry: null,
@@ -4144,6 +4159,9 @@ function openSocket(
         failedWsHandshakeIds.length = 0;
       } else {
         eventStreamSince ??= Date.now();
+        if (pendingDrop?.readRecoveryProbed) {
+          clearWsProbe();
+        }
         scheduleWsProbe(logger);
       }
       handleOpen(logger, requestId, connectStartedAt, handshakeVisibleAtStart);
@@ -4626,6 +4644,10 @@ function resumeReconnect(): void {
   refreshHandshakeDeadline(true);
   reconcileChannelsAfterResume();
   probeSocketAfterResume();
+  if (lastLogger) {
+    // A hidden HTTP retry can still be connecting when the tab returns.
+    probeAfterHttpReadFailure(lastLogger);
+  }
   if (
     lastLogger &&
     channels.size > 0 &&

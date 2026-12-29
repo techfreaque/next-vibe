@@ -27,6 +27,7 @@ class TestSocket implements RealtimeSocket {
 
   readyState = TestSocket.CONNECTING;
   closeRequest: { code: number; reason: string } | null = null;
+  readonly sent: string[] = [];
   private readonly listeners = new Map<
     string,
     Set<(event: FixtureEvent) => void>
@@ -60,8 +61,8 @@ class TestSocket implements RealtimeSocket {
     }
   }
 
-  send(): void {
-    // The tests answer by themselves.
+  send(data: string): void {
+    this.sent.push(data);
   }
 
   close(code = 1000, reason = ""): void {
@@ -542,6 +543,71 @@ it("opens a WebSocket when a reopened stream never answers its subscriptions", a
   await pass(500);
   leave();
 });
+
+it.each(["websocket", "event-stream"])(
+  "probes WebSocket on return and keeps the first connection to open: %s",
+  async (winner) => {
+  const { streams, leave } = await openStreamPage();
+  const { describeChannelDelivery, preWarmChannel, probeWebSocketNow } =
+    await import("./client");
+  lineWorks = false;
+  preWarmChannel(channel, "en-US", logger);
+  const opening = streams.length;
+  const before = TestSocket.sockets.length;
+  const upgrades = (): TestSocket[] =>
+    TestSocket.sockets
+      .slice(before)
+      .filter((socket) => socket.url.startsWith("wss:"));
+
+  fakeDocument.visibilityState = "hidden";
+  fakeDocument.dispatchEvent(new Event("visibilitychange"));
+  streams.at(-1)?.drop("event-stream-read-failed:TypeError");
+  await pass(500);
+  expect(streams).toHaveLength(opening + 1);
+  const retry = streams.at(-1);
+  expect(retry?.readyState).toBe(TestSocket.CONNECTING);
+  expect(upgrades()).toHaveLength(0);
+
+  fakeDocument.visibilityState = "visible";
+  fakeDocument.dispatchEvent(new Event("visibilitychange"));
+  fakeDocument.dispatchEvent(new Event("resume"));
+  expect(upgrades()).toHaveLength(1);
+  expect(retry?.readyState).toBe(TestSocket.CONNECTING);
+  expect(upgrades()[0]?.url).toContain("probe=1");
+  if (winner === "event-stream") {
+    retry?.open();
+    expect(upgrades()[0]?.closeRequest?.reason).toBe("transport-probe");
+    upgrades()[0]?.openSilently();
+    expect(upgrades()).toHaveLength(1);
+    expect(retry?.closeRequest).toBeNull();
+    expect(describeChannelDelivery(channel)).toMatchObject({
+      transport: "event-stream",
+      channelAcked: true,
+    });
+    // Restore the shared client's preferred transport for subsequent tests.
+    probeWebSocketNow(logger);
+    latest().open();
+    latest().open();
+    leave();
+    return;
+  }
+  upgrades()[0]?.open();
+  const replacement = latest();
+  replacement.openSilently();
+  expect(replacement.sent).toContainEqual(
+    expect.stringContaining('"since":5'),
+  );
+  expect(describeChannelDelivery(channel).channelAcked).toBe(false);
+  replacement.receive({ type: "subscribed", channel, cursor: 6, complete: true });
+  expect(describeChannelDelivery(channel)).toMatchObject({
+    transport: "websocket",
+    channelAcked: true,
+    channelCursor: 6,
+  });
+  expect(retry?.closeRequest?.reason).toBe("transport-switch");
+  leave();
+  },
+);
 
 it("asks over the HTTP path that just answered, beside the upgrade that answer started", async () => {
   const { registerEventStreamTransport } = await import("./client");
