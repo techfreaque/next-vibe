@@ -320,31 +320,30 @@ export class SubscriptionAdminStatsRepository {
       })
       .from(payoutRequests);
 
-    // Conversion: referred users who made at least one succeeded payment.
-    const [convertedResult] = await db
+    // Conversion: of the users referred in the period, those who have paid.
+    const [referredResult] = await db
       .select({
-        converted: sql<number>`count(*)::int`,
+        referred: sql<number>`count(*)::int`,
+        converted: sql<number>`(count(*) filter (where exists (select 1 from ${paymentTransactions}
+            where ${paymentTransactions.userId} = ${userReferrals.referredUserId}
+              and ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED}
+              and ${paymentTransactions.createdAt} >= ${userReferrals.createdAt} AT TIME ZONE 'UTC'
+              and ${paymentTransactions.createdAt} <= ${cutoff})))::int`,
       })
       .from(userReferrals)
       .where(
         and(
           gte(userReferrals.createdAt, dateRange.from),
           lte(userReferrals.createdAt, dateRange.to),
-          sql`exists (select 1 from ${paymentTransactions}
-            where ${paymentTransactions.userId} = ${userReferrals.referredUserId}
-              and ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED}
-              and ${paymentTransactions.createdAt} >= ${userReferrals.createdAt} AT TIME ZONE 'UTC'
-              and ${paymentTransactions.createdAt} <= ${cutoff})`,
         ),
       );
 
     const totalReferrals = referralResult?.totalReferrals ?? 0;
     const totalEarned = earningsResult?.totalEarned ?? 0;
     const pendingPayouts = payoutResult?.pendingPayouts ?? 0;
+    const referred = referredResult?.referred ?? 0;
     const conversionRate =
-      totalReferrals > 0
-        ? (convertedResult?.converted ?? 0) / totalReferrals
-        : 0;
+      referred > 0 ? (referredResult?.converted ?? 0) / referred : 0;
 
     // Revenue chart - time series
     const dateTruncFormat =
