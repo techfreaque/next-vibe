@@ -28,7 +28,11 @@ import { TaxReportDirection } from "../report/enum";
 import { TaxReportRepository } from "../report/repository";
 import { VAT_RETURN_ALIAS } from "../vat-return/definition";
 import { scopedTranslation as vatReturnTranslation } from "../vat-return/i18n";
-import { defaultVatPeriod, exactVatPeriod } from "../vat-return/period";
+import {
+  defaultVatPeriod,
+  exactVatPeriod,
+  parseVatPeriod,
+} from "../vat-return/period";
 import { VatReturnRepository } from "../vat-return/repository";
 import type {
   TaxFiguresRequestOutput,
@@ -112,15 +116,19 @@ async function readVatDue({
   logger,
   locale,
 }: Scope): Promise<ResponseType<Pick<Figures, "vatDue">>> {
-  const period =
-    (range && exactVatPeriod(isoDay(range.from), lastDay(range))) ??
-    defaultVatPeriod(new Date());
-  const result = await VatReturnRepository.prepare(
-    { companyId, period },
-    userId,
-    logger,
-    locale,
-  );
+  const prepare = (
+    period: string,
+  ): ReturnType<typeof VatReturnRepository.prepare> =>
+    VatReturnRepository.prepare({ companyId, period }, userId, logger, locale);
+  const lastMonth = defaultVatPeriod(new Date());
+  let period =
+    (range && exactVatPeriod(isoDay(range.from), lastDay(range))) ?? lastMonth;
+  let result = await prepare(period);
+  // Few companies file a whole year at once.
+  if (!result.success && parseVatPeriod(period)?.annual) {
+    period = lastMonth;
+    result = await prepare(period);
+  }
   if (!result.success) {
     // The return is for accountants. Others keep the rest of the dashboard.
     return result.errorType.errorKey === ErrorResponseTypes.FORBIDDEN.errorKey

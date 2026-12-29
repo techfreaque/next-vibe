@@ -56,7 +56,7 @@ void mock.module("../vat-return/repository", () => ({
     prepare: (data: VatReturnRequestOutput) => {
       asked.period = data.period;
       return Promise.resolve(
-        mayFile
+        mayFile && data.period !== "2026"
           ? success({
               headline: { outputVat: 210, inputVat: 60, netDue: 150 },
               currency: "EUR",
@@ -74,14 +74,17 @@ beforeEach(() => {
   asked = {};
 });
 
-async function read(figures?: TaxFiguresRequestOutput["figures"]) {
+async function read(
+  figures?: TaxFiguresRequestOutput["figures"],
+  range = { from: new Date("2026-10-01"), to: new Date("2027-01-01") },
+) {
   const { TaxFiguresRepository } = await import("./repository");
   const answer = await TaxFiguresRepository.read(
     crypto.randomUUID(),
     {
       companyId: COMPANY,
       figures,
-      range: { from: new Date("2026-10-01"), to: new Date("2027-01-01") },
+      range,
     },
     createEndpointLogger(false, "en-US"),
     "en-US",
@@ -119,4 +122,14 @@ it("reads only what a dashboard asks for", async () => {
   const data = await read(["vatDue"]);
   expect(data.vatDue?.current.value).toBe(150);
   expect(asked.report).toBeUndefined();
+});
+
+it("shows the last month when a company cannot file the whole year", async () => {
+  const data = await read(undefined, {
+    from: new Date("2026-01-01"),
+    to: new Date("2027-01-01"),
+  });
+  expect(asked.period).toMatch(/^\d{4}-\d{2}$/);
+  expect(data.vatDue?.current.value).toBe(150);
+  expect(data.salesTax?.current.value).toBe(210);
 });
