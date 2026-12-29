@@ -46,6 +46,7 @@ import { chatMessages, chatThreads } from "../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../chat/enum";
 import {
   ApiProvider,
+  calculateCreditCost,
   calculateTokenCostUsd,
   getFreeTierCreditRatio,
   listedCostToCredits,
@@ -585,9 +586,9 @@ it(
             usageMeter: row ? { [row.id]: row.entry } : {},
           });
         } else {
-          const debit = upstreamCostToCredits(
-            reportedUsd,
-            ApiProvider.OPENROUTER,
+          const debit = Math.min(
+            upstreamCostToCredits(reportedUsd, ApiProvider.OPENROUTER),
+            calculateCreditCost(getChatModelById(model), 3159, 34),
           );
           expect(settled.rows).toEqual([]);
           expect(settled.reply?.metadata?.usageMeter).toBeUndefined();
@@ -1331,9 +1332,9 @@ it(
         ...(await import("next-vibe/execute-tool/repository/run-endpoint-remote")),
       };
       const model = ChatModelId.KIMI_K3;
-      const debit = upstreamCostToCredits(
-        apiRecordedUsd,
-        ApiProvider.OPENROUTER,
+      const debit = Math.min(
+        upstreamCostToCredits(apiRecordedUsd, ApiProvider.OPENROUTER),
+        calculateCreditCost(getChatModelById(model), 3159, 34),
       );
       const deliver = mock(meteredPeerReply({ peer, owner, threadId }));
       void mock.module(

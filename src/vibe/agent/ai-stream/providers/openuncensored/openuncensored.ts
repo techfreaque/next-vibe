@@ -66,7 +66,6 @@ import { createNanoGPT } from "../nano-gpt/nano-gpt";
 import { ATTEMPT_REPLACE_HEADER } from "../openrouter/replacement-attempts";
 import {
   applyClientCache,
-  differentUpstreamHosts,
   isJsonArray,
   isJsonRecord,
   parseJsonValue,
@@ -517,31 +516,15 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const billable: {
       attempt: (typeof taken)[number];
       charge: (typeof priced)[number];
-      switchedHost: boolean;
     }[] = [];
-    let firstHost: string | null = null;
     for (const [index, charge] of priced.entries()) {
       const attempt = taken[index];
       if (!attempt) {
         continue;
       }
       const waived = unchargedReason(attempt, uncharged);
-      const observedHost =
-        charge.host === ApiProvider.OPENUNCENSORED ? null : charge.host;
-      if (attempt.attempt === 1) {
-        firstHost = observedHost;
-      }
       if (!charge.providerCut && !waived) {
-        billable.push({
-          attempt,
-          charge,
-          switchedHost: differentUpstreamHosts(
-            attempt.routingQuote?.status === "found"
-              ? attempt.routingQuote.rates.name
-              : firstHost,
-            observedHost,
-          ),
-        });
+        billable.push({ attempt, charge });
         continue;
       }
       void this.recordAbsorbedCharge?.({
@@ -587,7 +570,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // Credits over the price shown for the model: this route was our choice.
     let overShownPrice = 0;
     let shownPriceCarriedUsd = 0;
-    for (const { attempt, charge, switchedHost } of billable) {
+    for (const { attempt, charge } of billable) {
       providerRequests.push(charge.receipt);
       if (charge.receipt.billingBasis === "no-charge-evidence") {
         continue;
@@ -607,7 +590,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           ? capAtShownPrice(this.listedRoute, shownPrice, charge.billedTokens, {
               credits: attemptCredits,
               costUsd: billedAttemptUsd,
-              switchedHost,
             })
           : { credits: attemptCredits, carriedUsd: 0 };
       overShownPrice += attemptCredits - atShownPrice.credits;

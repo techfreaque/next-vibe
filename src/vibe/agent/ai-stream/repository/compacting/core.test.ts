@@ -724,6 +724,8 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
       fallbackCostUsd: 0,
       upstreamProvider: "Relace",
       billingBasis: "upstream_cost",
+      // Far above the listed price: the person pays that price only.
+      shownPriceCarriedUsd: expect.any(Number),
     });
     expect(call?.[7]).toBe(ApiProvider.OPENROUTER);
     // The summary's debit deletes its own hold in the same transaction.

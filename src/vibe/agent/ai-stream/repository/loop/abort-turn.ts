@@ -149,11 +149,6 @@ export async function runAbortHandler(
     completedCharge,
     openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
     cutOffStepFailedOver,
-    cutOffStepSwitchedHost:
-      "generationAttempts" in state.p.provider &&
-      state.p.provider.generationAttempts.hostPriceMayDifferForGeneration(
-        ctx.activeProviderRequestId,
-      ),
     cutOffStepSettled,
     cutWithoutText,
     measuredUsage: state.meter?.measured() ?? undefined,

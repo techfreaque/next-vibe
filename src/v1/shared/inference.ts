@@ -351,7 +351,7 @@ function buildCall(request: InferenceRequest): {
     request.model.features.supportsTemperature !== false;
   const model = provider.chat(request.model.providerModel);
   request.registerOpenUncensoredUsage?.(() =>
-    takeOpenUncensoredCharge(model, "v1"),
+    takeOpenUncensoredCharge(model, "v1", null, [], request.model),
   );
   return {
     model,

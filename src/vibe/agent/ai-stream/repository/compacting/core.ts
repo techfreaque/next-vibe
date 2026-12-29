@@ -1309,6 +1309,9 @@ async function runSummary(
       const charge = await takeOpenUncensoredCharge(
         providerModel,
         "compacting",
+        null,
+        [],
+        modelConfig,
       );
       if (charge && !summaryDelivered) {
         await absorbSummaryCharge(
@@ -1729,6 +1732,8 @@ async function runSummary(
                 },
                 metadata,
                 logger,
+                undefined,
+                modelConfig,
               ).upstreamCost,
               providerJob,
             };
@@ -1802,6 +1807,8 @@ async function runSummary(
             },
             metadata,
             params.logger,
+            undefined,
+            modelConfig,
           );
 
         // DB update + TOKENS_UPDATED + CREDITS_DEDUCTED + COMPACTING_DONE

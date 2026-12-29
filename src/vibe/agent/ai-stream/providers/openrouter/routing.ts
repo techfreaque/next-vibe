@@ -24,38 +24,6 @@ export function getOpenRouterCatalogEndpoint(
   return CATALOG_ENDPOINTS.get(model);
 }
 
-/** The host whose tariff is listed, including routes that remain unpinned. */
-export function getOpenRouterTariffHost(model: string): string | undefined {
-  return (
-    getOpenRouterCatalogEndpoint(model) ??
-    (model === "moonshotai/kimi-k3" ? "wafer" : undefined)
-  );
-}
-
-/** Endpoint tags can carry a tier or region that display names omit. */
-function upstreamHostFamily(
-  host: string | null | undefined,
-): string | undefined {
-  const name = host
-    ?.split("/")[0]
-    ?.toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-  return name === "openrouter" ||
-    name === "openuncensored" ||
-    name === "unknown"
-    ? undefined
-    : name;
-}
-
-export function differentUpstreamHosts(
-  previous: string | null | undefined,
-  serving: string | null | undefined,
-): boolean {
-  const priorName = upstreamHostFamily(previous);
-  const servingName = upstreamHostFamily(serving);
-  return Boolean(priorName && servingName && priorName !== servingName);
-}
-
 /** Wafer's catalog endpoint for GLM accepts text even though the model supports media. */
 export function isOpenRouterTextOnlyCatalogEndpoint(model: string): boolean {
   return (

@@ -1386,14 +1386,7 @@ export function onStepFinish(
     state.p.ctx,
     modelConfig,
     stepTokens,
-    {
-      ...upstream,
-      switchedHost:
-        "generationAttempts" in state.p.provider &&
-        state.p.provider.generationAttempts.hostPriceMayDifferForGeneration(
-          stepProviderJobId,
-        ),
-    },
+    upstream,
     state.p.logger,
     {
       finishReason: stepResult.finishReason ?? null,
