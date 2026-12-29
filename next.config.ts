@@ -16,10 +16,16 @@ type WebpackExternalItem =
       callback: (err?: Error | null, result?: string) => void,
     ) => void);
 
-interface WebpackRule {
-  test: RegExp;
+interface WebpackLoader {
+  loader?: string;
+  options?: { deploymentId?: string };
+}
+
+interface WebpackRule extends WebpackLoader {
+  test?: RegExp;
   exclude?: RegExp;
-  loader: string;
+  use?: string | WebpackLoader | (string | WebpackLoader)[];
+  oneOf?: WebpackRule[];
   enforce?: "pre" | "post";
   issuerLayer?: string;
   resourceQuery?: { not: RegExp[] };
@@ -123,6 +129,22 @@ const asyncModuleCompletionPlugin: WebpackPluginShape = {
     });
   },
 };
+
+/**
+ * Next writes the release id into every font and image URL of a stylesheet,
+ * and webpack caches that text without the id in its key: a stylesheet that
+ * did not change keeps asking for the files of an older release. These files
+ * carry a content hash and the edges also serve them without an id.
+ */
+function dropReleaseFromCssUrls(rule: WebpackRule): void {
+  const loaders = Array.isArray(rule.use) ? rule.use : [rule.use];
+  for (const loader of [rule, ...loaders]) {
+    if (typeof loader === "object") {
+      delete loader.options?.deploymentId;
+    }
+  }
+  rule.oneOf?.forEach(dropReleaseFromCssUrls);
+}
 
 interface WebpackConfigShape {
   plugins?: WebpackPluginShape[];
@@ -350,6 +372,8 @@ const nextConfig: NextConfig = {
     ) {
       config.cache = false;
     }
+
+    config.module.rules.forEach(dropReleaseFromCssUrls);
 
     if (nextRuntime === "nodejs") {
       config.plugins = [...(config.plugins ?? []), asyncModuleCompletionPlugin];
