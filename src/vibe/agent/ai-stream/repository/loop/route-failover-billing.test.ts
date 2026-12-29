@@ -9,7 +9,7 @@
  * Synthetic provider streams, no network.
  */
 
-import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -26,6 +26,7 @@ import { CreditRepository } from "@/credits/repository";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import * as envAvailability from "../../../availability/env-availability";
+import { agentEnv } from "../../../env";
 import { OPENUNCENSORED_BASE_URL } from "../../../models/model-prices/providers/openuncensored";
 import { ApiProvider, calculateCreditCost, upstreamCostToCredits } from "../../../models/models";
 import { ChatModelId, type ChatModelOption, chatModelOptionsPool } from "../../models";
@@ -52,7 +53,15 @@ mock.module("next-vibe/remote-connection/inference-state", () => ({
   invalidateInstanceInferenceState: (): void => undefined,
 }));
 
+let previousRouterKey: typeof agentEnv.OPENROUTER_API_KEY;
+beforeEach(() => {
+  previousRouterKey = agentEnv.OPENROUTER_API_KEY;
+  // The SDK validates credentials before sending the synthetic requests.
+  agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
+});
+
 afterEach(() => {
+  agentEnv.OPENROUTER_API_KEY = previousRouterKey;
   mock.restore();
   clearRouteStalls();
 });
