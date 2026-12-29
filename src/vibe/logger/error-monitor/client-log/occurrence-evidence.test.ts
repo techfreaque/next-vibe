@@ -64,4 +64,12 @@ describe("clientOccurrenceEvidence", () => {
   it("adds nothing for a report without signals", () => {
     expect(clientOccurrenceEvidence([{ tabId: "t" }])).toBeNull();
   });
+
+  it("keeps the time between a failed load and the page leaving", () => {
+    const pageExit = {
+      pagehideAfterFailureMs: 1_600,
+      pagehidePersisted: false,
+    };
+    expect(clientOccurrenceEvidence([pageExit])).toEqual(pageExit);
+  });
 });

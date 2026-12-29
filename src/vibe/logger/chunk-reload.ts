@@ -1719,9 +1719,12 @@ export function handleChunkLoadFailure(
       if (stored && stored.at === record.at && !stored.reported) {
         const lateTransfer = lateChunkTransfer();
         const lateHttpError = (lateTransfer?.responseStatus ?? 0) >= 400;
-        const transferEvidence = lateTransfer
-          ? { chunkTransferAtPageExit: lateTransfer }
-          : {};
+        const pagehideAfterFailureMs = Date.now() - stored.at;
+        const pagehideEvidence = {
+          pagehidePersisted: persisted,
+          pagehideAfterFailureMs,
+          ...(lateTransfer && { chunkTransferAtPageExit: lateTransfer }),
+        };
         const storedReport = parseStoredReport(stored);
         const responseSource =
           typeof storedReport["responseSource"] === "string"
@@ -1777,7 +1780,7 @@ export function handleChunkLoadFailure(
             responseReadMs,
             nearbyAssetEdgeTransfers,
             nearbyAssetHttpErrors,
-            elapsedSinceFailureMs: Date.now() - stored.at,
+            elapsedSinceFailureMs: pagehideAfterFailureMs,
           })
         ) {
           stopWatchingTriggers();
@@ -1785,7 +1788,7 @@ export function handleChunkLoadFailure(
           removeSessionItem(CHUNK_RELOAD_KEY, logger);
           logger.info(OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE, {
             ...storedReport,
-            ...transferEvidence,
+            ...pagehideEvidence,
             recoveredByReload: null,
             recoveryEvidence: "page-left-aborted",
           });
@@ -1804,7 +1807,7 @@ export function handleChunkLoadFailure(
           );
           logger.info(OperationalOutcome.CHUNK_LEFT_UNSEEN, {
             ...storedReport,
-            ...transferEvidence,
+            ...pagehideEvidence,
             recoveredByReload: null,
             recoveryEvidence: "background-tab-unseen",
           });
@@ -1817,8 +1820,7 @@ export function handleChunkLoadFailure(
           {
             recoveredByReload: null,
             recoveryEvidence: "page-left",
-            pagehidePersisted: persisted,
-            ...transferEvidence,
+            ...pagehideEvidence,
           },
         );
       }

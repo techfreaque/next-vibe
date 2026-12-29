@@ -1025,7 +1025,16 @@ describe("handleChunkLoadFailure", () => {
         pageEvents.dispatchEvent(
           Object.assign(new Event("pagehide"), { persisted: false }),
         );
-        expect(calls).toMatchObject([{ level, message }]);
+        expect(calls).toMatchObject([
+          {
+            level,
+            message,
+            context: {
+              pagehideAfterFailureMs: leftAfterMs,
+              pagehidePersisted: false,
+            },
+          },
+        ]);
       } finally {
         now.mockRestore();
       }

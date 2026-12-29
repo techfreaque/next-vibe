@@ -86,6 +86,8 @@ const EVIDENCE_KEYS = [
   "edgeAnsweredHttpAfterReopenMs",
   "httpFailedAfterReopenMs",
   // A file or script that did not load
+  "pagehideAfterFailureMs",
+  "pagehidePersisted",
   "resource",
   "chunkUrl",
   "responseSource",

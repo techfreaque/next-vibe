@@ -247,6 +247,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "activeChannelCount",
   "replayableChannelCount",
   "chunkReloadAt",
+  "pagehideAfterFailureMs",
   "webpackFirstLoadStartedAtMs",
   "webpackFirstLoadFailedAtMs",
   "webpackFirstLoadVisibilityAtStart",
