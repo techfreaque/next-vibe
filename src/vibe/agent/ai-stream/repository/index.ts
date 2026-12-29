@@ -94,7 +94,6 @@ import type { VideoGenModelSelection } from "../../media/video-generation/models
 import { ApiProvider } from "../../models/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { SkillsRepository } from "../../skills/repository";
-import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
@@ -229,6 +228,7 @@ import { InitialEventsHandler } from "./setup/initial-events-handler";
 import { type HeadlessAiStreamResult, setupAiStream } from "./setup/setup";
 import { StreamStartHandler } from "./setup/stream-start-handler";
 import { TurnTiming } from "./timing/turn-timing";
+import { TurnOutcome } from "./turn/turn-outcome";
 
 /**
  * The single source of truth for createAiStream's parameters. The overloads
@@ -2237,33 +2237,8 @@ export class AiStreamRepository {
       } satisfies ResponseType<AiStreamPostResponseOutput>;
     }
 
-    // Captured refs so headless path can read lastAiMessageId + content after runStream completes
-    let capturedLastAiMessageId: string = aiMessageId;
-    let capturedLastAiMessageContent: string | null = null;
-    let capturedAssistantMessageWritten = false;
-    let cancelledBeforeOutput = false;
-    let capturedLastGeneratedMediaUrl: string | null = null;
-    let capturedErrorText: HeadlessAiStreamResult["errorText"] = null;
-    let capturedProviderErrorText: string | null = null;
-    let capturedProviderFailureFinishReason: HeadlessAiStreamResult["providerFailureFinishReason"] =
-      null;
-    const preparedRequest: { refusal?: ErrorResponseType } = {};
-    let capturedTotalCreditsDeducted = 0;
-    let capturedTotalCreditsCharged = 0;
-    let capturedBudgetCredits = 0;
-    const capturedPinnedToolCount = tools ? Object.keys(tools).length : 0;
-    let capturedDrainHandoff:
-      | {
-          leafMessageId: string;
-          remainingSteps: number;
-          remainingCredits: number;
-        }
-      | undefined;
+    const outcome = new TurnOutcome(aiMessageId);
     let nativeSession: NativeTurnSession | undefined;
-    // Captured wakeUp payloads - queue written by the signal handler, processed in finally for deferred insertion + revival.
-    // Array supports parallel wakeUp tools: each completion pushes its payload; all are processed sequentially.
-    const capturedWakeUpPayloads: WakeUpPayload[] = [];
-
     const incognitoRun = isIncognito
       ? (confirmedIncognitoRun?.delivery ??
         newIncognitoRun(threadResultThreadId))
@@ -2558,7 +2533,7 @@ export class AiStreamRepository {
                 toolMessageId: payload.toolMessageId,
               },
             );
-            capturedWakeUpPayloads.push(payload);
+            outcome.wakeUps.push(payload);
             ctx.pendingWakeUpInjections.push(payload);
           },
         );
@@ -2954,7 +2929,7 @@ export class AiStreamRepository {
                 const message =
                   compactingResult.userMessage ??
                   aiStreamT("errors.compactingStreamError");
-                capturedProviderErrorText = message;
+                outcome.providerErrorText = message;
                 const errorType = unaffordable
                   ? ErrorResponseTypes.PAYMENT_REQUIRED
                   : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
@@ -3221,7 +3196,7 @@ export class AiStreamRepository {
             });
             // Headless callers (ai-run on CLI/MCP, cron, sub-agents) get the
             // same answer as the bubble instead of an empty result.
-            preparedRequest.refusal = contextRefusalError;
+            outcome.refusal = contextRefusalError;
             ctx.cleanup();
             return;
           }
@@ -3422,7 +3397,7 @@ export class AiStreamRepository {
           const refusal = await streamLoop.run();
 
           if (refusal) {
-            preparedRequest.refusal = refusal;
+            outcome.refusal = refusal;
             return;
           }
 
@@ -3430,7 +3405,7 @@ export class AiStreamRepository {
           // In a tool loop there can be multiple assistant messages; lastAssistantMessageId
           // on the writer is updated on every write so it always holds the final one.
           if (ctx.drainHandoffBudget && ctx.lastParentId) {
-            capturedDrainHandoff = {
+            outcome.drainHandoff = {
               leafMessageId: ctx.lastParentId,
               ...ctx.drainHandoffBudget,
             };
@@ -3438,7 +3413,7 @@ export class AiStreamRepository {
           if (
             !ctx.dbWriter.lastAssistantMessageId &&
             awaitResult &&
-            !capturedDrainHandoff
+            !outcome.drainHandoff
           ) {
             // The pre-generated assistant ID never reached the DB. Find a
             // committed ID for callers that chain follow-up messages.
@@ -3446,7 +3421,7 @@ export class AiStreamRepository {
               ? null
               : await findLatestThreadMessage(threadResultThreadId);
             if (lastCommitted) {
-              capturedLastAiMessageId = lastCommitted.id;
+              outcome.lastAiMessageId = lastCommitted.id;
             }
             const reason =
               streamAbortController.signal.reason instanceof Error
@@ -3461,55 +3436,58 @@ export class AiStreamRepository {
                 : ctx.lastProviderErrorText || ctx.providerFailureFinishReason
                   ? "provider-failure"
                   : "no-answer";
-            cancelledBeforeOutput = logHeadlessMissingAssistant(logger, {
-              aiMessageId,
-              resolvedLastAiMessageId: lastCommitted?.id ?? null,
-              threadId: threadResultThreadId,
-              missingAssistantCause:
-                abortReason ??
-                (ctx.dbWriter.threadGoneWrites > 0
-                  ? "thread-gone"
-                  : ctx.turnHasAnswerText
-                    ? "answer-streamed-without-write"
-                    : providerCause),
-              // Why nothing was written: the upstream error part (if any)
-              // plus which model/provider produced it, and the caller chain
-              // (parentThreadId = the thread whose tool spawned this run).
-              providerError:
-                ctx.lastProviderErrorText ?? ctx.providerFailureFinishReason,
-              model: data.model,
-              apiProvider: streamLoop.p.modelConfig.apiProvider,
-              providerModel: streamLoop.p.modelConfig.providerModel,
-              isIncognito,
-              parentThreadId: parentThreadId ?? null,
-              streamFailureEvidence: {
-                finishReason: ctx.providerFinishReason,
-                aborted: streamAbortController.signal.aborted,
-                abortHandled: ctx.abortHandled,
-                abortReason,
-                cancelSource: streamAbort?.cancelSource,
-                ...ctx.toolLoopFailureEvidence(),
-                providerRequestIds: [
-                  ...new Set([
-                    ...ctx.providerJobIds,
-                    ctx.activeProviderRequestId,
-                  ]),
-                ].filter(
-                  (id) => id !== null && /^[a-z0-9_.:-]{1,128}$/i.test(id),
-                ),
-                answerTextStreamed: ctx.turnHasAnswerText,
-                completedSteps: ctx.tokenStepCount,
-                threadGoneWrites: ctx.dbWriter.threadGoneWrites,
-                creditsDeducted: ctx.dbWriter.totalCreditsDeducted,
-                terminalProviderFailure: ctx.providerFailureFinishReason,
-                providerFailureRecorded:
-                  ctx.lastProviderErrorRecorded ||
-                  isProviderRequestFailureLogged(ctx.activeProviderRequestId),
-                recoveredFrom: lastCommitted ? "stored-thread-tip" : null,
-                lastWriterParentId: ctx.lastParentId,
-                pendingToolCount: ctx.pendingToolMessages.size,
+            outcome.cancelledBeforeOutput = logHeadlessMissingAssistant(
+              logger,
+              {
+                aiMessageId,
+                resolvedLastAiMessageId: lastCommitted?.id ?? null,
+                threadId: threadResultThreadId,
+                missingAssistantCause:
+                  abortReason ??
+                  (ctx.dbWriter.threadGoneWrites > 0
+                    ? "thread-gone"
+                    : ctx.turnHasAnswerText
+                      ? "answer-streamed-without-write"
+                      : providerCause),
+                // Why nothing was written: the upstream error part (if any)
+                // plus which model/provider produced it, and the caller chain
+                // (parentThreadId = the thread whose tool spawned this run).
+                providerError:
+                  ctx.lastProviderErrorText ?? ctx.providerFailureFinishReason,
+                model: data.model,
+                apiProvider: streamLoop.p.modelConfig.apiProvider,
+                providerModel: streamLoop.p.modelConfig.providerModel,
+                isIncognito,
+                parentThreadId: parentThreadId ?? null,
+                streamFailureEvidence: {
+                  finishReason: ctx.providerFinishReason,
+                  aborted: streamAbortController.signal.aborted,
+                  abortHandled: ctx.abortHandled,
+                  abortReason,
+                  cancelSource: streamAbort?.cancelSource,
+                  ...ctx.toolLoopFailureEvidence(),
+                  providerRequestIds: [
+                    ...new Set([
+                      ...ctx.providerJobIds,
+                      ctx.activeProviderRequestId,
+                    ]),
+                  ].filter(
+                    (id) => id !== null && /^[a-z0-9_.:-]{1,128}$/i.test(id),
+                  ),
+                  answerTextStreamed: ctx.turnHasAnswerText,
+                  completedSteps: ctx.tokenStepCount,
+                  threadGoneWrites: ctx.dbWriter.threadGoneWrites,
+                  creditsDeducted: ctx.dbWriter.totalCreditsDeducted,
+                  terminalProviderFailure: ctx.providerFailureFinishReason,
+                  providerFailureRecorded:
+                    ctx.lastProviderErrorRecorded ||
+                    isProviderRequestFailureLogged(ctx.activeProviderRequestId),
+                  recoveredFrom: lastCommitted ? "stored-thread-tip" : null,
+                  lastWriterParentId: ctx.lastParentId,
+                  pendingToolCount: ctx.pendingToolMessages.size,
+                },
               },
-            });
+            );
           }
         } catch (error) {
           // Cancel TTS to avoid wasting API calls + credits after error/disconnect
@@ -3528,7 +3506,7 @@ export class AiStreamRepository {
               },
             );
           } else {
-            capturedProviderErrorText = parseError(error).message;
+            outcome.providerErrorText = parseError(error).message;
             await StreamErrorCatchHandler.handleError({
               error:
                 error instanceof Error
@@ -3561,9 +3539,7 @@ export class AiStreamRepository {
           );
           // Compaction, tool steps and finalization all charge this run's writer.
           // Capture even when the provider returned before an assistant row existed.
-          capturedTotalCreditsDeducted = ctx.dbWriter.totalCreditsDeducted;
-          capturedTotalCreditsCharged = ctx.dbWriter.totalCreditsCharged;
-          capturedBudgetCredits = settledBudgetCredits(ctx.dbWriter);
+          outcome.settle(ctx);
           if (incognitoDelivery) {
             logIncognitoPageContact(
               logger,
@@ -3577,25 +3553,9 @@ export class AiStreamRepository {
                 startedAt,
                 reportedModelUsd: ctx.upstreamCostUsd,
                 estimatedModelUsd: ctx.upstreamFallbackCostUsd,
-                deductedCredits: capturedTotalCreditsDeducted,
+                deductedCredits: outcome.totalCreditsDeducted,
               },
             );
-          }
-          capturedProviderFailureFinishReason = ctx.providerFailureFinishReason;
-          capturedErrorText = ctx.dbWriter.lastErrorText;
-          capturedProviderErrorText =
-            ctx.providerFailureFinishReason === "content-filter"
-              ? ctx.providerFailureFinishReason
-              : (ctx.lastProviderErrorText ??
-                capturedProviderErrorText ??
-                ctx.providerFailureFinishReason);
-          if (ctx.dbWriter.lastAssistantMessageId) {
-            capturedAssistantMessageWritten = true;
-            capturedLastAiMessageId = ctx.dbWriter.lastAssistantMessageId;
-            capturedLastAiMessageContent =
-              ctx.dbWriter.lastAssistantContent ??
-              (ctx.currentAssistantContent || null);
-            capturedLastGeneratedMediaUrl = ctx.dbWriter.lastGeneratedMediaUrl;
           }
         }
       };
@@ -3658,10 +3618,8 @@ export class AiStreamRepository {
         const wasAborted = streamAbortController.signal.aborted && !isParkAbort;
         const suppressed = toolExecutionContext.suppressedWakeUpToolMessageIds;
         const pendingWakeUps = suppressed
-          ? capturedWakeUpPayloads.filter(
-              (p) => !suppressed.has(p.toolMessageId),
-            )
-          : capturedWakeUpPayloads;
+          ? outcome.wakeUps.filter((p) => !suppressed.has(p.toolMessageId))
+          : outcome.wakeUps;
 
         const localRun = LocalStreamRuns.get(threadResultThreadId);
         if (
@@ -3676,7 +3634,7 @@ export class AiStreamRepository {
         const handoffAt =
           ownerRunId &&
           userId &&
-          capturedDrainHandoff &&
+          outcome.drainHandoff &&
           !streamAbortController.signal.aborted &&
           pendingWakeUps.length === 0
             ? await parkDrainHandoff({
@@ -3685,11 +3643,11 @@ export class AiStreamRepository {
                 modelId: data.model,
                 skillId: data.skill,
                 favoriteId: toolExecutionContext.favoriteId,
-                leafMessageId: capturedDrainHandoff.leafMessageId,
+                leafMessageId: outcome.drainHandoff.leafMessageId,
                 drainHandoff: {
                   runId: ownerRunId,
-                  remainingSteps: capturedDrainHandoff.remainingSteps,
-                  remainingCredits: capturedDrainHandoff.remainingCredits,
+                  remainingSteps: outcome.drainHandoff.remainingSteps,
+                  remainingCredits: outcome.drainHandoff.remainingCredits,
                 },
               }).catch((error: Error) => {
                 logger.error(
@@ -4058,12 +4016,12 @@ export class AiStreamRepository {
         try {
           await executeRun("headless");
         } finally {
-          if (capturedBudgetCredits > 0) {
-            await onBudgetSettled?.(capturedBudgetCredits);
+          if (outcome.budgetCredits > 0) {
+            await onBudgetSettled?.(outcome.budgetCredits);
           }
         }
-        if (preparedRequest.refusal) {
-          return preparedRequest.refusal;
+        if (outcome.refusal) {
+          return outcome.refusal;
         }
 
         // A scheduled stream can finish settling and still have been
@@ -4093,26 +4051,15 @@ export class AiStreamRepository {
 
         logger.debug("[AI Stream] Headless execution complete", {
           threadId: threadResultThreadId,
-          lastAiMessageId: capturedLastAiMessageId,
+          lastAiMessageId: outcome.lastAiMessageId,
         });
 
         return {
           success: true,
-          data: {
-            threadId: threadResultThreadId,
-            lastAiMessageId: capturedLastAiMessageId,
-            lastAiMessageContent: capturedLastAiMessageContent,
-            assistantMessageWritten: capturedAssistantMessageWritten,
-            cancelledBeforeOutput,
-            lastGeneratedMediaUrl: capturedLastGeneratedMediaUrl,
-            providerErrorText: capturedProviderErrorText,
-            errorText: capturedErrorText,
-            providerFailureFinishReason: capturedProviderFailureFinishReason,
-            totalCreditsDeducted: capturedTotalCreditsDeducted,
-            totalCreditsCharged: capturedTotalCreditsCharged,
-            budgetCreditsUsed: capturedBudgetCredits,
-            pinnedToolCount: capturedPinnedToolCount,
-          },
+          data: outcome.headlessResult(
+            threadResultThreadId,
+            tools ? Object.keys(tools).length : 0,
+          ),
         } satisfies ResponseType<HeadlessAiStreamResult>;
       }
 
@@ -4128,11 +4075,11 @@ export class AiStreamRepository {
           !userId ||
           isIncognito ||
           isRevival ||
-          capturedDrainHandoff ||
+          outcome.drainHandoff ||
           !threadResultThreadId ||
-          !capturedAssistantMessageWritten ||
-          !capturedLastAiMessageId ||
-          capturedProviderErrorText ||
+          !outcome.assistantMessageWritten ||
+          !outcome.lastAiMessageId ||
+          outcome.providerErrorText ||
           streamAbortController.signal.aborted
         ) {
           return;
@@ -4141,7 +4088,7 @@ export class AiStreamRepository {
           threadId: threadResultThreadId,
           user,
           userId,
-          lastMessageId: capturedLastAiMessageId,
+          lastMessageId: outcome.lastAiMessageId,
           model: data.model,
           modelConfig,
           threadProviderModel: () => provider.chat(modelConfig.providerModel),
@@ -4150,7 +4097,7 @@ export class AiStreamRepository {
           systemPrompt,
           tools,
           compactTrigger: effectiveCompactTrigger,
-          remainingCredits: creditBalance - capturedTotalCreditsDeducted,
+          remainingCredits: creditBalance - outcome.totalCreditsDeducted,
           timezone: data.timezone,
           rootFolderId: data.rootFolderId,
           locale,
@@ -4219,8 +4166,8 @@ export class AiStreamRepository {
       // (assistant/tool/user). Falls back to data.parentMessageId if the stream
       // never wrote anything.
       const errorParentId =
-        capturedLastAiMessageId !== aiMessageId
-          ? capturedLastAiMessageId
+        outcome.lastAiMessageId !== aiMessageId
+          ? outcome.lastAiMessageId
           : data.parentMessageId || null;
       await emitStreamCreationError({
         errorThreadId,
