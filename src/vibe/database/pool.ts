@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Pool, type PoolClient, type PoolConfig } from "pg";
+import { defaults, Pool, type PoolClient, type PoolConfig } from "pg";
 
 import { parseError } from "../core/utils/parse-error";
 import { recordCheckoutTimeoutEvidence } from "./checkout-evidence";
@@ -11,6 +11,10 @@ import {
   observePgResultDecoding,
 } from "./pg-result-diagnostics";
 import { currentPgQueryContext } from "./query-context";
+
+// A bare Date inside `sql` skips Drizzle's encoding. pg would write it in the
+// host's zone and a `timestamp` column would keep the shifted clock time.
+defaults.parseInputDatesAsUTC = true;
 
 /**
  * Real-Postgres pool factory (never PGlite). Side-effect free, so tests can

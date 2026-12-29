@@ -35,11 +35,12 @@ import {
   type LedgerReportCurrencyScope,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
-import { accountingYearClosings } from "../../year-end/db";
 import {
   annualOpeningBoundary,
+  carriedIntoPeriod,
   excludeAnnualClosingJournals,
   excludeAnnualOpeningBridgeLines,
+  isAnnualOpeningJournal,
 } from "../../year-end/report-ledger";
 import type {
   CashFlowRequestOutput,
@@ -56,18 +57,6 @@ interface AggregatedAccountRow {
   subtype: string;
   debitUnits: string;
   foreignSummary: string | null;
-}
-
-function isAnnualOpeningJournal(): SQL {
-  return sql`exists (
-    select 1
-    from ${accountingYearClosings}
-    where ${accountingYearClosings.id} = ${journalEntries.sourceId}
-      and ${accountingYearClosings.companyId} = ${journalEntries.companyId}
-      and ${accountingYearClosings.postings} @> jsonb_build_array(
-        jsonb_build_object('entryId', ${journalEntries.id}, 'stage', 'opening'::text)
-      )
-  )`;
 }
 
 async function aggregateAccounts(
@@ -236,7 +225,6 @@ export class CashFlowRepository {
         });
       }
 
-      const nextFromDay = nextAccountingDay(fromDate);
       const nextToDay = nextAccountingDay(toDate);
 
       const baseConditions = [
@@ -273,7 +261,7 @@ export class CashFlowRepository {
             [
               ...scopedConditions,
               annualOpeningBoundary(company.id, fromDate),
-              sql`(${journalEntries.date} < ${fromDate} or (${journalEntries.date} >= ${fromDate} and ${journalEntries.date} < ${nextFromDay} and ${isAnnualOpeningJournal()}))`,
+              carriedIntoPeriod(fromDate),
             ],
             scope,
           );

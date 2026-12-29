@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, lt, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, type SQL, sql } from "drizzle-orm";
 
 import {
   accountingPeriods,
@@ -140,7 +140,7 @@ export async function readClosingLedger(
   const signed = sql`case when ${journalEntryLines.type} = ${LineType.DEBIT}
     then (${value}) else -(${value}) end`;
   const isMovement = sql`(
-    ${journalEntries.date} >= ${from} and ${journalEntries.id} is distinct from ${priorOpening}
+    ${gte(journalEntries.date, from)} and ${journalEntries.id} is distinct from ${priorOpening}
   )`;
   // Direct profiles have no current-tax payable pairing to audit.
   const currentTax =
@@ -167,7 +167,7 @@ export async function readClosingLedger(
       )`.as("invalid"),
       net: sql<string>`sum(${signed})`.as("net"),
       taxMismatch: sql<boolean>`(
-        ${journalEntries.date} >= ${from}
+        ${gte(journalEntries.date, from)}
         and count(*) filter (where ${currentTax}) > 0
         and sum(case when ${currentTax} or ${payableTax} then ${signed} else 0 end) <> 0
       )`.as("tax_mismatch"),
