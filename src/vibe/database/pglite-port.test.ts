@@ -1,5 +1,5 @@
 /** The port of a PGlite database: outside the range of outgoing connections. */
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -7,7 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterEach, describe, expect, it } from "bun:test";
 import { Client } from "pg";
 
-import { startHostHeartbeat } from "./pglite-host";
+import { heartbeatPath, startHostHeartbeat } from "./pglite-host";
 import { claimWithOldPort, pglitePort } from "./pglite-port";
 import {
   isSomethingListening,
@@ -78,6 +78,27 @@ describe("the port of a PGlite database", () => {
     expect(pglitePort(dir)).toBe(port);
   });
 
+  it("follows the older host although a dead one left its file in the new folder", () => {
+    const older = stateDir();
+    const current = stateDir();
+    const port = pglitePort(older, current);
+    const gone = Bun.spawnSync(["true"]).pid;
+    writeFileSync(
+      heartbeatPath(current),
+      JSON.stringify({
+        pid: gone,
+        port,
+        preferred: true,
+        startedAt: Date.now(),
+        heartbeatAt: Date.now(),
+      }),
+    );
+    const stop = startHostHeartbeat(older, port + 20_000, false);
+    expect(pglitePort(older, current)).toBe(port + 20_000);
+    stop();
+    expect(pglitePort(older, current)).toBe(port);
+  });
+
   it("answers on both ports from one engine, and frees both", async () => {
     const port = await freePort();
     const claimed = await claimWithOldPort(port);
@@ -93,6 +114,15 @@ describe("the port of a PGlite database", () => {
     await stopServingPglite(() => engine.close());
     expect(await isSomethingListening(port)).toBe(false);
     expect(await isSomethingListening(port + 20_000)).toBe(false);
+  }, 30_000);
+
+  it("answers on both ports after a takeover on the old one", async () => {
+    const port = await freePort();
+    const claimed = await claimWithOldPort(port + 20_000);
+    expect(claimed).not.toBeNull();
+    expect(await isSomethingListening(port)).toBe(true);
+    expect(await isSomethingListening(port + 20_000)).toBe(true);
+    claimed?.release();
   }, 30_000);
 
   it("never opens the files next to an older host", async () => {

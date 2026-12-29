@@ -6,7 +6,7 @@ import type { ParameterStatusMessage } from "pg-protocol/dist/messages";
 export const PGLITE_OWNER_PID_PARAMETER = "vibe_pglite_owner_pid";
 
 type LoopbackFailureContext = {
-  port: number;
+  port: number | undefined;
   processId: number;
   listenerProcessId: number | undefined;
 };
@@ -17,7 +17,7 @@ declare global {
     | undefined;
 }
 
-export function observePgliteQueryFailures(pool: Pool, port: number): void {
+export function observePgliteQueryFailures(pool: Pool): void {
   globalThis.__vibePgliteQueryFailures ??= new WeakMap();
   const failures = globalThis.__vibePgliteQueryFailures;
   pool.on("release", (error, client) => {
@@ -25,7 +25,7 @@ export function observePgliteQueryFailures(pool: Pool, port: number): void {
     // owner here so a new connection cannot overwrite the failed query's PID.
     if (error instanceof Error && client instanceof PglitePoolClient) {
       failures.set(error, {
-        port,
+        port: pool.options.port,
         processId: process.pid,
         listenerProcessId: client.loopbackOwnerPid,
       });

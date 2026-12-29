@@ -132,12 +132,23 @@ function getPgliteStateDir(dbUrl: string): string {
   return pgliteStatePath(pgliteDataPath(dbUrl), databaseProjectRoot);
 }
 
+/** Where processes with code from before the move keep the host's state. */
+function getOlderPgliteStateDir(dbUrl: string): string {
+  return pglitePortIdentity(pgliteDataPath(dbUrl), databaseProjectRoot);
+}
+
 function getPglitePort(dbUrl: string): number {
-  const identity = pglitePortIdentity(
-    pgliteDataPath(dbUrl),
-    databaseProjectRoot,
-  );
-  return pglitePort(identity, getPgliteStateDir(dbUrl));
+  return pglitePort(getOlderPgliteStateDir(dbUrl), getPgliteStateDir(dbUrl));
+}
+
+/** Elect a host, then connect where the host now is: it can be on another port. */
+async function reelectPgliteHost(
+  resolvedUrl: string,
+  socketPool: Pool,
+  reason: "connection-recovery" | "idle-recovery",
+): Promise<void> {
+  await ensurePgliteOwner(getPglitePort(resolvedUrl), resolvedUrl, reason);
+  socketPool.options.port = getPglitePort(resolvedUrl);
 }
 
 // ─── Pool factory ─────────────────────────────────────────────────────────────
@@ -204,26 +215,29 @@ function pgliteConnectionErrorDetails(error: Error): LoggerMetadata {
 }
 
 async function recoverPgliteAfterIdleError(
-  port: number,
   resolvedUrl: string,
   poolName: "app" | "guest-lead",
   socketPool: Pool,
 ): Promise<void> {
   try {
-    await ensurePgliteOwner(port, resolvedUrl, "idle-recovery");
+    await reelectPgliteHost(resolvedUrl, socketPool, "idle-recovery");
     // The old owner can drop idle clients before it releases the listening
     // port. Recheck once after it has had time to finish closing.
     if (!hostsPgliteEngine() && !socketPool.ending) {
       await delay(250);
       if (!socketPool.ending) {
-        await ensurePgliteOwner(port, resolvedUrl, "idle-recovery");
+        await reelectPgliteHost(resolvedUrl, socketPool, "idle-recovery");
       }
     }
   } catch (error) {
     pgliteLogger.error(
       "[pglite] Loopback recovery after idle connection failure failed",
       pgliteConnectionErrorDetails(parseError(error)),
-      { port, poolName, processId: process.pid },
+      {
+        port: socketPool.options.port,
+        poolName,
+        processId: process.pid,
+      },
     );
   }
 }
@@ -255,7 +269,7 @@ function createSocketPool(
           "[pglite] Connection checkout failed. Retrying.",
           pgliteConnectionErrorDetails(error),
           {
-            port,
+            port: socketPool.options.port,
             poolName,
             processId: process.pid,
             ownsListener: hostsPgliteEngine(),
@@ -263,7 +277,12 @@ function createSocketPool(
             delayMs,
             // A blocked host accepts no connection; its heartbeat says so.
             ...describePgliteHost(
-              diagnosePgliteHost(getPgliteStateDir(resolvedUrl), port),
+              diagnosePgliteHost(
+                getPgliteStateDir(resolvedUrl),
+                getPglitePort(resolvedUrl),
+                Date.now(),
+                getOlderPgliteStateDir(resolvedUrl),
+              ),
             ),
           },
         );
@@ -271,7 +290,7 @@ function createSocketPool(
       // A previous owner can accept TCP and exit before completing the pg
       // handshake. Re-elect on that path too, before spending another attempt.
       recover: () =>
-        ensurePgliteOwner(port, resolvedUrl, "connection-recovery"),
+        reelectPgliteHost(resolvedUrl, socketPool, "connection-recovery"),
     }),
   );
   socketPool.on("error", (error, client) => {
@@ -279,7 +298,7 @@ function createSocketPool(
       "[pglite] Idle connection failed and was discarded",
       pgliteConnectionErrorDetails(error),
       {
-        port,
+        port: socketPool.options.port,
         poolName,
         processId: process.pid,
         ownsListener: hostsPgliteEngine(),
@@ -298,10 +317,10 @@ function createSocketPool(
       !globalThis.__vibePgliteOwnership &&
       isTransientConnectError(error)
     ) {
-      void recoverPgliteAfterIdleError(port, resolvedUrl, poolName, socketPool);
+      void recoverPgliteAfterIdleError(resolvedUrl, poolName, socketPool);
     }
   });
-  observePgliteQueryFailures(socketPool, port);
+  observePgliteQueryFailures(socketPool);
   observePgPoolCheckouts(socketPool);
   return socketPool;
 }
@@ -444,6 +463,7 @@ async function hostPgliteInWorker(
       port,
       resolvedUrl,
       stateDir,
+      olderStateDir: getOlderPgliteStateDir(resolvedUrl),
       selfHeal,
     } satisfies PgliteWorkerData,
   });
@@ -596,6 +616,7 @@ async function ensurePgliteOwner(
         port,
         stateDir,
         preferred,
+        getOlderPgliteStateDir(resolvedUrl),
       );
       if (!claimed) {
         return;

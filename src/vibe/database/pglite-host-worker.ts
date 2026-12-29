@@ -49,6 +49,7 @@ async function host(): Promise<void> {
     data.port,
     data.stateDir,
     true,
+    data.olderStateDir,
   );
   if (!claimed) {
     post({ type: "client" });

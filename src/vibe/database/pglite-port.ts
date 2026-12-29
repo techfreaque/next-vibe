@@ -7,13 +7,11 @@ import "server-only";
  * range, 40000-49999, any closing connection could hold the port of a database
  * and then it did not start.
  */
-import { allowProcessExit, readHostHeartbeat } from "./pglite-host";
+import { allowProcessExit, findRunningHost, TO_OLD_PORT } from "./pglite-host";
 import type { ClaimedPgliteServer } from "./pglite-server";
 
 const FIRST_PORT = 20_000;
 const PORTS = 10_000;
-/** From a port to the one the same database had in the old range. */
-const TO_OLD_PORT = 20_000;
 const OLD_PORT_RETRY_MS = 1000;
 
 function hashedPort(stateDir: string): number {
@@ -24,24 +22,11 @@ function hashedPort(stateDir: string): number {
   return FIRST_PORT + (Math.abs(hash) % PORTS);
 }
 
-function isAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** A host that still runs on the old port is asked there until it ends. */
 export function pglitePort(identity: string, stateDir = identity): number {
   const port = hashedPort(identity);
-  const host =
-    readHostHeartbeat(stateDir) ??
-    (stateDir === identity ? null : readHostHeartbeat(identity));
-  return host?.port === port + TO_OLD_PORT && isAlive(host.pid)
-    ? host.port
-    : port;
+  const host = findRunningHost([stateDir, identity]);
+  return host?.port === port + TO_OLD_PORT ? host.port : port;
 }
 
 /**
@@ -59,12 +44,16 @@ export async function claimWithOldPort(
     await import("./pglite-server");
   const claimOld = claimOldPort ?? tryClaimPgliteOwnership;
   const claimed = await tryClaimPgliteOwnership(port);
-  if (!claimed || port < FIRST_PORT || port >= FIRST_PORT + PORTS) {
+  const isNew = port >= FIRST_PORT && port < FIRST_PORT + PORTS;
+  // Who takes over from an older host was sent to the old port by it.
+  const isOld =
+    port >= FIRST_PORT + TO_OLD_PORT && port < FIRST_PORT + TO_OLD_PORT + PORTS;
+  if (!claimed || (!isNew && !isOld)) {
     return claimed;
   }
-  const oldNumber = port + TO_OLD_PORT;
-  let old = await claimOld(oldNumber);
-  if (!old && (await isSomethingListening(oldNumber))) {
+  const otherNumber = isNew ? port + TO_OLD_PORT : port - TO_OLD_PORT;
+  let old = await claimOld(otherNumber);
+  if (!old && (await isSomethingListening(otherNumber))) {
     claimed.release();
     return null;
   }
@@ -75,7 +64,7 @@ export async function claimWithOldPort(
   // soon as it is free.
   const later = (): void => {
     retry = setTimeout(() => {
-      void claimOld(oldNumber).then((late) => {
+      void claimOld(otherNumber).then((late) => {
         if (ended) {
           late?.release();
         } else if (late) {

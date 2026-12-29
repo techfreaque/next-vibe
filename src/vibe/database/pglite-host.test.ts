@@ -201,6 +201,29 @@ describe("PGlite host hand-off", () => {
     claimed?.release();
   }, 20_000);
 
+  it("asks a host that keeps its heartbeat in the older folder, on either port", async () => {
+    const current = tempDir();
+    const older = tempDir();
+    for (const asked of [0, -20_000]) {
+      const { child, port } = await startFakeHost(older, "healthy", false);
+      const result = await reclaimFromNonPreferredHost(
+        current,
+        port + asked,
+        500,
+        older,
+      );
+      expect(result).toEqual({
+        action: "requested-step-down",
+        pid: child.pid ?? -1,
+      });
+      if (child.exitCode === null && child.signalCode === null) {
+        await new Promise((resolve) => {
+          child.once("exit", resolve);
+        });
+      }
+    }
+  }, 20_000);
+
   it("never touches a preferred host, even a stalled one", async () => {
     const stateDir = tempDir();
     const { child, port } = await startFakeHost(stateDir, "stalled", true);

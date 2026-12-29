@@ -83,7 +83,7 @@ describe("pglite-server", () => {
       { Client: PglitePoolClient, host: "127.0.0.1", port, user: "postgres" },
       resolveConnectRetryOptions({ retries: 0 }),
     );
-    observePgliteQueryFailures(pool, port);
+    observePgliteQueryFailures(pool);
     try {
       const peer = new Promise<Socket>((resolve) => {
         server.once("connection", resolve);

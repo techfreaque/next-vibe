@@ -202,21 +202,28 @@ export async function claimPgliteHostPort(
   port: number,
   stateDir: string,
   preferred: boolean,
+  olderStateDir?: string,
 ): Promise<{ claimed: ClaimedPgliteServer | null; tookOver: boolean }> {
   const { claimWithOldPort } = await import("./pglite-port");
   const claimed = await claimWithOldPort(port);
   if (claimed || !preferred) {
     return { claimed, tookOver: false };
   }
-  const taken = await claimFromNonPreferredHost(port, stateDir);
+  const taken = await claimFromNonPreferredHost(port, stateDir, olderStateDir);
   return { claimed: taken, tookOver: taken !== null };
 }
 
 async function claimFromNonPreferredHost(
   port: number,
   stateDir: string,
+  olderStateDir?: string,
 ): Promise<ClaimedPgliteServer | null> {
-  const result = await reclaimFromNonPreferredHost(stateDir, port);
+  const result = await reclaimFromNonPreferredHost(
+    stateDir,
+    port,
+    undefined,
+    olderStateDir,
+  );
   if (result.action === "none") {
     return null;
   }
@@ -253,7 +260,9 @@ async function claimFromNonPreferredHost(
     {
       port,
       processId: process.pid,
-      ...describePgliteHost(diagnosePgliteHost(stateDir, port)),
+      ...describePgliteHost(
+        diagnosePgliteHost(stateDir, port, Date.now(), olderStateDir),
+      ),
     },
   );
   return null;
